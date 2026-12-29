@@ -100,6 +100,17 @@ How much to test: the change's own checks while working, the whole suite once be
 suites between steps that only change the look. **A part that has passed is not run again until a file it depends on has changed:** after a
 change run only the sections it touches, and the whole suite once, on the final head before the merge.
 
+## The review of the tests
+
+Weekly, or when testing feels slow; a helper can do it from these lines alone. Change nothing until the manager says yes.
+1. Time each check from the last full pass (the gaps between PASS lines in GitHub's log).
+2. Look at the 20 dearest and the checks added since last time: what fault that a player notices, or that costs a day, does each alone catch?
+3. Propose removing what is *covered* (another check fails too), *frozen* (`git log -S`: only ever edited along with the feature) or *dead* (no player can get it, or the code is gone), with a line of proof each.
+4. Slow but useful: draw fewer frames (`tests/frames.js`), calculate instead of drawing, or run it only when its files change.
+5. Never: old saves and migrations, the same flight at any frame rate, determinism and `tests/fixtures/`, offline start, crashes and page errors, anything that caught a real fault in three months.
+6. Never remove a check because it fails now. When unsure, ask.
+7. Report a table, dearest first (check, seconds, what it guards, verdict, proof), the seconds and number of checks before and after, and what was not measured.
+
 ## Telling the owner
 
 Everyday words, a few sentences: what is different for the player, the version number to look for, where to go and see it, and what was not

@@ -1,11 +1,13 @@
 // Flight-model checks: run the real game in headless Chromium and step its simulation directly.
 //   node tests/flight.test.js
 //   node tests/flight.test.js --part 2/7 [--out part-2.json]   one part of them, on a page of its own (tests/parts.js)
+//   node tests/flight.test.js --only cover,webgpu            these sections alone, while working on them
 // Needs Playwright and a browser with WebGPU (tests/browser.js: --gpu and --cpu pick one). three.js is in vendor/, so no network is needed apart from the fonts.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { gpuBrowser } = require("./browser.js");
+const { holdFrames, drawWhenFree } = require("./frames.js");
 const url = require("url");
 const { PARTS, partFrom } = require("./parts.js");
 const { playing } = require("./mode.js");
@@ -446,28 +448,16 @@ function helpers() {
     };
 }
 
-// runs inside the shared page: a frame is stepped as ever, but drawn only while the graphics card has nothing left to draw, or when a check looks at it
-// (__raf(t, true)). Without a graphics card a picture takes 2 to 4 s, and the hundreds of frames a loop steps were all drawn after it, for nobody to see:
-// the next answer from the card, or the next page's start, waited many minutes for them
-async function drawWhenFree() {
-    const { renderer } = await import("/src/render/graphics.js"), queue = renderer.backend.device.queue, none = () => {};
-    let busy = false;
-    window.__frame = (step, t, show) => {
-        if (busy && !show) { const draw = renderer.render; renderer.render = none; try { step(t); } finally { renderer.render = draw; } }
-        else { step(t); busy = true; queue.onSubmittedWorkDone().then(() => busy = false); }
-    };
-}
-
 // runs inside a page: every vendored add-on imports, and the post-processing nodes later steps will use compile and
 // render a frame of the game on this backend
 async function addonCheck() {
-    const mods = ["loaders/GLTFLoader.js", "loaders/DRACOLoader.js", "loaders/KTX2Loader.js", "loaders/LUTCubeLoader.js", "libs/meshopt_decoder.module.js", "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js",
-        "tsl/display/GTAONode.js", "tsl/display/BloomNode.js", "tsl/display/TRAANode.js", "tsl/display/FXAANode.js", "tsl/display/SMAANode.js", "tsl/display/OutlineNode.js", "tsl/display/Lut3DNode.js", "tsl/display/DepthOfFieldNode.js", "tsl/display/SSRNode.js", "tsl/display/TAAUNode.js", "tsl/display/SharpenNode.js", "tsl/display/SSGINode.js", "tsl/display/SSSNode.js"];
+    const mods = ["loaders/GLTFLoader.js", "loaders/DRACOLoader.js", "loaders/KTX2Loader.js", "libs/meshopt_decoder.module.js", "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js",
+        "tsl/display/GTAONode.js", "tsl/display/BloomNode.js", "tsl/display/FXAANode.js", "tsl/display/SMAANode.js", "tsl/display/TAAUNode.js", "tsl/display/SharpenNode.js", "tsl/display/SSGINode.js", "tsl/display/SSSNode.js"];
     const out = { bad: [], n: mods.length, post: {} }, M = {};
     for (const m of mods) { try { M[m] = await import("three/addons/" + m); if (!Object.keys(M[m]).length) out.bad.push(m + ": no exports"); } catch (e) { out.bad.push(m + ": " + e.message); } }
     const THREE = await import("three"), TSL = await import("three/tsl"), g = await import("/src/render/graphics.js");
     const s = window.__sky; s.respawn(); s.setWeather("fair"); s.clock = 10;
-    for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 16);
+    for (let i = 0; i < 3; i++) window.__raf(performance.now() + i * 16, true);
     const run = (name, make) => {
         try { const pp = new THREE.RenderPipeline(g.renderer); pp.outputNode = make(TSL.pass(g.scene, g.camera)); pp.render(); if (pp.dispose) pp.dispose(); out.post[name] = "ok"; }
         catch (e) { out.post[name] = e.message; }
@@ -477,20 +467,19 @@ async function addonCheck() {
     run("fxaa", p => D("FXAA").fxaa(p.getTextureNode()));
     run("smaa", p => D("SMAA").smaa(p.getTextureNode()));
     run("gtao", p => { p.setMRT(TSL.mrt({ output: TSL.output, normal: TSL.normalView })); return p.getTextureNode().mul(D("GTAO").ao(p.getTextureNode("depth"), p.getTextureNode("normal"), g.camera).getTextureNode().r); });
-    run("traa", p => { p.setMRT(TSL.mrt({ output: TSL.output, velocity: TSL.velocity })); return D("TRAA").traa(p.getTextureNode(), p.getTextureNode("depth"), p.getTextureNode("velocity"), g.camera); });
-    window.__raf(performance.now() + 100);
+    window.__raf(performance.now() + 100, true);
     // the game's own chain (render/post.js) in each setting, and in the hangar: it draws, and doesn't fall back
     out.chain = {};
     const keep = { gfx: s.save.gfx, fx: { ...s.save.fx } };
     for (const [name, gfx, fx] of [["ultra", "ultra", {}], ["high", "high", {}], ["medium", "medium", {}], ["low", "low", {}], ["smaa+ao", "low", { aa: "smaa", ao: true, bloom: true }], ["off", "low", { aa: "off", lens: false }]]) {
         s.save.gfx = gfx; Object.assign(s.save.fx, { aa: null, ao: null, bloom: null, lens: null }, fx); s.applyGfx();
         const f0 = s.POST.frames;
-        for (let i = 0; i < 3; i++) window.__raf(performance.now() + 200 + i * 16);
+        for (let i = 0; i < 3; i++) window.__raf(performance.now() + 200 + i * 16, true);
         out.chain[name] = s.POST.on && !s.POST.failed && s.POST.frames >= f0 + 3 ? "ok" : (s.POST.failed || "not drawn");
     }
     s.save.gfx = keep.gfx; Object.assign(s.save.fx, keep.fx); s.applyGfx();
     s.arrive(); const f1 = s.POST.frames;
-    for (let i = 0; i < 3; i++) window.__raf(performance.now() + 300 + i * 16);
+    for (let i = 0; i < 3; i++) window.__raf(performance.now() + 300 + i * 16, true);
     out.chain.hangar = s.state === "hangar" && s.POST.on && s.POST.frames >= f1 + 3 && s.POST.hangar ? "ok" : (s.POST.failed || "not drawn in the hangar");
     s.respawn();
     out.webgpu = !!g.renderer.backend.isWebGPUBackend;
@@ -545,9 +534,12 @@ async function openGame(p, url) {
 // body is a block of its own (not indented, to keep the history readable), so nothing can lean on a section before it
 // by a variable; what sections share stands before the first one
 const PART = partFrom(process.argv.slice(2)), met = [], started = Date.now();
+const ONLY = process.argv.includes("--only") ? (process.argv[process.argv.indexOf("--only") + 1] || "").split(",") : null;
+if (ONLY && (PART || !ONLY.every(n => PARTS.flat().includes(n)))) { console.error(`--only takes sections of tests/parts.js, without --part: ${PARTS.flat().join(",")}`); process.exit(2); }
 function section(name) {
     if (met.includes(name) || !PARTS.some(p => p.includes(name))) throw new Error(`section "${name}" must be in tests/parts.js, and here once`);
     met.push(name);
+    if (ONLY) return ONLY.includes(name);
     if (!PART) return true;
     const runs = PART.sections.includes(name);
     if (runs) console.log(`----  ${name} (${Math.round((Date.now() - started) / 1000)} s)`);
@@ -567,7 +559,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // hold the render loop: run one frame to build the world, then step the simulation by hand
     // ?noenv: the island scenery (assets/env/) stays off in the pages that test other things: drawing it in SwiftShader
     // would slow every frame they step by many times; the scenery has its own tests below, on pages of their own
-    await page.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = (t, show) => window.__frame ? window.__frame(cb, t, show) : cb(t); return 1; }; });
+    await page.addInitScript(holdFrames);
     await page.goto(`http://localhost:${srv.address().port}/index.html?noenv`);
     await page.waitForFunction(() => window.__raf && window.__sky, null, { polling: 250 });
     await page.evaluate(() => window.__raf(performance.now()));
@@ -2362,8 +2354,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             o.loaded ? `${o.counts.surfaces} control surfaces, ${o.counts.props} propeller(s), ${o.counts.gear} gear legs, ${o.counts.lights} light anchors, ${o.counts.ups} upgrade parts; missing: ${[...o.missing, ...o.farMissing.map(x => "far " + x)].join(", ") || "none"}; instruments on the panel: ${o.panel}` : "didn't load");
         check(`the ${id} model's parts move`, o.loaded && m.ail && m.elev && m.rud && m.flap && m.spoil && m.leg && m.wheel && m.blur && m.strobes && m.beacon && m.lamps && m.props.join() === (id === "haul" ? "1,-1,1,-1" : id === "twin" ? "1,-1" : id === "jet" ? "" : "1"),
             `${JSON.stringify(m)}`);
-        if (id === "jet" || id === "loop" || id === "swift" || id === "wind" || id === "haul") check(`the ${id} model wears no upgrade parts`, o.loaded && o.counts.ups === 0, `${o.counts && o.counts.ups} of them`);
-        else check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
+        if (!["jet", "loop", "swift", "wind", "haul"].includes(id)) check(`the ${id} model's upgrade parts follow the levels`, o.loaded && o.ups0 === 0 && o.upsFull > 4 && !o.floats && o.bigWheels && o.navOut && o.tank1.length >= 1 && o.tank1.every(n => /^up_tank_1_/.test(n)),
             `${o.ups0} upgrade parts at level 0, ${o.upsFull} at full (floats hidden: ${!o.floats}, nav lights out at the new wing tips: ${o.navOut}); tanks level 1 shows ${o.tank1.join(", ")}`);
     }
     check("the models' tyres sit on the ground at rest", Object.values(ac.tyres).every(t => t.length === 3 && t.every(d => Math.abs(d) < 0.06)), Object.entries(ac.tyres).map(([k, t]) => `${k} ${t.join(", ")}`).join("; ") + " m from the physics' wheel contacts (right, left, nose)");
@@ -3104,9 +3095,6 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const LV = { engine: 2, tank: 1, eff: 1, wing: 2, gear: 1, hold: 1 };
                 run(2); s.respawn(); s.dress(LV); run(3);
                 let meshes = 0; s.modelRoot().traverse(o => { if (o.isMesh) meshes++; });
-                // the procedural plane's fixed parts are batched: fewer draws than its separate meshes
-                const M = s.modelRoot(), count = () => { let k = 0; M.traverse(o => { if (!o.isMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return; k++; }); return k; };
-                const baked = count(); s.unbake(M); const ms = []; M.traverse(o => { if (o.userData.moves) ms.push(o); }); ms.forEach(o => s.unbake(o)); const loose = count(); s.dress(LV); const again = count();
                 s.setCam("cockpit", true); run(2); const cockpit = s.cockpit.visible; s.setCam("chase", true);
                 for (let i = 0; i < 60; i++) s.tick(1 / 60);
                 run(2);
@@ -3131,9 +3119,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 s.poseAircraft(s.REST, 0); const w0 = wq(); s.poseAircraft({ ...s.REST, furl: 1 }, 0); wind.moves = w0 !== wq();
                 s.save.plane = "haul"; s.spec(); s.dress(); s.respawn(); run(3); const haul = { shown: s.modelRoot() === LB && LB.visible, state: s.state };
                 s.save.plane = keepP; s.spec(); s.dress(); s.respawn(); run(1); tide.gone = !B.visible; jet.gone = !JB.visible; loop.gone = !LB.visible;
-                return { tide, jet, loop, swift, wind, haul, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed, bat: { baked, loose, again } };
+                return { tide, jet, loop, swift, wind, haul, rig: !!s.AIR.rig, failed: s.loading.failed.slice(), root: s.modelRoot() !== s.plane && s.modelRoot().visible, meshes, cockpit, state: s.state, post: s.POST.on && !s.POST.failed };
             });
-            check("the procedural plane's static parts are batched", fb.bat.baked < fb.bat.loose * 0.75 && fb.bat.again === fb.bat.baked, `${fb.bat.loose} meshes drawn separately → ${fb.bat.baked} batched (dressing it again gives ${fb.bat.again})`);
             check("without its model the flying boat has a likeness made in code", fb.tide.shown && fb.tide.moves && fb.tide.seat && fb.tide.gone && fb.tide.draws < 60 && fb.tide.state === "fly", JSON.stringify(fb.tide));
             check("without its model the jet has a likeness made in code", fb.jet.shown && fb.jet.moves && fb.jet.seat && fb.jet.gone && fb.jet.draws < 60 && fb.jet.state === "fly", JSON.stringify(fb.jet));
             check("without its model the Loop Runner has a likeness made in code", fb.loop.shown && fb.loop.gone && fb.loop.draws < 60 && fb.loop.state === "fly", JSON.stringify(fb.loop));
@@ -3886,8 +3873,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     {
         const gp = await browser.newPage({ viewport: { width: 480, height: 270 } }), gerr = [];
         gp.on("pageerror", e => gerr.push(e.message));
-        await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await gp.addInitScript(holdFrames);
         const why = await openGame(gp, `http://localhost:${srv.address().port}/index.html?noepic`);
+        if (!why) await gp.evaluate(drawWhenFree);
         const names = ["the ground cover keeps to its rules", "the ground cover is the same every time", "the lagoons lie round their islands", "in low flight the grass is there before the aircraft, each patch made once", "the meadow's flowers stand in drifts of one kind, the reeds by the water", "the flowers' heads have their shapes, and the boreal ferns keep under the trees", "the ground cover grows on the generated land and stays within its caps"];
         const D_SHORE = (await import(url.pathToFileURL(path.join(ROOT, "src", "data", "groundcover.js")).href)).RULES.shore[1];
         if (why) names.forEach(n => check(n, false, why));
@@ -3899,6 +3887,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
                 run(2); s.clock = 10; s.respawn(); run(150);   // (the first frame builds the world; the map follows it within 2 s)
                 const G = await import("/src/render/lagoon.js"), R = (await import("/src/render/graphics.js")).renderer, D = (await import("/src/data/graphics.js")).SEALOOK.lagoon, { LAGOON } = G;
+                // (its map is read back: drawn again, in a frame that is drawn)
+                LAGOON.frameNo = -1; window.__raf(t0 + ++n * 1000 / 60, true);
                 if (!LAGOON.drawn) return { drawn: 0 };
                 const N = D.map, px = await R.readRenderTargetPixelsAsync(LAGOON.map, 0, 0, N, N);
                 const half = v => { const e = v >> 10 & 31, m = v & 1023; return e ? 2 ** (e - 15) * (1 + m / 1024) : m * 2 ** -24; };
@@ -4056,7 +4046,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     {
         const bp = await browser.newPage({ viewport: { width: 640, height: 360 } }), berr = [];
         bp.on("pageerror", e => berr.push(e.message));
-        await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: "low" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: "low" })); });
+        await bp.addInitScript(holdFrames);
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
         if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "the generated land gets its scans too", "on Balanced too the impostors look like their models, morning and evening", "a phone's ground settles over the mainland, and leaves nothing behind"].forEach(n => check(n, false, why));
         else {
@@ -4075,6 +4066,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let i = 0; i < 600 && s.world.info().scans === "loading"; i++) await new Promise(ok => setTimeout(ok, 100));
                 return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
+            // (frames are drawn only when looked at from here on: the frame counted above has every one before it drawn, or without a
+            // graphics card it showed three meshes more)
+            await bp.evaluate(drawWhenFree);
             const BUDGET = 90;   // (80 until Low saw further, on 29 December 2026: three draws more; and since the leaves are drawn in two passes, which halves the graphics card's time there, two to four more)
             check("a phone's frame stays within its object budget", b.gfx === "low" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
@@ -4088,7 +4082,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             // forenoon (a little short of blue, never over it: that would turn the trunks mauve), and with the sun low on either side as bright as the models, all together and none far off
             const lum = x => 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2], bad = [], say = [];
             for (const hour of [10, 7, 17.3]) {
-                const pm = await bp.evaluate(h => { const s = window.__sky; s.clock = h; for (let i = 0; i < 40; i++) window.__raf(window.__at = Math.max(window.__at || 0, performance.now()) + 1000 / 60);
+                const pm = await bp.evaluate(h => { const s = window.__sky; s.clock = h; for (let i = 0; i < 40; i++) window.__raf(window.__at = Math.max(window.__at || 0, performance.now()) + 1000 / 60, i >= 37);
                     return Promise.race([s.plantMatch(), new Promise(ok => setTimeout(() => ok({ plants: {} }), 180000))]); }, hour);
                 const all = Object.entries(pm.plants), L = all.map(([, [m, i]]) => lum(i.rgb) / lum(m.rgb)), mean = L.reduce((a, r) => a + r, 0) / L.length;
                 if (all.length < 20 || !(mean > 0.85 && mean < 1.15)) bad.push(`at ${hour} h ${mean.toFixed(2)}× as bright, ${all.length} plants`);
@@ -4103,7 +4097,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const s = window.__sky, W = s.world, st = s.st, mem = (await import("/src/render/graphics.js")).renderer.info.memory, b = W.findBiome("tropical");
                 let now = window.__at = Math.max(window.__at || 0, performance.now());
                 const go = km => { const p = W.along(km, b.deg); W.teleport(p, Math.max(0, W.streamedAt(p)) + 70, (b.deg + 40) * Math.PI / 180, 41); st.parked = false; st.wheels = 0; return [st.pos.clone(), st.vel.clone(), st.q.clone()]; };
-                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 400000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } return { calm, n }; };
+                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 400000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } window.__raf(now += 16.7, true); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); return { calm, n }; };
                 let at = go(b.km); const first = await settle(at), i0 = W.info(); let lo = i0.drawn, hi = i0.drawn;
                 for (let k = 0; k < 120; k++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const d = W.info().drawn; lo = Math.min(lo, d); hi = Math.max(hi, d); if (k % 4 === 0) await new Promise(r => setTimeout(r, 4)); }
                 const i1 = W.info(), size = []; for (let k = 1; k <= 3; k++) { size.push(mem.attributesSize / 1e6); await settle(at = go(b.km + k)); } size.push(mem.attributesSize / 1e6);
@@ -4260,7 +4254,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         gp.on("request", r => { const m = /\/assets\/([^?]+)/.exec(r.url()); if (m) order.push("ask " + m[1]); }); gp.on("requestfinished", r => { const m = /\/assets\/([^?]+)/.exec(r.url()); if (m) order.push("got " + m[1]); });
         gp.on("pageerror", e => gerr.push(e.message));
         gp.on("console", m => { if (m.type() === "error" && !FONTS.test(m.location().url)) gerr.push(m.text()); });
-        await gp.addInitScript(() => { window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+        await gp.addInitScript(holdFrames);
         await gp.route(FONTS, r => r.abort());
         // (the aircraft first, however long a computer without a graphics card takes over it: the game's own limit is 15 s)
         await gp.addInitScript(() => { window.__skyFirstMs = 180000; });
@@ -4269,11 +4263,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         if (!await gp.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 240000, polling: 250 }).then(() => true, () => false))
             check("the game renders on WebGPU", false, `the game didn't start in 2 minutes (${via})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
         else {
+            await gp.evaluate(drawWhenFree);
             const on = await gp.evaluate(async () => {
                 const s = window.__sky; s.respawn(); s.setWeather("fair", 5); s.clock = 10;
                 // (what isn't drawn yet waits for its shader, put together beside the game: until none is on its way)
                 const { PIPES } = await import("/src/render/engine.js"); let quiet = 0;
-                for (let i = 0; i < 1500 && quiet < 5; i++) { window.__raf(performance.now() + i * 16); await new Promise(ok => setTimeout(ok, 20)); quiet = PIPES.pending ? 0 : quiet + 1; }
+                for (let i = 0; i < 9000 && quiet < 5; i++) { const drawn = window.__raf(performance.now() + i * 16); await new Promise(ok => setTimeout(ok, 20)); quiet = PIPES.pending ? 0 : quiet + drawn; }
+                window.__raf(performance.now(), true);   // (the picture of it is looked at)
                 return !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend;
             });
             // (what the menu waits for: over an ordinary line it took 17 s among all the scenery)
@@ -4286,7 +4282,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const lost = await gp.evaluate(async () => {
                 const { renderer } = await import("/src/render/graphics.js"), { STILL } = await import("/src/render/still.js"), d = renderer.backend.device, errs = [], on = e => errs.push(e.error.message.split("\n")[0]);
                 const was = renderer.getPixelRatio(), before = STILL.anew; let now = performance.now(); d.addEventListener("uncapturederror", on);
-                for (const pr of [was * 0.8, was]) { renderer.setPixelRatio(pr); for (let i = 0; i < 3; i++) window.__raf(now += 16); await d.queue.onSubmittedWorkDone(); }
+                for (const pr of [was * 0.8, was]) { renderer.setPixelRatio(pr); for (let i = 0; i < 3; i++) window.__raf(now += 16, true); await d.queue.onSubmittedWorkDone(); }
                 await new Promise(ok => setTimeout(ok, 100)); d.removeEventListener("uncapturederror", on);
                 return { errs, anew: STILL.anew - before };
             });

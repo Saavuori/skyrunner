@@ -1,6 +1,7 @@
 # The game's own tests (tests/flight.test.js) on GitHub's computers: drawn by the processor, the same everywhere.
 # They run in parts, side by side (tests/parts.js says which sections are in which); the last job passes only if every
 # part did and the parts together ran every check in tests/checks.txt exactly once.
+# After a merge they are not run again when main's files are exactly those a pull request's run passed with (job "tested").
 # This repository is public: the jobs may only read, hold no secrets, and must never run on somebody's own computer.
 name: Game tests
 on:
@@ -14,8 +15,36 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # The last job of a passing pull request's run leaves a note named after the tree it tested: the hash of every file of
+  # the merge it had checked out. A push of that very tree is not tested again. A note counts only from this workflow's
+  # successful run for a branch of this repository (not a fork's). Anything unclear, or an error here: the tests run.
+  tested:
+    name: have these files passed already
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$tree" --jq '.artifacts[].workflow_run | select(.head_repository_id == .repository_id) | .id'); do
+            url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq 'select(.conclusion == "success" and .event == "pull_request" and (.path | startswith(".github/workflows/tests.yml"))) | .html_url')
+            if [ -n "$url" ]; then echo "run=$url" >> "$GITHUB_OUTPUT"; break; fi
+          done
   part:
     name: part ${{ matrix.part }} of 7
+    needs: tested
+    # (also when "tested" was skipped or failed)
+    if: ${{ !cancelled() && !needs.tested.outputs.run }}
     runs-on: ubuntu-latest
     # the longest part, the ground cover, has taken 23 to 29 minutes
     timeout-minutes: 45
@@ -49,26 +78,48 @@ jobs:
           overwrite: true
           retention-days: 7
   whole:
-    name: every check ran and passed
-    needs: part
+    name: ${{ needs.tested.outputs.run && 'not run again, these files passed before' || 'every check ran and passed' }}
+    needs: [tested, part]
     # also after a failed part: a job that is skipped would count as passed
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Not run again
+        if: ${{ needs.tested.outputs.run }}
+        env:
+          RUN: ${{ needs.tested.outputs.run }}
+        run: echo "No check was run for this commit. Its files are exactly those that passed every check in $RUN" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+        if: ${{ !needs.tested.outputs.run }}
       - uses: actions/setup-node@v4
+        if: ${{ !needs.tested.outputs.run }}
         with:
           node-version: 24
       - uses: actions/download-artifact@v4
+        if: ${{ !needs.tested.outputs.run }}
         with:
           pattern: part-*
           path: ${{ runner.temp }}/parts
           merge-multiple: true
       - name: The parts together are the whole suite
+        if: ${{ !needs.tested.outputs.run }}
         run: node tests/parts.js "$RUNNER_TEMP/parts"
       - name: Every part passed
-        if: ${{ always() }}
+        if: ${{ always() && !needs.tested.outputs.run }}
         run: test "$PARTS" = success
         env:
           PARTS: ${{ needs.part.result }}
+      # the note that lets the merge of these very files go untested (only reached when every step above passed)
+      - name: Note which files passed
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed.txt"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: passed-${{ env.TREE }}
+          path: ${{ runner.temp }}/passed.txt
+          retention-days: 30
+          overwrite: true

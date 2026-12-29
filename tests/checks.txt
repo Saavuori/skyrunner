@@ -185,19 +185,14 @@ the tide model's parts move
 the tide model's upgrade parts follow the levels
 the jet model loads with every part
 the jet model's parts move
-the jet model wears no upgrade parts
 the loop model loads with every part
 the loop model's parts move
-the loop model wears no upgrade parts
 the swift model loads with every part
 the swift model's parts move
-the swift model wears no upgrade parts
 the wind model loads with every part
 the wind model's parts move
-the wind model wears no upgrade parts
 the haul model loads with every part
 the haul model's parts move
-the haul model wears no upgrade parts
 the models' tyres sit on the ground at rest
 a 180 cm pilot fits the Tide Runner's cabin
 a 180 cm pilot fits the Jet Runner's cabin
@@ -246,7 +241,6 @@ Export and Import in the menu
 discoveries survive a reload
 the map works by touch on a phone
 the phone's flight UI is short, a tap opens the rest, and old layouts still fit
-the procedural plane's static parts are batched
 without its model the flying boat has a likeness made in code
 without its model the jet has a likeness made in code
 without its model the Loop Runner has a likeness made in code

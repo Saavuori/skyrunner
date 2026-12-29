@@ -1404,11 +1404,20 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 
 `.github/workflows/tests.yml` runs `tests/flight.test.js` for every pull request and every push to `main`, in seven parts side
 by side, on computers with no graphics card. The repository is public: the jobs may only read, and hold no secrets. A full
-run has taken 20 to 30 minutes; the computers differ a lot in speed.
+run has taken 20 to 40 minutes; the computers differ a lot in speed.
+
+- **Not twice for the same files.** When a pull request's run has passed, its last job leaves an artifact `passed-<tree>`
+  (the hash of every file it had checked out). A push to `main` of that very tree runs no check: the job "tested" finds the
+  note, and the last job is then named "not run again, these files passed before" and links the run that passed. Only a
+  successful run of this workflow for a branch of this repository counts; anything else, and the tests run.
+- **Frames drawn only when looked at** (`tests/frames.js`). Without a graphics card a picture takes 2 to 4 s, so on the
+  pages that step hundreds of frames one is drawn only while the card is free. A check that looks at what drawing does (a
+  picture, a count of what is drawn or sent, the card's errors) asks for its frames: `__raf(t, true)`.
 
 - **Sections and parts.** The checks stand in sections, `if (section("map")) { … }`. `tests/parts.js` says which sections
   are in which part, shared out by the time they take. `node tests/flight.test.js --part 2/7` runs one part, on a freshly
-  opened page; without the option every section runs. A section must set up what it needs: the one before it may not have run.
+  opened page; `--only map,hub` runs those sections; without either every section runs. A section must set up what it needs:
+  the one before it may not have run.
 - **Every check, once.** `tests/checks.txt` lists the name of every check, in the order of the whole run. The last job,
   "every check ran and passed", fails unless every part passed and together they ran each name on the list exactly once.
 - **Adding to the tests.** A new check needs its line in `tests/checks.txt`, and a new section its place in `tests/parts.js`.
