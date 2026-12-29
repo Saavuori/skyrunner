@@ -21,6 +21,15 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Hammerheads and flying fish (30 December 2026)
+
+Version 111.
+
+- **A school of 64 hammerheads** (half as many on Low) mills round over pale sand 900 m from Stillwater's strip, larger than life, readable from 60 m and above.
+- **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
+- **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
+- **Fixed:** the authored islands' strips lost their own colour when the airfield models arrived, and turned brown.
+
 ## Stillwater's reef comes alive (December 2026)
 
 - **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.
