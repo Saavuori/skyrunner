@@ -2607,8 +2607,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 9,
-      "size": 161482
+      "version": 13,
+      "size": 160533
     },
     {
       "id": "creature.duckbill",
@@ -4829,6 +4829,30 @@
       "size": 497920
     },
     {
+      "id": "creature.buffalo",
+      "path": "creatures/buffalo.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 3,
+      "size": 251044
+    },
+    {
+      "id": "creature.buffalo.herd",
+      "path": "creatures/buffalo_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 121280
+    },
+    {
+      "id": "creature.buffalo.bones",
+      "path": "creatures/buffalo_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 3,
+      "size": 392640
+    },
+    {
       "id": "creature.dragon",
       "path": "creatures/dragon.glb",
       "kind": "gltf",
@@ -4981,6 +5005,32 @@
       "size": 50342
     },
     {
+      "id": "creature.tex.meadow_color",
+      "path": "creatures/meadow_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 2,
+      "size": 93748
+    },
+    {
+      "id": "creature.tex.meadow_normal",
+      "path": "creatures/meadow_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 144356
+    },
+    {
+      "id": "creature.tex.meadow_orm",
+      "path": "creatures/meadow_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 2,
+      "size": 19554
+    },
+    {
       "id": "creature.searock",
       "path": "creatures/searock.glb",
       "kind": "gltf",
@@ -5003,6 +5053,30 @@
       "lazy": true,
       "version": 1,
       "size": 192
+    },
+    {
+      "id": "creature.stag",
+      "path": "creatures/stag.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 233632
+    },
+    {
+      "id": "creature.stag.herd",
+      "path": "creatures/stag_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 2,
+      "size": 127988
+    },
+    {
+      "id": "creature.stag.bones",
+      "path": "creatures/stag_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 2,
+      "size": 335040
     },
     {
       "id": "creature.iguana",

@@ -1758,6 +1758,16 @@ The flaps and the air brakes in the air work themselves as before, and the fligh
 - Silent glider, upside down, lowest loop and softest landing, each ending by skill rather than patience, with computer pilots flown by the tests.
 - Left out: time beside animals (with the dolphins it was fiddly and could not be flown the same way twice; beside a herd it is either frightening them or circling for as long as you like) and loops in a row (a good pilot never has to stop).
 
+## Veilcrown alive (version 104)
+
+The owner flew Veilcrown and asked where the animals were: 23 small deer stood like statues, mostly far from anywhere one flies.
+
+- About 350 animals in 15 herds and two lone giants (9 m, pale): **crown stags** (4.5 m, red-brown with a cream rump and pale antlers) and **mere buffalo** (6 m, blue-black with pale crescent horns), our own, made in Blender by the creature scripts. They graze, walk, run from a low aircraft, keep to their meadow or bank and come back; dust and spray show them from far off. Solid to the aircraft.
+- They are where one flies: beside both ends of Landfall strip, on the gorge floor, in the shallows and on the meadows of the lake under Mere Strip. No bush is in flower near their meadows (a tawny animal was taken for one).
+- **Flocks that rise** (`src/life/flocks.js`): hundreds of egrets in the trees and herons in the shallows go up as the aircraft comes and settle again after.
+- Eagles low over the rising air; the herons that were placed nowhere are now there.
+- The arrow leads to the nearest herd from either strip.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
