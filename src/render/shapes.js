@@ -20,8 +20,9 @@ export function shaped(bm) {
     const a = bm.material;
     if (!(a.alphaTest > 0) || a.transparent) return;
     const shape = new THREE.MeshBasicNodeMaterial({ side: a.side, alphaTest: a.alphaTest, colorWrite: false, fog: false, toneMapped: false });
-    // (no picture of its own: its alpha would count twice, with the opacity's)
-    Object.assign(shape, { name: a.name + " shape", positionNode: a.positionNode, opacityNode: a.opacityNode, maskNode: a.maskNode, colorNode: vec4(0, 0, 0, uOwn) });
+    // (?? null: some are three.js's plain materials, without these fields, and it takes undefined for a node.
+    // No picture of its own: its alpha would count twice, with the opacity's)
+    Object.assign(shape, { name: a.name + " shape", positionNode: a.positionNode ?? null, opacityNode: a.opacityNode ?? null, maskNode: a.maskNode ?? null, colorNode: vec4(0, 0, 0, uOwn) });
     // The light: never cut (the depth says where), but its shadow is as it was: the picture's alpha, tested. (three.js's shadows don't read opacityNode)
     const light = a.clone();
     for (const k of Object.keys(a)) if (/Node$/.test(k)) light[k] = a[k];
