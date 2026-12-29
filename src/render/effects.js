@@ -3,8 +3,8 @@ import { V3 } from "../util.js";
 import { glowTex, lin, scene } from "./graphics.js";
 import { puffTex } from "../world/weather.js";
 
-// ---------- tyre smoke, spray ----------
-// (a crash has its own: render/puffs.js)
+// ---------- spray ----------
+// (a crash has its own: render/puffs.js; the dust off the wheels too: render/dust.js)
 const fx = [];
 export function emit(at, { n = 1, color = "#ffffff", size = 2, grow = 3, life = 2, spread = 1, up = 1, speed = 2, add = false, opacity = 0.55, vel = null } = {}) {
     const col = lin(color);

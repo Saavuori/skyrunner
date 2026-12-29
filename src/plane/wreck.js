@@ -240,7 +240,7 @@ function begun(t) {
         throwPuffs(N(70 + 110 * hard), at, { kind: STREAK, v: ahead, out: 4 + 9 * hard, up: [4, 10 + 13 * hard], wide: 2.2, size: [0.03, 0.11], grow: [0.02, 0.14], life: [1.2, 2.6], hold: 0.35, fall: 9.8, color: WHITE, alpha: 0.62, ground: F, wind: 0.2 });
         throwPuffs(N(20 + 34 * hard), at, { v: ahead, out: 3 + 5 * hard, up: [3, 7 + 11 * hard], wide: 2.6, size: [0.9, 1.8], grow: [2.6, 5.2], life: [1.1, 2.6], hold: 0.7, fall: 7.5, color: WHITE, alpha: 0.5, ground: F, wind: 0.5 });
         throwPuffs(N(16), at, { v: ahead.clone().multiplyScalar(0.4), out: 8 + 5 * hard, up: [0.5, 2], wide: 3, size: [0.8, 1.4], grow: [2.4, 4.4], life: [1.8, 3.4], hold: 1.6, fall: 1, color: WHITE, alpha: 0.28, ground: F, wind: 0.6 });
-        if (L === 0) { seaRing(S.p.x, S.p.z, 0.7, 3.4, 1.5, 0.3); seaRing(S.p.x, S.p.z, 0.5, 2.1, 0.8, 0.3); }
+        if (L === 0) { seaRing(S.p.x, S.p.z, 1.2, 3.2, 2, 0.11); seaRing(S.p.x, S.p.z, 0.8, 1.6, 1, 0.14); }
         noiseBurst(1.5, 0.35 + 0.35 * hard, 520); noiseBurst(0.5, 0.3 + 0.4 * hard, 150);
     } else {
         const high = wall && S.p.y - g > 4;   // (a tree's crown, a tower: no earth up there)

@@ -1,5 +1,6 @@
 take-off run
 same physics at any frame rate
+the wheels throw up dust as they meet the ground
 the same flight at 30, 60 and 144 fps
 the flaps set themselves for the take-off
 with the throttle closed it brakes by itself and stops

@@ -425,6 +425,26 @@ function helpers() {
             const run = n => { for (let i = 0; i < n; i++) { st.thr = thr; s.stick.y = stick; this.frames(1); } };
             run(secs * 60); s.setCam("orbit", true); Object.assign(s.cam.orbit, orbit); run(more); s.stick.y = 0; this.quiet();
         },
+        // a touchdown at 55 kt, 1.2 m/s down, on a strip of surface `surf` (or on rw), seen `t` s after the wheels meet it
+        touch({ surf, rw, t = 0.4, low = false }) {
+            const s = window.__sky, st = s.st;
+            if (!rw) { let k = 0; while (k < 60 && !(s.island(k).rw && s.island(k).rw.surf === surf)) k++; s.clock = 11; s.save.at = s.island(k).rw.id; s.respawn(); s.setWeather("fair"); s.setWind(2, 1); this.frames(1); rw = s.island(k).rw; }
+            const a = -rw.len / 2 + 60, x = rw.x + rw.dx * a, z = rw.z + rw.dz * a, y = Math.atan2(-rw.dx, -rw.dz);
+            this.over(x, z, 2.1, y, 55); st.vel.y = -1.2; st.thr = st.rpm = 0; st.airT = 5; s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.2, pitch: low ? 0.3 : 0.14, dist: 15 });
+            const was = s.touch.TOUCH.bursts; let i = 0; for (; i < 300 && s.touch.TOUCH.bursts === was; i++) { st.thr = 0; this.frames(1); }
+            if (low) { s.save.gfx = "low"; s.applyGfx(); }
+            for (let k = 0; k < t * 60; k++) { st.thr = 0; this.frames(1); }
+            this.quiet(); console.log(`sight touch ${s.touch.TOUCH.kind}: ${s.touch.now()} puffs, ${s.touch.TOUCH.bursts - was} bursts, ${s.state}`);
+        },
+        // the same on the open sea, on floats or in the flying boat
+        alight({ t = 0.4, tide = false, orbit = { yaw: 2.2, pitch: 0.14, dist: 15 } }) {
+            const s = window.__sky, st = s.st, n = s.touch.TOUCH.splashes; s.save.at = "home.strip.00";
+            if (tide) this.boat({ wind: 3, secs: 0.1, more: 0 }); else this.afloat({ wind: 3, secs: 0.1 });
+            this.over(0, 2500, tide ? 3.4 : 3.2, 0.6, 56); st.gear = st.gearTo = 0; st.vel.y = -0.7; st.airT = 5; st.afloat = 0; st.thr = st.rpm = 0; s.setCam("orbit", true); Object.assign(s.cam.orbit, orbit);
+            let i = 0; for (; i < 300 && !st.afloat; i++) { st.thr = 0; this.frames(1); }
+            for (let k = 0; k < t * 60; k++) { st.thr = 0; this.frames(1); }
+            this.quiet(); console.log(`sight alight: ${s.touch.now()} puffs, ${s.touch.TOUCH.splashes - n} splashes, ${JSON.stringify(s.sea.fx())}, ${s.state}`);
+        },
         // the sea's scenes: on floats (the Floats upgrade) on the open sea 2.5 km south of Home Key, heading yaw, moving at
         // kt knots with the throttle at thr for secs seconds (the flight model runs: the floats ride the waves drawn)
         afloat({ wind = 0, from = 0.6, wx = "fair", kt = 0, yaw = 0, thr = 0, secs = 4, clock = 10.5, x = 0, z = 2500 } = {}) {
@@ -922,6 +942,18 @@ const SCENES = [
     { name: "134-sea-lee-1500ft", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("scattered", 2); s.setWind(10, 0.5); const is = s.island(1), x = is.x - Math.sin(0.5) * is.R * 2.2 + 600, z = is.z + Math.cos(0.5) * is.R * 2.2 + 300; SH.over(x, z, 460, SH.toward(x, z, is.x, is.z), 85); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 0.15, pitch: 0.42, dist: 24 }); SH.fly(0.3); SH.quiet(); } },
     // the landing run on floats: the wake widening behind, spray from the bows
     { name: "135-float-run", run: () => { const s = __sky; SH.afloat({ wind: 4, wx: "fair", kt: 38, yaw: 0.6, thr: 0.5, secs: 5 }); s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.5, pitch: 0.3, dist: 26 }); for (let i = 0; i < 50; i++) { s.st.thr = 0.5; SH.frames(1); } SH.quiet(); } },
+    // what the wheels and the floats leave (plane/touch.js): each touchdown `t` s after the main wheels meet the ground, on a
+    // paved, a grass and a gravel strip, on a dirt one of the generated world, and on a meadow; on the water, and the lines behind
+    ...[["143-touch-paved", "paved", 0.35], ["144-touch-grass", "grass", 0.35], ["145-touch-gravel", "gravel", 0.35], ["146-touch-gravel-roll", "gravel", 1.6], ["147-touch-gravel-low", "gravel", 0.7]].map(([name, surf, t]) => ({ name, arg: { surf, t, low: /low/.test(name) }, run: a => SH.touch(a) })),
+    { name: "148-touch-dirt", run: async () => { const pl = await SH.genAt(await SH.genPlace(p => p.family === "arid" && p.rw.surf === "dirt", "arid"), { clock: 15 }); SH.touch({ rw: __sky.world.fields.live(pl).rw, t: 0.5 }); } },
+    { name: "149-touch-water", run: () => SH.alight({ t: 0.35 }) },
+    { name: "150-touch-water-lines", run: () => SH.alight({ t: 5, orbit: { yaw: 2.75, pitch: 0.42, dist: 34 } }) },
+    { name: "151-touch-tide", run: () => SH.alight({ t: 3, tide: true, orbit: { yaw: 2.75, pitch: 0.42, dist: 34 } }) },
+    // and on a lake, Veilcrown's Mere, which is drawn by the inland water's own material
+    { name: "153-touch-lake", run: async () => { const s = __sky, up = s.save.up; s.save.at = "home.strip.00"; s.save.plane = "runner"; up.floats = 1; s.spec(); s.dress(); await SH.isle([300, 291.9, 330], [420, 293.5, 262], { clock: 13, fov: 48 }); const st = s.st, X = s.freeCam.pos.x, Z = s.freeCam.pos.z, y = SH.toward(X, Z, X + 120, Z - 68);
+        s.freeCam = null; s.state = "fly"; document.body.classList.remove("noui"); st.pos.set(X, 292.6, Z); st.q.set(0, Math.sin(y / 2), 0, Math.cos(y / 2)); st.vel.set(-Math.sin(y), 0, -Math.cos(y)).multiplyScalar(18); st.w.set(0, 0, 0); st.wheels = 0; st.parked = false; st.airT = 5; st.ias = 18; s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.75, pitch: 0.42, dist: 30 });
+        for (let i = 0; i < 200; i++) { st.thr = 0.3; SH.frames(1); } SH.quiet(); console.log(`sight lake: ${JSON.stringify(s.sea.fx())} ${s.touch.TOUCH.kind} ${s.state} ${st.afloat}`); } },
+    { name: "152-touch-water-low", run: () => { __sky.save.gfx = "low"; __sky.applyGfx(); SH.alight({ t: 4, orbit: { yaw: 2.75, pitch: 0.42, dist: 34 } }); } },
     // golden hour, low over the sea towards the sun: its glitter follows the waves' own slopes
     { name: "136-sea-glitter", run: () => { const s = __sky; s.clock = 17.2; s.respawn(); s.setWeather("fair"); s.setWind(5, 2.0); SH.frames(2); const d = s.sea.sunDir(); SH.over(0, 2500, 24, Math.atan2(-d.x, -d.z), 70); SH.fly(1); SH.quiet(); } },
     // whitecaps in showers from 15 and 60 m: thin, drawn out along the wind, no cut-out edges
