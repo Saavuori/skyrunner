@@ -4,7 +4,7 @@
 // (ENGINE turns them off, for the tests). Look at each again when vendor/ is updated. docs/SPEED_AND_QUALITY.md has the measurements.
 import * as THREE from "three";
 
-export const ENGINE = { hidden: true, layerMips: false };
+export const ENGINE = { hidden: true, layerMips: false, rows: true, sent: 0 };   // (sent: bytes of tables in rows, so far)
 
 // WebGPUTextureUtils.updateTexture sends only the first level of an array of pictures, though the texture has room for the
 // levels it was given (texture.mipmaps, the first among them): here the others go too. After renderer.init().
@@ -19,6 +19,33 @@ export function layerMips(renderer) {
         return r;
     };
     ENGINE.layerMips = true;
+}
+
+// A picture that is a table (where each tree of a batch stands, its colour, which are drawn) is sent whole when one row of it changes: a few trees
+// come within reach, and twenty tables of up to 0.8 MB go to the graphics card in one frame, 6 ms of it. A table whose writer marks the rows it
+// changes (markRow) has only those sent. One never marked, or not on the card yet, goes whole as before. After renderer.init().
+const GAP = 4;   // (rows between two marked ones that are sent along with them: a call costs as much as some rows)
+export function markRow(t, from, to = from) {
+    let r = t.rows; const h = t.image.height;
+    if (!r || r.length !== h) r = t.rows = new Uint8Array(h);
+    for (let i = Math.max(0, from); i <= to && i < h; i++) r[i] = 1;
+}
+export function rowsOnly(renderer) {
+    const U = renderer.backend.textureUtils, B = renderer.backend, own = U && U.updateTexture;
+    if (!own) return;
+    U.updateTexture = function (t, options) {
+        const r = t.rows, gpu = r && B.get(t).texture;
+        if (!r || !gpu || !t.onCard || t.onCard !== gpu || !ENGINE.rows || t.flipY) { const q = own.call(this, t, options); if (r) { r.fill(0); t.onCard = B.get(t).texture; } return q; }
+        const { width, height, data } = t.image, line = data.length / height, bytes = line * data.BYTES_PER_ELEMENT; let any = false;
+        for (let a = 0; a < height; a++) {
+            if (!r[a]) continue;
+            let b = a; for (let i = a + 1; i < height && i <= b + GAP; i++) if (r[i]) b = i;
+            B.device.queue.writeTexture({ texture: gpu, origin: [0, a, 0] }, data, { offset: a * bytes, bytesPerRow: bytes }, [width, b - a + 1, 1]);
+            ENGINE.sent += (b - a + 1) * bytes; any = true; a = b;
+        }
+        if (!any) { own.call(this, t, options); }
+        r.fill(0);
+    };
 }
 
 // Object3D.updateMatrixWorld works out every object's matrices each frame, the hidden ones' too, and most of what the game keeps in

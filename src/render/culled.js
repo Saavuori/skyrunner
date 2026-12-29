@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { VIEW } from "./shadowkeep.js";
+import { markRow } from "./engine.js";
 import { LEAF, LEVELS, SHADE_LEVEL, levelAt } from "./leaves.js";
 
 // ---------- of a batch, only what each view can see ----------
@@ -61,11 +62,14 @@ export class Patches {
 // (parts: for crowns that thin out, render/leaves.js: each shape's index counts at each level; a view then has a command for each shape and level)
 export function culled(bm, patches, parts = null) {
     const max = bm.maxInstanceCount, cell = new Int32Array(max).fill(-1), shape = new Uint16Array(max), lists = new WeakMap(), round = [], LV = parts ? LEVELS : 1, pos = parts ? new Float32Array(max * 3) : null, level = parts ? new Uint8Array(max) : null;
-    const own = { add: bm.addInstance, set: bm.setMatrixAt, drop: bm.deleteInstance };
+    const own = { add: bm.addInstance, set: bm.setMatrixAt, tint: bm.setColorAt, drop: bm.deleteInstance };
+    // (the rows of its tables that a plant's place and colour are in: only those are sent, render/engine.js)
+    const changed = id => { const m = bm._matricesTexture, c = bm._colorsTexture; markRow(m, Math.floor(id * 4 / m.image.width)); if (c) markRow(c, Math.floor(id / c.image.width)); };
     let ver = 0, top = 0, at = [];
-    bm.addInstance = function (g) { const id = own.add.call(this, g); shape[id] = g; cell[id] = -1; if (id >= top) top = id + 1; return id; };
+    bm.setColorAt = function (id, c) { const r = own.tint.call(this, id, c); changed(id); return r; };
+    bm.addInstance = function (g) { const id = own.add.call(this, g); changed(id); shape[id] = g; cell[id] = -1; if (id >= top) top = id + 1; return id; };
     bm.setMatrixAt = function (id, m) {
-        own.set.call(this, id, m);
+        own.set.call(this, id, m); changed(id);
         if (pos) { pos[id * 3] = m.elements[12]; pos[id * 3 + 1] = m.elements[13]; pos[id * 3 + 2] = m.elements[14]; }
         const g = shape[id], s = round[g] || (round[g] = this.getBoundingSphereAt(g, new THREE.Sphere()).clone());
         _s.copy(s).applyMatrix4(m);
@@ -91,7 +95,7 @@ export function culled(bm, patches, parts = null) {
             L.starts[m] = G[s].start * bytes; L.counts[m] = p ? p[g % LV] : G[s].count; L.inst[m++] = k; n += k;
         }
         for (let i = 0; i < top; i++) { const c = cell[i]; if (c >= 0 && seen[c]) out[at[shape[i] * LV + (parts ? level[i] : 0)]++] = i; }
-        L.n = n; L.m = m; L.bytes = bytes; L.tex.needsUpdate = true;
+        L.n = n; L.m = m; L.bytes = bytes; L.tex.needsUpdate = true; markRow(L.tex, 0, Math.floor(Math.max(0, n - 1) / L.tex.image.width));
     };
     bm.onBeforeRender = function (renderer, scene, camera) {
         if (!camera.isOrthographicCamera) VIEW.last = [this, renderer, scene, camera];

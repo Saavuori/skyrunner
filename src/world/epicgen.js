@@ -3,6 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { needleMesh } from "./needles.js";
+import { lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
@@ -93,6 +94,18 @@ export function buildRelief(key, N, j0, j1) {
         out[o] = H[q]; out[o + 1] = nx * l; out[o + 2] = nz * l; out[o + 3] = woodsAt(C, (i + 0.5) * s - D.R, (j + j0 + 0.5) * s - D.R, H[q], l);
     }
     return { out };
+}
+// the same as the graphics card takes it (16-bit floats, rounded as three.js's toHalfFloat does), and the heights by themselves
+const HF = new Float32Array(1), HI = new Uint32Array(HF.buffer);
+function toHalf(v) {
+    HF[0] = Math.min(65504, Math.max(-65504, v)); const x = HI[0], s = x >>> 16 & 0x8000, e = (x >>> 23 & 255) - 127, m = x & 0x7fffff;
+    return e < -24 ? s : e < -14 ? s | (0x400 >> -e - 14) + (m >> -e - 1) : s | (e + 15 << 10) + (m >> 13);
+}
+export function reliefPicture(key, N, j0, j1) {
+    const { out } = buildRelief(key, N, j0, j1), half = new Uint16Array(out.length), H = new Float32Array(out.length / 4);
+    for (let i = 0; i < out.length; i++) half[i] = toHalf(out[i]);
+    for (let i = 0; i < H.length; i++) H[i] = out[i * 4];
+    return { half, H };
 }
 // Light on the island from the sun at (sx, sy, sz): for each cell of an M × M picture, how much of the sun the mountains let
 // through (0..255; soft at the edge) and how open the sky is above it. H: the relief map's heights (N × N)
@@ -333,13 +346,14 @@ export function buildSolid(key, i, cell) {
 export function runJob(m, state) {
     switch (m.what) {
         case "tile": return buildTile(m.key, m.x0, m.z0, m.size, m.n);
-        case "relief": return buildRelief(m.key, m.N, m.j0, m.j1);
+        case "relief": return reliefPicture(m.key, m.N, m.j0, m.j1);
         case "land": return { out: epicIsle(m.key).C.land.rows(m.j0, m.j1) };
         case "woods": return buildWoods(m.key, m.x0, m.z0, m.size, m.under);
         case "solid": return buildSolid(m.key, m.i, m.cell);
         case "caverock": return buildCaveRock(m.key, m.x0, m.z0);
         case "cavefloor": return buildCaveFloor(m.key, m.x0, m.z0) || { idx: new Uint32Array(0) };
         case "needles": { const { D, needles } = epicIsle(m.key); return needleMesh(needles.list.filter(r => r.x >= m.x0 && r.x < m.x0 + m.size && r.z >= m.z0 && r.z < m.z0 + m.size), D.seed, m.fine); }
+        case "water": { const I = epicIsle(m.key); return m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
         case "heights": state[m.key] = m.H; return {};
         case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };
         default: throw new Error("unknown job " + m.what);

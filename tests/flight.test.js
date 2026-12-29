@@ -2403,6 +2403,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
             "terrain.js": "the ground's colours",
             "vegetation.js": "builds the islands' meshes and the procedural trees",
+            "watershape.js": "the shapes of the authored islands' water, drawn only (where water is, and how high, comes from epic.js, which is checked)",
             "weather.js": "the weather of a flight and its clouds (live simulation, not geography)",
         };
         const BANNED = /\bMath\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|pow|hypot|cbrt|random)\b|\*\*/;
@@ -3734,7 +3735,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const W = 480, H = 270, rt = new T.RenderTarget(W, H), shot = async (o, v) => { KEEP.on = o === "keep" ? v : true; SHAPES.on = o === "shapes" ? v : true; shapesFrame(); CULL.on = o === "cull" ? v : true; ENGINE.hidden = o === "hidden" ? v : true; STILL.on = o === "still" ? v : true; L.forEach(q => { q.needsUpdate = true; }); for (let i = 0; i < 2; i++) { R.setRenderTarget(rt); R.render(GR.scene, GR.camera); R.setRenderTarget(null); } return R.readRenderTargetPixelsAsync(rt, 0, 0, W, H); };
                 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) n++; return n; };
                 out.pic = {}; for (const o of ["cull", "hidden", "still", "keep", "shapes"]) { const a = await shot(o, true), b = await shot(o, false), c = await shot(o, true); out.pic[o] = [differ(a, b), differ(a, c), a.length]; }
-                CULL.on = ENGINE.hidden = STILL.on = KEEP.on = SHAPES.on = true; rt.dispose();
+                CULL.on = ENGINE.hidden = STILL.on = KEEP.on = SHAPES.on = true;
+                // the batches' tables: moved about so that trees come and go, only the rows that changed are sent; then all of every table, and the picture is the same
+                { const p0 = s.st.pos.clone(), sent = ENGINE.sent; for (let i = 0; i < 24; i++) { s.st.pos.x = p0.x + Math.sin(i / 24 * 6.2832) * 240; await step(1); } s.st.pos.copy(p0); await step(12); out.rows = ENGINE.sent - sent;
+                  await shot("", true); const a = await shot("", true); ENGINE.rows = false; let n = 0; GR.scene.traverse(o => { if (o.isBatchedMesh) for (const t of [o._matricesTexture, o._colorsTexture]) if (t) { t.needsUpdate = true; n++; } }); await shot("", true); const b = await shot("", true); ENGINE.rows = true; out.tables = [n, differ(a, b), a.length]; }
+                rt.dispose();
                 // the view has its own list of trees in every frame, also where a shadow map is drawn in the middle of it
                 { const B = R.backend, draw = B.draw, lists = new Map(), s0 = KEEP.still, c0 = KEEP.copies; B.draw = function (ro) { const o = ro.object; if (o.isBatchedMesh && o._indirectTexture && !ro.camera.isOrthographicCamera && ro.camera === GR.camera) { const k = o.name; if (!lists.has(k)) lists.set(k, new Set()); lists.get(k).add(o._indirectTexture.id); } return draw.apply(this, arguments); };
                   await step(40); B.draw = draw; out.lists = [...lists].map(([k, v]) => [k, v.size]); out.keep = [KEEP.still - s0, KEEP.copies - c0]; out.shapes = SHAPES.list.filter(q => q.bm.visible).map(q => [q.bm.name, q.bm.material === q.light, q.o.visible]); }
@@ -3745,6 +3750,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("a shadow map kept a while is read where it was drawn", en.maps === 4 && en.kept > 10 && en.moved === 0, `${en.maps} maps; ${en.kept} times one was kept for a frame, ${en.moved} times its matrix moved all the same`);
             check("the view draws its own trees, whatever shadow map is drawn meanwhile", en.lists.length > 2 && en.lists.every(([, n]) => n === 1), en.lists.map(([k, n]) => `${k}: ${n}`).join("; "));
             check("what stands still in a shadow map is drawn now and then, what moves every frame", en.keep[0] > 2 && en.keep[0] < 24 && en.keep[1] >= 78, `in 40 frames ${en.keep[0]} drawings of what stands still, ${en.keep[1]} copies with what moves on top`);
+            check("only the changed rows of the trees' tables are sent, and nothing is missed by it", en.rows > 0 && en.tables[0] > 10 && en.tables[1] <= en.tables[2] * 0.0002, `${(en.rows / 1024).toFixed(0)} KB in rows; against all ${en.tables[0]} tables sent whole ${en.tables[1]} of ${en.tables[2]} values differ`);
             check("leaves are drawn as shapes, then lit", en.shapes.length > 0 && en.shapes.every(q => q[1] && q[2]), en.shapes.map(q => q[0]).join(", "));
             check("drawing only what is seen changes nothing in the picture", Object.values(en.pic).every(([d, again, n]) => d <= again + n * 0.0002), Object.entries(en.pic).map(([k, [d, again, n]]) => `${k}: ${d} of ${n} values differ (${again} between two the same)`).join("; "));
             // a still mesh given new buffers in the old ones' place, as the far trees are when a tile of ground comes or goes: they must be sent

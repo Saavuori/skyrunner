@@ -258,6 +258,7 @@ function landMat(U, look, lib, solid) {
 }
 
 // ---------- a view of one island ----------
+const WAIT_SCANS = 5000, NEAR_SHOWN = 6000;   // ms; m from its shore
 function makeView(isle) {
     const group = new THREE.Group(); group.name = "epic " + isle.key;
     // (detail: an island of slender things is drawn finer from further off: src/data/epic.js)
@@ -265,16 +266,19 @@ function makeView(isle) {
     const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, top: Math.max(4, Math.ceil(2 * isle.D.R / TOP)), dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
     // (High and Ultra draw the first island from the land map too, with the mountains' big scans)
     const land = LOOK_NEW && LANDS[isle.D.look] ? isle.D.look : LOOK_NEW && hasRelief() && !isle.D.stone ? "basin" : null;
-    if (land) { V.land = land; V.ground = skin(landMat(U, land, null, false), V); V.rock = skin(landMat(U, land, null, true), V, true); V.withSets = true; surfaceLibrary([...landScans(land), ...(hasRelief() ? MOUNTAIN.scans : [])]).then(lib => EL.ready.push(() => { if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
+    if (land) { V.land = land; V.ground = skin(landMat(U, land, null, false), V); V.rock = skin(landMat(U, land, null, true), V, true); V.withSets = true; surfaceLibrary([...landScans(land), ...(hasRelief() ? MOUNTAIN.scans : [])]).then(lib => EL.ready.push(() => { V.wait = 0; if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
     else { V.ground = skin(groundMat(U, T), V); V.rock = skin(groundMat(U, T, true), V, true); V.withSets = GROUND_STATE.state === "ready"; }
     const stone = !land && LOOK_NEW && STONES[isle.D.stone];
-    if (stone) surfaceLibrary([stone.rock, stone.grass, stone.floor, stone.sand]).then(lib => EL.ready.push(() => { if (V.dead) return; if (lib) { V.withSets = true; V.look = { lib, stone }; dress(V); } }));
+    if (stone) surfaceLibrary([stone.rock, stone.grass, stone.floor, stone.sand]).then(lib => EL.ready.push(() => { V.wait = 0; if (V.dead) return; if (lib) { V.withSets = true; V.look = { lib, stone }; dress(V); } }));
     group.userData.epicView = V;
+    // (its ground's shader takes three.js a tenth of a second to put together, once plain and once more when the scans are in: an island still
+    // far off is not shown until they are, a second or so, and is put together once)
+    V.wait = land || stone ? performance.now() + WAIT_SCANS : 0;
     // the far mesh first, then the relief map in strips, then the solids
     const ROOT = V.top * TOP; V.root = -ROOT / 2;
     job({ what: "tile", key: isle.key, x0: -ROOT / 2, z0: -ROOT / 2, size: ROOT, n: T.farCells }, -3e6).then(r => EL.ready.push(() => { if (V.dead || !r) return; V.far = tileMesh(V, r, -ROOT / 2, -ROOT / 2, ROOT); V.far.name = "epic far"; }));
-    const strips = 8, N = T.relief, out = new Float32Array(N * N * 4); let left = strips;
-    for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, -2e6 + k).then(r => { if (r) out.set(r.out, k * N / strips * N * 4); if (!--left) EL.ready.push(() => reliefIn(V, out, N)); });
+    const strips = 8, N = T.relief, half = new Uint16Array(N * N * 4), H = new Float32Array(N * N); let left = strips;
+    for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, -2e6 + k).then(r => { if (r) { half.set(r.half, k * N / strips * N * 4); H.set(r.H, k * N / strips * N); } if (!--left) EL.ready.push(() => reliefIn(V, half, H, N)); });
     if (land) {
         const L = new Uint8Array(LN * LN * 4); let to = strips;
         for (let k = 0; k < strips; k++) job({ what: "land", key: isle.key, j0: k * LN / strips, j1: (k + 1) * LN / strips }, -2.5e6 + k).then(r => { if (r) L.set(r.out, k * LN / strips * LN * 4); if (!--to) EL.ready.push(() => landIn(V, L)); });
@@ -283,7 +287,7 @@ function makeView(isle) {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
+    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
@@ -329,12 +333,8 @@ function tileMesh(V, r, x0, z0, size) {
     V.group.add(me);
     return me;
 }
-const half = THREE.DataUtils.toHalfFloat;
-function reliefIn(V, out, N) {
+function reliefIn(V, d, H, N) {
     if (V.dead) return;
-    const d = new Uint16Array(out.length), H = new Float32Array(N * N);
-    for (let i = 0; i < out.length; i++) d[i] = half(out[i]);
-    for (let i = 0; i < H.length; i++) H[i] = out[i * 4];
     const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     const old = V.U.relief.value; V.U.relief.value = t; old.dispose(); V.U.has.value = 1;
@@ -556,6 +556,8 @@ export function epicFrame(cam, t, dt) {
         else if (V && d > BUILD.drop) { dropView(V); continue; }
         if (!V) continue;
         V.near = d; V.at.copy(cam); V.tick = tick;
+        if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
+        V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
         // the sun as the light map and the water see it
         V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;

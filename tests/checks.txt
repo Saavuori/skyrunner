@@ -342,6 +342,7 @@ what stands still goes straight to its draw, and nothing is missed by it
 a shadow map kept a while is read where it was drawn
 the view draws its own trees, whatever shadow map is drawn meanwhile
 what stands still in a shadow map is drawn now and then, what moves every frame
+only the changed rows of the trees' tables are sent, and nothing is missed by it
 leaves are drawn as shapes, then lit
 drawing only what is seen changes nothing in the picture
 a still thing's new buffers are sent

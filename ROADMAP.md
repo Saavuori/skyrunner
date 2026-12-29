@@ -1616,6 +1616,9 @@ in flight the number stands small at the bottom. When the site has a newer one, 
 forest and from 15.6 to 8.0 among the trees; *Medium* and *High* gain as much. The picture is the same: shadows of what stands still are kept instead of drawn again every frame, and leaves are
 lit only where they show. And the cause of leaves that went and came back was found: in some views the trees near by were drawn with the list made for the shadows, with a third of their leaves.
 
+**Fewer jerks in flight** (version 88, 29 December 2026). When trees came into range twenty tables went to the graphics card whole; now only the rows that changed do, and the slowest frames low over the
+forest take a quarter less. A new island's relief and its waters are made beside the game, not in it: four frames of 35 to 100 ms on the way to one are gone. Its ground is put together once, not twice.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
