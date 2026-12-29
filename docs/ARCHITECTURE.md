@@ -261,7 +261,8 @@ flown by `tests/pilots.js`. The records' come from `tests/record-pilots.js`.
 **Records** (`data/records.js`, `records.js`, `recording.js`): `records.js` is pure and fed once per physics step in free
 flying; distances are summed from the speed, so a change of frame moves nothing. `recording.js` builds the sample from the
 aircraft, puts results on the board, cheers a new best and keeps the counting line (`#rec`). Nothing counts in a
-challenge or in developer mode, and `newLeg` and a teleport reset it. Export and import of a save carry the board; import adds to it.
+challenge or in developer mode, and `newLeg` and a teleport reset it. The low flyer and upside down have a ceiling
+that comes down with the distance, so that they end by skill (`ceiling()`). Export and import of a save carry the board; import adds to it.
 
 ## Save
 
