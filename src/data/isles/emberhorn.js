@@ -4,7 +4,7 @@ export default {
     // (young rock: little turf, much bare stone and loose cinder)
     land: { turf: 0.95, craggy: 0.45, sheer: 1.15, soft: 0.7, knolls: 0.1, scree: 2.5, open: 0.35, face: 0.95 },
     blurb: "a black cone with its own cloud, and a red light under it at night",
-    at: [27500, -27000], R: 5400, top: 1490, seed: 5407,
+    at: [9000, -23500], R: 5400, top: 1490, seed: 5407,
     relief: [
         { op: "coast", cap: 30, ring: [[0, 4250, 120], [18, 3900, 170], [40, 3650, 230], [58, 3900, 140], [72, 4400, 60], [85, 4250, 60], [98, 3800, 90], [115, 4400, 14], [128, 4450, 8], [142, 3900, 50], [158, 3700, 90], [171, 4100, 10], [184, 4600, 0], [196, 4250, 4], [208, 3820, 0], [222, 3740, 0], [234, 3800, 0], [246, 4300, 8], [256, 4550, 14], [268, 4100, 60], [282, 3780, 110], [296, 3400, 0], [308, 3900, 150], [322, 4250, 60], [340, 3850, 150]] },
         // the horn: the rim highest in the north-east, broken down to the lava in the south

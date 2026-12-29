@@ -7,7 +7,7 @@ export default {
     key: "winterhark", name: "Winterhark", n: 990, type: "volcanic", look: "basin", whole: true,
     land: { turf: 0.42, craggy: 0.2, sheer: 1.0, soft: 0.6, knolls: 0.1, scree: 2.2, open: 1, face: 0.9 },
     blurb: "a long cold water with a river of ice at its head",
-    at: [5000, -72000], R: 5600, top: 1420, seed: 6421,
+    at: [25500, -30000], R: 5600, top: 1420, seed: 6421,
     relief: [
         { op: "coast", cap: 360, ring: [[0, 4850, 60], [17, 4550, 110], [32, 4500, 70], [48, 3800, 120], [62, 3850, 60], [76, 3300, 130], [88, 3900, 40], [100, 3700, 90], [112, 3350, 30], [124, 4050, 120], [138, 4350, 40], [150, 4700, 120], [163, 5050, 50], [176, 4500, 20], [188, 4900, 20], [200, 5000, 40], [212, 4700, 60], [226, 4000, 120], [240, 4050, 60], [254, 3900, 90], [266, 3250, 20], [278, 3750, 40], [290, 3450, 150], [302, 3950, 60], [316, 3900, 120], [330, 4550, 70], [344, 4500, 90]] },
         // the mountains on both sides, spurs and saddles between them, and the ground the ice comes down from

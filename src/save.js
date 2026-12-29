@@ -26,7 +26,7 @@ import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
 import { cleanBases, newBases } from "./bases.js";
 
-export const VERSION = 13, SLOTS = 3;
+export const VERSION = 14, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`, freeKey = n => `skyrunner-v2-free${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -186,7 +186,26 @@ export const MIGRATE = {
     // 12 → 13: the Graphics settings change (migratePrefs() gives them); a slot's game is unchanged, but for the renderer
     // that a version-1 save still carries
     12: s => { delete s.renderer; s.version = 13; return s; },
+    // 13 → 14: the big islands were gathered into four neighbourhoods and ten practice islands moved on to the ways between
+    // them. Places, strips and finds are by ID and stay; a flight's path is drawn by position, and one flown before would
+    // run through an island as if it had been flown there, or end in open sea. Such a track stays in the log with its path
+    // put by (`was`), and only the point it started from on the map.
+    13: s => {
+        if (Array.isArray(s.tracks)) for (const t of s.tracks) if (movedUnder(t)) { t.was = t.pts; t.pts = t.pts.slice(0, 4); }
+        s.version = 14;
+        return s;
+    },
 };
+// (where the islands that moved in version 14 then came to stand, [east, south, radius] in metres: kept as they were, whatever moves later)
+const MOVED_14 = [[35500, -9000, 6500], [29000, 9000, 4400], [9000, -23500, 5400], [25500, -30000, 5600], [8000, 17000, 5600], [20000, 29000, 5200], [-4000, 29000, 4200], [-18000, 8500, 4500], [-34000, 500, 5200], [-33000, 17500, 2700]];
+const MOVED_14_IDS = /^(epic\.(blank|choir|emberhorn|winterhark|palesand|skyglass|stillwater|lanternwell|highshade|hacklestone)\b|home\.strip\.easy\.(0[4-9]|1[0-3])$)/;
+function movedUnder(t) {
+    if (!t || !Array.isArray(t.pts) || t.pts.length <= 4) return false;
+    if (MOVED_14_IDS.test(t.from || "") || MOVED_14_IDS.test(t.to || "")) return true;
+    // (a path's points are [x, z] in tens of metres, height, time)
+    for (let i = 0; i + 1 < t.pts.length; i += 4) for (const [x, z, r] of MOVED_14) if ((t.pts[i] * 10 - x) ** 2 + (t.pts[i + 1] * 10 - z) ** 2 < r * r) return true;
+    return false;
+}
 // (version 7's pilot's record, and what a job aboard before it was called as a contract and which leg it flew as)
 const newPilot = () => ({ xp: 0, missions: 0, failed: 0, landings: [], quals: [], rep: {}, seq: 0 });
 const MISSION_KINDS = { cargo: "Cargo delivery", passengers: "Passenger flight", medical: "Medicine run", glide: "Check flight" };

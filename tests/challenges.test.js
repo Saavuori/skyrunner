@@ -141,7 +141,7 @@ async function inGame(browser, at, check, openGame) {
         return out;
     });
     let reloaded = null;
-    if (safe) { await p.reload(); await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }); await ready(p); reloaded = await p.evaluate(() => CH.kept()); }
+    if (safe) { await p.reload({ waitUntil: "commit", timeout: 120000 }); await p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }); await ready(p); reloaded = await p.evaluate(() => CH.kept()); }
     check("a challenge leaves the save exactly as it was, however it is left: done, again, crashed, or the page closed in the middle of it", safe && safe.done && safe.again && safe.crashed && safe.afterCrash && reloaded === safe.kept, why || JSON.stringify({ ...safe, kept: undefined, where: undefined, same: reloaded === (safe && safe.kept) }));
     check("from the pause menu in mid-flight a challenge gives the flight back as it was", safe && safe.paused && safe.back, why || JSON.stringify(safe && { paused: safe.paused, back: safe.back, where: safe.where }));
     check("no page errors in the challenges", !errs.length, errs.join(" | ") || "none");
