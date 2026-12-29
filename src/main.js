@@ -290,6 +290,7 @@ function frame0(now) {
     // (never backwards: the tests' clock can be ahead of the browser's)
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     pollInput(dt);
+    if (COVER.pressed) return;
     // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
     if (atlasOn()) return;
     if (!coverFrame(now) && state === "fly") { gameTick(dt); recTick(dt); }

@@ -169,7 +169,6 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 /* (the loading screen and its bar are in index.html, to be there before this file is) */
 #pLoad .card{max-width:420px;text-align:center}
 #menuBusy{margin:10px 0 0;font-size:var(--t3);color:var(--dim)}#menuBusy .bar{height:4px;margin:4px 0 0}#menuBusy[hidden]{display:none}
-button.going{animation:blink .5s steps(2) infinite}
 .tabs i{font-style:normal;display:inline-block;min-width:20px;margin-left:4px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:20px}
 #hbody{flex:1 1 auto;overflow:auto;padding:4px max(16px,env(safe-area-inset-right)) 14px 16px;touch-action:pan-y;overscroll-behavior:contain}
 /* the ground operations hub: a navigation rail beside the area (a bottom bar on a phone held upright) */

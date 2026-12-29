@@ -136,29 +136,26 @@ export function coverFrame(now) {
     return on;
 }
 
-// A button that starts a flight. A real press is answered at once: with the place it starts from (to()), the cover
-// goes up over everything, and only when two frames have shown it does the flight's heavy work begin. (A script's
-// click, as in the tests, starts it at once. to: left out where the place is as it was, after a crash.)
-export function press(button, go, to) {
-    button.onclick = e => {
-        if (!e.isTrusted) return go();
-        if (button.classList.contains("going") || COVER.pressed) return;
-        button.classList.add("going");
-        if (to) {
-            forced = false; shown = ""; dress(to()); bar.at(0.03, 0.15, "Getting ready…");
-            veil.classList.add("wait", "front"); COVER.pressed = COVER.on = PIPES.covered = true;
-        }
-        let ran = false;
-        const run = () => {
-            if (ran) return;
-            ran = true;
-            button.classList.remove("going");
-            COVER.pressed = false;
-            go();
-        };
-        // (two frames; not by requestAnimationFrame, which the tests hold for the game's own)
-        const frame = () => veil.animate(null, 1).finished;
-        frame().then(frame).then(() => setTimeout(run, 0), run);
-        setTimeout(run, 250);
+// A flight the player starts is answered at once: the cover goes up over everything with the place it starts from
+// (to), nothing more of the view is drawn (main.js, COVER.pressed: the graphics card is free to show the cover), and only
+// when two frames have been shown does the flight's heavy work (go) begin.
+export function starting(to, go) {
+    if (COVER.pressed) return;
+    forced = false; shown = ""; dress(to); bar.at(0.03, 0.15, "Getting ready…");
+    veil.classList.add("wait", "front"); COVER.pressed = COVER.on = PIPES.covered = true;
+    let ran = false;
+    const run = () => {
+        if (ran) return;
+        ran = true;
+        COVER.pressed = false;
+        go();
     };
+    // (not by requestAnimationFrame, which the tests hold for the game's own; the long timer is for a page nobody sees)
+    const frame = () => veil.animate(null, 1).finished;
+    frame().then(frame).then(() => setTimeout(run, 0), run);
+    setTimeout(run, 1500);
+}
+// a button that starts one (to(): where it starts). A script's click, as in the tests, starts it at once.
+export function press(button, go, to) {
+    button.onclick = e => e.isTrusted && to ? starting(to(), go) : go();
 }

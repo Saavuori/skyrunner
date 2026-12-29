@@ -1,5 +1,5 @@
 import { offChart } from "./mode.js";
-import { arm, press } from "./ui/loading.js";
+import { arm, press, starting } from "./ui/loading.js";
 import { setRoof } from "./world/epic.js";
 import { $ } from "./util.js";
 import { askNewer, showVersion } from "./version.js";
@@ -412,7 +412,7 @@ export function openFlightMap() {
     if (state === "fly") pauseGame();
     if (state !== "paused") return;
     // (free flying: the map can also say where to be guided, or start somewhere else)
-    openAtlas(FREE ? { mode: "flight", target, wind, onDest: guideTo, onClearDest: () => guideTo(null), onStart: id => { save.at = id; if (islandOf(id).gen) visit(save, id); persist(); play(); } } : { mode: "flight", target, wind });
+    openAtlas(FREE ? { mode: "flight", target, wind, onDest: guideTo, onClearDest: () => guideTo(null), onStart: id => starting({ is: islandOf(id) }, () => { save.at = id; if (islandOf(id).gen) visit(save, id); persist(); play(); }) } : { mode: "flight", target, wind });
 }
 // free flying, in the air: strip `id` is the one to be guided to from now on (null: the nearest not landed on yet). The
 // wind stays the one the flight is in, and the approach beacons turn to it.

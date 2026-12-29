@@ -46,7 +46,8 @@ async function loadingTest(browser, at, check, openGame, real) {
             const s = window.__sky, $ = id => document.getElementById(id), veil = $("veil"), shut = () => veil.classList.contains("wait");
             await s.ready;
             let now = performance.now();
-            const frame = async () => { window.__raf(now += 1000 / 60); await new Promise(ok => setTimeout(ok, 15)); };
+            // (the frames' time runs with the clock, as a player's does: the cover's limits are in seconds)
+            const frame = async () => { window.__raf(now = Math.max(now + 1000 / 60, performance.now())); await new Promise(ok => setTimeout(ok, 15)); };
             document.querySelector("#pMenu [data-unfold]").click();
             const rows = s.free.starts().flatMap(([, l]) => l), id = rows.find(is => is.epic && is.epic.key === "blank" && !is.sub).rw.id;
             document.querySelector(`#pMenu [data-start="${id}"]`).click();
@@ -70,7 +71,8 @@ async function loadingTest(browser, at, check, openGame, real) {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }), p = await ctx.newPage();
         p.on("pageerror", e => errs.push(e.message));
         await p.route(FONTS, r => r.abort());
-        await p.addInitScript(() => { window.__skyMode = "free"; });
+        // (the press as the page has it: a click by the test waits for its own things first)
+        await p.addInitScript(() => { window.__skyMode = "free"; addEventListener("click", () => window.__pressed = Date.now(), true); });
         await p.goto(at, { waitUntil: "commit" });
         await p.waitForFunction(() => window.__sky && document.querySelector("#pMenu.on"), null, { polling: 100, timeout: 240000 });
         let still = 0, answered = false, why = "";
@@ -83,8 +85,8 @@ async function loadingTest(browser, at, check, openGame, real) {
             cdp.on("Page.screencastFrame", e => { frames.push([e.metadata.timestamp * 1000, e.data]); cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {}); });
             await cdp.send("Page.startScreencast", { format: "jpeg", quality: 45, maxWidth: 640, maxHeight: 360 });
             await new Promise(ok => setTimeout(ok, 500));
-            const t0 = Date.now();
             await p.locator("#bPlay").click({ noWaitAfter: true });
+            const t0 = await p.evaluate(() => window.__pressed);
             await p.waitForFunction(() => window.__sky.state === "fly" && !document.getElementById("veil").classList.contains("wait"), null, { polling: 100, timeout: 120000 }).catch(e => why = e.message);
             const t1 = Date.now();
             await cdp.send("Page.stopScreencast");
