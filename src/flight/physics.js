@@ -1,6 +1,9 @@
 import { Q, V3, clamp, noise, smooth } from "../util.js";
 import { MASS, NEG_STALL, SP, profile } from "../progress.js";
-import { SURF, bumpAt, groundAt, surfaceAt } from "../world/jobs.js";
+import { SURF, bumpAt, groundAt, land, surfaceAt } from "../world/jobs.js";
+import { shelfBottom } from "../world/shelf.js";
+import { dryWheels, dugIn, partOf, pointBed, pointWater, wheelWater } from "./ditch.js";
+import { WATER } from "../data/shallows.js";
 import { UP } from "../render/graphics.js";
 import { crash, flash } from "../game.js";
 import { cdAirframe, propForce } from "./aero.js";
@@ -36,6 +39,34 @@ function waterAt(x, z) { return seaAt(SEAS, nearSea(groundAt, st.pos.x, st.pos.z
 // the level of the lake or river the aircraft is over on an authored island (world/epic.js), or null: flat water that
 // floats can use as they do a calm sea
 export function freshLevel(x, z) { const e = atHome() ? epicAt(x, z) : null; return e ? epicWater(e, x, z) : null; }
+// the bottom under (x, z): the ground, and off the home beaches the wading shelf (world/shelf.js)
+export const bedAt = (x, z) => shelfBottom(land, x, z, groundAt(x, z));
+// The water over a wheeled aeroplane's point at (x, y, z), its bottom `bed` m up (and the ground itself gh0): the sea's waves
+// (calmer the shallower the shelf), a lake or river, or null
+function levelOver(x, y, z, bed, gh0) {
+    if (gh0 < 0) {
+        if (y >= SEAS.top) return null;
+        const h = waterAt(x, z);
+        return bed > gh0 ? h * smooth(0, 1.2, -bed) : h;
+    }
+    const f = freshLevel(x, z);
+    return f !== null && f > bed ? f : null;
+}
+// a wheeled aeroplane's points in the water: its own hard points (their parts), and the wings a third of the way out
+const WET_POINTS = new Map();
+function wetPoints(hard) {
+    let P = WET_POINTS.get(hard);
+    if (!P) {
+        P = hard.map(([why, p, txt]) => ({ why, p, txt, part: partOf(why), solid: true }));
+        for (const [why, p] of hard) if (why === "Wingtip strike") P.push({ why, p: new V3(p.x * 0.35, p.y, p.z), part: "root", solid: false });
+        // (it floats about a point a little behind its weight, the engine's: so it rides nose down)
+        for (const q of P) q.at = q.part === "belly" ? q.p.clone().setZ(q.p.z + 1) : q.p;
+        WET_POINTS.set(hard, P);
+    }
+    return P;
+}
+// the points of the airframe now flown (for its shadow on the water: plane/touch.js)
+export const airHard = () => SP.body ? hullHard(SP.body) : HARD;
 // which of the floats' points were in the water last step (the Floats upgrade: data/sea.js FLOATS)
 const WET = [];
 export const WHEELS = [{ p: new V3(1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(-1.2, -1.55, 0.1), main: true, comp: 0.1 }, { p: new V3(0, -1.55, -2.4), nose: true, comp: 0.04 }, { p: new V3(0, -0.55, 4.3), skid: true }];
@@ -43,7 +74,7 @@ const HARD = [["Belly strike", new V3(0, -0.68, -0.6), "The fuselage hit the gro
 // a flying boat's own (data/hull.js), as HARD
 const HULL_HARD = new Map();
 function hullHard(H) { if (!HULL_HARD.has(H)) HULL_HARD.set(H, H.hard.map(([why, x, y, z]) => [why, new V3(x, y, z), (HARD.find(h => h[0] === why) || [])[2]])); return HULL_HARD.get(H); }
-export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, ash: 0, fuel: 30, ash: 0, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
+export const st = { pos: new V3(), vel: new V3(), q: new Q(), w: new V3(), thr: 0, rpm: 0, furl: 0, shut: 0, feed: 1, gz: 1, flaps: 0, flapPos: 0, cargo: 0, spoil: 0, spoilPos: 0, appr: 0, ias: 0, brake: false, ash: 0, fuel: 30, ash: 0, alpha: 0, trim: 0, cht: 80, hot: 1, turb: 0, wheels: 0, afloat: 0, slap: 0, tip: 0, tipT: 0, tipClear: 9, airT: 0, tdT: 0, impact: 0, parked: true, t: 0, lastSink: 9, drift: 0, lastDrift: 0, gear: 1, gearTo: 1, gearMode: 0, wrud: 0, keel: 0, wade: 0, dug: false, flood: 0, floatT: 0, wetT: 0, inWater: false, law: 0, warn: false, was: 0, fall: 0, sinks: 0 };
 export const windV = new V3(), _va = new V3();
 export let wind = { from: 0, spd: 0 };
 // how high the aircraft's origin stands over the ground at rest on its wheels (on floats they stand out below the keels)
@@ -102,9 +133,84 @@ function brush(s, x, dt) {
     const k = s / TIP.deep * v; _rp.copy(_wp).sub(st.pos); _Fc.set(-TIP.drag * k * st.vel.x, TIP.lift * k * v, -TIP.drag * k * st.vel.z); _F.add(_Fc); _Fc.x *= TIP.tug; _Fc.z *= TIP.tug; _T.add(_tq.crossVectors(_rp, _Fc));
     return true;
 }
+const DITCH = "Too deep to stand in: the wheels never found the bottom. Look for the pale sand off a beach, and arrive slowly, nose high.";
+// A wheeled aeroplane's airframe in water and on the ground: false if that was the end of the flight
+function airframe(dt, M, sinkMax) {
+    const { vel } = st, hard = SP.body ? hullHard(SP.body) : HARD, V = vel.length();
+    let belly = 0, anyBed = false, any = st.wade > 0;
+    for (const pt of wetPoints(hard)) {
+        const { why, p, part } = pt;
+        _wp.copy(p); _wp.x *= SP.span; _wp.applyQuaternion(st.q).add(st.pos);
+        const gh0 = groundAt(_wp.x, _wp.z), bed = shelfBottom(land, _wp.x, _wp.z, gh0), level = levelOver(_wp.x, _wp.y, _wp.z, bed, gh0);
+        const wet = level !== null && level > bed + 0.01;
+        if (wet) {
+            // where it floats from
+            _rp.copy(pt.at); _rp.x *= SP.span; _rp.applyQuaternion(st.q);
+            const s = level - (st.pos.y + _rp.y), under = level - _wp.y;
+            if (under > 0) {
+                any = true;
+                // (a tip that only brushes the water at flying speed throws spray and flies on: data/sea.js TIP)
+                if (part === "wing") {
+                    if (brush(under, p.x, dt)) continue;
+                    if (under > WATER.tip.deep && V > WATER.tip.v) { crash("Caught a wing tip", "A wing tip dug into the water and swung the aircraft round and over. Touch down with the wings level, and keep them so with the stick until you have stopped."); return false; }
+                }
+                if (part === "belly" || part === "nose") {
+                    if (-vel.y > sinkMax * 1.4 && !st.floatT) { crash("Hard landing", `You met the water at ${(-vel.y).toFixed(1)} m/s. Water is as hard as a runway when you fall on it: flare, and settle on.`); return false; }
+                }
+                if (part === "nose" && under > WATER.drown && !st.engineOut) { st.engineOut = true; flash("Water in the propeller", "The engine has stopped. Nothing to do now but keep the nose up and the wings level.", 5); }
+                if (part === "belly") belly = Math.max(belly, under);
+                _rp.copy(_wp).sub(st.pos);
+                if (st.dug && part === "nose" && V > WATER.over.v) dugIn(st, _ww, _rp, M, _F, _T);
+            }
+            if (s > 0) { _rp.copy(pt.at); _rp.x *= SP.span; _rp.applyQuaternion(st.q); pointWater(part, st, _ww, _rp, s, M, _F, _T); }
+        }
+        if (!pt.solid || _wp.y >= bed) continue;
+        _rp.copy(_wp).sub(st.pos);
+        if (wet) {
+            anyBed = true;
+            if (part === "top") { crashOver(); return false; }
+            if (part === "wing" && V > WATER.tip.v) { crash("Caught a wing tip", "A wing tip dug into the sand under the water. Keep the wings level until you have stopped."); return false; }
+            if (part === "nose" && !st.dug && V > WATER.over.v && st.gear >= 0.5 && level - bed < WATER.dig) st.dug = true;
+            pointBed(st, _ww, _rp, bed - _wp.y, M, st.dug && part === "nose" && V > WATER.over.v, _F, _T);
+            continue;
+        }
+        crash(why, pt.txt || "Keep the wings level and the nose up on the ground."); return false;
+    }
+    // gone over: the nose far down, or on its back, while in the water
+    _up.set(0, 1, 0).applyQuaternion(st.q);
+    // in the water, for the game's own sake (tick.js: neither flying nor down on the ground): for half a second after the last drop
+    st.wetT = any ? 0.5 : Math.max(0, st.wetT - dt); st.inWater = st.wetT > 0;
+    // (out of the water and off the ground again, a leg that folded has nothing left to dig into)
+    if (!st.inWater && !st.wheels) st.dug = false;
+    // gone over: on its back in the water, however slowly; or the nose far down while still moving; or a leg folded and the
+    // nose in, once it stands on it or stops
+    if (any && (_up.y < 0 || (_f.y < -WATER.over.sin || _up.y < 0.3) && V > WATER.over.v || st.dug && (_f.y < -WATER.over.dug || V < 1.5))) { crashOver(); return false; }
+    // afloat: nothing under the wheels, the hull in the water. It floats a while, fills and goes; only while it is in the
+    // water, and out of it the water drains again
+    const afloatNow = belly > (st.flood > 0 ? 0.05 : 0.33) && V < 6;
+    if (!afloatNow && st.floatT > 0 && belly <= 0) { st.floatT = Math.max(0, st.floatT - 2 * dt); st.flood = clamp((st.floatT - WATER.flood.hold) / WATER.flood.sink, 0, 1); }
+    if (afloatNow) {
+        if (!st.floatT) flash("Ditched", "Too deep to stand in. It floats for a moment, and then it goes.", 6);
+        st.floatT += dt;
+        st.flood = clamp((st.floatT - WATER.flood.hold) / WATER.flood.sink, 0, 1);
+        // (under to the cabin roof: the flight is over)
+        _wp.set(0, 0.55, -1).applyQuaternion(st.q).add(st.pos);
+        const lv = levelOver(_wp.x, _wp.y, _wp.z, bedAt(_wp.x, _wp.z), groundAt(_wp.x, _wp.z));
+        if (lv !== null && _wp.y < lv || st.floatT > WATER.flood.hold + WATER.flood.sink) { crash("Ditched in the water", DITCH); return false; }
+    }
+    return true;
+}
+// gone over: and where the water is too deep to have stood in at all, that is a ditching
+function crashOver() {
+    const { x, z } = st.pos, g = groundAt(x, z), level = levelOver(x, st.pos.y - 3, z, shelfBottom(land, x, z, g), g);
+    if (level !== null && level - shelfBottom(land, x, z, g) > WATER.dig) crash(g < 0 ? "Ditched in the sea" : "Ditched in the water", DITCH);
+    else crash("Nosed over", OVER);
+}
+const OVER = "The wheels dug in and the aircraft went over. In water, touch down as slowly as it will fly, nose high and with some power, on the mains: and only where it is shallow.";
 export function physics(dt, c) {
     const { pos, vel, q, w } = st;
     st.tip = 0; st.tipClear += dt; if (st.tipClear > 1) st.tipT = 0;
+    st.wade = 0; dryWheels();
     // cargo adds mass (longer runs, faster stalls, slower climbs) and inertia (slower to respond),
     // and the gear takes a softer touchdown when it carries more
     const M = MASS + st.cargo, kI = MASS / (MASS + 0.5 * st.cargo) / SP.inertia, sinkMax = sinkLimit();
@@ -120,7 +226,8 @@ export function physics(dt, c) {
     const c2 = V > 2 ? (_vb.y * _vb.y + _vb.z * _vb.z) / (V * V) : 1, sb = V > 2 ? _vb.x / V : 0;
     // the control profile: Arcade tames the engine's swing, the wing drop and the stall's bite (src/data/profiles.js)
     const P = profile(), brk = P.stallBreak * SP.brk, H = SP.hull, J = SP.jet, span = SP.span * SP.wide, G = !J && SP.body && SP.body.wheels, legs = SP.body && SP.body.legs || LEGS;
-    if (H) gearStep(dt, H); else if (G) wheelsStep(dt);
+    // (a jet's wheels too, in the fixed steps: in water it matters whether they are down)
+    if (H) gearStep(dt, H); else if (SP.body && SP.body.wheels) wheelsStep(dt);
     const qd = 0.6125 * V * V, qn = qd / 1531, sq = Math.sqrt(qn);
     const stalled = alpha > 0.27 || alpha < SP.neg;
     // the spin of an aeroplane made for it (aircraft.js air.spin), 0 to 1: the wing held stalled and the rudder hard over. It
@@ -205,25 +312,52 @@ export function physics(dt, c) {
         if (floats) _rp.y -= FLOATS.drop;
         _rp.applyQuaternion(q);
         _wp.copy(_rp).add(pos);
-        const gh0 = groundAt(_wp.x, _wp.z), surf = gh0 >= 0 ? surfaceAt(_wp.x, _wp.z) : SURF.paved, gh = gh0 >= 0 ? gh0 + bumpAt(surf, _wp.x, _wp.z) * SP.rough : gh0;
-        // over the sea, the waves' surface (still water for a point above every crest)
-        const pen = (H ? gh : Math.max(gh, gh0 < 0 && _wp.y < top ? waterAt(_wp.x, _wp.z) : 0)) - _wp.y;
-        wh.comp = Math.max(0, pen);
-        if (pen <= 0) { wh.on = wh.first = false; continue; }
-        // (on floats the wheels may trail in the water: the floats carry the aircraft there)
+        const gh0 = groundAt(_wp.x, _wp.z), wheeled = !H && !floats;
+        let surf = gh0 >= 0 ? surfaceAt(_wp.x, _wp.z) : SURF.paved, gh = gh0 >= 0 ? gh0 + bumpAt(surf, _wp.x, _wp.z) * SP.rough : gh0, level = null;
+        if (wheeled) {
+            // the bottom (off a beach, the shelf), and the water over it
+            const bed = shelfBottom(land, _wp.x, _wp.z, gh0);
+            if (gh0 < 0) gh = bed + (bed > -0.15 ? bumpAt(SURF.rough, _wp.x, _wp.z) * SP.rough * (1 + bed / 0.15) : 0);
+            level = levelOver(_wp.x, _wp.y, _wp.z, bed, gh0);
+            if (level !== null && level > gh) surf = WATER.sand; else if (gh0 < 0) surf = SURF.rough;
+        }
         // (a flying boat's wheels roll on the bottom: it drives down a beach into the water, and out again)
-        if (gh < 0 && !H) { if (floats) { wh.comp = 0; wh.on = wh.first = false; continue; } return crash("Ditched in the sea", "Wheels and salt water don't mix. Only the airstrips are safe to land on."); }
+        const pen = (H || wheeled ? gh : Math.max(gh, gh0 < 0 && _wp.y < top ? waterAt(_wp.x, _wp.z) : 0)) - _wp.y;
+        wh.comp = Math.max(0, pen);
+        if (wheeled && level !== null && !wh.skid && st.gear >= 0.5) {
+            const h = level - Math.max(_wp.y, gh);
+            if (h > 0.004) {
+                const leg = Math.max(0.2, (H || SP.body ? hullHard(H || SP.body) : HARD)[0][1].y - (SP.body ? SP.body.at[wi][1] : wh.p.y));
+                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, leg, wh.nose ? WATER.noseDrag : 1, M, _F, _T);
+                st.wade = Math.max(st.wade, h);
+                wh.drag = drag;
+            } else wh.drag = 0;
+        } else wh.drag = 0;
+        if (pen <= 0) { wh.on = wh.first = false; continue; }
+        // (the wheels are up: the belly takes the water)
+        if (wheeled && st.gear < 0.5 && level !== null && level > gh) { wh.comp = 0; wh.on = wh.first = false; continue; }
+        // (on floats the wheels may trail in the water: the floats carry the aircraft there)
+        if (gh < 0 && floats) { wh.comp = 0; wh.on = wh.first = false; continue; }
         // the ground's slope around the wheel: it pushes back square to the surface, so on a sloped strip some of
         // the weight runs downhill, and the wheels roll and brake along the slope
-        _n.set((groundAt(_wp.x - 1, _wp.z) - groundAt(_wp.x + 1, _wp.z)) / 2, 1, (groundAt(_wp.x, _wp.z - 1) - groundAt(_wp.x, _wp.z + 1)) / 2).normalize();
+        const at = wheeled ? bedAt : groundAt;
+        _n.set((at(_wp.x - 1, _wp.z) - at(_wp.x + 1, _wp.z)) / 2, 1, (at(_wp.x, _wp.z - 1) - at(_wp.x, _wp.z + 1)) / 2).normalize();
         _pv.crossVectors(_ww, _rp).add(vel);
         const vn = _pv.dot(_n);
         // the sink rate as each wheel meets the ground; past the gear's rating it bottoms out, far past it the gear breaks
         if (!wh.on) { wh.on = true; wh.first = true; st.impact = Math.max(st.impact, -vn); }
+        // (only where there is a bottom within its reach to dig into: over deep water the drag alone does its work)
+        const shallow = level !== null && level - gh < WATER.dig;
+        // (a nosewheel slammed down into water folds: the aeroplane goes over by that, not "lands hard")
+        if (-vn > sinkMax * 1.4 && wh.nose && shallow) { st.dug = true; continue; }
+        if (-vn > sinkMax * 1.4 && st.dug) continue;
         if (-vn > sinkMax * 1.4) return crash("Hard landing", `You hit the ground at ${(-vn).toFixed(1)} m/s and the gear broke. It is rated for ${sinkMax.toFixed(1)} m/s${st.cargo ? " with this load" : ""}. Flare: ease back just above the runway so you settle on.`);
         if (!wh.skid) { wheels++; sink = Math.max(sink, -vn); }
         // sprung legs with about 30 cm of travel, then a stiff stop when the gear bottoms out
-        const N = Math.max(0, legs.k * (38000 * pen + (pen > 0.3 ? 500000 * (pen - 0.3) : 0) - 4200 * vn));
+        let N = Math.max(0, legs.k * (38000 * pen + (pen > 0.3 ? 500000 * (pen - 0.3) : 0) - 4200 * vn));
+        // the nosewheel's leg folds back when the water and the bottom push on it with more than it can take
+        if (wh.nose && wheeled && st.dug) continue;
+        if (wh.nose && wh.drag > 0 && shallow && Math.hypot(wh.drag, legs.k * Math.max(0, 38000 * pen - WATER.impact * 4200 * vn)) > WATER.fold * M * 9.81) { st.dug = true; continue; }
         _d.copy(_f); _d.y = 0;
         if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1);
         _d.normalize();
@@ -233,14 +367,14 @@ export function physics(dt, c) {
         const vl = _pv.dot(_d), vt = _pv.dot(_lat);
         // sideways slide as each main wheel meets the ground (again, after a bounce)
         // (the plane's own slide across its nose, so a wing rocking as it lands doesn't count)
-        if (wh.main && wh.first && (st.airT > 1.5 || st.tdT > 0)) {
+        if (wh.main && wh.first && !(wheeled && level !== null && level > gh) && (st.airT > 1.5 || st.tdT > 0)) {
             wh.first = false;
             const slide = Math.abs(vel.dot(_lat));
             st.drift = Math.max(st.drift, slide);
             if (slide > sideLimit() * 2) return crash("Gear collapsed", `You touched down sliding sideways at ${slide.toFixed(1)} m/s and the gear folded. In a crosswind, crab into the wind on the approach, then straighten the nose with the rudder just before the wheels touch, and lower the upwind wing to stop the drift.`);
         }
         const braking = wh.main && st.brake;
-        const mu = wh.skid ? 0.4 : braking ? SP.brake * surf.brake : surf === SURF.paved ? surf.roll : surf.roll * SP.rough;
+        const mu = wh.skid ? 0.4 : braking ? SP.brake * surf.brake : surf === SURF.paved || surf === WATER.sand ? surf.roll : surf.roll * SP.rough;
         if (!wh.skid) st.surf = surf;
         // a stiff hold when braking so a full-power run-up doesn't creep
         _Fc.copy(_n).multiplyScalar(N).addScaledVector(_d, -clamp(vl * legs.k * (braking ? 40000 : 3000), -mu * N, mu * N)).addScaledVector(_lat, -clamp(vt * legs.k * 5000, -0.85 * N, 0.85 * N));
@@ -301,10 +435,13 @@ export function physics(dt, c) {
             _T.add(_tq.crossVectors(_rp, _Fc));
         }
     }
+    // wheels in the water: the stick held back, with the airflow and the propeller's blast over the tail, takes weight off the nose
+    if (st.wade > 0) _T.addScaledVector(_r, WATER.hold * M * Math.max(0, E) * Math.min(1, 2 * qn + 0.7 * pw));
     st.keel = 0;
     if (H) { afloat = hg < 8 ? hullForces(H, c, _F, _T, fresh, sinkMax) : 0; if (afloat === undefined) return; }
     st.afloat = afloat;
-    for (const [why, p, txt] of H || SP.body ? hullHard(H || SP.body) : HARD) {
+    if (!H && !floats) { if (airframe(dt, M, sinkMax) === false) return; }
+    else for (const [why, p, txt] of H || SP.body ? hullHard(H || SP.body) : HARD) {
         _wp.copy(p); _wp.x *= SP.span;
         _wp.applyQuaternion(q).add(pos);
         const gh = groundAt(_wp.x, _wp.z);
@@ -320,7 +457,6 @@ export function physics(dt, c) {
                 if (why === "Nosed in") return crash("Nosed over", "The nose went under. Keep it a little up on the water.");
                 continue;
             }
-            return crash("Ditched in the sea", "The sea came up to meet you.");
         }
         // (a flying boat nosing onto a shore at a walking pace leans on its wing tip or tail and comes to no harm)
         if (H && why !== "Flipped over" && vel.length() < H.lean) { _rp.copy(_wp).sub(pos); _Fc.set(-600 * vel.x, 15000 * (gh - _wp.y) + 2 * M, -600 * vel.z); _F.add(_Fc); _T.add(_tq.crossVectors(_rp, _Fc)); continue; }

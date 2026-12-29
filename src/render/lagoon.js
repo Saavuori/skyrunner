@@ -79,6 +79,12 @@ export function drawLagoons(x, z, t, heights, up, swellUp) {
     run(inA ? P.lastA : P.lastB, LAGOON.map);
     renderer.setRenderTarget(was); renderer.setMRT(mrt);
 }
+// the water's depth (m) at q by the heights the map was made from (8 m and more reads as 8): where no shelf says otherwise
+export function lagoonDepth(q) {
+    if (!P) make();
+    const su = q.sub(uAt).div(L.size).add(0.5);
+    return float(8).sub(texture(P.heights.texture, su).level(0).r.mul(12));
+}
 // the map for the sea's shader: at q (world x, z). t, expo, reef, width as above; on: 1 on the map in warm water, 0 off it
 export function lagoonAt(q) {
     if (!P) make();
