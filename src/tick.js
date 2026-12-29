@@ -1,5 +1,4 @@
 import { fireAir, isLava } from "./world/fire.js";
-import { wheelsStep } from "./flight/jet.js";
 import { Q, V3, clamp, noise } from "./util.js";
 import { FREE, MASS, SP, novice, persist, profile, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
@@ -22,6 +21,7 @@ import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
 import { syncSea } from "./world/seastate.js";
+import { WATER } from "./data/shallows.js";
 import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
@@ -86,7 +86,7 @@ function homePos() { const h = toHome(st.pos.x, st.pos.z); return h && homeP.set
 function explore() {
     const hp = homePos();
     if (!hp) return;
-    trackPoint(hp.x, hp.y, hp.z, st.t, st.wheels === 0);
+    trackPoint(hp.x, hp.y, hp.z, st.t, st.wheels === 0 && !st.inWater);
     // the authored islands' hidden things, along the way flown since the last look
     const here = { x: hp.x, y: hp.y, z: hp.z }, hidden = lookFrom ? look(save, lookFrom, here, { night: isNight(), seen: seenHere(here), clock, runs, t: st.t }) : [];
     lookFrom = here;
@@ -171,7 +171,7 @@ function overIsle() {
     if (e.D.fire && isLava(e, st.pos.x - e.X, st.pos.z - e.Z)) { if (st.pos.y < w + 1.6) crash("Into the lava", "The crust looked solid. It is about as thick as a dinner plate."); return; }
     if (SP.hull) return;
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
-    if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. " + (FREE ? "The Tide Runner could have landed here; on wheels only the land will do." : "Fit floats and you could land here; on wheels only the airstrips are safe."));
+    // (on wheels the flight model has the water itself: flight/physics.js, flight/ditch.js)
 }
 // The trees and the great animals (src/solids.js, flight/hit.js), after a step from (x, y, z): flown into, one ends the flight; met at a walking pace it only stops
 // the aircraft; the outer leaves brush past. felt: how deep in leaves this frame was, and what it was stopped by
@@ -202,6 +202,7 @@ function metAtSea(dt) {
         st.vel.x += (st.pos.x - a.wx) / l * k; st.vel.z += (st.pos.z - a.wz) / l * k; return;
     }
 }
+let waded = false, stuck = 0;
 export function gameTick(dt) {
     readControls(dt);
     // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
@@ -212,7 +213,6 @@ export function gameTick(dt) {
     syncSea(wind, wx.kind, wx.gust);
     if (n) solidsNear((n + 1) * STEP);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
-    if (SP.jet && state === "fly") wheelsStep(dt);
     if (state === "fly") { feelSolids(dt); metAtSea(dt); }
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
@@ -226,7 +226,8 @@ export function gameTick(dt) {
     if (st.wheels > 0) {
         if (meas.kind === "takeoff") { if (V > 0.5) { if (!meas.from) { meas.from = st.pos.clone(); meas.strip = runwayUnder(); } } else meas.from = null; }
         meas.lift = null;
-    } else if (!meas.lift) meas.lift = st.pos.clone();
+    } else if (st.inWater) meas.lift = null;   // (floating, wading or skimming: not flying yet)
+    else if (!meas.lift) meas.lift = st.pos.clone();
     if (meas.kind === "takeoff" && meas.from && meas.lift && st.airT > 1.5) tookOff();
     // touchdown: measure the sink rate over the first moments of contact, and where on the runway it happened
     if (st.wheels > 0) {
@@ -258,7 +259,10 @@ export function gameTick(dt) {
         if (st.airT > 1.5) { st.impact = Math.max(st.impact, 0.5); noiseBurst(0.6, 0.25, 500); jolt.a = 0.12; jolt.t = 0; buzzTouchdown(2); }
         if (st.gearMode === 2 && st.vel.length() < 2 && msgT <= 0) flash("On its keel", "No harm done. Lower the wheels (G, or the wheels button) and they lift it up.", 4);
         st.airT = 0;
-    } else { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }
+    // (wheeled, in the water and off the bottom: neither flying nor down. The time in the air stands still, so that driving
+    // into the sea is no take-off and drifting back onto the bottom no landing, while a touch on the water before the wheels
+    // find the bottom is still the same landing)
+    } else if (!st.inWater) { st.airT += dt; if (st.airT > 1.5) st.impact = st.drift = 0; }
     if (st.tdT > 0) {
         st.tdT -= dt;
         if (st.tdT <= 0) {
@@ -273,6 +277,13 @@ export function gameTick(dt) {
         }
     }
     if (V > 4) st.parked = false;
+    // dead in the water (drowned engine, or nothing under the wheels) and going nowhere: the way out is said, and said again
+    stuck = st.inWater && V < 1 && (st.engineOut || !st.wheels) ? stuck + dt : 0;
+    if (stuck > 20) { stuck = 0; flash("Stuck in the water", "Nothing will move it from here. Pause and choose Back to last airstrip.", 10); }
+    // come to rest standing in the water: a landing in the water, said once
+    if (st.wheels > 0 && V < 1.0 && st.wade > WATER.standing && !st.dug) {
+        if (!waded) { waded = true; flash("Standing in the water", st.engineOut ? "Upright, but the engine is drowned. Nice landing all the same: pause and choose Back to last airstrip." : "A landing in the water, and the right way up. Open the throttle gently and taxi out: the shallow side is the way you came.", 6); }
+    } else if (V > 3 || st.wheels === 0 && st.airT > 1.5) waded = false;
     // stopping after a landing is an arrival (ground operations open); stopping again while taxiing is not: the hub
     // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
@@ -280,7 +291,7 @@ export function gameTick(dt) {
         const on = runwayUnder();
         if (meas.kind === "landing") {
             if (on) return arrive(on);
-            flash("Off the runway", FREE ? "Nice spot. Take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+            if (!(st.wade > WATER.standing)) flash("Off the runway", FREE ? "Nice spot. Take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
         }
     }
     const t = target(), td = dist2(t);

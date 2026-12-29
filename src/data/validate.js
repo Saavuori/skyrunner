@@ -7,6 +7,7 @@ import * as aircraft from "./aircraft.js";
 import * as isleview from "./isleview.js";
 import * as upgrades from "./upgrades.js";
 import * as sea from "./sea.js";
+import * as shallows from "./shallows.js";
 import * as hull from "./hull.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
@@ -37,7 +38,7 @@ import * as light from "./light.js";
 import * as crash from "./crash.js";
 import * as touch from "./touch.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1015,6 +1016,7 @@ export function validateContent(C = CONTENT) {
     {
         const K = C.crash, two = (w, a, lo, hi) => { if (!Array.isArray(a) || a.length !== 2 || !(a[0] < a[1])) return bad(w, "two numbers, the smaller first"); a.forEach((v, i) => num(`${w}.${i}`, v, lo, hi)); };
         two("crash.HARD.speed", K.HARD.speed, 1, 200); two("crash.HARD.sink", K.HARD.sink, 1, 60); num("crash.HARD.breaks", K.HARD.breaks, 0.01, 0.99);
+        num("crash.OVER.time", K.OVER.time, 0.3, 5); num("crash.OVER.ease", K.OVER.ease, 1, 4); num("crash.OVER.lies", K.OVER.lies, 0.3, 3); K.OVER.nose.forEach((v, i) => num(`crash.OVER.nose[${i}]`, v, -6, 6));
         for (const k of ["nose", "tail", "wing"]) num(`crash.CUTS.${k}`, K.CUTS[k], 0.05, 0.6); num("crash.CUTS.ragged", K.CUTS.ragged, 0, 1);
         for (const [k, hi] of Object.entries({ keep: 1, skids: 1, scatter: 1, grip: 2, plough: 5, bounce: 0.9, still: 3 })) num(`crash.PIECES.${k}`, K.PIECES[k], 0, hi);
         for (const [k, hi] of Object.entries({ hold: 10, sinks: 5, floats: 300 })) num(`crash.WET.${k}`, K.WET[k], 0, hi);
@@ -1071,7 +1073,7 @@ export function validateContent(C = CONTENT) {
     }
     // what the wheels and the floats throw up (plane/touch.js)
     {
-        const { KINDS, THROW, LINES } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water"];
+        const { KINDS, THROW, LINES, WADE } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water"];
         for (const k of K0) if (!KINDS[k]) bad(`touch.KINDS.${k}`, "missing");
         for (const [k, K] of Object.entries(KINDS)) {
             const w = `touch.KINDS.${k}`; if (!K0.includes(k)) bad(w, "is not one plane/touch.js knows");
@@ -1081,7 +1083,24 @@ export function validateContent(C = CONTENT) {
         num("touch.THROW.v[0]", THROW.v[0], 0, 50); num("touch.THROW.v[1]", THROW.v[1], THROW.v[0] + 0.1, 100); num("touch.THROW.most", THROW.most, 1, 10); num("touch.THROW.off", THROW.off, 0.05, 5); num("touch.THROW.dry", THROW.dry, 0.05, 10);
         for (const k of ["nose", "sink", "carry", "rain"]) num(`touch.THROW.${k}`, THROW[k], 0, 1); num("touch.THROW.beach", THROW.beach, 0, 20);
         num("touch.LINES.wide[0]", LINES.wide[0], 0.1, 3); num("touch.LINES.wide[1]", LINES.wide[1], 0, 2); num("touch.LINES.hull", LINES.hull, 0.1, 3); num("touch.LINES.fade", LINES.fade, 0.01, 2); num("touch.LINES.v[1]", LINES.v[1], LINES.v[0] + 0.1, 50);
+        num("touch.WADE.film", WADE.film, 0.005, 0.5); num("touch.WADE.sheet", WADE.sheet, WADE.film + 0.01, 1); num("touch.WADE.v[0]", WADE.v[0], 0, 20); num("touch.WADE.v[1]", WADE.v[1], WADE.v[0] + 0.1, 60); num("touch.WADE.wide", WADE.wide, 0, 1); num("touch.WADE.ring", WADE.ring, 0.05, 2); num("touch.WADE.wake", WADE.wake, 0.2, 6); num("touch.WADE.sound", WADE.sound, 0.05, 1); num("touch.WADE.drops", WADE.drops, 0, 2000);
         for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); }
+    }
+    // shallow water: the wading shelf off the home beaches and what water does to a wheeled aeroplane (world/shelf.js, flight/ditch.js)
+    if (C.shallows) {
+        const { SHELF: S, WATER: W } = C.shallows, n = (k, v, lo, hi) => num(`shallows.${k}`, v, lo, hi), warm = C.graphics.SEALOOK.lagoon.warm;
+        int("shallows.SHELF.bearings", S.bearings, 64); n("SHELF.end", S.end, 1.5, 6); n("SHELF.wide[0]", S.wide[0], 10, 300); n("SHELF.wide[1]", S.wide[1], S.wide[0], 400); n("SHELF.vary", S.vary, 20, 5000);
+        n("SHELF.beach.to", S.beach.to, 0.5, 6); n("SHELF.beach.from[0]", S.beach.from[0], 0, 30); n("SHELF.beach.from[1]", S.beach.from[1], S.beach.from[0] + 0.5, 40); n("SHELF.drop", S.drop, 0.02, 2); n("SHELF.far", S.far, (26 - S.end) / S.drop + S.wide[1] - 50, 2000); n("SHELF.least", S.least, 4, 20); n("SHELF.drawn", S.drawn, S.wide[1], 300); int("shallows.SHELF.tile", S.tile, 64); int("shallows.SHELF.perFrame", S.perFrame, 1);
+        n("SHELF.pale[0]", S.pale[0], 0.1, 1.5); n("SHELF.pale[1]", S.pale[1], S.pale[0] + 0.1, S.end);
+        if (S.warm[0] !== warm[0] || S.warm[1] !== warm[1]) bad("shallows.SHELF.warm", "must be the lagoons' own (graphics.js SEALOOK.lagoon.warm)");
+        n("WATER.rho", W.rho, 990, 1040); n("WATER.sand.roll", W.sand.roll, 0.01, 0.5); n("WATER.sand.brake", W.sand.brake, 0.05, 1);
+        n("WATER.tyre.r", W.tyre.r, 0.1, 0.6); n("WATER.tyre.b", W.tyre.b, 0.05, 0.5); n("WATER.tyre.cd", W.tyre.cd, 0.05, 2); n("WATER.tyre.lift", W.tyre.lift, 0, 1); n("WATER.leg.b", W.leg.b, 0.02, 0.4); n("WATER.leg.cd", W.leg.cd, 0.1, 2);
+        n("WATER.skim.film", W.skim.film, 0.01, 0.2); n("WATER.skim.v[0]", W.skim.v[0], 5, 60); n("WATER.skim.v[1]", W.skim.v[1], W.skim.v[0] + 0.5, 70); n("WATER.skim.over[0]", W.skim.over[0], W.skim.v[1], 60); n("WATER.skim.over[1]", W.skim.over[1], W.skim.over[0] + 1, 80); n("WATER.skim.lift", W.skim.lift, 0, 500); n("WATER.skim.drag", W.skim.drag, 0.05, 1);
+        n("WATER.fold", W.fold, 0.3, 5); n("WATER.impact", W.impact, 0, 1); n("WATER.noseDrag", W.noseDrag, 1, 3); n("WATER.dig", W.dig, 0.2, 3); n("WATER.deep", W.deep, 0.2, 2);
+        let float = 0; for (const [k, B] of Object.entries(W.body)) { n(`WATER.body.${k}.float`, B.float, 0.02, 1.5); n(`WATER.body.${k}.area`, B.area, 0.01, 2); float += B.float * (k === "wing" || k === "root" ? 2 : 1); }
+        if (float < 1.3) bad("shallows.WATER.body", "together they must hold up more than the aeroplane weighs, or it never floats");
+        n("WATER.plane", W.plane, 0, 500); n("WATER.damp", W.damp, 0, 10); n("WATER.flood.hold", W.flood.hold, 1, 60); n("WATER.flood.sink", W.flood.sink, 2, 120); n("WATER.drown", W.drown, 0, 0.5);
+        n("WATER.tip.deep", W.tip.deep, 0.02, 1); n("WATER.tip.v", W.tip.v, 1, 40); n("WATER.over.sin", W.over.sin, 0.3, 0.95); n("WATER.over.dug", W.over.dug, 0.2, W.over.sin); n("WATER.over.v", W.over.v, 0.5, 10); n("WATER.hold", W.hold, 0, 20); n("WATER.standing", W.standing, 0.005, 0.5);
     }
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");

@@ -4396,6 +4396,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     await freeTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
+    if (!PART || PART.k === PART.n) await require("./shallows.test.js").shallowsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);   // wheels in shallow water
     const unmet = PARTS.flat().filter(n => !met.includes(n));
     if (unmet.length) throw new Error(`sections in tests/parts.js that are not here: ${unmet.join(", ")}`);
     // every part must be free of page errors; the check by that name is the last part's, so that it is counted once

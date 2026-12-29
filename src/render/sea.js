@@ -7,8 +7,10 @@ import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, f
 import { uniform, uniformArray } from "./uniforms.js";
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
-import { hullWater } from "./waterline.js";
-import { LAGOON, drawLagoons, lagoonAt, lagoonsDue } from "./lagoon.js";
+import { hullWater, wadeWater } from "./waterline.js";
+import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
+import { shelfAt } from "./shelf.js";
+import { SHELF } from "../data/shallows.js";
 import { SEALOOK } from "../data/graphics.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
@@ -185,7 +187,9 @@ export const stirred = Fn(([p]) => {
         for (let k = 0; k < NR; k++) {
             const R = uRings.element(int(k)), pr = p.sub(R.xy), d = length(pr);
             sl.addAssign(pr.div(max(d, 0.01)).mul(sin(d.sub(R.z).mul(2.6)).mul(sstep(3, 0, abs(d.sub(R.z)))).mul(R.w).mul(0.45)));
-            fm.assign(max(fm, R.w.mul(sstep(R.z.mul(0.75), R.z.mul(0.2), d)).mul(0.85)));
+            // (broken into lace, more holes than foam as it fades: a solid disc lay on the water like paper)
+            const lace = sin(p.x.mul(4.3).add(sin(p.y.mul(1.7)).mul(2))).add(sin(p.y.mul(5.1).add(sin(p.x.mul(2.3)).mul(2)))).add(sin(dot(p, vec2(7.9, 6.1)).add(sin(dot(p, vec2(-3.7, 4.9))).mul(1.5)))).div(3);
+            fm.assign(max(fm, R.w.mul(sstep(R.z.mul(0.95), R.z.mul(0.1), d)).mul(sstep(R.w.mul(-0.55).add(0.5), R.w.mul(-0.55).add(0.85), lace)).mul(0.85)));
         }
         fm.assign(max(fm, ln));
     });
@@ -210,6 +214,8 @@ const POLAR = { seg: 224, r0: 1.2, grow: 1.022, r1: 2000, grow2: 1.12, r2: 20000
 let RIPPLES = null;
 // displace: the vertices ride the waves (the polar grid); waves: which of the waves shade the surface (the rest are left
 // to the ripple map)
+// (white sand through clear water: through a hand of water, and through a metre; by the waterline the sand itself shows)
+const STRIP_PALE = vec3(0.34, 0.83, 0.76), STRIP_AQUA = vec3(0.05, 0.58, 0.6), paleOf = d => smoothstep(SHELF.pale[0], SHELF.pale[1], d).oneMinus();
 const seaMaterial = ({ displace, waves }) => {
     const S = seaU, W = positionWorld, normals = RIPPLES || (RIPPLES = makeWaterNormals());
     const mapAt = q => { const su = q.add(S.uOrigin).sub(S.uShoreAt).div(S.uShoreSize).add(0.5), edge = min(min(su.x, su.x.oneMinus()), min(su.y, su.y.oneMinus())).mul(S.uShoreSize); return { su, on: smoothstep(20, 400, edge) }; };
@@ -266,6 +272,7 @@ const seaMaterial = ({ displace, waves }) => {
     // the water is within a pixel (what the slope squared has over the slope's own square)
     let small = null, rough2 = null, crowd = null;
     // the lagoon here: t across it (1 at the reef's edge), and how much of the water is within it
+    const shelf = shelfAt(p.add(S.uOrigin));
     const G = displace ? lagoonAt(p.add(S.uOrigin)) : null, within = displace ? sstep(1.02, 0.86, G.t).mul(G.on).toVar() : float(0);
     if (displace) {
         const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).toVar();
@@ -325,6 +332,18 @@ const seaMaterial = ({ displace, waves }) => {
         const lace1 = sstep(wideAt.add(13), 0, abs(out.add(4))).mul(0.55);
         reefFoam = max(line1, lace1).mul(smoothstep(0.32, 0.6, n3.mul(0.45).add(n2.mul(0.35)).add(texture(noiseTex, p.div(9.7)).g.mul(0.2)))).mul(G.reef).mul(G.expo).mul(G.on).mul(clamp(S.uHs.mul(0.9).add(0.25), 0, 1));
     }
+    // The wading strip: the sand seen through clear water, only where an aeroplane could stand on it. Round a home island by
+    // the wading shelf (world/shelf.js, the numbers the wheels stand on; it thins out along the coast where the shelf
+    // narrows), elsewhere by the true depth. Clear water over white sand: pale aqua, bluer the deeper; in the last metres by
+    // the waterline it is left out, and the water thins over the sand itself as ever. It goes into the water's own colour,
+    // with the waves' light on it, so the sky and the glitter lie on it as on the rest
+    const stripDepth = shelf.near.greaterThan(0.5).select(shelf.depth, displace ? lagoonDepth(p.add(S.uOrigin)) : depth);
+    const grain = texture(noiseTex, p.div(2.3)).r, patch = texture(noiseTex, p.div(19)).g;
+    const stripK = paleOf(stripDepth.mul(displace ? patch.sub(0.5).mul(0.14).add(1) : float(1))).mul(shelf.near.greaterThan(0.5).select(sstep(5, 42, shelf.wide), displace ? G.on : onMap)).mul(smoothstep(0.06, 0.3, stripDepth)).toVar();
+    const stripOwn = paintedLight(mix(STRIP_PALE, STRIP_AQUA, smoothstep(0.35, 1.2, stripDepth))).mul(dayHere).mul(grain.sub(0.5).mul(0.1).add(patch.sub(0.5).mul(0.08)).add(hN.mul(0.22)).add(1));
+    // (never darker than the water it lies over: in a cloud's shadow it is still lit by the whole sky, as that is)
+    const stripColour = stripOwn.mul(max(float(1), luminance(body).mul(1.04).div(max(luminance(stripOwn), 0.001))));
+    body = mix(body, stripColour, stripK.mul(0.8));
     const mirrored = skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
     const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
@@ -365,15 +384,20 @@ const seaMaterial = ({ displace, waves }) => {
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
     const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
-    const colS = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6));
+    // (the flat sea has no body to carry the strip: laid on here)
+    const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.oneMinus()));
+    const colS = displace ? colS0 : mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
-    const clear = shallow.mul(sstep(5, 0.8, depth));
+    // (not where the wading shelf stands over a bottom that is really far deeper: there the water is the bed one sees, so the
+    // deep floor, its edges and a shadow fallen metres down do not show through what looks knee-deep)
+    const lie = sstep(0.9, 2.4, depth.sub(shelf.depth)).mul(sstep(2.6, 1.6, shelf.depth)).mul(sstep(5, 20, shelf.wide)).mul(onMap);
+    const clear = shallow.mul(sstep(5, 0.8, depth)).mul(lie.oneMinus());
     // (and opaque where it is deeper, the floor's dark colour mixed in as it showed through before: else the ground
     // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
     // the floor was a straight line across the sea)
     const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
-    const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus());
+    const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus().mul(lie.oneMinus()));   // (no deep floor mixed in over the shelf)
     // the waterline: a thin line of white water where the sea meets the beach. Unbroken from far off; near by it comes with each
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
@@ -385,8 +409,15 @@ const seaMaterial = ({ displace, waves }) => {
     const col2 = mix(colD, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
     // round a floating hull: darker water, and a broken line of foam
     const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));
+    // round wheels standing in it, and the shadow of the aeroplane over them (render/waterline.js wadeWater). The shadow
+    // only where the water is the bed one sees: where it is see-through, the sun's own shadow already falls on the ground
+    const wade = wadeWater(noiseTex).toVar();
+    let colW = col3.mul(wade.w.mul(displace ? clear.mul(0.8).oneMinus() : float(1)).mul(0.5).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
+    colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(wade.w.mul(0.45).oneMinus()), wade.z.mul(0.8));
+    colW = mix(colW, lightHere.mul(vec3(0.7, 0.73, 0.74)), wade.x);
+    const aW = max(mix(a3, 0.5, wade.z), wade.x);
     const f = hazeOf(dist);
-    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(col3, hazeColor(V.negate()), f), opacityNode: mix(a3, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(colW, hazeColor(V.negate()), f), opacityNode: mix(aW, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
     return m;
 };

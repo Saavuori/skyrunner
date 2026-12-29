@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { attribute, float, length, mix, positionWorld, smoothstep, texture, vec3, vec4 } from "three/tsl";
 import { Q, V3, clamp, smooth } from "../util.js";
 import { AC, save } from "../progress.js";
-import { CUTS, HARD, PIECES, PUFFS, TIMES, WET } from "../data/crash.js";
+import { CUTS, HARD, PIECES, PUFFS, TIMES, WET , OVER } from "../data/crash.js";
 import { LIGHT_UNIT, scene } from "../render/graphics.js";
 import { PIPES } from "../render/engine.js";
 import { movers } from "../render/shadowkeep.js";
@@ -12,14 +12,15 @@ import { CL } from "../render/cloudfield.js";
 import { noiseTex, seaRing } from "../render/sea.js";
 import { asLight } from "../render/sky.js";
 import { paintedLight } from "../render/tone.js";
-import { FLAKE, STREAK, dropPuffs, hidePuffs, puffsFrame, puffsInfo, shiftPuffs, throwPuffs, warmPuffs } from "../render/puffs.js";
+import { DROP, FLAKE, STREAK, dropPuffs, hidePuffs, puffsFrame, puffsInfo, shiftPuffs, throwPuffs, warmPuffs } from "../render/puffs.js";
 import { groundAt, surfaceAt } from "../world/jobs.js";
 import { atHome } from "../world/origin.js";
 import { epicAt } from "../world/epic.js";
 import { isLava } from "../world/fire.js";
 import { seaHeight } from "../world/seastate.js";
 import { noiseBurst } from "../audio.js";
-import { freshLevel, windV } from "../flight/physics.js";
+import { bedAt, freshLevel, windV } from "../flight/physics.js";
+import { WATER } from "../data/shallows.js";
 import { LAMP, landLight, plane } from "./model.js";
 
 // ---------- the crash: the aircraft comes apart ----------
@@ -193,10 +194,46 @@ function move(b, h) {
     }
     if (b.touch) { const k = Math.exp(-PIECES.plough * (CRASH.broken ? 1 : 0.3) * h); b.v.multiplyScalar(k); b.w.multiplyScalar(k * k); b.p.addScaledVector(b.n, Math.min(deep * 0.3, 0.12)); }
 }
+// a sheet of water thrown from `at`, fanned round the way `dir`: drops leaving together at much the same speed keep a
+// sheet's shape as they rise and fall. n of them, `out` m/s away, `up` m/s upward, `half` radians to either side; a few
+// broad thin patches within it
+const _way = new V3();
+function sheet(at, dir, n, out, up, half) {
+    const a0 = Math.atan2(dir.z, dir.x), F = () => at.y - 0.6;
+    for (let i = 0; i < n; i++) {
+        const a = a0 + rand(-half, half), k = i % 3 ? rand(0.9, 1.06) : rand(0.45, 0.9);
+        throwPuffs(1, at, { kind: DROP, v: _way.set(Math.cos(a) * out * k, up * k * rand(0.85, 1.1), Math.sin(a) * out * k), out: 0.35, up: [0, 0], wide: 0.5, size: [0.035, 0.09], grow: [0.01, 0.07], life: [0.7, 1.25], hold: 0.25, fall: 9.8, color: WHITE, alpha: 0.85, ground: F, wind: 0.1 });
+    }
+    for (let i = 0; i < n / 14; i++) {
+        const a = a0 + rand(-half, half);
+        throwPuffs(1, at, { kind: DROP, v: _way.set(Math.cos(a) * out * 0.75, up * 0.7, Math.sin(a) * out * 0.75), out: 0.5, up: [0, 0.5], wide: 0.6, size: [0.22, 0.4], grow: [0.2, 0.5], life: [0.45, 0.8], hold: 0.3, fall: 9.8, color: WHITE, alpha: 0.3, ground: F, wind: 0.1 });
+    }
+}
+// over the nose and onto its back (data/crash.js OVER): a fall about the nose, where it dug in
+function flip(b, dt) {
+    const F = b.flip; if (F.done) return;
+    F.t += dt;
+    const k = Math.min(1, F.t / OVER.time);
+    // (the nose and the engine going on into the water: a second sheet, and water still coming off for about a second)
+    if (b.level !== null && F.t < 1) {
+        const at = _a.set(F.piv.x, b.level + 0.1, F.piv.z);
+        if (!F.second && F.t > 0.3) { F.second = true; sheet(at, CRASH.dir, Math.round(220 * C.share), 6, 6.5, 2.4); }
+        sheet(at, CRASH.dir, due(F, "over", 160 * C.share, dt), rand(3, 6), rand(3, 6), 2.6);
+    }
+    _q.setFromAxisAngle(F.axis, -F.turn * k ** OVER.ease);
+    b.q.copy(_q).multiply(F.q0); b.p.copy(F.rel).applyQuaternion(_q).add(F.piv); b.p.y = Math.max(b.p.y, bedAt(b.p.x, b.p.z) + OVER.lies);
+    b.v.set(0, 0, 0); b.w.set(0, 0, 0);
+    if (k >= 1) {
+        F.done = true; b.rest = 1;
+        sheet(_a.set(b.p.x, b.level + 0.1, b.p.z), CRASH.dir, Math.round(200 * C.share), 6, 4.5, 3.14);
+        seaRing(b.p.x, b.p.z, 0.8, 2.6, 2, 0.16); noiseBurst(0.9, 0.5, 340);
+    }
+}
 // the ground under a body, as a plane: looked up once a frame
 function lookUnder(b, t) {
-    const x = b.p.x, z = b.p.z, d = Math.max(0.6, b.size * 0.35), h = groundAt(x, z);
-    b.sx = clamp((groundAt(x + d, z) - groundAt(x - d, z)) / (2 * d), -1.5, 1.5); b.sz = clamp((groundAt(x, z + d) - groundAt(x, z - d)) / (2 * d), -1.5, 1.5);
+    // (off a home beach the pieces come to rest on the wading shelf, as the wheels stand on it)
+    const x = b.p.x, z = b.p.z, d = Math.max(0.6, b.size * 0.35), h = bedAt(x, z);
+    b.sx = clamp((bedAt(x + d, z) - bedAt(x - d, z)) / (2 * d), -1.5, 1.5); b.sz = clamp((bedAt(x, z + d) - bedAt(x, z - d)) / (2 * d), -1.5, 1.5);
     b.gx = x; b.gz = z; b.base = h; b.top = h + 2 + 3 * (Math.abs(b.sx) + Math.abs(b.sz)); b.n.set(-b.sx, 1, -b.sz).normalize();
     const L = level(x, z); b.level = L === 0 ? seaHeight(groundAt, x, z, t) : L;
 }
@@ -233,10 +270,20 @@ function begun(t) {
         b.burn = all && !W2 ? b === main ? 1 : b.ks[0] === WINGL || b.ks[0] === WINGR ? (Math.random() < 0.7 ? 0.55 : 0) : b.ks[0] === NOSE ? 0.4 : 0 : 0; if (lava && b.m > 1) b.burn = Math.max(b.burn, 0.6);
         b.smoke = !all && !W2 && b === main ? 0.35 : b.burn; b.at = b === main && !all ? W.parts[NOSE].sum.clone().divideScalar(Math.max(1, W.parts[NOSE].n)).sub(b.c) : new V3();
     }
+    // (nosed over in shallow water, and still in one piece: it goes on over onto its back)
+    if (main && !all && W2 && S.why === "Nosed over" && L - bedAt(S.p.x, S.p.z) < WATER.dig) {
+        const axis = new V3(1, 0, 0).applyQuaternion(S.q).setY(0).normalize(), f = new V3(0, 0, -1).applyQuaternion(S.q), piv = new V3(...OVER.nose).applyQuaternion(S.q).add(S.p);
+        main.flip = { t: 0, axis, q0: main.q.clone(), rel: main.p.clone().sub(piv), piv, turn: Math.PI - clamp(-Math.asin(f.y), 0, 1.4), done: false };
+    }
     C.main = main || B[0]; C.dent = false; W.group.position.set(Math.round(S.p.x), Math.round(S.p.y), Math.round(S.p.z)); W.group.visible = true; W.wait = 0; for (const m of W.meshes) delete m.onReady; place();
     // what flies up as it hits
     const at = _p.set(S.p.x, W2 ? L : wall ? S.p.y : Math.max(g, -20) + 0.3, S.p.z).clone(), ahead = _v.copy(CRASH.dir).multiplyScalar(wall ? -0.12 * V : 0.32 * V).clone(), F = (x, z) => W2 ? L - 0.4 : groundAt(x, z), big = 0.4 + 0.6 * hard;
-    if (W2) {
+    if (W2 && S.why === "Nosed over") {
+        // (gone over in the shallows: water thrown in sheets and drops that fall back, no cloud of it)
+        sheet(at, CRASH.dir, N(420), 7 + 4 * hard, 5 + 3 * hard, 1.5);
+        if (L === 0) seaRing(S.p.x, S.p.z, 0.8, 2.4, 1.5, 0.16);
+        noiseBurst(1.5, 0.35 + 0.35 * hard, 520); noiseBurst(0.5, 0.3 + 0.4 * hard, 150);
+    } else if (W2) {
         throwPuffs(N(70 + 110 * hard), at, { kind: STREAK, v: ahead, out: 4 + 9 * hard, up: [4, 10 + 13 * hard], wide: 2.2, size: [0.03, 0.11], grow: [0.02, 0.14], life: [1.2, 2.6], hold: 0.35, fall: 9.8, color: WHITE, alpha: 0.62, ground: F, wind: 0.2 });
         throwPuffs(N(20 + 34 * hard), at, { v: ahead, out: 3 + 5 * hard, up: [3, 7 + 11 * hard], wide: 2.6, size: [0.9, 1.8], grow: [2.6, 5.2], life: [1.1, 2.6], hold: 0.7, fall: 7.5, color: WHITE, alpha: 0.5, ground: F, wind: 0.5 });
         throwPuffs(N(16), at, { v: ahead.clone().multiplyScalar(0.4), out: 8 + 5 * hard, up: [0.5, 2], wide: 3, size: [0.8, 1.4], grow: [2.4, 4.4], life: [1.8, 3.4], hold: 1.6, fall: 1, color: WHITE, alpha: 0.28, ground: F, wind: 0.6 });
@@ -271,6 +318,7 @@ export function crashFrame(dt, seen, t) {
     if (!seen) { hidePuffs(); light(0); return; }
     CRASH.t += dt; const T = CRASH.t, share = C.share;
     for (const b of B) {
+        if (b.flip) { if (b.level === null) lookUnder(b, t); flip(b, dt); continue; }
         if (b.rest > 0.6 && b.level === null) continue;
         lookUnder(b, t); const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, was = b.under;
         for (let i = 0; i < n; i++) move(b, h);
@@ -285,7 +333,7 @@ export function crashFrame(dt, seen, t) {
             if (C.paved) sparks(c, _j.copy(b.v).multiplyScalar(0.7), due(b, "spark", 60 * k * share, dt), flat);
         }
         // into the water and in it: a splash as it goes in, then froth
-        if (b.level !== null && !CRASH.lava) {
+        if (b.level !== null && !CRASH.lava && !(B.length && C.why === "Nosed over")) {
             b.under = b.p.y < b.level + 0.4; const c = _p.set(b.p.x, b.level + 0.1, b.p.z), lv = b.level, F = () => lv - 0.4;
             if (b.under && !was && (T > 0.15 || !CRASH.water)) { const k = clamp(s / 14, 0.2, 1) * Math.min(1, b.size / 2); throwPuffs(Math.round(34 * k * share), c, { kind: STREAK, out: 3, up: [3, 9 * k + 2], wide: b.size * 0.4, size: [0.025, 0.08], grow: [0.02, 0.1], life: [0.9, 1.8], hold: 0.4, fall: 9.8, color: WHITE, alpha: 0.6, ground: F, wind: 0.2 }); if (lv < 3 && b.m > 1) seaRing(b.p.x, b.p.z, 0.6 * k, 2, 0.5, 0.3); }
             if (b.under && b.p.y > lv - 2.5 && T < 14) throwPuffs(due(b, "froth", (s > 2 ? 12 : 2.5) * share * Math.min(1, b.m), dt), c, { out: 0.7, up: [0.1, 0.8], wide: b.size * 0.45, size: [0.3, 0.6], grow: [0.7, 1.5], life: [1, 2.4], hold: 1.5, fall: 0.4, color: WHITE, alpha: 0.3, ground: F, wind: 0.4 });

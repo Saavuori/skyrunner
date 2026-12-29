@@ -13,7 +13,7 @@ import { paintedLight } from "./tone.js";
 // for three.js to write for each. The puffs are moved here (a few hundred, 0.1 to 0.2 ms), so that they can follow the pieces, stop at the ground and
 // be sorted from back to front.
 //   SOFT a round puff of smoke, dust or flame; STREAK a drop, a clod or a spark, drawn out along its way; FLAKE a bit of metal, turning over
-export const SOFT = 0, STREAK = 1, FLAKE = 2;
+export const SOFT = 0, STREAK = 1, FLAKE = 2, DROP = 1.25;   // (DROP: a STREAK drawn out only a little, as water is seen)
 const W = 20;
 let P = null;
 export const puffsInfo = () => P ? { live: P.n, ready: P.ready, shown: P.me.visible, most: P.cap } : null;
@@ -26,7 +26,8 @@ function material() {
     const streak = D.w.greaterThan(0.5).and(D.w.lessThan(1.5)), flake = D.w.greaterThan(1.5);
     const go = vec2(dot(D.xyz, R), dot(D.xyz, U)).toVar(), sp = length(go).toVar(), way = streak.and(sp.greaterThan(0.05)).select(go.div(max(sp, 0.05)), flake.select(vec2(cos(B.x), sin(B.x)), vec2(1, 0))).toVar();
     // (a flake seen from its edge is a line)
-    const along = p.x.mul(streak.select(min(sp.mul(0.045).div(max(A.w, 0.02)), 9).add(1), float(1))), across = p.y.mul(flake.select(cos(B.x.mul(2.7).add(B.y.mul(9))).abs().mul(0.9).add(0.1), float(1)));
+    const long = D.w.greaterThan(1.1).select(min(sp.mul(0.014).div(max(A.w, 0.02)), 2.8), min(sp.mul(0.045).div(max(A.w, 0.02)), 9));
+    const along = p.x.mul(streak.select(long.add(1), float(1))), across = p.y.mul(flake.select(cos(B.x.mul(2.7).add(B.y.mul(9))).abs().mul(0.9).add(0.1), float(1)));
     const m = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
     m.positionNode = A.xyz.add(R.mul(way.x.mul(along).sub(way.y.mul(across)).mul(A.w))).add(U.mul(way.y.mul(along).add(way.x.mul(across)).mul(A.w)));
     const f = varying(p.xy), own = varying(B), col = varying(C), kind = varying(vec2(streak.select(float(1), float(0)), flake.select(float(1), float(0)))), sizeOf = varying(A.w), ground = varying(E.x);
@@ -46,7 +47,9 @@ function material() {
     const drop = smoothstep(1, 0.35, r), bit = smoothstep(1, 0.9, max(f.x.abs(), f.y.abs().add(f.x.mul(own.y.sub(0.5)))));
     // (a puff doesn't end in a line where it goes into the ground, nor fills the view when the camera is in it)
     const low = smoothstep(0, max(sizeOf.mul(0.45), 0.05), positionWorld.y.sub(ground)), near = smoothstep(1, 7, length(positionWorld.sub(cameraPosition)));
-    m.opacityNode = col.w.mul(mix(thick.mul(low.mul(0.85).add(0.15)).mul(near), mix(drop, bit, kind.y), hard)).clamp(0, 1);
+    // (a bead of water close to the eye thins out too: a few would stand in the picture as white blobs)
+    const bead = varying(D.w.greaterThan(1.1).and(D.w.lessThan(1.5)).select(float(1), float(0)));
+    m.opacityNode = col.w.mul(mix(thick.mul(low.mul(0.85).add(0.15)).mul(near), mix(drop, bit, kind.y).mul(mix(float(1), smoothstep(3, 10, length(positionWorld.sub(cameraPosition))), bead)), hard)).clamp(0, 1);
     // The clouds are laid over the picture afterwards, as far as the depth says nothing stands before them: so the thick of the smoke is drawn
     // again into the depth alone, or the clouds behind it would show in front
     const d = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true, colorWrite: false, fog: false, toneMapped: false });

@@ -35,6 +35,12 @@ comes next), and nothing here depends on where they are.
   world, the full game and old saves.
 - A gamepad gets round the menus and the map.
 
+## Shallow water (29 December 2026)
+
+- **Wheels in water are an event, not an instant end.** The wheels stand on the bottom and the water drags at the tyres, the legs and the belly, below the centre of gravity: going over comes out of the forces. A thin film can be skimmed at speed, a nosewheel leg folds under more than it can take, water stops the engine, and deep water floats the aeroplane nose down until it fills and sinks.
+- **The pale sand is the truth.** Off the home beaches the heights fall to the sea floor in a few metres while the lagoon was drawn pale for hundreds. There is now a wading shelf (`world/shelf.js`), up to some 90 m wide off a beach and only a step under cliffs, that the wheels stand on; a soft strip of sand through clear water is drawn from the same rule, over the lagoon as it was. The world's heights are as they were.
+- Sheets and drops from each wheel by depth and speed, foam and ripples round the tyres, the aeroplane's shadow on the water, a wake and the splash's sound; a wreck that nosed over ends on its back.
+
 ## Fewer and cheaper tests (29 December 2026)
 
 Tests and documents only; the game is unchanged.
