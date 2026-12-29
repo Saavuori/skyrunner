@@ -16,7 +16,8 @@
 /* The loading screen and its bar, whole, before the style sheet, the fonts and every script (docs/ARCHITECTURE.md, "Loading"). What moves is moved by
    transform alone, so it goes on while the game keeps the page's own thread busy. */
 html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barlow,system-ui,sans-serif}
-#pLoad{position:fixed;inset:0;display:grid;place-items:center;padding:14px;box-sizing:border-box;background:#3d6b86;text-align:center}
+#pLoad.on{position:fixed;inset:0;display:grid;place-items:center;padding:14px;box-sizing:border-box;background:#3d6b86;text-align:center}
+#pLoad:not(.on){display:none}
 #pLoad .card{box-sizing:border-box;width:100%;max-width:420px;background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px}
 #pLoad h1{font:clamp(40px,8vw,72px)/1 "Russo One",system-ui,sans-serif;margin:0;text-shadow:0 4px 0 #d7322b}
 #pLoad h1 span{display:block;margin-top:.25em;font-size:.4em;letter-spacing:.06em;color:#ffc935;text-shadow:none}

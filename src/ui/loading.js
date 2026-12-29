@@ -16,7 +16,7 @@ import { sceneryState } from "../world/scenery.js";
 import { PIPES } from "../render/engine.js";
 import { loading } from "../assets.js";
 import { st } from "../flight/physics.js";
-import { active, run } from "../run.js";
+import { active, run as run_ } from "../run.js";
 import { state } from "../game.js";
 import { changeTier } from "./settings.js";
 import { openName, signSvg } from "./startlist.js";
@@ -71,14 +71,14 @@ function missing(isle) {
 }
 
 function dress(course) {
-    const is = course ? run.G.isle.main : islandOf(save.at), M = is.epic && (VIEW[is.epic.key] || {}).mark;
-    const key = `${course ? run.id : is.id}`;
+    const is = course ? run_.G.isle.main : islandOf(save.at), M = is.epic && (VIEW[is.epic.key] || {}).mark;
+    const key = `${course ? run_.id : is.id}`;
     if (shown === key) return;
     shown = key;
     bar.reset();
     $("veilSign").innerHTML = signSvg(is);
-    $("veilName").textContent = course ? run.G.C.name : openName(is) || is.name;
-    $("veilSay").textContent = course ? (run.brief || run.G.C.tag) : M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : TIPS[tip++ % TIPS.length];
+    $("veilName").textContent = course ? run_.G.C.name : openName(is) || is.name;
+    $("veilSay").textContent = course ? (run_.brief || run_.G.C.tag) : M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : TIPS[tip++ % TIPS.length];
 }
 
 // behind the menu the islands' scenery comes piece by piece: a small line says that there is more on the way
@@ -92,12 +92,12 @@ function menuLine(now, busy) {
 // once a frame (main.js). true: the flight waits
 export function coverFrame(now) {
     // (a challenge waits for its island too, in either game, before the aircraft moves: src/run.js)
-    const course = active() && !run.over && run.t === 0 && state === "fly";
+    const course = active() && !run_.over && run_.t === 0 && state === "fly";
     if (COVER.armed && state === "fly" && st.vel.lengthSq() >= 1) COVER.armed = false;   // (flying already)
     const flight = !course && COVER.armed && state === "fly";
     const preview = !course && FREE && state === "menu" && st.vel.lengthSq() < 1;
     if (state === "menu") menuLine(now, sceneryState().pending > 0 || PIPES.pending > 0); else if (!$("menuBusy").hidden) { $("menuBusy").hidden = true; busyT = 0; }
-    const isle = atHome() && (course ? run.G.isle : (flight || preview) && islandOf(save.at).epic) || null;
+    const isle = atHome() && (course ? run_.G.isle : (flight || preview) && islandOf(save.at).epic) || null;
     let on = false, m = null;
     if (course || flight || preview && isle) {
         m = missing(isle);
@@ -107,14 +107,16 @@ export function coverFrame(now) {
         quiet = m.ok ? quiet + 1 : 0;
         since ||= now;
         if (m.ground) groundAt_ ||= now;
-        const need = course ? (run.seen ? 2 : 20) : preview ? 1 : 3;
+        const need = course ? (run_.seen ? 2 : 20) : preview ? 1 : 3;
         const long = !isle ? now - since > SMALL : now - since > LIMIT && !(groundAt_ && now - groundAt_ < AFTER_GROUND);
-        on = !forced && !long && (quiet < need || course && run.brief && now - (heldT ||= now) < 3500);
-        if (!on) { if (course) run.seen = true; if (flight) COVER.armed = false; heldT = 0; }
+        on = !forced && !long && (quiet < need || course && run_.brief && now - (heldT ||= now) < 3500);
+        if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
     } else { quiet = heldT = since = groundAt_ = 0; }
     EL.first = on && isle ? isle.key : null;
     // (a cover only for a wait worth one)
-    const see = on && (course && !!run.brief || COVER.on || (!m.ok && now - since >= SHOW_AFTER));
+    // (behind the menu at once: a place just picked would else be seen as open sea until it is made)
+    const see = on && (preview && !m.ground || course && !!run_.brief || COVER.on || !m.ok && now - since >= SHOW_AFTER);
+    if (see && !COVER.on && preview) COVER.skip = true;
     if (see) { dress(course); bar.at(m.v, Math.min(0.99, m.v + 0.2), m.words); }
     else if (!on) shown = "";
     veil.classList.toggle("wait", see); COVER.on = see;
@@ -128,15 +130,21 @@ export function press(button, go) {
         if (!e.isTrusted) return go();
         if (button.classList.contains("going")) return;
         button.classList.add("going");
-        requestAnimationFrame(() => setTimeout(() => {
+        let ran = false;
+        const run = () => {
+            if (ran) return;
+            ran = true;
             button.classList.remove("going");
             go();
             // the cover, if one is needed, is on screen before the first heavy frame
-            const course = active() && !run.over && run.t === 0, isle = atHome() && (course ? run.G.isle : islandOf(save.at).epic) || null;
+            const course = active() && !run_.over && run_.t === 0, isle = atHome() && (course ? run_.G.isle : islandOf(save.at).epic) || null;
             if (state === "fly" && (course || COVER.armed) && !missing(isle).ok) {
                 since = performance.now() - SHOW_AFTER; dress(course); bar.at(0.04, 0.2, "Building the land…");
                 veil.classList.add("wait"); COVER.on = true; COVER.skip = true;
             }
-        }, 0));
+        };
+        // (once the pressed button has been drawn; not by requestAnimationFrame, which the tests hold for the game's frames)
+        button.animate(null, 1).finished.then(() => setTimeout(run, 0), run);
+        setTimeout(run, 200);
     };
 }
