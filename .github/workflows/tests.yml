@@ -1,26 +1,25 @@
 # The game's own tests (tests/flight.test.js) on GitHub's computers: drawn by the processor, the same everywhere.
+# Once a night on main, and by hand. Nobody waits for it: the pass on the owner's PC decides about a merge; this run
+# is looked at the next day (docs/DEVELOPMENT_MANAGER.md).
 # They run in parts, side by side (tests/parts.js says which sections are in which); the last job passes only if every
 # part did and the parts together ran every check in tests/checks.txt exactly once.
-# After a merge they are not run again when main's files are exactly those a pull request's run passed with (job "tested").
+# Files that have passed here already are not run again (job "tested").
 # This repository is public: the jobs may only read, hold no secrets, and must never run on somebody's own computer.
 name: Game tests
 on:
-  pull_request:
-  push:
-    branches: [main]
+  schedule:
+    - cron: "37 2 * * *"   # UTC
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # The last job of a passing pull request's run leaves a note named after the tree it tested: the hash of every file of
-  # the merge it had checked out. A push of that very tree is not tested again. A note counts only from this workflow's
-  # successful run for a branch of this repository (not a fork's). Anything unclear, or an error here: the tests run.
+  # The last job of a passing run on main leaves a note named after the tree it tested: the hash of every file. Files
+  # with that very hash are not tested again (the note is kept 30 days). A note counts only from this workflow's own
+  # successful run on main, by the clock or by hand. Anything unclear, or an error here: the tests run.
   tested:
     name: have these files passed already
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -36,8 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tree=$(git rev-parse 'HEAD^{tree}')
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$tree" --jq '.artifacts[].workflow_run | select(.head_repository_id == .repository_id) | .id'); do
-            url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq 'select(.conclusion == "success" and .event == "pull_request" and (.path | startswith(".github/workflows/tests.yml"))) | .html_url')
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$tree" --jq '.artifacts[].workflow_run | select(.head_repository_id == .repository_id and .head_branch == "main") | .id'); do
+            url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq 'select(.conclusion == "success" and (.event == "schedule" or .event == "workflow_dispatch") and (.path | startswith(".github/workflows/tests.yml"))) | .html_url')
             if [ -n "$url" ]; then echo "run=$url" >> "$GITHUB_OUTPUT"; break; fi
           done
   part:
@@ -110,14 +109,14 @@ jobs:
         run: test "$PARTS" = success
         env:
           PARTS: ${{ needs.part.result }}
-      # the note that lets the merge of these very files go untested (only reached when every step above passed)
+      # the note that lets these very files go untested another night (only reached when every step above passed)
       - name: Note which files passed
-        if: github.event_name == 'pull_request'
+        if: ${{ !needs.tested.outputs.run && github.ref == 'refs/heads/main' }}
         run: |
           echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed.txt"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request'
+        if: ${{ !needs.tested.outputs.run && github.ref == 'refs/heads/main' }}
         with:
           name: passed-${{ env.TREE }}
           path: ${{ runner.temp }}/passed.txt
