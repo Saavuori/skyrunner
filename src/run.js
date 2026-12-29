@@ -36,7 +36,7 @@ import { buildCourse, dropCourse } from "./render/course.js";
 export const board = makeBoard(store);
 // id: the challenge being flown or just flown (null: none); G, R: its course and rules run; waiting: its island is still
 // being made; over: it has a result
-export const run = { pilot: null, id: null, G: null, R: null, t: 0, waiting: false, over: false, result: null, added: null, back: null };
+export const run = { pilot: null, seen: false, id: null, G: null, R: null, t: 0, waiting: false, over: false, result: null, added: null, back: null };
 export const active = () => !!run.id;
 export const courseIsle = id => epicIsle(challenge(id).isle);
 // the island made ready from afar, so that the flight starts sooner (world/epicland.js); EL.want holds it
@@ -90,7 +90,7 @@ export function startChallenge(id, panel = "pPause") {
     setClock(C.clock);
     holdTrack();
     place(G);
-    Object.assign(run, { id, G, R: makeRun(G), t: 0, over: false, result: null, added: null, cheered: false, p: st.pos });
+    Object.assign(run, { id, G, R: makeRun(G), seen: run.id === id && run.seen, t: 0, over: false, result: null, added: null, cheered: false, p: st.pos });
     dressPlane(); refreshLand(); meetStart(isle.main);
     buildCourse(G);
     setState("fly"); show(null);

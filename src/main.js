@@ -111,6 +111,7 @@ import { noiseBurst, seaSound, useContext } from "./audio.js";
 import "./ui/map.js";
 import { flyNow, openFly, starts, syncPicker } from "./ui/freefly.js";
 import { tier, tierOf } from "./render/tier.js";
+import { PIPES } from "./render/engine.js";
 import { active, board, challengeStep, leaveChallenge, run, startChallenge } from "./run.js";
 import { challengeLine } from "./ui/challenges.js";
 import { courseFrame } from "./render/course.js";
@@ -278,16 +279,27 @@ function frame(now) {
 // seconds to make, and for its trees, whose files may still be on their way (on a first visit): a cover says so meanwhile,
 // for 45 s at most (a slow phone, a slow line) or 20 s from when the ground is there, if that is later; and that
 // island's work goes before the others'
-let groundT = 0, treesT = 0;
+let groundT = 0, treesT = 0, quiet = 0, heldT = 0;
 function groundWait(now) {
     // (a challenge waits for its island too, in either game, before the aircraft moves: src/run.js)
     const course = active() && !run.over && run.t === 0 && state === "fly";
     const isle = atHome() && (course || (FREE && (state === "menu" || state === "fly") && st.vel.lengthSq() < 1)) && (course ? run.G.isle : islandOf(save.at).epic);
     const ground = isle && epicDrawn(isle);
-    if (!isle || (ground && epicWooded(isle))) groundT = treesT = 0; else { groundT ||= now; if (ground) treesT ||= now; }
-    const on = groundT > 0 && (now - groundT < 45000 || (treesT > 0 && now - treesT < 20000));
+    // and, for a challenge, everything round it in view: the trees' leaves, the scenery, the materials on their way. It has
+    // to have been so for a few frames on end (a thing is asked for when it is first drawn); trying again, all is there
+    let more = false;
+    if (course) {
+        const sc = ground && epicWooded(isle) && sceneryState(), busy = !sc || sc.pending || sc.queued || PIPES.pending;
+        quiet = busy ? 0 : quiet + 1;
+        more = quiet < (run.seen ? 2 : 20) && now - (heldT ||= now) < 45000;
+        if (!more) { run.seen = true; heldT = 0; }
+    } else quiet = heldT = 0;
+    if (!isle || (!course && ground && epicWooded(isle))) groundT = treesT = 0; else { groundT ||= now; if (ground) treesT ||= now; }
+    const on = course ? more : groundT > 0 && (now - groundT < 45000 || (treesT > 0 && now - treesT < 20000));
     EPIC.first = on ? isle.D.key : null;
-    if ($("veil").classList.toggle("wait", on)) $("veilTxt").textContent = course ? "Getting the course ready…" : ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
+    // (a cover only for a wait worth one)
+    const cover = on && (!course || now - groundT > 250);
+    if ($("veil").classList.toggle("wait", cover)) $("veilTxt").textContent = course ? "Getting the course ready…" : ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
     return on;
 }
 // Auto's test (render/quality.js), behind the menu or the pause card, once the view is all there
