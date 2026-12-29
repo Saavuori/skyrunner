@@ -4,7 +4,8 @@ import { listedAsset, wantAsset } from "../assets.js";
 import { withHosts } from "../meet.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
-import { LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
+import { HERD_DUST, LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
+import { dust } from "../render/dust.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { ANIMALS } from "../data/solids.js";
@@ -141,7 +142,7 @@ function creatureMaterial(V, K, lod, deep = false) {
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)
-    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, tone = WET(K.c.id) ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    const coats = SPECIES[K.c.id] && (SPECIES[K.c.id].coats || SPECIES[K.c.id].pales), tone = WET(K.c.id) ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
     m.colorNode = vec4(texture(color, t).rgb.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
     if (V.U) m.hazeNode = tallHaze;
@@ -149,7 +150,7 @@ function creatureMaterial(V, K, lod, deep = false) {
     return m;
 }
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
-const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.tone;
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
 const STRIDE = 12;
 // the first n numbers of a buffer to the graphics card, once (no DynamicDrawUsage: three.js would send all of it in every frame)
 const send = (buf, n) => { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; };
@@ -222,6 +223,7 @@ export function creaturesFrame(V, cam, dt) {
     const events = []; for (let left = Math.min(dt, 0.25); left > 1e-5;) { const h = Math.min(left, 0.05); events.push(...W.step(h, P, eye)); left -= h; }
     if (P) { L.last += dt; if (L.last > 0.25) { L.last = 0; for (const id of W.seen(P)) L.seen.add(id); } }
     if (V.wants) for (const k of L.kinds.values()) if (k.load && V.wants(k.c.id)) k.load();
+    if (!V.wants) thrown(V, L, W, eye, dt);
     (V.heard || voicesFrame)(V, W, eye, events, dt);
     // ----- who is drawn as what -----
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
@@ -232,14 +234,15 @@ export function creaturesFrame(V, cam, dt) {
         const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
         a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
-        const far = Math.min(T.far, k.c.lods[3].to_m * T.lod);
+        // (a great one is seen, and in detail, that much further off)
+        const big = SPECIES[a.id] && SPECIES[a.id].scale ? a.size : 1, far = Math.min(T.far, k.c.lods[3].to_m * T.lod * big);
         // (nothing is seen of one deep under the water)
         if (a.d > far || (a.sea !== undefined && a.sea - a.y > SEA_LIFE.sight + k.c.height_m)) { a.d = 1e9; continue; }
         a.show = Math.min(1, (far - a.d) / (far * 0.12));
-        ball.center.set(a.x + X, a.y + k.c.height_m * 0.5, a.z + Z); ball.radius = Math.max(k.c.length_m, k.c.wingspan_m || 0) * 0.62 + (a.d < 160 ? 14 : 1);
+        ball.center.set(a.x + X, a.y + k.c.height_m * 0.5 * big, a.z + Z); ball.radius = Math.max(k.c.length_m, k.c.wingspan_m || 0) * 0.62 * big + (a.d < 160 ? 14 : 1);
         if (!fr.intersectsSphere(ball)) { a.d = 1e9; continue; }
         // one level finer only once well inside its distance, so it doesn't flicker at the line
-        const D = k.c.lods.map(l => l.to_m * T.lod); let l = 1; while (l < 3 && a.d > D[l] * (a.lod !== undefined && a.lod <= l ? 1.08 : 1)) l++;
+        const D = k.c.lods.map(l => l.to_m * T.lod * big); let l = 1; while (l < 3 && a.d > D[l] * (a.lod !== undefined && a.lod <= l ? 1.08 : 1)) l++;
         a.lod = l; if (l === 1 && a.d < D[0] * 1.15) near.push(a);
     }
     near.sort((a, b) => (b.prop ? 1 : 0) - (a.prop ? 1 : 0) || a.d - b.d); let full = 0;
@@ -269,6 +272,24 @@ export function creaturesFrame(V, cam, dt) {
     // (LIFE counts the islands' animals; those of the open sea have their own count, SEALIFE.cost)
     if (!V.wants) Object.assign(LIFE, cost);
     shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) send(shade.buf, shade.n * 8);
+}
+// The dust off a running herd and the spray where they wade (render/dust.js): from a few of each herd's animals in turn
+function thrown(V, L, W, eye, dt) {
+    for (const H of W.herds) {
+        if (!SPECIES[H.id] || !SPECIES[H.id].step || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
+        const C = V.isle.C, out = H.state === "flee";
+        H.puff = (H.puff || 0) + dt * HERD_DUST.rate * (out ? 1 : 0.35);
+        for (let tries = 0; H.puff >= 1 && tries < 8; tries++) {
+            const a = H.all[Math.floor(Math.random() * H.all.length)];
+            if (!(a.v > 0.3)) continue;
+            const g = C.ground(a.x, a.z), w = C.water(a.x, a.z), wet = w !== null && w - g > 0.1;
+            if (!wet && !out) continue;
+            H.puff--;
+            const y = wet ? w : g, x = a.x + V.isle.X, z = a.z + V.isle.Z;
+            dust(1, wet ? HERD_DUST.water : HERD_DUST.land, x, y + 0.2, z, { v: [Math.sin(a.hd) * a.v * 0.2, wet ? 1.4 : 0.3, Math.cos(a.hd) * a.v * 0.2], out: 1.4, ground: y, size: a.size * 0.7 });
+        }
+        H.puff = Math.min(H.puff, 3);
+    }
 }
 // ---------- what is solid of them ----------
 // The capsules (src/data/solids.js) of every animal within `far` m of (x, y, z), over its own length, where the shader above puts

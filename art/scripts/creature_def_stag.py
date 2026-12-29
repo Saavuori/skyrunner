@@ -75,11 +75,11 @@ def paint(X):
     from creature_common import hardpaint
     z, f, d = X.z, X.f, X.dorsal; c = X.chart; n = len(z)
     limb = np.isin(c, ['hind', 'fore', 'in_hind', 'in_fore']); hair = X.noise(.012, 2, 0, (1, .28, 1)); clump = X.noise(.09, 3)
-    col = mix(hexc('b5793c') * np.ones((n, 3)), hexc('96602e')[None], X.noise(.5, 3))
-    col = mix(col, hexc('5f3b22')[None], smooth(.55, .98, d) * .6 * (~limb))                               # a darker saddle
-    col = mix(col, hexc('e3cc9c')[None], (1 - smooth(-.85, -.35, d)) * (~limb) * .9)                       # pale under the belly
+    col = mix(hexc('7c3a1c') * np.ones((n, 3)), hexc('64301a')[None], X.noise(.5, 3))
+    col = mix(col, hexc('3f2013')[None], smooth(.55, .98, d) * .65 * (~limb))                               # a darker saddle
+    col = mix(col, hexc('f0e3bd')[None], (1 - smooth(-.75, -.2, d)) * (~limb) * .95)                       # pale under the belly
     col = mix(col, hexc('e8d7ae')[None], X.soft(c == 'in_hind', .04) * .8 + X.soft(c == 'in_fore', .04) * .7)
-    rump = smooth(.62, .80, -f + .25 * (z - 1.4)) * smooth(1.05, 1.22, z); col = mix(col, hexc('f4e9c8')[None], rump)                      # the cream rump
+    rump = smooth(.48, .66, -f + .25 * (z - 1.4)) * smooth(.95, 1.14, z); col = mix(col, hexc('fdf6e0')[None], rump)                      # the cream rump
     col = mix(col, hexc('6b4a2c')[None], limb * (1 - smooth(.35, .75, z)) * .75)
     neck = smooth(.62, .85, f) * smooth(1.2, 1.5, z) * (1 - smooth(1.25, 1.4, f)); col = mix(col, hexc('6a4428')[None], .65 * neck)   # the mane's darker neck
     col = mix(col, hexc('e6d3a8')[None], .8 * neck * (1 - smooth(-.6, 0, d)))
