@@ -113,6 +113,7 @@ import { flyNow, openFly, starts, syncPicker } from "./ui/freefly.js";
 import { tier, tierOf } from "./render/tier.js";
 import { PIPES } from "./render/engine.js";
 import { active, board, challengeStep, leaveChallenge, run, startChallenge } from "./run.js";
+import { recordLine, recorder } from "./recording.js";
 import { challengeLine } from "./ui/challenges.js";
 import { courseFrame } from "./render/course.js";
 
@@ -438,6 +439,7 @@ function frame0(now) {
     { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
+    recordLine(dt, state === "fly" && !active());
     if (active()) { challengeLine(); courseFrame(run.R); }
     // the streamed terrain for this view, then the view, bent by the planet's curve
     camera.updateMatrixWorld();
@@ -499,7 +501,7 @@ function objectsIn(fn) {
     return { n, by };
 }
 window.__sky = {
-    challenges: { run, start: startChallenge, leave: leaveChallenge, board, step: challengeStep },
+    challenges: { run, start: startChallenge, leave: leaveChallenge, board, step: challengeStep }, recorder,
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, line: lineNow, lineStep: () => waterFrame(0), frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },

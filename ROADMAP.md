@@ -1697,6 +1697,11 @@ The flaps and the air brakes in the air work themselves as before, and the fligh
 - Fixed conditions for each, scored in the 240 Hz steps; a challenge plays on a copy of the save, so nothing in it touches progress.
 - Next: records that count by themselves in free flying (longest low flight, shortest landing and take-off, water skiing).
 
+## Records (version 99)
+
+- Four records that count by themselves in free flying: low flying, the shortest landing and take-off, water skiing. One line counts along, a cheer for a new best, a switch in Settings; on the challenges' scoreboard with computer pilots flown by the tests.
+- Next: the silent glider, upside down, loops, with the animals, the softest landing.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
