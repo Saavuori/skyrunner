@@ -79,7 +79,7 @@ import hacklestone from "./isles/hacklestone.js";
 import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
-export const VERSION = 6;
+export const VERSION = 7;
 
 // Which islands are built (world/epicland.js): near, m from its shore: how near the aircraft must be before an island is built
 // at all, and drop: how far off it is let go. Within `always` m it is built whatever can be seen; further off only if the haze
@@ -191,7 +191,7 @@ export const ISLES = [
             { x: -1300, z: -1500, y: 820, r: 900, h: 80, n: 36, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
             { x: 1400, z: -2350, y: 900, r: 800, h: 80, n: 30, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
         ],
-        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[1475, -498, 150], [760, 700, 46], [100, -1250, 150], [905, 2525, 98], [-3500, 1100, 170], [-1900, 2505, 16], [60, -330, 118]], groves: [[330, 1010, 330, 0.2], [100, -1250, 330, 0.24], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
+        woods: { slope: [0.8, 0.6], line: [860, 1180], giants: 0.085, palms: 130, glades: [[-3628, 440, 60], [-3640, -320, 85], [-3645, -640, 85], [1475, -498, 150], [760, 700, 46], [100, -1250, 150], [905, 2525, 98], [-3500, 1100, 170], [-1900, 2505, 16], [60, -330, 118]], groves: [[330, 1010, 330, 0.2], [100, -1250, 330, 0.24], [-2900, 1200, 420, 0.12], [900, -900, 260, 0.12]] },
         // the hidden things, in the order their hints come. at: [x, z] (and y, or the ground's); how each is found:
         //   gate  flown through: { hdg: the way through, w: half its width, y: [lowest, highest] } at `at`
         //   near  within r m, no more than agl m over the ground there (night: only after dark)
@@ -221,8 +221,29 @@ export const ISLES = [
             { model: "lighthouse", at: [-3700, 2860], y: -0.4, hdg: 250, s: 1.25 }, { model: "shipwreck", at: [-905, 3560], y: 0, sea: true, hdg: 215, s: 1 },
         ],
         // at first light, some mornings' mist has long necks in it (src/life/herds.js; what they are is another island's secret)
-        haunts: { shallows: { at: [820, 420], r: 200, do: "drink" }, riverbank: { at: [-3557, 976], r: 20, do: "rest" }, blackrocks: { at: [-3735, 797], r: 20, do: "rest" }, dryslope: { at: [-3586, 760], r: 26, do: "rest" } }, trails: [],
+        haunts: {
+            shallows: { at: [820, 420], r: 200, do: "drink" }, riverbank: { at: [-3557, 976], r: 20, do: "rest" }, blackrocks: { at: [-3735, 797], r: 20, do: "rest" }, dryslope: { at: [-3586, 760], r: 26, do: "rest" },
+            // where the crown stags graze and the mere buffalo stand: beside Landfall's strip and under both its climb-outs, then round the lake
+            // the two great pale stags: by the river mouth, under the way in from the sea, and in the shallows of the lake
+            crown_mouth: { at: [-3600, 1060], r: 20, do: "graze", plain: true }, crown_mere: { at: [952, 10], r: 20, do: "wallow", plain: true },
+            strip_end: { at: [-3535, 735], r: 55, do: "graze", plain: true }, shore_flat: { at: [-3665, 640], r: 45, do: "graze", plain: true },
+            south_flat: { at: [-3520, 1140], r: 60, do: "graze", plain: true }, south_meadow: { at: [-3535, 1300], r: 70, do: "graze", plain: true },
+            north_glade: { at: [-3640, -320], r: 70, do: "graze", plain: true }, north_far: { at: [-3645, -640], r: 60, do: "graze", plain: true },
+            strip_side: { at: [-3628, 440], r: 40, do: "graze", plain: true },
+            // on the floor of the gorge, the way in from the sea: beside Veil Run and the Cleft
+            run_low: { at: [-2872, 676], r: 20, do: "drink", plain: true }, run_mid: { at: [-2640, 802], r: 20, do: "drink", plain: true }, run_high: { at: [-2205, 735], r: 20, do: "drink", plain: true },
+            run_pool: { at: [-1956, 540], r: 22, do: "drink", plain: true }, run_bend: { at: [-2069, 610], r: 22, do: "drink", plain: true }, cleft_bank: { at: [-1062, 300], r: 20, do: "drink", plain: true },
+            mouth_north: { at: [-3640, 915], r: 40, do: "drink", plain: true }, mouth_south: { at: [-3655, 1035], r: 40, do: "drink", plain: true },
+            mere_meadow: { at: [1330, -90], r: 110, do: "graze", plain: true }, mere_meadow2: { at: [1600, -80], r: 90, do: "graze", plain: true }, mere_south: { at: [1360, 640], r: 90, do: "graze", plain: true }, mere_east: { at: [1185, 330], r: 80, do: "drink", plain: true },
+            mere_shallows: { at: [950, -120], r: 80, do: "wallow", plain: true }, mere_shallows2: { at: [940, 100], r: 80, do: "wallow", plain: true }, mere_west: { at: [-560, -250], r: 100, do: "wallow", plain: true }, west_meadow: { at: [-760, -420], r: 100, do: "graze", plain: true },
+        }, trails: [],
         herds: [
+            { species: "stag", n: 1, haunts: ["crown_mouth"], stay: true, size: 3, pale: true }, { species: "stag", n: 1, haunts: ["crown_mere"], stay: true, size: 3, pale: true },
+            { species: "stag", n: 40, haunts: ["strip_end", "shore_flat"] }, { species: "stag", n: 22, haunts: ["strip_side"] },
+            { species: "stag", n: 16, haunts: ["run_low"], leash: 60 }, { species: "stag", n: 16, haunts: ["run_mid"], leash: 60 }, { species: "stag", n: 14, haunts: ["run_high"], leash: 60 }, { species: "stag", n: 20, haunts: ["cleft_bank"], leash: 60 }, { species: "buffalo", n: 14, haunts: ["run_pool"], leash: 60 }, { species: "stag", n: 26, haunts: ["south_flat", "south_meadow"] }, { species: "stag", n: 22, haunts: ["north_glade", "north_far"] },
+            { species: "buffalo", n: 16, haunts: ["mouth_north", "mouth_south"] },
+            { species: "stag", n: 44, haunts: ["mere_meadow", "mere_meadow2", "mere_east"] }, { species: "stag", n: 30, haunts: ["mere_south", "mere_east"] }, { species: "stag", n: 24, haunts: ["west_meadow"] },
+            { species: "buffalo", n: 24, haunts: ["mere_shallows", "mere_shallows2"] }, { species: "buffalo", n: 20, haunts: ["mere_west"] },
             { species: "sauropod", n: 4, young: 1, haunts: ["shallows"], stay: true, hours: [4.5, 7.5] },
             { species: "dragon", n: 2, least: 2, haunts: ["dryslope"], stay: true }, { species: "iguana", n: 5, haunts: ["riverbank"], stay: true }, { species: "iguana_shore", n: 7, haunts: ["blackrocks"], stay: true },
         ],
@@ -243,13 +264,25 @@ export const ISLES = [
             { model: "gull_flying", n: 26, at: [-3950, 1000], r: 260, y: [14, 60], abs: true, move: "circle", ring: [20, 70], speed: 10, stir: 300, size: 1.3 },
             { model: "gull_flying", n: 30, at: [3900, 3330], r: 200, y: [100, 170], abs: true, move: "circle", ring: [25, 80], speed: 10, stir: 300, size: 1.3 },
             { model: "eagle_soaring", n: 3, at: [-1500, 420], r: 260, y: [560, 700], abs: true, move: "circle", ring: [90, 180], speed: 13, size: 1.7 },
+            // eagles low in the air that rises off the walls: a glider or a slow aircraft can turn with them
+            { model: "eagle_soaring", n: 5, at: [-3320, 420], r: 140, y: [110, 230], abs: true, move: "circle", ring: [50, 120], speed: 13, size: 2.2 },
+            { model: "eagle_soaring", n: 5, at: [1520, 420], r: 200, y: [430, 560], abs: true, move: "circle", ring: [70, 160], speed: 13, size: 2.2 },
             { model: "eagle_soaring", n: 2, at: [2300, -900], r: 300, y: [900, 1100], abs: true, move: "circle", ring: [120, 220], speed: 13, size: 1.7 },
             { model: "songbird", n: 60, at: [330, 1010], r: 420, y: [30, 62], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#f0d050" },
             { model: "songbird", n: 40, at: [-2300, 700], r: 330, y: [40, 90], move: "circle", ring: [10, 50], speed: 9, stir: 220, size: 2.6, tint: "#e05038" },
-            { model: "heron", n: 12, at: [190, -80], r: 1000, move: "stand", where: "shore", size: 1.15 }, { model: "heron", n: 6, at: [2350, -2780], r: 280, move: "stand", where: "shore", size: 1.15 },
+            { model: "heron", n: 16, at: [930, -60], r: 220, move: "flush", roost: "water", y: [8, 28], ring: [25, 80], speed: 8, wake: 260, size: 1.6 },
+            { model: "heron", n: 6, at: [2350, -2780], r: 250, move: "flush", roost: "water", y: [8, 28], ring: [25, 70], speed: 8, wake: 260, size: 1.6 },
             { model: "duck", n: 26, at: [640, 330], r: 160, move: "swim", speed: 0.35, size: 1.3 }, { model: "duck", n: 14, at: [2350, -2780], r: 120, move: "swim", speed: 0.3, size: 1.3 },
-            { model: "deer_grazing", n: 11, at: [1080, -40], r: 330, move: "stand", where: "open", size: 1.05 }, { model: "deer_standing", n: 5, at: [1040, -60], r: 330, move: "stand", where: "open", size: 1.05 },
-            { model: "deer_grazing", n: 7, at: [-3480, 1080], r: 150, move: "stand", where: "open", size: 1.05 },
+            // white egrets that sit in the trees and go up as one when an aircraft comes by (life/flocks.js): both ways out of Landfall,
+            // by the Veil, under Mere Strip and on the lake's far shore
+            { model: "gull_flying", n: 150, at: [-3600, 760], r: 110, move: "flush", roost: [7, 15], y: [12, 55], ring: [30, 110], speed: 11, wake: 460, size: 3, tint: "#ffffff" },
+            { model: "gull_flying", n: 90, at: [-3560, 1180], r: 100, move: "flush", roost: [7, 15], y: [15, 60], ring: [30, 100], speed: 11, wake: 280, size: 3, tint: "#ffffff" },
+            { model: "gull_flying", n: 110, at: [-3630, -150], r: 90, move: "flush", roost: [7, 15], y: [12, 55], ring: [30, 100], speed: 11, wake: 300, size: 3, tint: "#ffffff" },
+            { model: "gull_flying", n: 260, at: [-1990, 640], r: 190, move: "flush", roost: [8, 16], y: [30, 120], ring: [40, 150], speed: 11, wake: 420, size: 3, tint: "#ffffff" },
+            { model: "gull_flying", n: 140, at: [1080, -260], r: 110, move: "flush", roost: [7, 15], y: [15, 70], ring: [30, 120], speed: 11, wake: 300, size: 3, tint: "#ffffff" },
+            { model: "gull_flying", n: 110, at: [-420, -620], r: 110, move: "flush", roost: [7, 15], y: [15, 70], ring: [30, 120], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
+            // herons wading in Veil Run, up and off as the aircraft comes down the river
+            { model: "heron", n: 16, at: [-3560, 940], r: 90, move: "flush", roost: "water", y: [8, 28], ring: [25, 70], speed: 8, wake: 260, size: 1.6 },
             { model: "butterfly_a", n: 50, at: [905, 2525], r: 80, y: [0.5, 3.5], move: "flutter", size: 1.6 }, { model: "butterfly_b", n: 40, at: [760, 700], r: 45, y: [0.5, 3], move: "flutter", size: 1.6 }, { model: "butterfly_b", n: 40, at: [1440, -430], r: 90, y: [0.5, 3], move: "flutter", size: 1.6 },
             { model: "crab", n: 24, at: [-3860, 1060], r: 120, move: "crawl", where: "beach", size: 1.4 }, { model: "seal_on_rock", n: 5, at: [-3700, 2860], r: 130, move: "stand", where: "beach", size: 1.1 },
         ],
