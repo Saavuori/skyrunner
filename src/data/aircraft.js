@@ -1,7 +1,7 @@
 // ---------- content: the aircraft ----------
 // Plain data, no logic: progress.js turns it into the flight numbers (spec()), the hangar lists it, and
 // src/data/validate.js checks it. Bump VERSION when an entry changes in a way a save or a test should notice.
-export const VERSION = 12;
+export const VERSION = 13;
 
 // The Island Runner's own numbers, before upgrades: thrust (N), fuel (L), burn (L/s at full power), wing area (m²),
 // the touchdown sink rate the gear is rated for (m/s), the wheel brakes' grip, and crates in the hold.
@@ -22,6 +22,8 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 //   propellers' drag), burn, cap (tank), crates (extra), sink (extra gear rating, m/s), side (crosswind limit), pf
 //   (P-factor and torque; under 0.5 means two counter-rotating engines), rough (rolling drag and bumps on rough
 //   strips), inertia (how slowly it answers), tyre (wheel size), paint (sRGB)
+//   ski: how strongly the water carries its tyres when skiing, for its weight (flight/ditch.js; left out: 1, the Island Runner):
+//   fat ones more, hard and narrow ones less
 // and, where an aircraft differs from the others in kind:
 //   hull: a flying boat, its hull and its folding wheels in data/hull.js; without: the upgrades that don't apply to it
 //   drop, stall: how much of the wing drop and of the lift's fall past the stall it has (1: all); pull: how far up the
@@ -46,14 +48,14 @@ export const BASE = { thrust: 5100, cap: 30, burn: 0.22, S: 16, sink: 3, brake: 
 export const AIRCRAFT = {
     runner: { name: "Island Runner", cost: 0, mass: 1000, S: 1, flap: 0.3, drag: 1, thrust: 1, prop: 1, burn: 1, cap: 1, crates: 0, sink: 0, side: 1, pf: 1, rough: 1, inertia: 1, tyre: 1, paint: "#b5261d",
         desc: "The all-rounder you started with." },
-    bush: { name: "Bush Runner", cost: 1200, mass: 960, S: 1.22, flap: 0.45, drag: 1.3, thrust: 1.08, prop: 1.1, burn: 1.05, cap: 1, crates: 0, sink: 1, side: 0.62, pf: 1, rough: 0.5, inertia: 0.95, tyre: 1.5, paint: "#d9930f",
+    bush: { name: "Bush Runner", cost: 1200, mass: 960, S: 1.22, flap: 0.45, drag: 1.3, thrust: 1.08, prop: 1.1, burn: 1.05, cap: 1, crates: 0, sink: 1, side: 0.62, pf: 1, rough: 0.5, inertia: 0.95, tyre: 1.5, ski: 1.4, paint: "#d9930f",
         desc: "Short-field specialist: a bigger wing and stronger flaps for slow approaches and short runs, fat tyres that roll over grass and gravel, and tough gear. Slower in the cruise, and its light, high wing takes less crosswind." },
     tide: { name: "Tide Runner", cost: 1900, mass: 640, S: 0.8, flap: 0.26, drag: 1.55, thrust: 0.66, prop: 0.45, burn: 0.55, cap: 0.9, crates: -2, sink: 0.4, side: 0.7, pf: 0.55, rough: 0.9, inertia: 0.8, tyre: 0.9, paint: "#0e8a8f",
         hull: "tide", without: ["floats"], drop: 0.1, stall: 0.35, pull: 0.175, settle: 40, sound: { pitch: 1.55, bark: 4, gain: 0.85 },
         desc: "A little flying boat with two seats and a view: it lands on the sea, the lagoons, the lakes and the strips, and the wheels see to themselves. Light, forgiving and hard to stall, with the propeller behind you. It carries only two crates and is in no hurry." },
     twin: { name: "Twin Runner", cost: 2600, mass: 1450, S: 1.25, flap: 0.3, drag: 1.15, thrust: 1.75, prop: 1.8, burn: 1.8, cap: 1.7, crates: 4, sink: 0.5, side: 1.35, pf: 0.15, rough: 1.1, inertia: 1.35, tyre: 1.1, paint: "#2456a8",
         desc: "Two counter-rotating engines: lots of power with no swing on take-off, a big tank and four more crates. Heavy, slower to answer and thirsty, and it stalls and lands faster, but it shrugs off crosswinds." },
-    jet: { name: "Jet Runner", cost: 3400, mass: 1250, S: 0.82, flap: 0.45, drag: 0.86, thrust: 1.18, prop: 0, burn: 0.72, cap: 4, crates: -2, sink: 0.6, side: 1.1, pf: 0, rough: 0.9, inertia: 1, tyre: 1, paint: "#17324d",
+    jet: { name: "Jet Runner", cost: 3400, mass: 1250, S: 0.82, flap: 0.45, drag: 0.86, thrust: 1.18, prop: 0, burn: 0.72, cap: 4, crates: -2, sink: 0.6, side: 1.1, pf: 0, rough: 0.9, inertia: 1, tyre: 1, ski: 0.7, paint: "#17324d",
         without: ["eff", "floats", "tank", "wing", "gear", "hold"], drop: 0.1, stall: 0.35, settle: 40,
         jet: {
             idle: 0.035, lapse: 0.0012, spool: { up: [0.12, 0.55], ease: 3, down: 0.45 }, appr: { rpm: 0.22, cd: 0.16, time: 0.6 }, heat: [90, 100],
@@ -82,7 +84,7 @@ export const AIRCRAFT = {
             wheels: { up: 50, down: 46, low: 3, time: 2, cd: 0.012 },
         },
         desc: "A low-winged racer behind one big engine: the fastest propeller aeroplane there is, made for skimming the sea and pulling round tight turns. Its wheels fold away by themselves. It comes in fast, so give it one of the longer strips." },
-    wind: { name: "Wind Runner", cost: 2400, mass: 640, S: 1.05, flap: 0.2, drag: 0.45, thrust: 0.75, prop: 0.35, burn: 0.45, cap: 0.7, crates: -3, sink: 0.3, side: 0.7, pf: 0.4, rough: 0.9, inertia: 1.1, tyre: 0.8, paint: "#f2efe6",
+    wind: { name: "Wind Runner", cost: 2400, mass: 640, S: 1.05, flap: 0.2, drag: 0.45, thrust: 0.75, prop: 0.35, burn: 0.45, cap: 0.7, crates: -3, sink: 0.3, side: 0.7, pf: 0.4, rough: 0.9, inertia: 1.1, tyre: 0.8, ski: 0.9, paint: "#f2efe6",
         without: ["eff", "floats", "tank", "wing", "gear", "hold"], pull: 0.3, drop: 0.3, stall: 0.6, sound: { pitch: 1.35, bark: 4, gain: 0.7 },
         air: { k: 0.26, span: 1.7, propV: 0.72, roll: 1.5, load: [-1.5, 4] },
         sail: { off: 1.5, fold: 1.5 },
@@ -92,7 +94,7 @@ export const AIRCRAFT = {
         },
         desc: "A slender motor glider with very long wings. Climb with its small engine, close the throttle and the engine stops: then sail in silence along hills that face the wind and under the white clouds, where the air rises. From a kilometre up it glides more than thirty.",
     },
-    haul: { name: "Haul Runner", cost: 5200, mass: 5200, S: 4, flap: 0.5, drag: 0.95, thrust: 5.3, prop: 3.6, burn: 3.6, cap: 6, crates: 8, sink: 0.8, side: 1.5, pf: 0, rough: 0.7, inertia: 1.7, tyre: 1.8, paint: "#5b6b57",
+    haul: { name: "Haul Runner", cost: 5200, mass: 5200, S: 4, flap: 0.5, drag: 0.95, thrust: 5.3, prop: 3.6, burn: 3.6, cap: 6, crates: 8, sink: 0.8, side: 1.5, pf: 0, rough: 0.7, inertia: 1.7, tyre: 1.8, ski: 0.8, paint: "#5b6b57",
         without: ["eff", "floats", "tank", "wing", "gear", "hold"], drop: 0.15, stall: 0.5, settle: 20, sound: { pitch: 0.62, bark: 3, gain: 1.15 },
         air: { k: 0.8, span: 2.3, propV: 1.05, roll: 0.55, load: [-1, 2.6], bulk: 4 },
         body: {
