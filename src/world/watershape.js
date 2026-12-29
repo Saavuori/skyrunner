@@ -17,7 +17,7 @@ export function lakeShape(isle, l) {
 }
 export function riverShape(isle, r) {
     const C = isle.C;
-    const P = r.P.a, n = r.P.n, pos = [], wat = [], flow = [], idx = [], across = 10, D = isle.D, steps = [];
+    const P = r.P.a, n = r.P.n, pos = [], wat = [], flow = [], idx = [], across = Math.max(...Array.from({ length: n }, (_, i) => P[i * 5 + 3])) > 30 ? 36 : 10, D = isle.D, steps = [];
     for (let i = 0; i + 1 < n; i++) { const o = i * 5, L = P[o + 9] - P[o + 4], k = Math.max(1, Math.ceil(L / 14)); for (let j = 0; j < k; j++) steps.push([i, j / k]); }
     steps.push([n - 2, 1]);
     const at = (i, t, c) => P[i * 5 + c] + (P[i * 5 + 5 + c] - P[i * 5 + c]) * t;

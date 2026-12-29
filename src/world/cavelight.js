@@ -20,8 +20,9 @@ const out = (w, q) => { const d = q.sub(vec2(w.x, w.z)), a = dot(d, vec2(w.s, w.
 export function sunThrough(V, U, W) {
     let in_ = float(0);
     for (const w of wellsOf(V)) {
-        const run = max(float(w.rim).sub(W.y), 0).div(U.sun.y.max(0.08)), q = W.xz.add(U.sun.xz.mul(run)), rag = texture(noiseTex, q.div(47)).g.sub(0.5).mul(0.34);
-        in_ = max(in_, smoothstep(1.02, 0.82, out(w, q).add(rag)));
+        const run = max(float(w.rim).sub(W.y), 0).div(U.sun.y.max(0.08)), q = W.xz.add(U.sun.xz.mul(run)), rag = texture(noiseTex, q.div(190)).g.sub(0.5).mul(0.34);
+        // (only round about under the opening: further off the rock stands in the way, and would come out speckled)
+        in_ = max(in_, smoothstep(1.02, 0.82, out(w, q).add(rag)).mul(smoothstep(1.9, 1.15, out(w, W.xz))));
     }
     return in_.mul(lit(U));
 }
@@ -57,7 +58,7 @@ function shaftMesh(V, w, floor, inner) {
     const toCam = cameraPosition.sub(positionWorld), dist = length(toCam), N = varying(attribute("aN", "vec3")), face = abs(dot(normalize(N.xz), normalize(toCam.xz.add(0.0001)))), h = uv().y, round = uv().x;
     // thin at its edges, in rays that slowly move, fading out towards the floor, and not in your eyes
     const rays = texture(noiseTex, vec2(round.mul(5), h.mul(0.25).add(U.time.mul(0.006)))).g.mul(1.7).sub(0.3).clamp(0, 1.3).mul(texture(noiseTex, vec2(round.mul(13).sub(U.time.mul(0.004)), h.mul(0.6))).r.add(0.45));
-    const soft = pow(face, 2.2).mul(smoothstep(0, 0.1, h)).mul(mix(float(1), float(0.3), smoothstep(0.35, 1, h))).mul(smoothstep(1, 0.86, h)).mul(smoothstep(8, 90, dist));
+    const soft = pow(face, 2.2).mul(smoothstep(0.03, 0.34, h)).mul(mix(float(1), float(0.3), smoothstep(0.35, 1, h))).mul(smoothstep(1, 0.86, h)).mul(smoothstep(8, 90, dist));
     m.colorNode = vec4(vec3(1, 0.9, 0.66).mul(rays.mul(soft).mul(lit(U)).mul(inner ? 0.2 : 0.13)), 1);
     m.fog = false;
     const me = new THREE.Mesh(g, m); me.position.set(0, 0, 0); me.renderOrder = 6; me.name = "shaft"; return me;
@@ -86,8 +87,8 @@ function moteMesh(V, w, floor) {
 function vines(V, w, seed) {
     const C = V.isle.C, pos = [], u = [], idx = [], r = (i, k) => u01(hash2(i, k, seed));
     let v = 0;
-    for (let i = 0; i < 260; i++) {
-        const t = (i + r(i, 1)) / 260 * TAU;
+    for (let i = 0; i < 340; i++) {
+        const t = (i + r(i, 1)) / 340 * TAU;
         // (they come in bunches, with bare rock between)
         if (u01(hash2(Math.floor(t * 4), 7, seed)) < 0.3) continue;
         const ax = dcos(t), bx = dsin(t), lx = w.x - V.isle.X, lz = w.z - V.isle.Z, at = k => [lx + ax * w.long * k * w.s + bx * w.wide * k * w.c, lz + ax * w.long * k * w.c - bx * w.wide * k * w.s];
@@ -95,7 +96,7 @@ function vines(V, w, seed) {
         let k = 0.55, p = null;
         for (; k < 1.7; k += 0.015) { const [x, z] = at(k), y = C.over(x, z); if (C.cave.hollow(x, y - 5, z) > 0.5) { p = [x, z, y]; break; } }
         if (!p) continue;
-        const [ix, iz] = at(k - 0.012 - r(i, 2) * 0.03), top = p[2] - 0.5 - r(i, 3) * 4, big = r(i, 4) < 0.2, len = big ? 14 + r(i, 5) * 20 : 4 + r(i, 5) * r(i, 5) * 15, wide = big ? 3.4 + r(i, 6) * 3 : 1 + r(i, 6) * 2.2, rows = 8;
+        const [ix, iz] = at(k - 0.035 - r(i, 2) * 0.05), top = p[2] - 0.5 - r(i, 3) * 4, big = r(i, 4) < 0.28, len = big ? 26 + r(i, 5) * 36 : 7 + r(i, 5) * r(i, 5) * 22, wide = big ? 9 + r(i, 6) * 8 : 2.4 + r(i, 6) * 4, rows = 8;
         const tx = -(bx * w.wide * w.s - ax * w.long * w.c), tz = -(bx * w.wide * w.c + ax * w.long * w.s), tl = Math.hypot(tx, tz) || 1;
         for (let j = 0; j <= rows; j++) {
             const q = j / rows, sag = Math.sin(q * 2.6 + r(i, 7) * 6) * 0.7 * q, hw = wide * (0.5 + 0.5 * (1 - q)) * (j === 0 ? 0.7 : 1);
@@ -123,9 +124,21 @@ function vineMesh(V, U, wells) {
     const me = new THREE.Mesh(g, m); me.position.set(V.isle.X, 0, V.isle.Z); me.name = "vines"; return me;
 }
 
-// all of it for one cave, to be added to the view and hidden with it
-export function makeCaveLight(V) {
-    const wells = wellsOf(V), meshes = [vineMesh(V, V.U, wells)];
+// ----- the sea that comes in at the gate: the same dark mirror laid over it, or it lies in there as flat and pale as a road
+function inlet(V, water, lightAtPoint) {
+    const C = V.isle.under.C, H = V.isle.D.cave.hall, end = H[H.length - 1], x0 = 1100, x1 = end[0] - 20, z0 = -50, z1 = 160, nx = 80, nz = 42, pos = [], wat = [], flow = [], lit = [], idx = [], y = 1.1;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+        const x = x0 + i / nx * (x1 - x0), z = z0 + j / nz * (z1 - z0);
+        pos.push(x, y, z); wat.push(y - C.ground(x, z), 0, 0, 0); flow.push(x + V.isle.X, z + V.isle.Z); lit.push(lightAtPoint(x, y, z));
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aWater", new THREE.Float32BufferAttribute(wat, 4)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 2)); g.setAttribute("aLit", new THREE.Float32BufferAttribute(lit, 1)); g.setIndex(idx); g.computeBoundingSphere();
+    const me = new THREE.Mesh(g, water); me.position.set(V.isle.X, 0, V.isle.Z); me.renderOrder = 2; me.name = "inlet"; return me;
+}
+
+// all of it for one cave, to be added to the view and hidden with it (water: the cave's own, and how much daylight a point has)
+export function makeCaveLight(V, water, lightAtPoint) {
+    const wells = wellsOf(V), meshes = [vineMesh(V, V.U, wells), inlet(V, water, lightAtPoint)];
     for (const w of wells) {
         const floor = V.isle.under.C.ground(w.x - V.isle.X, w.z - V.isle.Z);
         meshes.push(shaftMesh(V, w, floor, false), shaftMesh(V, w, floor, true), moteMesh(V, w, floor));

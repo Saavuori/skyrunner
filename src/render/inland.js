@@ -1,6 +1,6 @@
 import { riverShape } from "../world/watershape.js";
 import * as THREE from "three";
-import { attribute, cameraPosition, clamp, dot, float, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, smoothstep, sqrt, texture, uv, varying, vec2, vec3, vec4, luminance } from "three/tsl";
+import { abs, attribute, cameraPosition, clamp, dot, float, floor, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, texture, uv, varying, vec2, vec3, vec4, luminance } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { canvas, canvasTex } from "./graphics.js";
 import { asLight, skyColor, skyUniforms } from "./sky.js";
@@ -112,7 +112,7 @@ export function waterMaterial(V, cave = null) {
     const body = mix(mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.2, 0.3, 0.2), run), mix(vec3(0.035, 0.19, 0.175), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, 16, depth)), warm(), hot);
     const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.12).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     // (in a cave it is clear and nearly black: all one sees in it is what it mirrors, and the green floor where the sun reaches it)
-    let c = cave ? mix(paintedLight(mix(vec3(0.004, 0.022, 0.026), vec3(0.05, 0.3, 0.27).mul(smoothstep(3, 0.2, depth).add(0.35)), cave.sun(W))).mul(cave.light()), mirror, fres) : mix(paintedLight(own), mirror, fres);
+    let c = cave ? mix(paintedLight(mix(vec3(0.004, 0.022, 0.026), vec3(0.02, 0.15, 0.14).mul(smoothstep(3, 0.2, depth).add(0.25)), cave.sun(W))).mul(cave.light()), mirror, fres) : mix(paintedLight(own), mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
     c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK));
@@ -134,7 +134,7 @@ export function waterMaterial(V, cave = null) {
     // and round a wheeled aeroplane standing in it
     const wade = wadeWater(noiseTex).toVar();
     c = mix(mix(c.mul(wade.w.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
-    const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
+    const see = cave ? smoothstep(0, 0.25, depth) : mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
