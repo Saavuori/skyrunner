@@ -2,7 +2,7 @@
 // shallows. One island of the list in ../epic.js, whose header says what every field is. `held`: not in the browser game yet.
 const islet = (id, kind, x, z, r, turn) => ({ id, cell: 2.4, rough: 0.55, melt: 3, islet: { at: [x, z], r, turn, kind } });
 export default {
-    key: "stillwater", name: "Stillwater", n: 940, type: "atoll", held: true, whole: true,
+    key: "stillwater", name: "Stillwater", n: 940, type: "atoll", whole: true,
     blurb: "a pale ring in the sea with one round dark eye",
     at: [-6000, 46000], R: 4200, top: 80, seed: 6101,
     relief: [

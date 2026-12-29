@@ -25,6 +25,7 @@ import { BALANCED_SCALE, LANDS, MOUNTAIN, SHADE, STONES, SURFACES } from "../dat
 import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
 import { hasRelief } from "./scanground.js";
+import { skin } from "./isleskin.js";
 import { tier, tierOf } from "../render/tier.js";
 
 // ---------- the authored islands, drawn ----------
@@ -261,8 +262,8 @@ function makeView(isle) {
     const V = { isle, group, U, T, tiles: new Map(), chunks: new Map(), far: null, H: null, N: 0, size: 2 * isle.D.R, light: { at: new THREE.Vector3(0, -9, 0), busy: false }, top: Math.max(4, Math.ceil(2 * isle.D.R / TOP)), dead: false, at: new THREE.Vector3(1e9, 0, 0), solids: [], drawn: new Set() };
     // (High and Ultra draw the first island from the land map too, with the mountains' big scans)
     const land = LOOK_NEW && LANDS[isle.D.look] ? isle.D.look : LOOK_NEW && hasRelief() && !isle.D.stone ? "basin" : null;
-    if (land) { V.land = land; V.ground = landMat(U, land, null, false); V.rock = landMat(U, land, null, true); V.withSets = true; surfaceLibrary([...landScans(land), ...(hasRelief() ? MOUNTAIN.scans : [])]).then(lib => EL.ready.push(() => { if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
-    else { V.ground = groundMat(U, T); V.rock = groundMat(U, T, true); V.withSets = GROUND_STATE.state === "ready"; }
+    if (land) { V.land = land; V.ground = skin(landMat(U, land, null, false), V); V.rock = skin(landMat(U, land, null, true), V, true); V.withSets = true; surfaceLibrary([...landScans(land), ...(hasRelief() ? MOUNTAIN.scans : [])]).then(lib => EL.ready.push(() => { if (!V.dead && lib) { V.look = { lib }; dress(V); } })); }
+    else { V.ground = skin(groundMat(U, T), V); V.rock = skin(groundMat(U, T, true), V, true); V.withSets = GROUND_STATE.state === "ready"; }
     const stone = !land && LOOK_NEW && STONES[isle.D.stone];
     if (stone) surfaceLibrary([stone.rock, stone.grass, stone.floor, stone.sand]).then(lib => EL.ready.push(() => { if (V.dead) return; if (lib) { V.withSets = true; V.look = { lib, stone }; dress(V); } }));
     group.userData.epicView = V;
@@ -286,7 +287,7 @@ function makeView(isle) {
 }
 // the ground's and the rock's materials made again, with what has come in since
 function dress(V) {
-    const g = V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), r = V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look);
+    const g = skin(V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), V), r = skin(V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look), V, true);
     V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; });
     V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r;
 }

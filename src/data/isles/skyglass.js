@@ -1,7 +1,7 @@
 // Skyglass: a plain of salt six kilometres wide under a film of water that shows the sky the other way up, a ring of coloured hills round
 // it. One island of the list in ../epic.js, whose header says what every field is. `held`: not in the browser game yet.
 export default {
-    key: "skyglass", name: "Skyglass", n: 960, type: "atoll", held: true, whole: true,
+    key: "skyglass", name: "Skyglass", n: 960, type: "atoll", whole: true,
     blurb: "a plain of salt with the sky lying on it",
     at: [-52000, -8000], R: 5200, top: 170, seed: 6311,
     relief: [
