@@ -387,7 +387,7 @@ without their file the places are neither seen nor solid
 free flying is the game as it opens, with every aircraft to pick on a new save
 every ordinary island and the dinosaur island are places to start, and no hidden one is named
 aircraft take off and land in free flying
-running dry never ends the flight
+in free flying the fuel never runs out
 after a crash one tap starts again, or another aircraft and place
 the aircraft can be changed in the middle of a flight
 the map guides you to a place, or starts you from it

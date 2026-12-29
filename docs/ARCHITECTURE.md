@@ -225,7 +225,7 @@ With `FREE` false nothing below runs. With it true:
 - **The chooser** (`ui/freefly.js`) fills every `.picker`: in the main menu a pick shows at once; on the card `#pFly`
   (after a landing, from the pause menu, after a crash) it waits for Fly. `starts()` lists the strips at Charted or better.
 - **An arrival** (`arriveFree` in `game.js`) logs the flight and the finds and opens `#pFly` in place of the hub. `spawnOn`
-  builds the islands round any starting strip (`landNear`, as developer mode does). `tick.js` fills the tank at any stop.
+  builds the islands round any starting strip (`landNear`, as developer mode does). `tick.js` keeps the tank full: the fuel never runs out, and the HUD and the map leave it out.
 - **The map** (`ui/atlas.js`) leaves out its services, deliveries and ownership, and gets two actions, *Guide me there*
   (`guideTo`) and *Start from here*; `#mapOver` starts from the other side of the ocean.
 - **Texts** differ where they would name something that isn't there; in `index.html`, `.full-only` and `.free-only`.

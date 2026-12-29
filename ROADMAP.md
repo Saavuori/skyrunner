@@ -1581,12 +1581,16 @@ that fell in the wrong place, a fault from before, are put right. `docs/SPEED_AN
 
 **Leaves that go one at a time** (29 December 2026). At 200 m a tree used to change into another model with a third to a tenth of the leaves. It now keeps
 its own leaves as far as it is a model: they go one by one with distance, and the rest widen, so the crown covers as much of the sky all the way. A frame
-low over the dinosaur island's forest takes the graphics card 13.6 ms, before 14.3. The trunks and limbs still change at 200 m, dissolving.
+low over the dinosaur island's forest takes the graphics card about 6 % less time than with the old trees. The trunks and limbs still change at 200 m, dissolving.
 Also put right: over the mainland some frames were not drawn, a fault of the round before (what stands still was not sent its new lists of trees).
 
 **The ground on phones stays** (29 December 2026). On *Low* the mainland's ground was thrown away and made again for ever, falling back to its
 coarsest shape each time. It now loads once and stays: a scene that took 57 seconds to be ready takes 9. On every setting, the lists of far
 trees no longer pile up in the graphics card's memory as you fly (67 MB in 40 seconds on *Ultra*).
+
+**Leaves that stay, and fuel that lasts** (29 December 2026). Flying low past a wood, clumps of leaves went and came back: the thinning began 52 m from
+the eye. Every leaf is there now to 200 m on *Ultra* (160 m on *High*, 150 m on *Medium*, 80 m on *Low*), at no cost. In free flying the fuel never
+runs out, and the screen and the map no longer speak of it; the full game's tank is as it was.
 
 ## Next
 

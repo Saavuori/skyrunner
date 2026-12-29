@@ -43,10 +43,10 @@ async function measure({ only, DIST }) {
     } finally { scene.background = back; scene.fog = fog; for (const [o, v] of hid) o.visible = v; F.FL.tier = ""; rt.dispose(); }
     return rows;
 }
-// in the page: a crown with the leaves it has at 150, 300 and 700 m against all of them there, for four widenings; the best between them
+// in the page: a crown with the leaves it has at 300, 500 and 780 m against all of them there, for four widenings; the best between them
 async function leaves() {
     const m = f => import("/src/" + f), T = await import("three"), { renderer: R, scene } = await m("render/graphics.js"), F = await m("world/flora.js"), K = await m("world/envkit.js"), { PLANT_NAMES } = await m("world/scatter.js"), { KINDS } = await m("data/biomes.js"), { LEAF_WIDE } = await m("data/surfaces.js");
-    const names = [...new Set([...PLANT_NAMES, ...KINDS.map(k => k.model)])], W = 128, N = 6, rt = new T.RenderTarget(W, W), cam = new T.PerspectiveCamera(5, 1, 1, 20000), hid = [], back = scene.background, fog = scene.fog, STEPS = [4, 12, 20, 28], DS = [150, 300, 700], out = [];
+    const names = [...new Set([...PLANT_NAMES, ...KINDS.map(k => k.model)])], W = 128, N = 6, rt = new T.RenderTarget(W, W), cam = new T.PerspectiveCamera(5, 1, 1, 20000), hid = [], back = scene.background, fog = scene.fog, STEPS = [4, 12, 20, 28], DS = [300, 500, 780], out = [];
     const part = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
     const pixels = async () => { R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); return R.readRenderTargetPixelsAsync(rt, 0, 0, W, W); };
     await Promise.all(names.map(n => K.wantKit(n)));
@@ -85,7 +85,7 @@ async function leaves() {
         await p.evaluate(async () => { await __sky.ready; const { FL } = await import("/src/world/flora.js"); for (const t0 = performance.now(); !FL.on; await new Promise(r => setTimeout(r, 50))) { window.__raf(performance.now()); if (performance.now() - t0 > 60000) throw new Error("the trees never loaded"); }
             // (a set hour and weather, and the light settled: it changed by half while the first trees were measured)
             __sky.clock = 13; __sky.setWeather("fair", 5); for (let i = 0; i < 240; i++) { window.__raf(performance.now()); await new Promise(r => setTimeout(r, i % 4 ? 0 : 16)); } });
-        if (args.includes("--leaves")) { console.log("kind, the widening that keeps its cover, the one it has, and its cover with that at 150, 300 and 700 m"); for (const q of await p.evaluate(leaves)) console.log(`${q.name.padEnd(20)} ${q.best.toFixed(2)}  ${q.has.toFixed(2)}  ${q.at.map(v => v.toFixed(2)).join(" ")}`); return; }
+        if (args.includes("--leaves")) { console.log("kind, the widening that keeps its cover, the one it has, and its cover with that at 300, 500 and 780 m"); for (const q of await p.evaluate(leaves)) console.log(`${q.name.padEnd(20)} ${q.best.toFixed(2)}  ${q.has.toFixed(2)}  ${q.at.map(v => v.toFixed(2)).join(" ")}`); return; }
         const rows = await p.evaluate(measure, { only: opt("only", "").split(",").filter(Boolean), DIST });
         console.log("cover/brightness of the model, then of its picture, against the model at the first distance\n" + "".padEnd(18) + DIST.map(d => `${d} m`.padEnd(21)).join(""));
         for (const r of rows) console.log(r.name.padEnd(18) + r.at.map(v => (v ? v.map(q => q.map(x => x.toFixed(2)).join("/")).join(" ") : "-").padEnd(21)).join(""));
