@@ -108,10 +108,20 @@ Found by reading `vendor/`. Look at each again when three.js is updated.
 
 - **A new buffer in an old one's place looks unchanged:** both have version 0. `render/still.js` first compared versions alone, so the far trees' new
   lists were never sent when a tile of the mainland came or went, and every frame until then was lost. It now knows each buffer apart.
+- **A list replaced on a geometry stays on the graphics card.** three.js lets a buffer go when its geometry is disposed of, not when another takes its
+  place. The far trees' lists are new at every tile of ground: 67 MB were left behind in 40 seconds of flight on Ultra. `freeBuffers` in `world/flora.js` comes first.
 - **An error of the graphics card is only a line in the console.** The frame is lost, not the game. `tests/shots.js` prints them under *errors*: read them.
+
+## The ground on Low
+
+Over the mainland Low never finished loading the ground. Which tiles are wanted is worked out every other frame, but old ones were thrown away every
+frame, and on the frames between, every wanted tile that was not itself drawn looked unused: the coarse ones above the drawn ones, too. High's cache
+has room to spare; Low's is nearly full, so they were made again for ever, 70 a second, and the ground fell back to its coarsest tiles each time. Now
+what the last choice wanted is never thrown away (`evict` in `world/stream.js`). **What is chosen now and then must be kept until the next choice.**
 
 ## Guesses that were wrong
 
+- *The page crashes on Low.* "Target crashed" came from the time limit set on the test command, which closed Chrome. The scene was only slow.
 - *The shared values are the main waste.* Moving them helped little by itself; `highPrecision` was what changed every object every frame.
 - *The dark speckles in the far forest come from the new leaves.* It was the kept shadow maps.
 - *Skipping still objects will save most of three.js's 6 ms.* It saves about 0.4: looking an object up, setting it up and drawing it remain.

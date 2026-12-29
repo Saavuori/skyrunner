@@ -354,6 +354,7 @@ Balanced draws the test area with the small scans
 the generated land gets its scans too
 Balanced fetches the small ground textures
 on Balanced too the impostors look like their models, morning and evening
+a phone's ground settles over the mainland, and leaves nothing behind
 without the scenery files the procedural islands stay
 a game opened on the dinosaur island asks for its trees
 models load on WebGPU (Draco, meshopt, KTX2, WebP)
