@@ -12,6 +12,7 @@ import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
 import { isMade, made3 } from "./islemodels.js";
 import { FLUSH, makeFlock, stepFlock } from "../life/flocks.js";
+import { tierOf } from "../render/tier.js";
 
 // ---------- the authored islands' animals ----------
 // An island's `life` list (src/data/epic.js) says which animals live where and how they move. Each entry is one instanced
@@ -150,7 +151,8 @@ export function makeLife(V) {
 function build(V, life) {
     V.isle.D.life.forEach((L, i) => {
         const src = made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
-        const list = placeAll(V, L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
+        // (the lower tier has fewer of the great flocks: nLow)
+        const list = placeAll(V, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
         const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
