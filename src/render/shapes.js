@@ -37,5 +37,7 @@ export function shaped(bm) {
     o.partner = bm; bm.partner = o;   // (render/engine.js inBackground)
     SHAPES.list.push({ bm, o, whole: a, light }); bm.parent.add(o);
 }
+// a pool's batches, by the names of their materials: the wood waits for the leaves of its set when their shaders are being put together (render/engine.js)
+export function together(meshes) { for (const m of meshes) { const n = m.material.name || "", k = /^(trees|veg|flora)\.(Bark|BarkB|PalmBark|Coconut|Wood)$/.exec(n); if (k) m.after = meshes.find(q => q.partner && (q.material.name || "").startsWith(k[1] + ".") && (k[2] === "PalmBark" || k[2] === "Coconut" ? /Frond$/ : /Leaf|Shrub/).test(q.material.name)) || null; } }
 // each frame, before it is drawn
 export function shapesFrame() { const on = shapesOn(); for (const q of SHAPES.list) { q.bm.material = on ? q.light : q.whole; q.bm.renderOrder = on ? 0.5 : 0; } }

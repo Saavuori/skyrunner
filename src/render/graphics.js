@@ -67,7 +67,7 @@ export function tileNoise(size, octaves, seed) {
 // No multisampling on the screen: the post chain (render/post.js) draws one full-screen quad there, and does its own
 // anti-aliasing (TRAA, SMAA or FXAA) on the scene.
 // (more pictures in one shader than the 16 every card has to allow, where this one can: the scanned ground reads many)
-const limits = await (async () => { try { const a = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), L = a.limits; return { maxSampledTexturesPerShaderStage: Math.min(48, L.maxSampledTexturesPerShaderStage) }; } catch { return {}; } })();
+const limits = await (async () => { try { const a = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), L = a.limits; return { maxSampledTexturesPerShaderStage: Math.min(48, L.maxSampledTexturesPerShaderStage), maxSamplersPerShaderStage: Math.min(32, L.maxSamplersPerShaderStage) }; } catch { return {}; } })();
 export const manyTextures = (limits.maxSampledTexturesPerShaderStage || 16) >= 32;
 export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance", requiredLimits: limits });
 renderer._getFallback = null;

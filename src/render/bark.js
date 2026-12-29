@@ -5,6 +5,7 @@
 // what a tree collects: a dark damp foot, moss on the side away from the sun, lichen, stains where the rain runs down.
 // Every tree its own shade. The numbers are in data/surfaces.js (TRUNKS).
 import * as THREE from "three";
+import { remade } from "./engine.js";
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, float, int, inverseSqrt, luminance, max, mix, normalViewGeometry, normalWorldGeometry, normalize, positionGeometry, positionView, positionWorld, property, select, smoothstep, texture, uv, varying, vec2, vec3 } from "three/tsl";
 import { LOOK_NEW, surfaceLibrary } from "./surfaces.js";
 import { noiseTex } from "./sea.js";
@@ -158,7 +159,7 @@ function dressed(m, lib) {
 const NODES = ["colorNode", "roughnessNode", "metalnessNode", "normalNode"], LIST = new Map();
 async function dress(m, r) {
     const want = wanted(); if (r.want === want) return; r.want = want;
-    if (want) { const lib = await surfaceLibrary(NAMES); if (!lib || !lib.data || !r.want) { if (!lib) r.want = false; return; } r.was = NODES.map(k => m[k] ?? null); dressed(m, lib); r.on = true; }
+    if (want) { const lib = await surfaceLibrary(NAMES); if (!lib || !lib.data || !r.want) { if (!lib) r.want = false; return; } r.was = NODES.map(k => m[k] ?? null); await remade(m, m => dressed(m, lib)); r.on = true; if (!r.want) { NODES.forEach((k, i) => { m[k] = r.was[i]; }); r.on = false; m.needsUpdate = true; } return; }
     else if (r.on) { NODES.forEach((k, i) => { m[k] = r.was[i]; }); r.on = false; }
     m.needsUpdate = true;
 }

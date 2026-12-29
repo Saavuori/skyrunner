@@ -103,7 +103,7 @@ the forest on every setting from Medium up, 1 ms on the ground; 0.03 to 0.15 % o
 - Both passes must work out the same depth to the last bit: `@invariant` (`sameDepth` in `render/engine.js`), and the same nodes for the place.
 - The shape's material has no picture of its own: with one the alpha counts twice and the leaves are thin at their edges.
 - It has a shared value that no other shader reads: see the first trap below.
-- Not on Low: its leaves are lit by a short shader, and phones draw in tiles.
+- On Low too, where it halves the frame: 3.5 → 1.8 ms and 4.0 → 1.8. It was left out there at first, on a guess that its leaves' shader was too short to matter. Not tried on a phone.
 - Not the grass: 0.6 to 1 ms *slower*. Its blades are thinner than their light is dear, and drawing them twice costs more than it saves.
 
 ## Jerks: the slowest frames
@@ -122,6 +122,27 @@ flight to an island not seen before. Low over the forest on Ultra, the script's 
   made in the worker now (`reliefPicture`, `world/watershape.js`).
 - **An island's ground shader takes three.js about 100 ms to put together,** and it was done twice: plain, then with the scans. An island still over 6 km off now waits for its scans (5 s at most) and is
   put together once. The rest, some 90 ms for the ground and 80 for the solid rock of each new island, cannot be split: `compileAsync` stops between objects, not within one.
+
+## The start, and shaders put together beside the game
+
+On Ultra it took 14 to 17 s from opening the page to the menu, the main thread busy for 11 to 15 of them, and the pictures then went to the graphics card in blocks of up to 5 s. Now the menu is there in
+4 to 7 s (Low: 5) and the longest block after it was 0.5 s in most runs. From this computer's own disk: a slow line adds its time.
+
+- **Never go through a picture's pixels on the main thread.** Reading, unpacking and summing up are jobs in `render/pixelwork.js`, done in workers (`render/pixels.js pix`). A picture is unpacked from its file
+  (`createImageBitmap` of the blob); from an `<img>` it is unpacked on the main thread, whoever asks.
+- **Each picture once.** 213 of the 525 pictures in the model files are the same bytes as another's, and the big scans were on the card fourteen times over, six different ones: `oneOfEach` in `assets.js` and
+  `surfaceLibrary`. 2.7 → 2.3 GB on the card with ten islands ready.
+- **The driver's own work on a shader is the longest wait there is,** and does not show in any timing of the script: 0.2 to 0.3 s for a tree's, **1.4 s for an island's ground**. `createRenderPipeline` makes everything
+  else that goes to the card wait for it. `inBackground` (`render/engine.js`) asks for it beside the game, in the view and its shadow maps; a thing not drawn before is drawn when its shader is there.
+  - What is on screen must not vanish for a new look: `built(material, like)` before it is swapped, `remade(material, change)` for one that is changed. **Never `needsUpdate` on a big material in view.**
+  - What is drawn once into a picture (the lagoons, the shore) waits as before: it would be empty.
+  - A crown's shape and light come together (`partner`), and a trunk not before its leaves (`after`).
+- **Islands ahead of time.** Parked, paused or in a menu, islands up to 62 km off are made and each of their materials is drawn once (`warm` in `world/epicland.js`). On the way to one, no frame over 50 ms; before, five of 90 to 107.
+- A ground's shader reads its scans from two stacks, not more: a card need allow only 16 samplers in a shader, and with the scans in five stacks it was refused.
+
+## Only the grass in view
+
+The grass is one circle of clumps round the camera, drawn whole: up to 70 % of it behind you. `drawSquares` (`render/engine.js`) draws the squares of ground the camera sees: 0.4 to 0.9 ms less, the same picture to the last value.
 
 ## Leaves that go one at a time
 
@@ -203,6 +224,9 @@ what the last choice wanted is never thrown away (`evict` in `world/stream.js`).
   triangles cost 1.6 ms, the light on the pixels 6.5.
 - *Drawing near trees first saves the hidden ones.* 0 to 0.3 ms, because a cut-out writes its depth late. Taken out again.
 - *The sky and the sea are painted under everything and wasted.* 0.1 ms.
+- *Hills hide many trees.* 0 to 13 % of their triangles in six views, 0.2 ms at best.
+- *Smaller or compressed pictures would be read faster.* At most 0.2 ms, with a sixteenth of the texels. (A limit is measured with a picture beside it: twice a change to the shaders had not taken, and nothing had been measured.)
+- *Low's shadow map is worth keeping.* It costs nothing that can be measured.
 - *The light's shader is what the pixels cost.* With the light left out altogether (the shader's text changed to return before it) a frame is only 1 ms shorter, once the leaves are drawn in two passes.
 - *The ground's and the far woods' hundred tiles cost the script most.* About 10 µs each.
 - *Tree batches that stand still could skip their update too.* No gain that can be measured. Taken out again.
@@ -229,10 +253,8 @@ what the last choice wanted is never thrown away (`evict` in `world/stream.js`).
 
 ## Left to do, the most promising first
 
-- One ground material for all the authored islands, each island's pictures and numbers read from the object: no shader to put together when a new one comes into range.
+- Three.js's own part of a new shader, 60 to 100 ms of script for an island's ground, in one go: done at quiet moments, but a player who never stops meets it in flight.
 - What is made in one go when the home sea's houses come into range (`homesIn`, 19 ms).
-- Low's one shadow map kept the same way.
-- Hills hiding what is behind them, worked out on the processor.
 - Known differences: the dead tree's picture covers only 0.6 of its model at 800 m, where they change; the stilt tree's picture is up to half as bright
   again as its model; the pictures of palms, the pole tree and round shrubs grow thin beyond 1,600 to 2,400 m, where they are a few pixels tall; level
   changes take no account of zoom; the ground's tiles change detail without a blend.

@@ -49,17 +49,19 @@ function finish(t, srgb) {
 // null (once, with a warning) if anything is missing: the caller keeps what it drew before.
 export function surfaceLibrary(names) {
     // Each scan is on the graphics card once, whoever asks: those there (or on their way) are used where they are, and only the others make a new
-    // stack. (A stack for each set of names had the six big scans there fourteen times, 600 MB.) The big ones, twice the size, are asked for by nearly
-    // every island, now these, now those: all of them at once
+    // stack. (A stack for each set of names had the six big scans there fourteen times, 600 MB.) The land's, big and small,
+    // are asked for by nearly every island, now these, now those: all of a size at once. (In more stacks a ground's shader would read more than the 16
+    // samplers a card may have)
     const T = myTier(), at = T.size + "|" + T.data, own = n => SURF.of.get(n + "|" + at), need = [...new Set(names)], parts = new Set();
     for (const n of need) if (!SURFACES[n]) return Promise.reject(new Error(`no surface called ${n}`));
     const make = list => { if (!list.length) return; const p = build(list, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }); SURF.libs.set(list.join() + "|" + at, p); for (const n of list) SURF.of.set(n + "|" + at, p); };
-    if (need.some(n => LAND_BIG.includes(n) && !own(n))) make(LAND_BIG.filter(n => !own(n)));
+    for (const L of [LAND_BIG, LAND_SMALL]) if (need.some(n => L.includes(n) && !own(n))) make(L.filter(n => !own(n)));
     make(need.filter(n => SURFACES[n].big && !own(n))); make(need.filter(n => !own(n)));
     for (const n of need) parts.add(own(n));
     if (parts.size === 1) return own(need[0]);
     return Promise.all(need.map(own)).then(L => L.every(Boolean) ? { ...L[0], names: need, data: L.every(l => l.data) ? L[0].data : null, layer: (name, o) => L[need.indexOf(name)].layer(name, o) } : null);
 }
+const LAND_SMALL = ["cliff_rock", "sand_dry", "sand_wet", "grass_green", "meadow", "jungle_floor", "moss_rock", "soil_brown", "basalt", "scree", "forest_soil", "grass_dry"];
 const LAND_BIG = ["bluff", "crag", "hillside", "ledge", "stony_turf", "worn_soil"];
 // the scans of two lists in one library
 export const surfaceSet = (base, names) => surfaceLibrary([...base, ...names]);

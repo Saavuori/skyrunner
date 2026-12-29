@@ -70,23 +70,28 @@ export function skipHidden(scene) {
 // (so give it one that is: built).
 //   PIPES.pending   how many are on their way
 export const PIPES = { on: true, pending: 0, late: 0, made: 0 };
-const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
+let world = null; const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
 export function inBackground(renderer, scene) {
-    const B = renderer.backend, make = B.createRenderPipeline, own = B.draw;
-    const mayWait = o => PIPES.on && o.isMesh && !drawn.has(o) && top(o) === scene;
+    const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
+    // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
+    const again = ro => { const t = ro.context.renderTarget; return !t || t.isSceneOut === true || (t.depthTexture && /^Shadow/.test(t.depthTexture.name)); };
+    const mayWait = ro => PIPES.on && ro.object.isMesh && !drawn.has(ro.object) && again(ro) && top(ro.object) === scene;
     B.createRenderPipeline = function (ro, promises) {
-        if (promises || !mayWait(ro.object)) return make.call(this, ro, promises || null);
+        if (promises || !mayWait(ro)) return make.call(this, ro, promises || null);
         const L = []; make.call(this, ro, L); PIPES.pending++; PIPES.made++; Promise.all(L).finally(() => { PIPES.pending--; });
     };
     B.draw = function (ro, info) {
         const o = ro.object, p = this.get(ro.pipeline), view = !ro.camera.isOrthographicCamera;
+        if (p.error) o.viewReady = true;
         if (!p.pipeline && !p.error) {
-            if (mayWait(o)) { PIPES.late++; if (view) o.viewReady = false; return; }
+            if (mayWait(ro)) { PIPES.late++; if (view) o.viewReady = false; return; }
             make.call(this, ro, null);
         }
         if (o.onReady) { o.onReady(); return; }
         // (a crown's shape and its light, render/shapes.js: both or neither)
         if (view && o.partner) { o.viewReady = true; if (o.partner.visible && !o.partner.viewReady) return; }
+        // (a tree's wood not before its leaves)
+        if (view && o.after && !drawn.has(o) && o.after.visible && !o.after.viewReady) return;
         if (!drawn.has(o)) drawn.add(o);
         return own.call(this, ro, info);
     };
@@ -100,6 +105,16 @@ export function built(material, like, ms = 6000) {
         let left = false; const done = () => { if (left) return; left = true; setTimeout(() => { o.removeFromParent(); ok(); }, 0); };
         o.onReady = done; like.parent.add(o); setTimeout(done, ms);
     });
+}
+
+// A material that is being drawn gets a new look: change(copy) makes it on a copy first, and when that is ready the material takes it over (its nodes and
+// pictures, and with them the shader that is there). At once where nothing is drawn with it yet
+export async function remade(m, change) {
+    let like = null; if (PIPES.on && world) world.traverse(o => { if (!like && o.isMesh && o.material === m && drawn.has(o)) like = o; });
+    if (!like) { change(m); m.needsUpdate = true; return; }
+    const p = m.clone(); for (const k of Object.keys(m)) if (/Node$/.test(k)) p[k] = m[k]; change(p); await built(p, like);
+    for (const k of Object.keys(p)) if (!/^(_.*|uuid|id|name|version|userData)$/.test(k) && p[k] !== m[k]) m[k] = p[k];
+    m.needsUpdate = true;
 }
 
 // ---------- of many copies, the squares in view ----------

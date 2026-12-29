@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { remade } from "../render/engine.js";
 import { V3, rng } from "../util.js";
 import { landH } from "./islands.js";
 import { DEF, FREE, devMode, reach, save } from "../progress.js";
@@ -148,12 +149,12 @@ function useStripTextures() {
     for (const [k, m] of [["paved", AF.asphalt], ["apron", AF.apron], ["gravel", AF.gravel], ["dirt", AF.dirt]]) {
         const t = stripMaps(k);
         if (!t) continue;
-        Object.assign(m, t); m.color.setRGB(1, 1, 1); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+        remade(m, m => { Object.assign(m, t); m.color.setRGB(1, 1, 1); m.roughness = 1; m.normalScale.set(0.8, 0.8); });
     }
     for (const [k, m] of Object.entries(LOOKM)) {
         const t = stripMaps(k);
         if (!t) continue;
-        Object.assign(m, t); evenOut(m); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+        remade(m, m => { Object.assign(m, t); evenOut(m); m.roughness = 1; m.normalScale.set(0.8, 0.8); });
     }
 }
 onStripTextures(useStripTextures);

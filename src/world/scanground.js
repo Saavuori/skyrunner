@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { remade } from "../render/engine.js";
 import { Fn, attribute, cameraPosition, cameraViewMatrix, builtinShadowContext, clamp, dot, float, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, property, smoothstep, step, texture, transformNormalToView, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { hypot, smooth } from "./dmath.js";
@@ -239,7 +240,7 @@ export function stripMaterial(kind, painted) {
     const m = STRIPS[key] = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, map: painted.map, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: painted.polygonOffsetFactor, polygonOffsetUnits: painted.polygonOffsetUnits });
     SCAN.pending++;
     const real = hasRelief() > 0;
-    surfaceLibrary([STRIP_LAYERS[kind], ...(real ? ["tarmac"] : [])]).then(l => { SCAN.pending--; if (l) dressStrip(m, l, kind, real); });
+    surfaceLibrary([STRIP_LAYERS[kind], ...(real ? ["tarmac"] : [])]).then(async l => { if (l) await remade(m, m => dressStrip(m, l, kind, real)); SCAN.pending--; });
     return m;
 }
 function dressStrip(m, l, kind, real) {
@@ -288,7 +289,6 @@ function dressStrip(m, l, kind, real) {
         const x = uv().x.mul(12), e = min(x, float(26).sub(x)), n = texture(noiseTex, uv().mul(12).div(7)).r.mul(0.6).add(texture(noiseTex, uv().mul(12).div(1.9)).g.mul(0.4));
         m.opacityNode = step(n.sub(0.3).mul(1.3), e); m.alphaTest = 0.5;
     }
-    m.needsUpdate = true;
 }
 
 // ---------- bark ----------

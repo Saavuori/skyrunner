@@ -71,7 +71,7 @@ function halve(a, W, H) {
 // urls: a picture a plant; gains: what each is multiplied by in linear light (null: normals, copied as they are). data: them all, one after another;
 // box: how much of its square card each fills, half its width and its top, as shares of it; crown, high: where the crown stands
 async function farTrees({ urls, gains, W, H, levels }, get) {
-    const data = new Uint8Array(W * H * 4 * urls.length), crown = [], high = [], box = [], all = urls.map(u => get(u, W, H));
+    const data = new Uint8Array(W * H * 4 * urls.length), crown = [], high = [], box = [], all = urls.map(u => get(u, W, H)); for (const p of all) p.catch(() => {});   // (the first that fails is told of below)
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
     for (let i = 0; i < urls.length; i++) {

@@ -1619,6 +1619,10 @@ lit only where they show. And the cause of leaves that went and came back was fo
 **Fewer jerks in flight** (version 88, 29 December 2026). When trees came into range twenty tables went to the graphics card whole; now only the rows that changed do, and the slowest frames low over the
 forest take a quarter less. A new island's relief and its waters are made beside the game, not in it: four frames of 35 to 100 ms on the way to one are gone. Its ground is put together once, not twice.
 
+**A quicker start and smoother flying** (version 89, 29 December 2026). From opening the page to the menu on *Ultra*: 4 to 7 seconds, before 14 to 17; the pictures are unpacked beside the game. Shaders are put together beside it too:
+the first look at an island no longer stops the picture for a second and more. Islands further off are made ready while you are parked or in a menu. *Low* needs half the graphics card's time over a forest, and on every setting only
+the grass in front of you is drawn. Pictures that were on the card several times are there once.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
