@@ -790,12 +790,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     }
 
     if (section("islands")) {
-    const easy = await page.evaluate(() => {
-        const s = __sky, out = { bad: [], dists: [] }, all = [];
+    const easy = await page.evaluate(async () => {
+        const { STEPPING } = await import("/src/data/islands.js"), s = __sky, out = { bad: [], dists: [], stones: 0 }, all = [];
         for (let m = 0; m < 14; m++) { const b = s.island(m); all.push(b, ...b.islets); }
         for (let m = 0; m < 12; m++) {
             const e = s.island(s.EASY + m), b = s.island(m), d = Math.hypot(e.x - b.x, e.z - b.z);
-            out.dists.push(d);
+            // (a stepping stone stands where the table says, on a way between big islands, not beside its main island)
+            if (!STEPPING[m]) out.dists.push(d);
+            else if (e.x === STEPPING[m][0] && e.z === STEPPING[m][1]) out.stones++;
+            else out.bad.push(`${e.name} is not where STEPPING puts it`);
             const w = e.wind0, cross = Math.abs(-Math.sin(w.from) * e.rw.dz + Math.cos(w.from) * e.rw.dx) * w.spd;
             if (e.rw.surf !== "paved" || e.rw.slope || e.rw.len < 650 || w.spd > 3 || cross > 1) out.bad.push(`${e.name}: strip or wind`);
             for (const o of all) if (Math.hypot(o.x - e.x, o.z - e.z) < (o.R + e.R) * 1.2) out.bad.push(`${e.name} overlaps an island`);
@@ -809,8 +812,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         s.save.visited = vis; s.save.places = pl;
         return out;
     });
-    check("an easy island beside every main island", easy.bad.length === 0 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
-        easy.bad.join("; ") || `12 islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island, paved, level, into a light wind, never showers`);
+    check("an easy island beside every main island, or on a way between the big ones", easy.bad.length === 0 && easy.dists.length + easy.stones === 12 && easy.stones === 8 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
+        easy.bad.join("; ") || `${easy.dists.length} islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island and ${easy.stones} stepping stones, paved, level, into a light wind, never showers`);
     check("easy islands are destinations", easy.jobs.some(j => j.includes("(easy)")), `the nearest destinations from Home Key: ${easy.jobs.join(", ")}`);
 
     const types = await page.evaluate(() => {
@@ -1284,6 +1287,20 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     check("flight tracks are thinned, bounded and saved", trk.pts <= trk.max && trk.span > 150000 && trk.rec.kind === "piloted" && trk.rec.out === "landed" && trk.count <= 24 && trk.nos && trk.ground === null && trk.saved && trk.cleaned,
         `4000 points of a 160 km flight kept as ${trk.pts}, to its end; ${trk.count} flights kept of 35, the latest; a flight on the ground not kept; saved and loaded the same (${(trk.bytes / 1024).toFixed(0)} KB for all); a damaged track dropped`);
 
+    // the islands moved in version 14: a track drawn through where one now stands, or to a strip that moved, is put by
+    const moved = await page.evaluate(async () => {
+        const S = await import("/src/save.js"), track = (no, from, to, ...at) => ({ no, kind: "piloted", from, to, pts: at.flatMap(([x, z], i) => [x / 10, z / 10, 300, i * 10]) });
+        const v13 = Object.assign(S.fresh(), { version: 13, tracks: [
+            track(1, "home.strip.00", "home.strip.01", [0, 0], [0, -1500], [0, -3000]),
+            track(2, "home.strip.00", null, [0, 0], [8000, 17000], [9000, 18000]),
+            track(3, "epic.blank.strip.blank", "epic.blank.strip.blank", [58000, -14000], [60000, -14000]),
+            track(4, "home.strip.00", "home.strip.easy.04", [0, 0], [500, -900]),
+        ] }), sv = S.parse(JSON.stringify(v13));
+        return { version: sv.version, kept: sv.tracks.map(t => t.pts.length / 4), was: sv.tracks.map(t => (t.was || []).length / 4), again: S.parse(JSON.stringify(sv)).tracks.map(t => t.pts.length / 4) };
+    });
+    check("a version-13 save keeps every flight, without the paths that cross where an island now stands", moved.version === 14 && String(moved.kept) === "3,1,1,1" && String(moved.was) === "0,3,2,2" && String(moved.again) === "3,1,1,1",
+        `points on the map ${moved.kept}, points put by ${moved.was}`);
+
     // an old save (version 5, mid-game) migrates with every field kept, and its discoveries come from where it has been
     const m6 = await page.evaluate(async text => {
         const S = await import("/src/save.js"), D = __sky.discovery, old = JSON.parse(text), sv = S.parse(text), out = {};
@@ -1296,7 +1313,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 13 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 14 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
     }
 
@@ -1706,7 +1723,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
         return { lost: Object.keys(old).filter(k => k !== "version" && k !== "leads" && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, finds: JSON.stringify(sv.finds), lead: sv.leads.some(l => l.id === "epic.veilcrown"), kept: old.leads.every(l => sv.leads.some(m => m.id === l.id)), problems: S.problems(sv) };
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v11.json"), "utf8"));
-    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 13 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
+    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 14 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
     }
 
     if (section("deliveries")) {
@@ -1842,7 +1859,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.loose = variant(o => { o.contracts = []; o.job = { to: "home.strip.01", crates: 2, rate: 30, goods: "mail", kind: "cargo" }; });
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v7.json"), "utf8"));
-    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 13 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
+    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 14 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
     }
@@ -2950,12 +2967,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 14, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 15, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.gfx && sv.placesAgain && sv.kept && sv.version === 13 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.gfx && sv.placesAgain && sv.kept && sv.version === 14 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -3006,7 +3023,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 13 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 14 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -3357,7 +3374,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
             return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
-        check("a version-8 save loads with the settlements' version (save version 13)", m9.lost.length === 0 && m9.version === 13 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
+        check("a version-8 save loads with the settlements' version (save version 14)", m9.lost.length === 0 && m9.version === 14 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
 
         // repositioning across the frames: from Home Key to a generated airfield you own (lit by its new lights), the
@@ -3403,7 +3420,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
             return out;
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
-        check("a version-9 save loads with Home Key owned (save version 13)", m10.lost.length === 0 && m10.version === 13 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+        check("a version-9 save loads with Home Key owned (save version 14)", m10.lost.length === 0 && m10.version === 14 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
             && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
             m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
         // a version-10 save: everything kept, and the Floats upgrade there, not fitted
@@ -3412,7 +3429,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "fx" ? Object.fromEntries(Object.keys(old.fx).map(q => [q, sv.fx[q]])) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
                 again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
-        check("a version-10 save loads with its upgrades and no floats (save version 13)", m11.lost.length === 0 && m11.version === 13 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
+        check("a version-10 save loads with its upgrades and no floats (save version 14)", m11.lost.length === 0 && m11.version === 14 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
             m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
     }
     }
@@ -4369,6 +4386,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 const frame = () => window.__raf(now += 16);
                 await s.sceneryReady(60000);
                 s.respawn(); const w0 = await window.__whole(frame); out.home = s.epic.info(); const V = s.epic.EL.views.get("veilcrown"); out.farShown = [...s.epic.EL.views.values()].every(v => v.far && v.far.visible && !v.drawn.size); out.strips = s.land.filter(l => l.epic).length; out.trees0 = out.home.impostors;
+                // (the strips of every island near enough from Home Key, by their places: src/data/epic.js BUILD)
+                { const { BUILD } = await import("/src/data/epic.js"), { VIEW } = await import("/src/data/isleview.js"); out.near = [...s.epic.EL.views.values()].filter(v => Math.hypot(v.isle.X, v.isle.Z) - v.isle.D.R < ((VIEW[v.isle.key] || {}).near || BUILD.near)).reduce((n, v) => n + v.isle.places.length, 0); }
                 s.state = "pinned"; s.freeCam = { pos: new V3(E.X - 300, 420, E.Z + 250), at: new V3(E.X + 1500, 400, E.Z - 500), fov: 62 };
                 const w1 = await window.__whole(frame); out.in = s.epic.info(); out.wait = `from home ${w0.wait}; at the lake ${w1.wait}`; frame();
                 out.water = V.waters.meshes.length + V.waters.falls.length; out.waters = E.D.lakes.length + E.D.rivers.length + E.D.falls.length; out.life = V.life.groups.length; out.trees = [...V.chunks.values()].filter(c => c.mesh).length; out.farHid = !V.far.visible; out.solids = V.solids.length;
@@ -4417,8 +4436,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             });
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", ["veilcrown", "choir"].every(k => isle.home.views.some(v => v.key === k)) && new Set(isle.home.views.map(v => v.key)).size === isle.home.views.length && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
-                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left (${isle.wait})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", ["veilcrown", "choir"].every(k => isle.home.views.some(v => v.key === k)) && new Set(isle.home.views.map(v => v.key)).size === isle.home.views.length && isle.farShown && isle.trees0 === 0 && isle.strips === isle.near && isle.strips >= 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+                `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each${isle.farShown ? "" : " (NOT all far meshes alone)"}, ${isle.strips} strips up of ${isle.near}; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left (${isle.wait})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,
                 `${addGPU.n - addGPU.bad.length} of ${addGPU.n} modules; ${Object.entries(addGPU.post).map(([k, v]) => `${k} ${v}`).join(", ")}; the game's chain: ${Object.entries(addGPU.chain).map(([k, v]) => `${k} ${v}`).join(", ")}${addGPU.bad.length ? "; " + addGPU.bad.join(" | ") : ""}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);

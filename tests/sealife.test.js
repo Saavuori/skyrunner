@@ -17,7 +17,7 @@ async function seaLifeTest(check) {
     // where they live: the same whoever asks and from wherever; in water that fits them, off the land and the landing water
     {
         const row = h => `${h.id} ${Math.round(h.x)} ${Math.round(h.z)} ${h.n} ${h.calf} ${h.seed}`, bad = []; let n = 0; const kinds = {};
-        for (const [x, z] of [[0, 0], [25700, 8300], [47800, -10200], [-30000, 41000]]) {
+        for (const [x, z] of [[0, 0], [23700, 7800], [25300, -5200], [-30000, 41000]]) {
             const A = H.homesNear(F, x, z, 9000), B = H.homesNear(F, x + 1500, z - 900, 12000); for (const h of A) { n++; kinds[h.species] = (kinds[h.species] || 0) + 1; if (!B.some(q => row(q) === row(h))) bad.push(`${h.id} differs from elsewhere`); const d = -surfaceAt(h.p); if (d < SEA_LIFE.kinds[h.species].floor + 2) bad.push(`${h.id} in ${d.toFixed(0)} m`); if (H.offLand(h.x, h.z) < 250) bad.push(h.id + " by the land"); }
         }
         check("the sea's animals live in the same places for everyone, in water deep enough and off the land", !bad.length && kinds.dolphin > 5 && kinds.humpback > 5, `${n} homes: ${JSON.stringify(kinds)}${bad.length ? "; " + bad.slice(0, 5).join(", ") : ""}`);
