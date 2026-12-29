@@ -588,7 +588,7 @@ body.chal #nav,body.chal #cue,body.chal #msg,body.chal #amapw,body.chal #verFly,
 .chname label{font-weight:700;flex:1 1 100%}
 .chname input{flex:1 1 140px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:16px Barlow,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
 .chnext{color:var(--gold);font:700 13px Barlow,sans-serif}
-.sign{font:700 10px/1.6 Barlow,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:5px;padding:0 4px;color:var(--dim);vertical-align:1px}
+.chtag{font:700 10px/1.6 Barlow,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:5px;padding:0 4px;color:var(--dim);vertical-align:1px}
 .chrow.thin{padding:8px 14px}
 #pChal h3{font:var(--t2) "Russo One",sans-serif;margin:8px 0 0}
 .chboard li.cpu .nm,.chboard li.cpu b{color:var(--dim)}

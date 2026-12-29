@@ -25,9 +25,9 @@ const medalOf = e => e.medal ?? medal(e.score);
 const figure = (T, v) => T.challenge ? `${v.toLocaleString("en-US")}` : `${v.toLocaleString("en-US")} ${T.unit}`;
 const pilot = e => e.name || "No name";
 const dated = d => { if (!d) return ""; const [y, m, day] = d.split("-").map(Number); return new Date(y, m - 1, day).toLocaleDateString(); };
-function cpuSign() { const s = el("i", "sign", "computer"); s.title = "A computer pilot"; return s; }
+function cpuSign() { const s = el("i", "chtag", "computer"); s.title = "A computer pilot"; return s; }
 // how much the game helped: a small sign, explained when pointed at
-function helpSign(id) { const P = PROFILES[id]; if (!P) return null; const s = el("i", "sign", P.name); s.title = `Flown in ${P.name}. ${P.desc}`; return s; }
+function helpSign(id) { const P = PROFILES[id]; if (!P) return null; const s = el("i", "chtag", P.name); s.title = `Flown in ${P.name}. ${P.desc}`; return s; }
 function card(...parts) {
     const c = $("chalCard");
     c.replaceChildren(...parts.filter(Boolean));
