@@ -71,26 +71,29 @@ function missing(isle) {
 // menu stands (the place one is at first), so that a press finds them there; until one is, the cover is plain blue.
 const PICS = new Map(), PIC_KEYS = ["home", ...Object.keys(VIEW)];
 const picKey = is => is.epic && PIC_KEYS.includes(is.epic.key) ? is.epic.key : "home";
+// the picture's address once it is here and unpacked, null if it can't be had; asked for once
+function picture(key) {
+    if (!PICS.has(key)) PICS.set(key, assetUrl(`loading.${key}`).then(async url => {
+        if (!url) return null;
+        const img = new Image(); img.src = url;
+        await img.decode();
+        return url;
+    }).catch(() => null));
+    return PICS.get(key);
+}
 let picsAsked = false;
 function fetchPictures() {
     if (picsAsked) return;
     picsAsked = true;
     const first = picKey(islandOf(save.at));
-    (async () => {
-        for (const key of [first, ...PIC_KEYS.filter(k => k !== first)]) {
-            const url = await assetUrl(`loading.${key}`);
-            if (!url) continue;
-            const img = new Image(); img.src = url;
-            try { await img.decode(); PICS.set(key, url); } catch (e) { /* (plain blue) */ }
-        }
-    })();
+    (async () => { for (const key of [first, ...PIC_KEYS.filter(k => k !== first)]) await picture(key); })();
 }
 
 // the cover's picture, words and sign for the place a flight starts on; the bar begins anew for another one
 // (to: {is, id, name, say}: what a challenge says of itself)
 function dress(to) {
     const is = to.is, M = is.epic && (VIEW[is.epic.key] || {}).mark, key = `${to.id || is.id}`;
-    const pic = $("veilPic"), url = PICS.get(picKey(is));
+    const pic = $("veilPic");
     if (shown !== key) {
         shown = key;
         bar.reset();
@@ -99,7 +102,9 @@ function dress(to) {
         // (the slow push in begins again)
         pic.style.animation = "none"; void pic.offsetWidth; pic.style.animation = "";
     }
-    if (url && !pic.style.backgroundImage) pic.style.backgroundImage = `url("${url}")`;
+    // (the picture as soon as it is here, if the cover is still for this place)
+    pic.dataset.key = key;
+    if (!pic.style.backgroundImage) picture(picKey(is)).then(url => { if (url && pic.dataset.key === key) pic.style.backgroundImage = `url("${url}")`; });
     $("veilName").textContent = to.name || openName(is) || is.name;
     $("veilSay").textContent = to.say || (M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : "");
 }

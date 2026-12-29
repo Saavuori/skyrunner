@@ -18,9 +18,9 @@
 html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barlow,system-ui,sans-serif}
 /* one look for the first visit and for every flight that is waited for: a picture of the place, drifting slowly closer, its name large, the bar wide */
 .cover{position:fixed;inset:0;overflow:hidden;background:#0d3350;text-align:center}
-.cover .pic{position:absolute;inset:0;background:center/cover no-repeat;animation:pushin 40s linear both;will-change:transform}
-.cover .shade{position:absolute;inset:0;background:linear-gradient(rgba(5,18,32,.6),rgba(5,18,32,.18) 34%,rgba(5,18,32,.5) 56%,rgba(5,18,32,.92))}
-.cover .info{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow:auto;box-sizing:border-box;padding:2vh 5vw 6vh;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.cover .cpic{position:absolute;inset:0;background:center/cover no-repeat;animation:pushin 40s linear both;will-change:transform}
+.cover .cshade{position:absolute;inset:0;background:linear-gradient(rgba(5,18,32,.6),rgba(5,18,32,.18) 34%,rgba(5,18,32,.5) 56%,rgba(5,18,32,.92))}
+.cover .cinfo{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow:auto;box-sizing:border-box;padding:2vh 5vw 6vh;text-shadow:0 2px 6px rgba(0,0,0,.8)}
 @keyframes pushin{from{transform:scale(1)}to{transform:scale(1.12)}}
 #pLoad.on{display:block;padding:0}
 #pLoad:not(.on){display:none}
@@ -28,41 +28,41 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 .cover h1 span{display:block;margin-top:.2em;font-size:.36em;letter-spacing:.08em;color:#ffc935}
 .cover p{margin:1vh 0}
 .cover .say{font-size:clamp(17px,1.7vw,40px)}
-.cover .step{font:clamp(15px,1.3vw,30px) "Russo One",system-ui,sans-serif;color:#ffc935;min-height:1.35em}
+.cover .cstep{font:clamp(15px,1.3vw,30px) "Russo One",system-ui,sans-serif;color:#ffc935;min-height:1.35em}
 .cover .pct{color:#fff;margin-left:.6em;font-variant-numeric:tabular-nums}
 .barwrap{position:relative;width:max(40vw,min(84vw,520px));margin:3vh auto 1.6vh}
-.bar{position:relative;height:clamp(8px,.75vw,22px);border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45)}
-.bar i{position:absolute;inset:0;border-radius:99px;background:#ffc935;transform-origin:0 50%;transform:scaleX(.02)}
-.bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:barsheen 1.3s linear infinite;will-change:transform}
+.pbar{position:relative;height:clamp(8px,.75vw,22px);border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.pbar i{position:absolute;inset:0;border-radius:99px;background:#ffc935;transform-origin:0 50%;transform:scaleX(.02)}
+.pbar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:barsheen 1.3s linear infinite;will-change:transform}
 @keyframes barsheen{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 /* a small aircraft flying along the bar, by itself */
-.fly{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;animation:fly 5s linear infinite;will-change:transform}
-.fly svg{position:absolute;left:0;width:clamp(26px,2.4vw,64px);height:auto;aspect-ratio:3/2;margin-left:-1.2vw;transform:translateY(-105%);fill:#fff;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+.flier{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;animation:fly 5s linear infinite;will-change:transform}
+.flier svg{position:absolute;left:0;width:clamp(26px,2.4vw,64px);height:auto;aspect-ratio:3/2;margin-left:-1.2vw;transform:translateY(-105%);fill:#fff;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
 @keyframes fly{from{transform:translateX(0)}to{transform:translateX(100%)}}
-.stopped .bar::after,.stopped .fly{display:none}
+.stopped .pbar::after,.stopped .flier{display:none}
 /* a line of help, another every four seconds */
-.tips{position:relative;height:2.8em;margin-top:2vh;font-size:clamp(14px,1.15vw,28px);opacity:.92}
-.tips span{position:absolute;left:0;right:0;top:0;opacity:0;animation:tip 24s infinite}
-.tips span:nth-child(2){animation-delay:4s}.tips span:nth-child(3){animation-delay:8s}.tips span:nth-child(4){animation-delay:12s}.tips span:nth-child(5){animation-delay:16s}.tips span:nth-child(6){animation-delay:20s}
+.hints{position:relative;height:2.8em;margin-top:2vh;font-size:clamp(14px,1.15vw,28px);opacity:.92}
+.hints span{position:absolute;left:0;right:0;top:0;opacity:0;animation:tip 24s infinite}
+.hints span:nth-child(2){animation-delay:4s}.hints span:nth-child(3){animation-delay:8s}.hints span:nth-child(4){animation-delay:12s}.hints span:nth-child(5){animation-delay:16s}.hints span:nth-child(6){animation-delay:20s}
 @keyframes tip{0%{opacity:0}1.5%,15%{opacity:1}16.6%,100%{opacity:0}}
 .calm{font-size:13px;opacity:.75}.calm[hidden]{display:none}
 .slow{margin-top:12px}.slow[hidden]{display:none}
 .slow button{font:14px "Russo One",system-ui,sans-serif;color:#fff;border:0;border-radius:12px;min-height:44px;padding:8px 16px;margin:4px;background:rgba(255,255,255,.18);cursor:pointer;pointer-events:auto}
 .slow button[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.cover .pic{animation:none}.fly{display:none}.bar::after{width:100%;background:rgba(255,255,255,.3);animation:barpulse 2s ease-in-out infinite}}
+@media (prefers-reduced-motion:reduce){.cover .cpic{animation:none}.flier{display:none}.pbar::after{width:100%;background:rgba(255,255,255,.3);animation:barpulse 2s ease-in-out infinite}}
 @keyframes barpulse{0%,100%{opacity:0}50%{opacity:1}}
 </style>
 </head>
 <body>
 <div class="panel on cover" id="pLoad">
-  <div class="pic" style="background-image:url(assets/loading/first.webp)"></div><div class="shade"></div>
-  <div class="info">
+  <div class="cpic" style="background-image:url(assets/loading/first.webp)"></div><div class="cshade"></div>
+  <div class="cinfo">
   <h1>Farwing<span>Lost Islands</span></h1>
-  <div class="barwrap"><div class="bar" id="loadbar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="loadfill"></i></div><div class="fly" aria-hidden="true"><svg viewBox="-12 -8 24 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/></svg></div></div>
-  <p class="step" role="status"><span class="what" id="loadTxt">Fetching the game…</span><span class="pct" aria-hidden="true"></span></p>
+  <div class="barwrap"><div class="pbar" id="loadbar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="loadfill"></i></div><div class="flier" aria-hidden="true"><svg viewBox="-12 -8 24 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/></svg></div></div>
+  <p class="cstep" role="status"><span class="what" id="loadTxt">Fetching the game…</span><span class="pct" aria-hidden="true"></span></p>
   <p class="calm" hidden>Still working: a slow line or a first visit takes a while.</p>
   <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button></div>
-  <div class="tips" aria-hidden="true"><span>Brake after touching down: Space, or the Brake button.</span><span>Hold her steady at speed and the wheels ride on the water.</span><span>Land into the wind: watch the windsock.</span><span>Two red and two white lights: you are on the glide path.</span><span>The two gold beams mark your runway.</span><span>Fly low over a new place to put it on your map.</span></div>
+  <div class="hints" aria-hidden="true"><span>Brake after touching down: Space, or the Brake button.</span><span>Hold her steady at speed and the wheels ride on the water.</span><span>Land into the wind: watch the windsock.</span><span>Two red and two white lights: you are on the glide path.</span><span>The two gold beams mark your runway.</span><span>Fly low over a new place to put it on your map.</span></div>
   <p class="note ver"></p>
   </div>
 </div>
@@ -70,7 +70,7 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 // The one loading bar, of this screen and of the cover before a flight (src/ui/loading.js). at(v, next, words): v (0 to 1) is
 // reached; it creeps on towards next by itself. Never backwards. With no step for a while (slow ms) it says so and offers a way out.
 window.__bar = function (root, slow) {
-    const bar = root.querySelector(".bar"), fill = bar.firstElementChild, step = root.querySelector(".what") || root.querySelector(".step"), pct = root.querySelector(".pct"), out = root.querySelector(".slow"), calm = root.querySelector(".calm");
+    const bar = root.querySelector(".pbar"), fill = bar.firstElementChild, step = root.querySelector(".what") || root.querySelector(".cstep"), pct = root.querySelector(".pct"), out = root.querySelector(".slow"), calm = root.querySelector(".calm");
     let done = 0, moved = 0, since = performance.now(), said = "", run = null;
     const at = (v, next, words) => {
         const now = performance.now();
@@ -150,16 +150,16 @@ __boot.at(0.02, 0.12);
 </div>
 
 <div id="veil" class="cover">
-  <div class="pic" id="veilPic"></div><div class="shade"></div>
-  <div class="info">
+  <div class="cpic" id="veilPic"></div><div class="cshade"></div>
+  <div class="cinfo">
   <div id="veilSign" aria-hidden="true"></div>
   <h2 id="veilName"></h2>
   <p class="say" id="veilSay"></p>
-  <div class="barwrap"><div class="bar" role="progressbar" aria-label="Getting the place ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i></i></div><div class="fly" aria-hidden="true"><svg viewBox="-12 -8 24 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/></svg></div></div>
-  <p class="step" role="status"><span class="what" id="veilTxt"></span><span class="pct" aria-hidden="true"></span></p>
+  <div class="barwrap"><div class="pbar" role="progressbar" aria-label="Getting the place ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i></i></div><div class="flier" aria-hidden="true"><svg viewBox="-12 -8 24 16"><path d="M11 0c0-1.3-1.5-1.8-3-1.8H4L-1-8h-3l2 6.2h-5L-9-4h-2l1 4-1 4h2l2-2.2h5L-4 8h3l5-6.2h4c1.5 0 3-.5 3-1.8z"/></svg></div></div>
+  <p class="cstep" role="status"><span class="what" id="veilTxt"></span><span class="pct" aria-hidden="true"></span></p>
   <p class="calm" role="status" hidden>Still working: a slow line or a first visit takes a while.</p>
   <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button><button type="button" id="veilGo">Fly anyway</button></div>
-  <div class="tips" aria-hidden="true"><span>Brake after touching down: Space, or the Brake button.</span><span>Hold her steady at speed and the wheels ride on the water.</span><span>Land into the wind: watch the windsock.</span><span>Two red and two white lights: you are on the glide path.</span><span>The two gold beams mark your runway.</span><span>Fly low over a new place to put it on your map.</span></div>
+  <div class="hints" aria-hidden="true"><span>Brake after touching down: Space, or the Brake button.</span><span>Hold her steady at speed and the wheels ride on the water.</span><span>Land into the wind: watch the windsock.</span><span>Two red and two white lights: you are on the glide path.</span><span>The two gold beams mark your runway.</span><span>Fly low over a new place to put it on your map.</span></div>
   </div>
 </div>
 
@@ -182,7 +182,7 @@ __boot.at(0.02, 0.12);
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
   <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
-  <div id="menuBusy" aria-hidden="true" hidden><span class="step">Still unpacking the islands…</span><div class="bar"><i></i></div></div>
+  <div id="menuBusy" aria-hidden="true" hidden><span class="cstep">Still unpacking the islands…</span><div class="pbar"><i></i></div></div>
   <p class="note" id="progress"></p>
   <details class="how saved"><summary>Saved games</summary>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>

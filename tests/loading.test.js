@@ -53,7 +53,7 @@ async function loadingTest(browser, at, check, openGame, real) {
             document.querySelector(`#pMenu [data-start="${id}"]`).click();
             $("bPlay").click();
             for (let i = 0; i < 4 && !shut(); i++) await frame();
-            const first = { state: s.state, shut: shut(), name: $("veilName").textContent, say: $("veilSay").textContent, sign: !!veil.querySelector("svg.sign"), role: veil.querySelector(".bar").getAttribute("role") };
+            const first = { state: s.state, shut: shut(), name: $("veilName").textContent, say: $("veilSay").textContent, sign: !!veil.querySelector("svg.sign"), role: veil.querySelector(".pbar").getAttribute("role") };
             const at0 = s.st.pos.clone(), t0 = performance.now(), isle = s.islandOf(s.save.at).epic;
             let stood = true;
             while (shut() && performance.now() - t0 < 100000) { await frame(); stood = stood && s.st.pos.distanceTo(at0) < 0.5; }
