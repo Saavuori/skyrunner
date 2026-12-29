@@ -379,6 +379,7 @@ Auto picks the highest tier that fits the frame rate
 the GPU's time leaves out its waits between passes
 the Graphics settings set a tier, a part, a frame rate and the beams
 the touch controls hide while a mouse is used
+the aircraft comes before the scenery, and the menu with it
 the game renders on WebGPU
 the world's maths is the same in the WebGPU page
 an island keeps as many trees as models as it does as pictures

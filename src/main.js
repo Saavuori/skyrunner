@@ -27,7 +27,7 @@ import { LIGHT, airAt, applySky, clock, isNight, rainAt, risingAt, rwGlowMat, se
 import { cockpit, discMat, landLight, plane } from "./plane/model.js";
 import { cockpitFrame, readings } from "./plane/cockpit.js";
 import { dressPlane } from "./plane/upgrades.js";
-import { AIR, REST, lodFor, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
+import { AIR, REST, lodFor, modelId, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
 import { dressRig } from "./plane/rig.js";
 import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
 import { EYE_T } from "./render/eye.js";
@@ -65,7 +65,7 @@ import { AQ, AT, adaptQuality, applyGfx, autoFrame, autoWanted, pickTier } from 
 import { GPU, gpuBegin, gpuEnd } from "./render/gputime.js";
 import { changeTier } from "./ui/settings.js";
 import { statsFrame } from "./ui/stats.js";
-import { getAsset, loadAssets, loading, whenAsset } from "./assets.js";
+import { getAsset, loadAssets, loadFirst, loading, whenAsset } from "./assets.js";
 import * as meet from "./meet.js";
 import * as discovery from "./discovery.js";
 import { SIGHTED, level } from "./discovery.js";
@@ -441,6 +441,7 @@ addEventListener("resize", fitView);
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
 // The loading screen, until the files the game waits for (assets/manifest.json) are in, failed or late; then the
 // menu, unless something (a test) has already moved on. ready never fails.
+{ const id = AC[save.plane] ? save.plane : "runner"; loadFirst([modelId(id), modelId(id, 1), `${modelId(id)}.waterline`]); }
 const ready = loadAssets(L => {
     if (!L.total) return;
     $("loadbar").classList.add("known"); $("loadfill").style.width = `${Math.round(100 * L.done / L.total)}%`;

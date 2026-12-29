@@ -142,6 +142,15 @@
 <div class="panel" id="pSettings"><div class="card" id="setCard"></div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>
 <script>
+// All of the code at once: a file names the next ones only when it is here itself, and 230 of them came some 25 rounds one after another.
+// (sw.js has the whole list, kept complete by the tests; not the loaders, which come when a file needs them)
+if (navigator.gpu) fetch("sw.js").then(r => r.text()).then(t => {
+    const all = document.createDocumentFragment();
+    for (const m of t.matchAll(/"((?:src|vendor)\/[^"]+\.js)"/g)) if (!/loaders|\/libs\/|geomap|worker\.js/.test(m[1])) all.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: "./" + m[1] }));
+    document.head.append(all);
+}).catch(() => {});
+</script>
+<script>
 // if the game can't start at all (a script that fails to load), say so instead of loading for ever;
 // other files failing (the fonts, offline) don't stop it
 addEventListener("error", e => { const t = document.getElementById("loadTxt"); if (e.target !== window && e.target.tagName !== "SCRIPT") return; if (t && document.getElementById("pLoad").classList.contains("on")) t.textContent = "Farwing couldn't start here: " + (e.message || "a file failed to load") + ". Try reloading, or another browser."; }, true);
