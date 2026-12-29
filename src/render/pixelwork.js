@@ -70,7 +70,7 @@ function halve(a, W, H) {
 // ---------- the far trees' pictures (world/flora.js impostorArray) ----------
 // urls: a picture a plant; gains: what each is multiplied by in linear light (null: normals, copied as they are). data: them all, one after another;
 // box: how much of its square card each fills, half its width and its top, as shares of it; crown, high: where the crown stands
-async function farTrees({ urls, gains, W, H, levels }, get) {
+async function farTrees({ urls, gains, W, H, levels, stems }, get) {
     const data = new Uint8Array(W * H * 4 * urls.length), crown = [], high = [], box = [], all = urls.map(u => get(u, W, H)); for (const p of all) p.catch(() => {});   // (the first that fails is told of below)
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
@@ -90,13 +90,16 @@ async function farTrees({ urls, gains, W, H, levels }, get) {
         });
         crown.push([v[0][0], v[1][0], v[0][1], v[1][1]]); high.push([v[0][2], v[1][2], v[0][3], v[1][3]]);
     }
-    return { data, crown, high, box, mips: levels ? cutoutMips(data, W, H, urls.length, { srgb: !!gains }).slice(1) : null };
+    return { data, crown, high, box, mips: levels ? cutoutMips(data, W, H, urls.length, { srgb: !!gains, stems }).slice(1) : null };
 }
 // ---------- the far trees' pictures: their levels made here ----------
 // data: RGBA bytes, `n` layers of W x H, each `views` square pictures side by side. A level's colour is the mean of what is there,
 // not of the clear texels between (black: far trees went a third darker), in linear light where `srgb`; it is spread into the
 // clear texels, for the filter; and its alpha is scaled for each picture to cover what the first level's covers.
-export function cutoutMips(data, W, H, n, { views = 2, srgb = true } = {}) {
+// stems (a flag a picture): a thin trunk under a crown (a palm's) is kept a texel wide in every level. Averaged with the
+// clear texels beside it it falls under the cut, and far palms were crowns hanging over the sand
+const STEM = 0.15;   // a row of a picture of which less than this share is covered is a trunk's
+export function cutoutMips(data, W, H, n, { views = 2, srgb = true, stems = null } = {}) {
     const lin = new Float32Array(256), toS = new Uint8Array(4097);
     for (let v = 0; v < 256; v++) { const c = v / 255; lin[v] = !srgb ? c : c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
     for (let v = 0; v <= 4096; v++) { const l = v / 4096; toS[v] = Math.round(255 * (!srgb ? l : l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); }
@@ -107,6 +110,9 @@ export function cutoutMips(data, W, H, n, { views = 2, srgb = true } = {}) {
         let w = W, h = H, p = new Float32Array(W * H * 4); const o0 = i * W * H * 4, cover = new Float32Array(views), keep = [];
         for (let k = 0; k < p.length; k += 4) { const a = data[o0 + k + 3] / 255; p[k] = lin[data[o0 + k]] * a; p[k + 1] = lin[data[o0 + k + 1]] * a; p[k + 2] = lin[data[o0 + k + 2]] * a; p[k + 3] = a; if (a >= 0.5) cover[Math.floor((k / 4 % W) / (W / views))]++; }
         for (let v = 0; v < views; v++) cover[v] /= W * H / views;
+        // (for stems: the share of each row of each view that is covered)
+        let rows = null;
+        if (stems && stems[i]) { rows = new Float32Array(H * views); for (let k = 0; k < p.length; k += 4) if (p[k + 3] >= 0.5) rows[Math.floor(k / 4 / W) * views + Math.floor((k / 4 % W) / (W / views))] += views / W; }
         keep.push(p);
         for (let l = 1; l < count; l++) {
             const q = new Float32Array((w >> 1) * (h >> 1) * 4), W2 = w >> 1, H2 = h >> 1;
@@ -124,6 +130,14 @@ export function cutoutMips(data, W, H, n, { views = 2, srgb = true } = {}) {
                 if (l) out[o + k * 4 + 3] = Math.min(255, Math.round(a * 255 * scale[Math.floor(x / V)]));
             }
             up = c;
+            if (rows && l) for (let y = 0; y < h; y++) for (let v = 0; v < views; v++) {
+                let share = 0; for (let r = y << l; r < (y + 1) << l; r++) share += rows[r * views + v];
+                share /= 1 << l;
+                if (!(share > 0 && share < STEM)) continue;
+                let best = -1, most = 0.02;
+                for (let x = v * V; x < (v + 1) * V; x++) if (q[(y * w + x) * 4 + 3] > most) { most = q[(y * w + x) * 4 + 3]; best = x; }
+                if (best >= 0) out[o + (y * w + best) * 4 + 3] = Math.max(out[o + (y * w + best) * 4 + 3], 205);   // (205: some three quarters of a texel of it shows)
+            }
         }
     }
     return mips;

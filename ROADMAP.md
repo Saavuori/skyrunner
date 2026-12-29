@@ -21,6 +21,12 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Beams, blossom and far palms (30 December 2026)
+
+- **The landing beams** were two opaque poles, 20 m and 10 m thick, across the view when one was near. Now slim soft shafts a few pixels wide at any distance, fading upwards, gone within 600 m of the eye and whole beyond 1.7 km; the lead-in lights on the ground show the way close in.
+- **Trees in flower** were flat pink blobs. Now blossom on about half their leaves, in clumps, softer in colour, keeping the leaves' light and shade; the far pictures the same.
+- **Far palms** were crowns floating over the sand, their trunks averaged away in the far picture's smaller copies. A trunk now stays at least a texel wide in every copy.
+
 ## Water skiing on the wheels (29 December 2026)
 
 Version 102.
