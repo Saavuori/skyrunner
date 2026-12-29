@@ -79,7 +79,7 @@ import hacklestone from "./isles/hacklestone.js";
 import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
-export const VERSION = 5;
+export const VERSION = 6;
 
 // Which islands are built (world/epicland.js): near, m from its shore: how near the aircraft must be before an island is built
 // at all, and drop: how far off it is let go. Within `always` m it is built whatever can be seen; further off only if the haze
@@ -259,7 +259,7 @@ export const ISLES = [
         key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin", whole: true,
         land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6], [-2130, -1200, 300, 0.8]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
         blurb: "every chart leaves it white, with one note: no soundings",
-        at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
+        at: [35500, -9000], R: 6500, top: 1290, seed: 5603,
         relief: [
             { op: "coast", cap: 30, ring: [[0, 4950, 300], [22, 5350, 340], [46, 4800, 280], [64, 4350, 120], [78, 4120, 0], [91, 4400, 110], [110, 5050, 310], [135, 5450, 340], [165, 5250, 300], [195, 4850, 310], [225, 5350, 340], [255, 5650, 310], [282, 5250, 270], [310, 4750, 310], [335, 5250, 340]] },
             { op: "crown", x: 0, z: 0, floor: 60, inner: 820,
@@ -429,7 +429,7 @@ export const ISLES = [
     {
         key: "choir", name: "The Stone Choir", n: 920, type: "tropical", word: "veilcrown",
         blurb: "a crescent of cliffs round a bay of standing stones, and the stones hum",
-        at: [31000, 9500], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
+        at: [29000, 9000], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
         relief: [
             { op: "coast", cap: 18, ring: [[0, 2900, 150], [18, 3050, 24], [35, 3150, 16], [48, 3500, 60], [58, 2950, 60], [68, 1700, 40], [80, 950, 20], [95, 560, 0], [115, 400, 0], [140, 400, 0], [165, 480, 0], [185, 800, 30], [198, 1500, 120], [208, 2950, 130], [218, 3250, 120], [230, 3150, 170], [255, 2800, 240], [280, 2900, 260], [300, 3100, 240], [318, 2900, 200], [338, 3000, 180]] },
             { op: "ridge", path: [[-1500, 2150, 260, 650], [-2050, 1200, 430, 850], [-2000, 100, 600, 950], [-1450, -1100, 640, 980], [-300, -1500, 560, 820], [700, -1500, 380, 640], [1700, -1750, 230, 560]], pow: 1.5 },

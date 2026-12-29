@@ -787,12 +787,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     }
 
     if (section("islands")) {
-    const easy = await page.evaluate(() => {
-        const s = __sky, out = { bad: [], dists: [] }, all = [];
+    const easy = await page.evaluate(async () => {
+        const { STEPPING } = await import("/src/data/islands.js"), s = __sky, out = { bad: [], dists: [], stones: 0 }, all = [];
         for (let m = 0; m < 14; m++) { const b = s.island(m); all.push(b, ...b.islets); }
         for (let m = 0; m < 12; m++) {
             const e = s.island(s.EASY + m), b = s.island(m), d = Math.hypot(e.x - b.x, e.z - b.z);
-            out.dists.push(d);
+            // (a stepping stone stands where the table says, on a way between big islands, not beside its main island)
+            if (!STEPPING[m]) out.dists.push(d);
+            else if (e.x === STEPPING[m][0] && e.z === STEPPING[m][1]) out.stones++;
+            else out.bad.push(`${e.name} is not where STEPPING puts it`);
             const w = e.wind0, cross = Math.abs(-Math.sin(w.from) * e.rw.dz + Math.cos(w.from) * e.rw.dx) * w.spd;
             if (e.rw.surf !== "paved" || e.rw.slope || e.rw.len < 650 || w.spd > 3 || cross > 1) out.bad.push(`${e.name}: strip or wind`);
             for (const o of all) if (Math.hypot(o.x - e.x, o.z - e.z) < (o.R + e.R) * 1.2) out.bad.push(`${e.name} overlaps an island`);
@@ -806,8 +809,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         s.save.visited = vis; s.save.places = pl;
         return out;
     });
-    check("an easy island beside every main island", easy.bad.length === 0 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
-        easy.bad.join("; ") || `12 islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island, paved, level, into a light wind, never showers`);
+    check("an easy island beside every main island, or on a way between the big ones", easy.bad.length === 0 && easy.dists.length + easy.stones === 12 && easy.stones === 8 && Math.min(...easy.dists) > 1400 && Math.max(...easy.dists) < 2500,
+        easy.bad.join("; ") || `${easy.dists.length} islands ${(Math.min(...easy.dists) / 1000).toFixed(1)} to ${(Math.max(...easy.dists) / 1000).toFixed(1)} km from their main island and ${easy.stones} stepping stones, paved, level, into a light wind, never showers`);
     check("easy islands are destinations", easy.jobs.some(j => j.includes("(easy)")), `the nearest destinations from Home Key: ${easy.jobs.join(", ")}`);
 
     const types = await page.evaluate(() => {

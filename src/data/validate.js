@@ -591,6 +591,7 @@ export function validateContent(C = CONTENT) {
     }
     for (const [k, v] of Object.entries(SC.AIRFIELD_LIGHTS)) model(`scenery.AIRFIELD_LIGHTS.${k}`, v, "airfield");
     for (const k of Object.keys(SC.HOUSES)) model(`scenery.HOUSES.${k}`, k, "village");
+    for (const [m, at] of Object.entries(C.islands.STEPPING)) if (!(+m >= 0 && +m < C.islands.EASY_NAMES.length) || !(Array.isArray(at) && at.length === 2 && at.every(v => Number.isFinite(v) && Math.abs(v) < 100000))) bad(`islands.STEPPING.${m}`, "a practice island's number and its middle [east, south] in metres");
     for (const t of [...typesIs, "easy"]) {
         const V = SC.VILLAGES[t], w = `scenery.VILLAGES.${t}`;
         if (!V) { bad(w, "missing"); continue; }

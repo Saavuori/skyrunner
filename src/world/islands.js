@@ -1,5 +1,5 @@
 import { TAU, datan2, dcos, dpow, dsin, hypot, legacyFbm as fbm, legacyNoise as noise, rng, smooth } from "./dmath.js";
-import { EASY_NAMES, NAMES, STRIPS, TYPES, TYPES_FROM } from "../data/islands.js";
+import { EASY_NAMES, NAMES, STEPPING, STRIPS, TYPES, TYPES_FROM } from "../data/islands.js";
 import { LEGACY_EASY, islandId, isletId, parseGen, parseHome, stripId } from "./ids.js";
 import { LEVELS, homeFrame, tileKey } from "./planet.js";
 import { epicById, epicH } from "./epic.js";
@@ -94,7 +94,8 @@ function islandType(is) {
 }
 // easy islands: a small, low companion beside every main island, 1.5 to 2.4 km off the chain, with a long, level,
 // paved strip laid along its gentle prevailing wind and fair weather: short hops to practise on, and short, modest
-// cargo runs. They take ids from EASY up (EASY + the main island's number), so saves and the chain stay as they were.
+// cargo runs. Ten of them stand instead on the ways between the big islands (src/data/islands.js STEPPING).
+// They take ids from EASY up (EASY + the main island's number), so saves and the chain stay as they were.
 export const EASY = LEGACY_EASY;
 const easyIsl = [];
 function easyIsland(m) {
@@ -110,12 +111,15 @@ function easyIsland(m) {
         x = base.x + dsin(a) * d; z = base.z + dcos(a) * d;
         if (others.every(o => hypot(o.x - x, o.z - z) > (o.R + R) * 1.5)) break;
     }
+    // (a stepping stone is moved once its numbers are drawn, so it is the same island, elsewhere)
+    const stone = STEPPING[m];
+    if (stone) [x, z] = stone;
     const w0 = base.wind0, from = w0.from + (r() - 0.5) * 0.3;
     const is = { n: EASY + m, id: islandId(EASY + m), tile: tileOf(x, z), easy: true, name: EASY_NAMES[m % EASY_NAMES.length] + (m >= EASY_NAMES.length ? " " + (1 + Math.floor(m / EASY_NAMES.length)) : ""), islets: [], x, z, R, hill: 20 + r() * 30, seed: r() * 100 };
     is.wind = is.wind0 = { from, spd: Math.min(3, w0.spd * 0.6) };
     // the strip lies along the wind, so the approach is nearly always straight into it
     is.rw = { x: x + (r() - 0.5) * 30, z: z + (r() - 0.5) * 30, dx: dsin(from), dz: dcos(from), len: 720, hw: 12, elev: 3, surf: "paved", slope: 0, id: stripId(EASY + m) };
-    is.cut = [prev, base, next].filter(Boolean).map(o => o.rw);
+    is.cut = stone ? [] : [prev, base, next].filter(Boolean).map(o => o.rw);   // (a stepping stone has no chain round it to stay clear of)
     return easyIsl[m] = is;
 }
 export function rwLocal(rw, x, z) { const px = x - rw.x, pz = z - rw.z; return [px * rw.dx + pz * rw.dz, px * rw.dz - pz * rw.dx]; }
