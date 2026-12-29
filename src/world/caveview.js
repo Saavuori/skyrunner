@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, clamp, dot, float, floor, fract, mix, normalWorldGeometry, normalize, positionWorld, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, clamp, dot, float, floor, fract, mix, normalWorldGeometry, normalize, positionWorld, smoothstep, specularColor, specularF90, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { noiseTex } from "../render/sea.js";
 import { SHADOWS } from "../render/sky.js";
 import { fallMesh, fallMaterial, riverMesh, waterMaterial } from "../render/inland.js";
 import { caveBlocks, caveLight } from "./cavegen.js";
-import { caveMirror, makeCaveLight, sunThrough } from "./cavelight.js";
+import { caveMirror, makeCaveLight, shaped, sunThrough } from "./cavelight.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { dropFinds, finderFrame, makeFinds } from "./epicfinds.js";
 import { roofed } from "./epic.js";
@@ -45,9 +45,11 @@ function rockMaterial(m, V) {
     // out on the lip and beyond, the island's own rock as it is
     own = mix(m.colorNode.rgb, own, deep);
     // (down in the hollow little of the sun's own lamp is let at it: where the roof's shadow misses, it came through in specks)
-    m.colorNode = vec4(own.mul(k).mul(mix(float(1), float(0.08), deep)), 1); m.roughnessNode = mix(float(0.96), float(0.6), wet.mul(deep));
+    m.colorNode = vec4(own.mul(k).mul(mix(float(1), float(0.08), deep)), 1); m.roughnessNode = float(0.96);
+    // (and no shine: a low sun that gets past the roof's shadow glanced off the wet rock in flecks all over the ceiling)
+    const was = m.setupSpecular; m.setupSpecular = function () { was.call(this); specularColor.assign(specularColor.mul(deep.oneMinus())); specularF90.assign(specularF90.mul(deep.oneMinus())); };
     bounce(m, own, lit, sunThrough(V, V.U, W).mul(deep), dot(N, V.U.sun).max(0));
-    m.emissiveNode = m.emissiveNode.add(own.mul(k).mul(deep).mul(0.42).mul(uDay.mul(0.8).add(0.2)));
+    m.emissiveNode = m.emissiveNode.add(own.mul(k).mul(deep).mul(0.42).mul(uDay.mul(0.8).add(0.2))).mul(mix(float(1), shaped(V, W, N), deep));
     return m;
 }
 function floorMaterial(V) {

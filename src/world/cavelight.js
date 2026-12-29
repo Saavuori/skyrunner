@@ -26,6 +26,16 @@ export function sunThrough(V, U, W) {
     }
     return in_.mul(lit(U));
 }
+// how the daylight from the openings falls on a surface: what faces the nearest of them is lit, what looks away is in its own
+// shade (0.55 to about 1.6, times what reaches the place)
+export function shaped(V, W, N) {
+    let sum = float(0.001), lit_ = float(0);
+    for (const w of wellsOf(V)) {
+        const to = vec3(w.x, w.rim - 40, w.z).sub(W), d = length(to), near = float(1).div(d.mul(d).add(900));
+        sum = sum.add(near); lit_ = lit_.add(dot(N, to.div(d)).mul(0.5).add(0.5).mul(near));
+    }
+    return pow(lit_.div(sum), 1.6).mul(1.55).add(0.5);
+}
 // what the still water shows: the roof's dark rock, lit round the openings, and the sky through them; far to the east, the gate
 export function caveMirror(V, U) {
     const wells = wellsOf(V);
