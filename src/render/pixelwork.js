@@ -99,6 +99,7 @@ async function farTrees({ urls, gains, W, H, levels, stems }, get) {
 // stems (a flag a picture): a thin trunk under a crown (a palm's) is kept a texel wide in every level. Averaged with the
 // clear texels beside it it falls under the cut, and far palms were crowns hanging over the sand
 const STEM = 0.15;   // a row of a picture of which less than this share is covered is a trunk's
+const THREAD = 165;   // the alpha its texel is given: over the cut across half a texel, so it shows as a thin line and fattens a far palm little
 export function cutoutMips(data, W, H, n, { views = 2, srgb = true, stems = null } = {}) {
     const lin = new Float32Array(256), toS = new Uint8Array(4097);
     for (let v = 0; v < 256; v++) { const c = v / 255; lin[v] = !srgb ? c : c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
@@ -136,7 +137,7 @@ export function cutoutMips(data, W, H, n, { views = 2, srgb = true, stems = null
                 if (!(share > 0 && share < STEM)) continue;
                 let best = -1, most = 0.02;
                 for (let x = v * V; x < (v + 1) * V; x++) if (q[(y * w + x) * 4 + 3] > most) { most = q[(y * w + x) * 4 + 3]; best = x; }
-                if (best >= 0) out[o + (y * w + best) * 4 + 3] = Math.max(out[o + (y * w + best) * 4 + 3], 205);   // (205: some three quarters of a texel of it shows)
+                if (best >= 0) out[o + (y * w + best) * 4 + 3] = Math.max(out[o + (y * w + best) * 4 + 3], THREAD);
             }
         }
     }
