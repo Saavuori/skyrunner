@@ -393,7 +393,12 @@ so their size, hills, wind, strip and ID are what they were).
 
 **Which islands are built** (`world/epicland.js` `choose`, numbers in `data/epic.js BUILD`): every one within `always` m of its shore, every
 one the haze of a clear day would let at least `least` of through (`seenShare`, the same thinning as the shader's `tallHaze`, for the island's
-top), and the others up to `ahead` held in all, made ready at quiet moments, nearest and those ahead of the nose first.
+top), and the others up to `ahead` held in all, made ready at quiet moments, nearest and those ahead of the nose first (an island a
+challenge asks for, `EL.want`, is among those that must be there).
+
+**Far off** (`tallHaze`, `farDim`; numbers in `data/isleview.js FAR`): in clear weather, past `from` m, an island's own materials take a
+share `haze` of the haze (more at its foot), are no brighter than `white` times the low sky, and fade wholly into the haze over `fade` of
+`camera.far`. Low islands have a cloud bank of their own (`VIEW[key].bank`, mist cards of kind 6 in `render/inland.js`).
 
 **Ground** (`world/epic.js` `compile(data)`): `ground(x, z)`, from the island's middle, runs the island's `relief` list
 in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin, crack, tilt, dome, crest, edge, bench,

@@ -47,9 +47,13 @@ neighbours it is 5 to 6 minutes (17 to 19 km), and every big island has at least
 | Stone country, west | Lanternwell (-18, 8.5), Highshade (-34, 0.5), Hacklestone (-33, 17.5) |
 
 Ten of the home chain's practice islands stand on the longer ways between them as stepping stones (`STEPPING` in `src/data/islands.js`).
-In fair weather, 300 m up, Home Key shows Veilcrown, Emberhorn and Lanternwell clearly and Palesand faintly (the haze lies low: a mountain
-shows from further off than a plain). Which islands are built is in `BUILD` (`src/data/epic.js`): every one near, every one the haze
-of a clear day would let through, and up to ten held in all.
+**Being seen** (browser game only; the headset game does not copy this). The sea's haze leaves a mountain at 18 km barely there, so in
+fair and clear weather an island far off comes through about half of it (`FAR` in `src/data/isleview.js`), with its foot left in the mist,
+white sand and rock dimmed to the air's own light, and the whole of it gone into the haze before the camera's far plane (about 25 km).
+From Home Key, Veilcrown and Emberhorn's smoke and cone show clearly; Lanternwell is a low pale band and Palesand a thin line, both under
+a bank of cloud. Over Palesand, Skyglass, Hacklestone and Lanternwell stands such a bank (`bank`, drawn by `render/inland.js`), in fair and
+clear weather only, gone within a few km. In haze and rain the far islands are hidden. Which islands are built is in `BUILD`
+(`src/data/epic.js`): every one near, every one that could be made out, and up to ten held in all.
 
 ---
 

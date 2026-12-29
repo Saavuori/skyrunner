@@ -23,9 +23,14 @@ Much of the "next level" list is already in the game:
 
 ## Four neighbourhoods (29 December 2026)
 
+Version 100.
+
 - **The big islands stand round Home Key** in four groups by mood: green giants east, fire and ice north, sand and shallows south, stone country west. Neighbours are 5 to 6 minutes apart (they were up to 23 from home, and 8 of 11 had no other big island in clear sight). Veilcrown did not move.
 - **Stepping stones:** ten of the chain's practice islands stand on the longer ways (`STEPPING` in `src/data/islands.js`); IDs, names and strips as before. The main chain did not move.
 - **Which islands are built** is by what can be seen from where you are, at most ten held (`BUILD` in `src/data/epic.js`): as many as before, though they are all closer.
+- **Seeing them.** With the sea's haze the next island was hardly there at 18 km. In fair and clear weather a big island far off now comes through about half of it (`FAR` in `src/data/isleview.js`): its foot stays in the mist, far white sand and rock are no brighter than the air, and it goes wholly into the haze before the camera's reach ends, so no island is seen from beyond about 25 km. Haze and rain hide the far ones as before.
+- **Banks of cloud** stand over Palesand, Skyglass, Hacklestone and Lanternwell in fair weather (`bank` in `src/data/isleview.js`), gone as you come near.
+- **The challenges** are unchanged; the reef's waves and breakers lie by world position, so the computer pilots' figures were flown anew.
 - **Old saves** (version 14): places, strips and finds are by ID and stay. A flight's path is drawn by position: one that would now cross a moved island, or goes to a strip that moved, stays in the log with its path put by, and only its starting point on the map.
 - The sea homes of The Blank's and the Choir's whales and dolphins moved with them; the words that gave a compass direction were put right.
 - `tests/fixtures/determinism.json` was recorded again (where the big islands and practice islands 4 and 5 stand; heights relative to an island are unchanged). The golden flights are unchanged. **The headset game** has to take over: the new `at` of ten islands, `STEPPING` (and its override in `easyIsland`), the sea homes in `data/creatures.js`, the two texts in `data/epic.js`, save version 14 if it reads web saves, and it may take `BUILD`'s rule.

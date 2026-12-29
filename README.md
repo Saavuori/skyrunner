@@ -58,6 +58,8 @@ The big islands stand round Home Key in four neighbourhoods, about six minutes' 
 
 Small practice islands with a long, level runway lie on the longer ways between them: somewhere to put down, or to wade ashore.
 
+In fair weather the next big island stands on the horizon; the low ones (Palesand, Skyglass, Hacklestone, Lanternwell) have a bank of cloud over them that shows where they are. Haze and rain hide what is far off: then fly by the map.
+
 A chain of fifteen smaller islands runs away to the north-west from Home Key, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, the first of them with a practice island beside each. The first seven are on the map from the start, folded with the practice islands under *Small islands and practice strips* in the list. The chain goes on beyond them, with nothing near: it is left off free flying's map and list, and still there to fly to.
 
 **The map** is about the big islands. It opens on them and on where you are, each with its sign, its name and a line of what there is to see; where islands lie together the map says what the country is like. The small islands are quiet dots: point at one or tap it for its name, or zoom in.
