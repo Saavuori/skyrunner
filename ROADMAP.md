@@ -21,6 +21,14 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Skiing only at speed (29 December 2026)
+
+Version 103.
+
+- **The water carries only a fast tyre,** by each aircraft's own clean stall speed: wholly from 1.15 x, nothing below 0.93 x (the Island Runner about 55 and 45 kt; `ski.stall`). Too slow she sinks with the nose about level and goes under in a few seconds; power back by about 1.15 x stall gets her away. Shallow water where the wheels reach the bottom is as before.
+- **Not banked over:** no carrying past about 40 degrees (`ski.level`), nor just after a wing tip has been 0.3 m in (`ski.tip`), so a wing deep in the water ends the flight again.
+- A wheeled aircraft in deep water fills and sinks in 3 s (it floated for 18).
+
 ## Water skiing on the wheels (29 December 2026)
 
 Version 102.
