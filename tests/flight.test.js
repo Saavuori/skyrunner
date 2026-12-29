@@ -18,6 +18,7 @@ const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
 const { solidsTest } = require("./solids.test.js");
 const { challengesTest } = require("./challenges.test.js");
+const { recordsTest } = require("./records.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -4434,6 +4435,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("challenges")) {
     // the challenges and the scoreboard: tests/challenges.test.js
     await challengesTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
+    }
+
+    if (section("records")) {
+    // the records that count by themselves: tests/records.test.js
+    await recordsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
     if (section("free")) {

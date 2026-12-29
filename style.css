@@ -606,3 +606,7 @@ body.chal #nav,body.chal #cue,body.chal #msg,body.chal #amapw,body.chal #verFly,
 .chboard b{display:flex;align-items:center;gap:6px;justify-content:flex-end;font:var(--t2) "Russo One",sans-serif;font-variant-numeric:tabular-nums}
 .chboard small{grid-column:2/4;color:var(--dim);font-size:12px}
 @media (max-height:500px) and (orientation:landscape){#chalCard .chparts li{padding:1px 0;font-size:13px}#chalCard .chmedal .medal{width:26px!important;height:32px!important}#chalCard .row{margin-top:6px}#chalCard h2{margin:0;font-size:18px}.chname{margin-top:4px}.chname label{flex:0 0 auto}#pChal .card{max-width:680px;padding:12px 16px}.chpts b{font-size:44px}.chgot b{font-size:22px}#pChal .card p{margin:4px 0}.chrow{padding:6px 12px}}
+/* the one line that counts a record along */
+#rec{padding:3px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:700 13px/1.4 Barlow,sans-serif;color:var(--gold);white-space:nowrap;max-width:100%;text-shadow:none;font-variant-numeric:tabular-nums}
+#rec[hidden]{display:none}
+body.chal #rec{display:none}
