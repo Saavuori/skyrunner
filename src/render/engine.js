@@ -4,7 +4,7 @@
 // (ENGINE turns them off, for the tests). Look at each again when vendor/ is updated. docs/SPEED_AND_QUALITY.md has the measurements.
 import * as THREE from "three";
 
-export const ENGINE = { hidden: true, layerMips: false, rows: true, sent: 0 };   // (sent: bytes of tables in rows, so far)
+export const ENGINE = { hidden: true, layerMips: false, rows: true, sent: 0, squares: true, copies: [0, 0] };   // (sent: bytes of tables in rows, so far; copies: drawn and left out by drawSquares)
 
 // WebGPUTextureUtils.updateTexture sends only the first level of an array of pictures, though the texture has room for the
 // levels it was given (texture.mipmaps, the first among them): here the others go too. After renderer.init().
@@ -60,6 +60,38 @@ export function skipHidden(scene) {
         if (walking && ENGINE.hidden && this.visible === false) { if (force || this.matrixWorldNeedsUpdate) this.late = true; return; }
         if (this.late === true) { this.late = false; force = true; }
         own.call(this, force);
+    };
+}
+
+// ---------- of many copies, the squares in view ----------
+// An instanced mesh is drawn whole, and the grass is a circle of it round the camera: two thirds are behind you or beside. A mesh whose copies lie
+// sorted by squares of ground says so in `squares`: { first, count (whole numbers, by square), land: { n, box (six numbers each: least and most x, y, z, in the
+// world), seen, for } }; the meshes of one filling share their land, so a square is looked at once a pass. Of those, only
+// the ones the pass's camera sees are drawn, neighbours in the list with one command. (three.js draws the copies from 0 on; the card can start anywhere)
+const _sm = new THREE.Matrix4(), _sf = new THREE.Frustum(), SEEN = { m: new THREE.Matrix4(), n: 0 };
+const JOIN = 24;   // (so few copies out of view between two in view are drawn along)
+export function drawSquares(renderer) {
+    const B = renderer.backend, own = B.draw, first = [], count = [];
+    B.draw = function (ro, info) {
+        const Q = ro.object.squares; if (!Q || !ENGINE.squares) return own.call(this, ro, info);
+        const cam = ro.camera; _sm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+        if (!SEEN.n || !SEEN.m.equals(_sm)) { SEEN.m.copy(_sm); SEEN.n++; _sf.setFromProjectionMatrix(_sm, cam.coordinateSystem, cam.reversedDepth); }
+        const L = Q.land, S = L.seen; let k = 0, end = -1, all = 0;
+        if (L.for !== SEEN.n) {
+            L.for = SEEN.n; const P = _sf.planes, X = L.box;
+            for (let i = 0; i < L.n; i++) { let see = 1; for (let p = 0; see && p < 6; p++) { const n = P[p].normal; if (n.x * X[i * 6 + (n.x > 0 ? 3 : 0)] + n.y * X[i * 6 + (n.y > 0 ? 4 : 1)] + n.z * X[i * 6 + (n.z > 0 ? 5 : 2)] + P[p].constant < 0) see = 0; } S[i] = see; }
+        }
+        for (let i = 0; i < L.n; i++) {
+            if (!S[i] || !Q.count[i]) continue;
+            if (k && Q.first[i] - end <= JOIN) count[k - 1] = Q.first[i] + Q.count[i] - first[k - 1]; else { first[k] = Q.first[i]; count[k++] = Q.count[i]; }
+            end = Q.first[i] + Q.count[i];
+        }
+        for (let i = 0; i < k; i++) all += count[i];
+        ENGINE.copies[0] += all; ENGINE.copies[1] += ro.geometry.instanceCount - all;
+        if (!k) return;
+        const pass = B.get(ro.context).currentPass, draw = pass.drawIndexed;
+        pass.drawIndexed = function (n, _, from, base) { for (let i = 0; i < k; i++) draw.call(this, n, count[i], from, base, first[i]); };
+        try { own.call(this, ro, info); } finally { delete pass.drawIndexed; }
     };
 }
 
