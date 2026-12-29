@@ -397,6 +397,9 @@ scenes 283 to 285 show each kind near, middle and far side by side. A card is cu
 clearer than its foot. On the tiers with the big scans a face too steep for turf is bare rock whatever the land map's
 texel says (`MOUNTAIN.bare`), dark and grey; green holds on the ledges, in the gullies and on the gentler slopes.
 
+**Shadows and leaves, in turns** (`docs/SPEED_AND_QUALITY.md`). `render/shadowkeep.js` keeps the two nearest shadow maps' still things and draws the `movers` on top each frame; `cascadeFrame` (`render/sky.js`)
+says when a map is due. `render/shapes.js` draws the leaf batches' depth first and their light where it shows (Medium up).
+
 **The islands that are not green** (`data/isleview.js` says what each looks like here; the headset game does not read it). `world/isleskin.js` lays sand, salt, ash, ice or dry
 stone over the ground's own material, near, far and solid rock alike. `render/fire.js` is lava (a material for a lake's or river's mesh), the smoke and the glowing seam, and
 `world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/ice.js` draws floes, the broken front

@@ -28,7 +28,18 @@ are in `docs/PERFORMANCE.md`; how the parts fit together is in `docs/ARCHITECTUR
 
 ## What costs the time
 
-Low over the forest a frame takes about 14 ms on the graphics card and 9 to 11 ms of script, so there the card is the limit.
+**Now** (version 87), on the dinosaur island at 1080p, the graphics card's ms a frame, before → after the two steps below:
+
+| | Medium | High | Ultra |
+| --- | --- | --- | --- |
+| Low over the forest | 7.4 → 4.3 | 11.0 → 6.6 | 13.1 → 8.2 |
+| Among the trees | 7.7 → 4.1 | 12.2 → 6.7 | 15.6 → 8.0 |
+| On the ground at the wood's edge | | | 12.7 → 7.9 |
+
+(Medium and High: "before" is with both switched off, which draws all four shadow maps every frame, a little more than the game did. Ultra: the game as it was.)
+Of the 8 ms the view itself is about 5.5, the shadows 0.7, the effects 2. Script is 9 to 11 ms, so the processor is now the limit on this computer.
+
+**Before that**, low over the forest: about 14 ms on the graphics card and 9 to 11 ms of script.
 
 | On the graphics card | ms | How it was found |
 | --- | --- | --- |
@@ -72,6 +83,28 @@ How much of the sky a crown covers, against its model at 60 m (1.00 is right), m
 
 The rainforest and giant trees now stay between 0.91 and 1.05, model and picture, out to 3,500 m.
 
+## Shadow maps of what stands still
+
+Half of a frame low over the forest went to the shadow maps, and nearly all of that to leaves. But trees cast still shadows (only bushes and saplings sway in
+theirs): only the aircraft, animals and the bushes close by move. So (`render/shadowkeep.js`) the still things of the two nearest maps are drawn into a map of
+their own, kept while it covers the view, 12 to 16 frames at most; each frame it is copied (0.1 ms for 4096²) and what moves is drawn on top, without clearing. The
+two far maps are drawn when due (24 and 32 frames; the third every fourth when high up, where the aircraft's own shadow falls). One map a frame, so no frame has to draw them all.
+
+- Shadows took 6 to 7.7 ms a frame, now about 0.7. Against drawing everything every frame at most 0.1 % of the pixels differ, and those by little.
+- **Something new that casts a shadow and moves must be in `movers`,** or its shadow goes in jerks.
+- The furthest map was drawn every frame where the view lies across the sun: `holds` asked for a part beyond its far end, that no map has.
+
+## Leaves: shapes first, then light
+
+A leaf's pixel is lit by a shader of 45,000 characters and 32 readings of pictures, and **in WebGPU a pixel that is cut away runs it to the end**. So a leaf batch is
+drawn twice (`render/shapes.js`): its shape by a shader of a few lines that writes only the depth, then its light where the depth is *equal*. 2.2 to 3 ms less low over
+the forest on every setting from Medium up, 1 ms on the ground; 0.03 to 0.15 % of the pixels differ.
+
+- Both passes must work out the same depth to the last bit: `@invariant` (`sameDepth` in `render/engine.js`), and the same nodes for the place.
+- The shape's material has no picture of its own: with one the alpha counts twice and the leaves are thin at their edges.
+- It has a shared value that no other shader reads: see the first trap below.
+- Not on Low: its leaves are lit by a short shader, and phones draw in tiles. Not tried yet: the grass and the far trees' pictures.
+
 ## Leaves that go one at a time
 
 A tree used to be one model to 200 m and another, simpler one from there. Its leaves are now one model as far as it is a model at all
@@ -113,6 +146,13 @@ The long distances were only on Ultra at first. Now, in metres (`OVER` in `src/d
 
 Found by reading `vendor/`. Look at each again when three.js is updated.
 
+- **A shadow map is drawn in the middle of the view,** when the first object that reads it is about to be. (1) A batch about to be drawn had its list of what the
+  view sees by then, and the shadow's list took its place: over the forest the trees were drawn with the furthest shadow map's list, every tree of the island with a
+  third of its leaves, and in views where something else came first, with their own. **As you flew, the leaves went and came back.** `listsBack` in
+  `render/shadowkeep.js` gives the batch its list again. (2) Shaders that read the same shared values share one buffer, so what was drawn before it with such a
+  buffer gets the shadow's camera. Whatever is drawn before the first lit object needs a value of its own.
+- **A plain material made into a node material lacks the node fields,** and `undefined` counts as a node: copy them with `?? null`.
+
 - **A leaf's alpha counts twice.** `colorNode.a` (the picture's alpha) is multiplied by `opacityNode`. If both are the picture's alpha, it is cut
   where alpha² is 0.5. Our leaves give `colorNode` an alpha of 1 (`world/envkit.js`). The shadow pass uses the picture's alpha and
   `colorNode.a`, and does not read `opacityNode`.
@@ -141,6 +181,12 @@ what the last choice wanted is never thrown away (`evict` in `world/stream.js`).
 
 ## Guesses that were wrong
 
+- *The wood of the near trees is the most promising thing left.* 1.7 million triangles, but leaving it out saves 0.3 to 0.5 ms. **Count the time, not the triangles:** a whole frame's
+  triangles cost 1.6 ms, the light on the pixels 6.5.
+- *Drawing near trees first saves the hidden ones.* 0 to 0.3 ms, because a cut-out writes its depth late. Taken out again.
+- *The sky and the sea are painted under everything and wasted.* 0.1 ms.
+- *The grass is placed on the main thread after all.* Only in my measuring page: the aircraft was pinned there, not flying, and the worker is asked only in flight (4 ms of script too much in every such measurement).
+
 - *The page crashes on Low.* "Target crashed" came from the time limit set on the test command, which closed Chrome. The scene was only slow.
 - *The shared values are the main waste.* Moving them helped little by itself; `highPrecision` was what changed every object every frame.
 - *The dark speckles in the far forest come from the new leaves.* It was the kept shadow maps.
@@ -162,8 +208,9 @@ what the last choice wanted is never thrown away (`evict` in `world/stream.js`).
 
 ## Left to do, the most promising first
 
-- The wood of the trees within 200 m is about 1.7 million triangles low over the forest, more than twice the leaves: rounder limbs than a pixel shows from 100 m on.
-- A shadow map kept for as long as nothing in it changes, the aircraft drawn into it apart.
+- The same two passes for the grass and the far trees' pictures.
+- Script: some 100 draws a frame of ground and far woods, a tile each, that could be a few.
+- Low's one shadow map kept the same way.
 - Hills hiding what is behind them, worked out on the processor.
 - Known differences: the dead tree's picture covers only 0.6 of its model at 800 m, where they change; the stilt tree's picture is up to half as bright
   again as its model; the pictures of palms, the pole tree and round shrubs grow thin beyond 1,600 to 2,400 m, where they are a few pixels tall; level
