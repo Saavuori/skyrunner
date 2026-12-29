@@ -2,7 +2,7 @@ import { Q, V3, clamp, noise, smooth } from "../util.js";
 import { MASS, NEG_STALL, SP, profile } from "../progress.js";
 import { SURF, bumpAt, groundAt, land, surfaceAt } from "../world/jobs.js";
 import { shelfBottom } from "../world/shelf.js";
-import { dryWheels, dugIn, partOf, pointBed, pointWater, wheelWater } from "./ditch.js";
+import { WETS, dryWheels, dugIn, partOf, pointBed, pointWater, wheelWater } from "./ditch.js";
 import { WATER } from "../data/shallows.js";
 import { UP } from "../render/graphics.js";
 import { crash, flash } from "../game.js";
@@ -52,6 +52,8 @@ function levelOver(x, y, z, bed, gh0) {
     const f = freshLevel(x, z);
     return f !== null && f > bed ? f : null;
 }
+// the nosewheel rides on the water too while it is no deeper than the mains (which are done first); leading, it digs in
+const noseSki = h => WATER.ski.nose * (1 - smooth(0, WATER.ski.lead, h - Math.max(WETS[0].h, WETS[1].h)));
 // a wheeled aeroplane's points in the water: its own hard points (their parts), and the wings a third of the way out
 const WET_POINTS = new Map();
 function wetPoints(hard) {
@@ -328,7 +330,7 @@ export function physics(dt, c) {
             const h = level - Math.max(_wp.y, gh);
             if (h > 0.004) {
                 const leg = Math.max(0.2, (H || SP.body ? hullHard(H || SP.body) : HARD)[0][1].y - (SP.body ? SP.body.at[wi][1] : wh.p.y));
-                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, leg, wh.nose ? WATER.noseDrag : 1, M, _F, _T);
+                const drag = wheelWater(wi, st, _ww, _rp, _wp, h, level, SP.tyre, wh.nose ? SP.ski * noseSki(h) : SP.ski, leg, wh.nose ? WATER.noseDrag : 1, M, _F, _T);
                 st.wade = Math.max(st.wade, h);
                 wh.drag = drag;
             } else wh.drag = 0;

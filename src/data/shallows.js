@@ -2,7 +2,7 @@
 // Plain data, no logic. SHELF: the wading shelf off the home islands' beaches (world/shelf.js), where the drawn lagoon shows
 // pale sand: the physics stands the wheels on it and render/sea.js draws it from the same numbers. WATER: what water does to a
 // wheeled aircraft (flight/ditch.js). Bump VERSION when a number changes in a way a test or the VR build's port should notice.
-export const VERSION = 1;
+export const VERSION = 2;
 
 //   bearings   how many directions round an island its shoreline and shelf are measured in
 //   end        the depth (m) at the shelf's outer end, more than any aeroplane can stand in
@@ -25,10 +25,17 @@ export const WATER = {
     sand: { roll: 0.085, brake: 0.3 },
     // a tyre: radius and width (m, × the aircraft's `tyre`), its drag coefficient, and the leg's width above it
     tyre: { r: 0.22, b: 0.17, cd: 0.3, lift: 0.1 }, leg: { b: 0.07, cd: 0.8 },
-    // skimming: a tyre in no more than `film` m (× tyre), faster than v[0] (all of it at v[1]) m/s, rides on the water: it
-    // is held up with lift · v² · depth and keeps `drag` of its drag. At twice the film it has grabbed; and much faster than that
-    // (all of it gone between over[0] and over[1] m/s) the water no longer lets a wheel ride: it strikes and grabs
-    skim: { film: 0.07, v: [22, 28], over: [33, 39], lift: 55, drag: 0.55 },
+    // Skiing: from v[0] m/s (all of it at v[1]) a tyre planes on the water (flight/ditch.js). Depths are the tyre's below the
+    // surface, in m × the aircraft's tyre size; the lift goes with that size squared (width × length of what meets the water)
+    // and with the aircraft's own `ski` share (data/aircraft.js). lift: N a metre of depth for each (m/s)² of speed, one wheel,
+    // the speed counted up to \`most\`. damp: N for each m/s the wheel sinks or rises and each m/s of speed, in full from \`bite\`
+    // m deep: it is what settles the ride. drag: of the lift, held back; \`deep\`: as much again of the lift × (depth / grab)².
+    // warn: the depth the water is said to be taking hold; grab: between these it wins: the lift goes and the whole drag of a
+    // wheel in water comes. punch: a wheel coming down faster than soft[0] m/s (soft[1] from fast[1] m/s of speed on: the
+    // water is harder the faster it is met) goes through, as if punch m deeper for each m/s over it. pitch: the share of the water's nose-down moment the aeroplane feels while carried (all of it once grabbed).
+    // nose: the nosewheel's share of a main wheel's lift, while it is no more than `lead` m deeper than the mains (deeper, it digs)
+    // shake: the camera's (rad) at the warning depth
+    ski: { v: [15.5, 20], lift: 62, most: 36, damp: 190, bite: 0.04, drag: 0.2, deep: 0.3, warn: 0.11, grab: [0.135, 0.2], soft: [1.45, 0.7], fast: [25, 36], punch: 0.3, pitch: 0.12, nose: 0.5, lead: 0.05, shake: 0.004 },
     // a nosewheel's leg folds back when the water and the ground push on it with more than this × the aircraft's weight
     fold: 0.9,
     // the nose digs in only in water no deeper than this (m): there it has a bottom to dig into

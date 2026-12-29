@@ -213,7 +213,7 @@ async function flightChecks(p, check) {
             `${say(r)} in ${r.t} s; floating at ${rest[0]} m, ${end[1]} at the end; rose at most ${t.up.toFixed(2)} m/s`);
     }
     {
-        const skim = await p.evaluate(() => SW.skim({ under: 0.03, kt: 60, thr: 0, secs: 1.5 })), grab = await p.evaluate(() => SW.skim({ under: 0.16, kt: 60, thr: 0.75, secs: 1.5 }));
+        const skim = await p.evaluate(() => SW.skim({ under: 0.03, kt: 60, thr: 0, secs: 1.5 })), grab = await p.evaluate(() => SW.skim({ under: 0.25, kt: 60, thr: 0.75, secs: 1.5 }));
         check("at 60 knots the tyres just in the water skim, at a price; a little deeper they grab", skim.state === "fly" && !skim.down && skim.wet > 1 && skim.drag > 500 && skim.lost > 1.5 && grab.state !== "fly", JSON.stringify({ skim, grab }));
     }
     {
