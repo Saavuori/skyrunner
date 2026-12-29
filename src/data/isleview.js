@@ -16,7 +16,16 @@
 //            own small drawing: [colour, SVG path, and for a line its width], in a box from -16 to 16 round the middle. Every island has one.
 //   props, relics   more of what src/data/epic.js props and relics are: the things its secrets speak of
 // Bump VERSION when any of it changes.
-export const VERSION = 2;
+export const VERSION = 3;
+
+// How the big islands look from far off (world/epicland.js). The browser game's own: the headset game does not copy it.
+//   haze     how much of the haze lies between the eye and an island far off (1: all of it, as for the sea and the sky)
+//   from, to the distance (m) over which that comes in: nothing nearer than `from` is changed
+//   foot, low the island's lowest `foot` m keep `low` of the haze, so that it stands in the mist over the water
+//   clear    the haze's density (world/daytime.js: the weather's, with rain) up to which all this is so, and at which none of it is
+//   fade     shares of the camera's reach over which an island goes wholly into the haze, so that none is cut by it
+//   white    far off, nothing on an island is brighter than this many times the sky low in its direction (white sand and rock)
+export const FAR = { haze: 0.55, from: 5000, to: 17000, foot: 160, low: 0.92, clear: [0.00009, 0.000115], fade: [0.84, 0.98], white: 0.92 };
 
 export const VIEW = {
     choir: { mark: { hood: "Green giants", say: "monkeys and dolphins", sign: [["#ffc935", "M-12 -4h4.5v16h-4.5zM-5 -13h4.5v25h-4.5zM2 -7h4.5v19h-4.5zM9 -11h4.5v23h-4.5z"]] } },

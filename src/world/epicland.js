@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
-import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
+import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
@@ -27,7 +27,7 @@ import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
 import { hasRelief } from "./scanground.js";
 import { skin } from "./isleskin.js";
-import { VIEW } from "../data/isleview.js";
+import { FAR, VIEW } from "../data/isleview.js";
 import { caveFrame, dropCave, makeCaveView, redress } from "./caveview.js";
 import { dropIce, iceFrame, makeIce } from "../render/ice.js";
 import { tier, tierOf } from "../render/tier.js";
@@ -97,7 +97,9 @@ function pumpHere() {
 
 // ---------- the haze over something tall ----------
 // The haze lies low, so a mountain's top stands out of it: the haze between the eye and a point is thinned by how much of
-// the way is above it (the mean, up the line of sight, of the thinning the weather gives a camera that high)
+// the way is above it (the mean, up the line of sight, of the thinning the weather gives a camera that high). In clear
+// weather an island far off comes through less of it still (src/data/isleview.js FAR), so that its shape can be told
+const farWeight = d => smoothstep(FAR.from, FAR.to, d);
 const HZ0 = 120, HZ = 1100;
 export const tallHaze = (() => {
     const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
@@ -105,8 +107,16 @@ export const tallHaze = (() => {
     // (level with the eye the mean is the thinning at that height: 1 there drew a bright line across the mountains, 8 m tall)
     const level = float(1).div(max(hi.add(lo).mul(0.5).sub(HZ0), 0).div(HZ).add(1));
     const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), level).div(here).min(1);
-    return hazeOf(positionView.z.negate().mul(m));
+    const far = positionView.z.negate(), clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), share = mix(float(FAR.low), float(FAR.haze), smoothstep(0, FAR.foot, positionWorld.y));
+    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear))));
+    // (and wholly into the haze before the camera's reach ends, or it would be cut there in full view)
+    return mix(h, float(1), smoothstep(cameraFar.mul(FAR.fade[0]), cameraFar.mul(FAR.fade[1]), far));
 })();
+// far off, white sand and rock are no brighter than the air round them lets them be: a land's light, not paper's
+const farDim = c => {
+    const seen = positionWorld.sub(cameraPosition), sky = luminance(hazeColor(normalize(seen))).mul(FAR.white), lum = max(luminance(c), 0.0001);
+    return c.mul(mix(float(1), min(float(1), sky.div(lum)), farWeight(length(seen))));
+};
 
 // A rough surface seen against the light: three.js has any material mirror all of the light at a grazing angle, which put a
 // pale sheen over crowns and grass towards the sun. Leaves hide it among each other: only k of it is left
@@ -241,7 +251,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         if (lib && lib.data) fineN = pBump;
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags).add(fineN)), 0)).xyz);
     }
-    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
+    m.afterLight = c => farDim(mix(c, abyss, smoothstep(0.5, 15, y.negate())));
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
     m.userData.epic = true;
@@ -253,7 +263,7 @@ const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.s
 function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
-    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    m.afterLight = c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
 }
@@ -577,7 +587,9 @@ const thin = y => Math.min(y, HZ0) + Math.log(Math.max(y - HZ0, 0) / HZ + 1) * H
 function seenShare(isle, x, y, z) {
     const d = Math.hypot(x - isle.X, z - isle.Z), yc = Math.max(y, 0), top = isle.D.top, lo = Math.min(yc, top), hi = Math.max(yc, top);
     const here = 1 / (Math.max(yc - 300, 0) / 700 + 1), level = 1 / (Math.max((hi + lo) / 2 - HZ0, 0) / HZ + 1);
-    const q = d * BUILD.haze * Math.min(1, (hi - lo > 4 ? (thin(hi) - thin(lo)) / (hi - lo) : level) / here);
+    // (and the thinning of islands far off, src/data/isleview.js FAR, as for a point well up the island)
+    const w = Math.min(1, Math.max(0, (d - FAR.from) / (FAR.to - FAR.from))), share = 1 + (FAR.haze - 1) * w * w * (3 - 2 * w);
+    const q = d * BUILD.haze * share * Math.min(1, (hi - lo > 4 ? (thin(hi) - thin(lo)) / (hi - lo) : level) / here);
     return Math.exp(-q * (q * 0.6 + 0.5));
 }
 const nearOf = isle => (VIEW[isle.key] || {}).near || BUILD.near;
