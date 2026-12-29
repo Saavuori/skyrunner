@@ -19,4 +19,8 @@ export const RIVALS = {
     takeoff: [["Pip", 277, ""], ["Tansy", 168, ""], ["Bram", 133, ""], ["Ottilie", 98, ""]],
     landing: [["Pip", 172, ""], ["Tansy", 103, ""], ["Bram", 71, ""], ["Ottilie", 54, ""]],
     ski: [["Pip", 33, ""], ["Tansy", 52, ""], ["Bram", 96, ""], ["Ottilie", 162, ""]],
+    glide: [["Pip", 564, ""], ["Tansy", 763, ""], ["Bram", 1085, ""], ["Ottilie", 1744, ""]],
+    inverted: [["Pip", 218, ""], ["Tansy", 422, ""], ["Bram", 840, ""], ["Ottilie", 1814, ""]],
+    loop: [["Pip", 54, ""], ["Tansy", 29, ""], ["Bram", 10, ""], ["Ottilie", 4, ""]],
+    soft: [["Pip", 97, ""], ["Tansy", 74, ""], ["Bram", 45, ""], ["Ottilie", 30, ""]],
 };

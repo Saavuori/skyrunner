@@ -1702,6 +1702,11 @@ The flaps and the air brakes in the air work themselves as before, and the fligh
 - Four records that count by themselves in free flying: low flying, the shortest landing and take-off, water skiing. One line counts along, a cheer for a new best, a switch in Settings; on the challenges' scoreboard with computer pilots flown by the tests.
 - Next: the silent glider, upside down, loops, with the animals, the softest landing.
 
+## More records (version 101)
+
+- Silent glider, upside down, lowest loop and softest landing, each ending by skill rather than patience, with computer pilots flown by the tests.
+- Left out: time beside animals (with the dolphins it was fiddly and could not be flown the same way twice; beside a herd it is either frightening them or circling for as long as you like) and loops in a row (a good pilot never has to stop).
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
