@@ -462,8 +462,9 @@ const ready = loadAssets(L => {
     return Promise.race([wantModels(id), new Promise(ok => setTimeout(ok, FIRST_MS))]);
 }).then(() => {
     boot.at(0.92, 1, "Painting the islands…");
-    // (the words get on screen before the first look at the scene, which takes a while)
-    return new Promise(ok => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 100); });
+    // (the words get on screen before the first look at the scene, which takes a while; not by requestAnimationFrame,
+    // which the tests hold for the game's frames)
+    return new Promise(ok => { const later = () => setTimeout(ok, 0); $("loadbar").animate(null, 1).finished.then(later, later); setTimeout(ok, 100); });
 }).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
 // for tests: how many objects the renderer drew while fn ran (every pass: the shadow map, the view, the post chain),
 // split by kind. It is this count, not renderer.info's draw calls (which on WebGPU read every copy in a BatchedMesh as

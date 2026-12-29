@@ -51,7 +51,7 @@ async function loadingTest(browser, at, check, openGame, real) {
             const rows = s.free.starts().flatMap(([, l]) => l), id = rows.find(is => is.epic && is.epic.key === "blank" && !is.sub).rw.id;
             document.querySelector(`#pMenu [data-start="${id}"]`).click();
             $("bPlay").click();
-            await frame(); await frame();
+            for (let i = 0; i < 4 && !shut(); i++) await frame();
             const first = { state: s.state, shut: shut(), name: $("veilName").textContent, say: $("veilSay").textContent, sign: !!veil.querySelector("svg.sign"), role: veil.querySelector(".bar").getAttribute("role") };
             const at0 = s.st.pos.clone(), t0 = performance.now(), isle = s.islandOf(s.save.at).epic;
             let stood = true;
@@ -62,7 +62,7 @@ async function loadingTest(browser, at, check, openGame, real) {
         if (!missing) {
             check("pressing Fly for an island that is not there yet brings its name, its sign and the bar, and the aircraft stands", out && out.first.state === "fly" && out.first.shut && out.first.name === "Dinosaur island" && out.first.say.length > 8 && out.first.sign && out.first.role === "progressbar" && out.stood, why || JSON.stringify(out));
             check("the cover opens when the island's ground and trees are there", out && out.open && out.drawn && out.wooded && out.pending === 0, why || JSON.stringify(out));
-        } else check("the cover opens also when the island's files are missing", out && out.open && out.failed > 0, why || JSON.stringify(out));
+        } else check("the cover opens also when the island's files are missing", out && out.first.shut && out.open && out.failed > 0, why || JSON.stringify(out));
         await ctx.close();
     }
     // --- from the press on Fly, frame by frame as the screen shows it (with a graphics card: without one a frame alone takes longer) ---

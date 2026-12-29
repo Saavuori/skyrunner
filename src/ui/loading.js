@@ -30,16 +30,17 @@ const TIPS = [
     "Fly low over a new place to put it on your map.",
 ];
 const LIMIT = 45000, AFTER_GROUND = 20000, SMALL = 20000;   // ms: the longest a cover stands (an island; an island once its ground is there; elsewhere)
+const IDLE = 8000;   // ms: nothing at all on the way and still not there (a file failed for good): no use waiting
 const SHOW_AFTER = 150;                                     // ms: a wait shorter than this needs no cover
 
 const veil = $("veil"), bar = window.__bar(veil, 15000);
 export const COVER = { armed: false, on: false, skip: false };
-let since = 0, groundAt_ = 0, quiet = 0, heldT = 0, shown = "", put = 0, forced = false, tip = 0, most = {};
+let idleAt = 0, since = 0, groundAt_ = 0, quiet = 0, heldT = 0, shown = "", put = 0, forced = false, tip = 0, most = {};
 const menuBar = window.__bar($("menuBusy"), 1e9);
 let busyT = 0, idleT = 0;
 
 // a flight is about to start where the aircraft now stands (game.js spawnOn)
-export function arm() { COVER.armed = true; since = groundAt_ = quiet = 0; forced = false; most = {}; }
+export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; }
 $("veilGo").onclick = () => { forced = true; };
 bar.lower = veil.querySelector("[data-lower]");
 // (the cover's own "Lower graphics" changes the setting in place: no reload, the flight stays)
@@ -67,7 +68,7 @@ function missing(isle) {
         ? [[0.45, ground ? 1 : 0.9 * left("jobs", jobs)], [0.2, trees ? 1 : 0], [0.2, files ? 0.9 * left("files", files) : 1], [0.15, paint ? 0.9 * left("paint", paint) : 1]]
         : [[0.5, files ? 0.9 * left("files", files) : 1], [0.5, paint ? 0.9 * left("paint", paint) : 1]];
     const words = !ground ? `Building the land…` : !trees ? "Growing the trees…" : beasts ? "Letting the animals out…" : files ? "Fetching the scenery…" : "Painting the view…";
-    return { ok: ground && trees && !files && !paint, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
+    return { ok: ground && trees && !files && !paint, idle: !files && !paint && !jobs && !EL.ready.length, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
 }
 
 function dress(course) {
@@ -108,14 +109,16 @@ export function coverFrame(now) {
         since ||= now;
         if (m.ground) groundAt_ ||= now;
         const need = course ? (run_.seen ? 2 : 20) : preview ? 1 : 3;
-        const long = !isle ? now - since > SMALL : now - since > LIMIT && !(groundAt_ && now - groundAt_ < AFTER_GROUND);
+        if (m.ok || !m.idle) idleAt = 0; else idleAt ||= now;
+        const long = !course && idleAt && now - idleAt > IDLE || (!isle ? now - since > SMALL : now - since > LIMIT && !(groundAt_ && now - groundAt_ < AFTER_GROUND));
         on = !forced && !long && (quiet < need || course && run_.brief && now - (heldT ||= now) < 3500);
         if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
-    } else { quiet = heldT = since = groundAt_ = 0; }
+    } else { quiet = heldT = since = groundAt_ = idleAt = 0; }
     EL.first = on && isle ? isle.key : null;
     // (a cover only for a wait worth one)
     // (behind the menu at once: a place just picked would else be seen as open sea until it is made)
-    const see = on && (preview && !m.ground || course && !!run_.brief || COVER.on || !m.ok && now - since >= SHOW_AFTER);
+    // (no ground yet: that is never over in a moment)
+    const see = on && (!course && !m.ground || course && !!run_.brief || COVER.on || !m.ok && now - since >= SHOW_AFTER);
     if (see && !COVER.on && preview) COVER.skip = true;
     if (see) { dress(course); bar.at(m.v, Math.min(0.99, m.v + 0.2), m.words); }
     else if (!on) shown = "";

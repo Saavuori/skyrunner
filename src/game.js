@@ -134,7 +134,7 @@ export function spawnOn(is) {
     // the generated places round it known and built now, before the first frame: the wheels stand on its strip
     if (is.gen) fieldsAt(st.pos);
     prepareLeg(is);
-    arm();
+    if (is.epic) arm();   // (a big island is waited for however one comes there; elsewhere a flight the player starts)
 }
 // everything but the plane's place for a leg from strip `is`: the wind and weather on the way to the target, a full
 // tank, the load aboard, the controls, mission and measurement state, and the approach beacons
@@ -177,7 +177,7 @@ export function play() {
     refreshLand();
     spawnOn(islandOf(save.at));
     dressPlane();
-    state = "fly"; show(null);
+    state = "fly"; show(null); arm();
     const L = legText(target(), st.pos.x, st.pos.z);
     if (novice(1)) flash("Take off", `Push the throttle all the way up. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
     else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known && save.beams !== false ? " Follow the gold beams." : ""}`, 5);
@@ -327,7 +327,7 @@ export function departHub(is) {
     leaveHangar();
     // (the destination picked in the hub may be an island not built yet)
     refreshLand();
-    spawnOn(is); state = "fly"; show(null);
+    spawnOn(is); state = "fly"; show(null); arm();
     const tt = target();
     const L = legText(tt, st.pos.x, st.pos.z);
     flash("Cleared for take-off", L.known ? `${save.job ? `${st.cargo} kg of cargo for ${tt.name}` : `Heading for ${tt.name}`}: land on runway ${rwyNum(tt, appr.s)}.${save.beams !== false ? " Follow the gold beams." : ""}` : `${save.job ? `${st.cargo} kg aboard. ` : ""}Heading for ${L.text}.`, 4);
@@ -426,8 +426,8 @@ function guideTo(id) {
 $("bMap").onclick = openFlightMap;
 $("bHub").onclick = () => { const on = parkedOn(); if (on && state === "paused") openHub(on, "missions"); };
 $("bReplayCrash").onclick = () => startReplay("crash");
-press($("bRespawn"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); });
-press($("bRetry"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); flash(islandOf(save.at).name, "Full tank. Have another go.", 3); });
+press($("bRespawn"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); arm(); });
+press($("bRetry"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); arm(); flash(islandOf(save.at).name, "Full tank. Have another go.", 3); });
 press($("bPlay"), play);
 $("bFull").onclick = () => {
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
