@@ -903,13 +903,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const lights = () => { const L = []; scene.traverseVisible(o => { if (o.isLight) L.push(o.id); }); return L.sort().join(); };
         const run = secs => { for (let i = 0; i < secs * 60; i++) s.crash.frame(1 / 60, true, 0); }, draw = n => { for (let i = 0; i < n; i++) window.__raf(performance.now() + i * 16); };
         // (over the grass beside the strip at home; or far out over the sea)
+        // how far from where it hit the farthest of the pieces asked for came to rest: the airframe's, or the loose wheels and propellers (ks 5 and up)
+        const far = (I, at, which) => Math.max(0, ...I.pieces.filter(which).map(p => Math.hypot(p.p[0] - at.x, p.p[2] - at.z)));
         const hit = (v, sink, sea) => {
             s.respawn(); s.setWeather("calm"); s.setWind(0); draw(2); const before = lights();
             const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); f.y = 0; f.normalize(); st.pos.addScaledVector(f, sea ? 3000 : 250); if (sea) st.pos.y = 1;
             st.vel.copy(f).multiplyScalar(v); st.vel.y = -sink; st.airT = 5; st.wheels = 0; st.parked = false;
             for (let i = 0; i < 120 && s.state === "fly"; i++) { st.vel.copy(f).multiplyScalar(v); st.vel.y = -sink; s.tick(1 / 60); }
             draw(2); const at = st.pos.clone(), same = lights() === before; run(14); const I = s.crash.info();
-            return { state: s.state, same, hard: I.hard, broken: I.broken, water: I.water, fire: I.fire, n: I.pieces.length, whole: Math.max(...I.pieces.map(p => p.ks.length)), v: Math.max(...I.pieces.map(p => p.v)), low: Math.min(...I.pieces.map(p => p.over)), high: Math.max(...I.pieces.map(p => p.over)), far: Math.max(...I.pieces.map(p => Math.hypot(p.p[0] - at.x, p.p[2] - at.z))), nan: I.pieces.some(p => p.p.some(x => !Number.isFinite(x))) };
+            return { state: s.state, same, hard: I.hard, broken: I.broken, water: I.water, fire: I.fire, n: I.pieces.length, whole: Math.max(...I.pieces.map(p => p.ks.length)), v: Math.max(...I.pieces.map(p => p.v)), low: Math.min(...I.pieces.map(p => p.over)), high: Math.max(...I.pieces.map(p => p.over)), far: far(I, at, p => p.ks[0] < 5), loose: far(I, at, p => p.ks[0] >= 5), nan: I.pieces.some(p => p.p.some(x => !Number.isFinite(x))) };
         };
         for (const id of ["runner", ...Object.keys(s.AC).filter(k => k !== "runner")]) { await s.wantModels(id); s.save.plane = id; s.spec(); s.dress(); out.all[id] = hit(42, 16); }
         s.save.plane = "runner"; s.spec(); s.dress();
@@ -920,8 +922,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const L = lights(); s.respawn(); draw(2); out.again = { on: s.crash.info().on, same: lights() === L, plane: s.plane.visible, n: s.crash.info().pieces.length };
         s.save.plane = was; s.spec(); s.dress(); s.respawn(); return out;
     });
-    const W = Object.entries(wr.all), brk = ([, r]) => r.state === "crashed" && r.broken && r.fire > 0 && r.n >= 7 && !r.nan && r.v < 1.5 && r.low > -1 && r.high < 5 && r.far < 140;
-    check("a hard crash breaks every aircraft into pieces that come to rest on the ground", W.length > 6 && W.every(brk) && wr.tree.state === "crashed" && wr.tree.broken && !wr.tree.marked && wr.tree.n >= 7 && wr.tree.high < 5 && wr.tree.low > -1 && wr.tree.v < 1.5, "into a tree: " + JSON.stringify(wr.tree) + "; " + W.map(([k, r]) => `${k}: ${r.n} pieces to ${r.far.toFixed(0)} m${brk([k, r]) ? "" : " " + JSON.stringify(r)}`).join("; "));
+    // (a wheel torn off at this speed rolls on: the haul's passed 140 m in 3 of 150 crashes, to 150 m; no airframe piece was
+    // seen past 99 m, in 150 crashes of each of the nine aircraft)
+    const W = Object.entries(wr.all), brk = ([, r]) => r.state === "crashed" && r.broken && r.fire > 0 && r.n >= 7 && !r.nan && r.v < 1.5 && r.low > -1 && r.high < 5 && r.far < 140 && r.loose < 200;
+    check("a hard crash breaks every aircraft into pieces that come to rest on the ground", W.length > 6 && W.every(brk) && wr.tree.state === "crashed" && wr.tree.broken && !wr.tree.marked && wr.tree.n >= 7 && wr.tree.high < 5 && wr.tree.low > -1 && wr.tree.v < 1.5, "into a tree: " + JSON.stringify(wr.tree) + "; " + W.map(([k, r]) => `${k}: ${r.n} pieces to ${r.far.toFixed(0)} m, loose ${r.loose.toFixed(0)} m${brk([k, r]) ? "" : " " + JSON.stringify(r)}`).join("; "));
     check("a gentle one leaves it whole, and the sea puts no fire on it", wr.soft.state === "crashed" && !wr.soft.broken && !wr.soft.fire && wr.soft.whole === 5 && wr.sea.water && !wr.sea.fire && wr.sea.broken, JSON.stringify([wr.soft, wr.sea]));
     check("a crash and a new start change no light in the scene", W.every(([, r]) => r.same) && wr.soft.same && wr.sea.same && wr.again.same && !wr.again.on && wr.again.plane && !wr.again.n, JSON.stringify(wr.again));
     const aq = await page.evaluate(() => {
