@@ -400,6 +400,18 @@ the places and animals keep to their triangles and draws
 the places are drawn: fine only near, and the crabs are out
 an aircraft that flies into an old house crashes
 without their file the places are neither seen nor solid
+no aircraft passes through the thinnest trunk, whatever part of it meets it and however fast
+a trunk passed with room is not felt, and the outer leaves only brush the wing
+met at a walking pace a trunk stops the aircraft and does it no harm
+a great animal flown into ends the flight, and flown over it does not
+no tree stands in the way of a take-off or a landing on the authored islands
+the trees' solid shapes lie on the trees as drawn
+flown into, a tree on Home Key ends the flight, at the same place at 30, 60 and 144 fps
+flown into, a tree on the generated land ends the flight, and none is met where the last frame had one
+the animals' solid shapes lie on the animals as drawn
+flown into, a longneck ends the flight; flown over, it does not
+finding what is solid near the aircraft takes well under a millisecond
+no page errors with the trees and animals solid
 free flying is the game as it opens, with every aircraft to pick on a new save
 the version is in sight in a phone's menu and in flight
 every ordinary island and the big islands are places to start, and no hidden strip is named

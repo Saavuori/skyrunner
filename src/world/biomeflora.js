@@ -10,7 +10,7 @@ import { PLAIN } from "../data/surfaces.js";
 import { FADE, LEAVES, ROW, fadeColor, fades, setFade } from "../render/fade.js";
 import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorGeometry, impostorMaterial, impostorPictures, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
-import { atHome } from "./origin.js";
+import { atHome, frameNo } from "./origin.js";
 import { Patches, culled } from "../render/culled.js";
 import { shaped, together } from "../render/shapes.js";
 import { movers } from "../render/shadowkeep.js";
@@ -246,7 +246,7 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
         rebuildImpostors(list);
         BF.at.set(1e9, 0, 0);
     }
-    BF.imp.mesh.visible = on;
+    BF.imp.mesh.visible = on; BF.frameNo = frameNo;
     if (BF.tier === tier && BF.at.distanceToSquared(cam) < 256) { BF.pools.near.frame(false, on); BF.pools.mid.frame(!!T.shadows, on); return; }
     BF.at.copy(cam); BF.tier = tier;
     const R = Math.max(T.mesh, T.rocks, T.under || 0) + SLACK + 10;
@@ -263,6 +263,16 @@ export function biomeFloraFrame(list, cam, changed, far, on = true) {
         }
     }
     BF.pools.near.frame(false, on); BF.pools.mid.frame(!!T.shadows, on);
+}
+// every plant within R m of (x, z) on the tiles drawn, as world/flora.js floraNear gives the islands' (the home islands' undergrowth
+// is left out: nothing in it is solid). Nothing while the tiles still stand where they did in the frame before
+export function biomeFloraNear(x, z, R, f) {
+    if (BF.state !== "ready" || BF.frameNo !== frameNo || !BF.imp.mesh.visible) return;
+    for (const r of BF.tiles) {
+        if (r.home || !r.pp || Math.abs(r.o[0] - x) > R + r.size || Math.abs(r.o[1] - z) > R + r.size) continue;
+        const P = r.data.props, pp = r.pp;
+        for (let i = 0, o = 0; i < P.n; i++, o += 3) if (!ROCK[P.kind[i]] && Math.abs(pp[o] - x) < R && Math.abs(pp[o + 2] - z) < R) f(KINDS[P.kind[i]].model, pp[o], pp[o + 1] - (KINDS[P.kind[i]].sink || 0) * P.s[i], pp[o + 2], P.s[i], P.yaw[i], 0, 0);
+    }
 }
 // a tile let go by the stream: its models go now (its impostors with the next change of the near set)
 export function biomeFloraDrop(r) { if (BF.tiles.has(r)) { dropTile(r); BF.tiles.delete(r); } }

@@ -207,8 +207,8 @@ export function startCrash(st, why) { want = { p: st.pos.clone(), q: st.q.clone(
 const DIRT = { paved: [0.5, 0.49, 0.47], grass: [0.4, 0.34, 0.25], gravel: [0.5, 0.46, 0.4], dirt: [0.5, 0.41, 0.3], rough: [0.47, 0.4, 0.3] }, WHITE = [1, 1, 1], SOOT = [0.25, 0.235, 0.22];
 function begun(t) {
     const S = want; want = null; endCrash(); readyFrame(true);
-    C = S; const V = S.v.length(), wall = /^Flew into/.test(S.why), g = groundAt(S.p.x, S.p.z), L = level(S.p.x, S.p.z), E = atHome() ? epicAt(S.p.x, S.p.z) : null, lava = !!(E && E.D.fire && isLava(E, S.p.x - E.X, S.p.z - E.Z));
-    CRASH.on = true; CRASH.t = 0; CRASH.water = L !== null && !lava && !wall; CRASH.lava = lava;
+    C = S; const V = S.v.length(), wall = /^(Flew|Ran) into/.test(S.why), g = groundAt(S.p.x, S.p.z), L = level(S.p.x, S.p.z), E = atHome() ? epicAt(S.p.x, S.p.z) : null, lava = !!(E && E.D.fire && isLava(E, S.p.x - E.X, S.p.z - E.Z));
+    CRASH.on = true; CRASH.t = 0; CRASH.water = L !== null && !lava && (!wall || S.p.y < L + 6);   // (a whale is met in the water) CRASH.lava = lava;
     CRASH.dir.set(S.v.x, 0, S.v.z); if (CRASH.dir.lengthSq() < 1) CRASH.dir.set(0, 0, -1).applyQuaternion(S.q).setY(0); CRASH.dir.normalize();
     const over = (a, [x, y]) => clamp((a - x) / (y - x), 0, 1), sink = Math.max(0, -S.v.y);
     const hard = CRASH.hard = Math.max(over(V, HARD.speed) * (wall ? 1 : 0.45 + 0.55 * over(sink + (/Nosed|Flipped|Capsized/.test(S.why) ? 8 : 0), [1, 9])), over(sink, HARD.sink), lava ? 0.5 : 0), all = CRASH.broken = hard > HARD.breaks;
@@ -243,11 +243,12 @@ function begun(t) {
         if (L === 0) { seaRing(S.p.x, S.p.z, 0.7, 3.4, 1.5, 0.3); seaRing(S.p.x, S.p.z, 0.5, 2.1, 0.8, 0.3); }
         noiseBurst(1.5, 0.35 + 0.35 * hard, 520); noiseBurst(0.5, 0.3 + 0.4 * hard, 150);
     } else {
-        throwPuffs(N(10 + 30 * hard), at, { v: ahead, out: 3 + 6 * hard, up: [1, 3 + 8 * hard], wide: 1.6, size: [0.5, 1.2], grow: [1.8, 3.4 + 2 * hard], life: [1.6, 3.8], hold: 1.3, fall: 0.9, color: dirt, tint: 0.14, alpha: 0.6, ground: F });
-        throwPuffs(N(12 + 52 * hard), at, { kind: STREAK, v: ahead, out: 4 + 8 * hard, up: [3, 6 + 12 * hard], wide: 1.2, size: [0.04, 0.13], grow: [0, 0.02], life: [2, 5], hold: 0.15, fall: 9.8, color: dirt.map(v => v * 0.55), tint: 0.3, alpha: 1, ground: F, wind: 0 });
+        const high = wall && S.p.y - g > 4;   // (a tree's crown, a tower: no earth up there)
+        throwPuffs(high ? 0 : N(10 + 30 * hard), at, { v: ahead, out: 3 + 6 * hard, up: [1, 3 + 8 * hard], wide: 1.6, size: [0.5, 1.2], grow: [1.8, 3.4 + 2 * hard], life: [1.6, 3.8], hold: 1.3, fall: 0.9, color: dirt, tint: 0.14, alpha: 0.6, ground: F });
+        throwPuffs(high ? 0 : N(12 + 52 * hard), at, { kind: STREAK, v: ahead, out: 4 + 8 * hard, up: [3, 6 + 12 * hard], wide: 1.2, size: [0.04, 0.13], grow: [0, 0.02], life: [2, 5], hold: 0.15, fall: 9.8, color: dirt.map(v => v * 0.55), tint: 0.3, alpha: 1, ground: F, wind: 0 });
         if (all) throwPuffs(N(12 + 18 * hard), at, { kind: FLAKE, v: ahead.clone().multiplyScalar(1.3), out: 6 + 9 * hard, up: [3, 7 + 8 * hard], wide: 1.5, size: [0.03, 0.15], grow: [0, 0.01], life: [12, 26], hold: 0.55, fall: 9.8, color: new THREE.Color(AC[save.plane] ? AC[save.plane].paint : "#b5261d").lerp(new THREE.Color(0.62, 0.62, 0.6), 0.6).toArray(), tint: 0.25, alpha: 1, ground: F, wind: 0.2 });
         if (C.paved || /rock|stone/.test(surf ? surf.name : "") || wall) sparks(at, ahead, N(14 + 24 * hard), F);
-        layMark(S.p.x + CRASH.dir.x * (wall ? 0 : 3 + 7 * hard), S.p.z + CRASH.dir.z * (wall ? 0 : 3 + 7 * hard), CRASH.dir, wall ? 5 : 5 + 13 * hard, 2.2 + 4.5 * hard);
+        if (!high) layMark(S.p.x + CRASH.dir.x * (wall ? 0 : 3 + 7 * hard), S.p.z + CRASH.dir.z * (wall ? 0 : 3 + 7 * hard), CRASH.dir, wall ? 5 : 5 + 13 * hard, 2.2 + 4.5 * hard);
         noiseBurst(0.45, 0.45 + 0.3 * big, 1500); noiseBurst(1.1, 0.5 + 0.4 * big, 240); if (all) noiseBurst(2.2, 0.9 * big, 85);
     }
 }

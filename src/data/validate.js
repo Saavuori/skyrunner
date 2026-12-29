@@ -27,6 +27,7 @@ import * as groundcover from "./groundcover.js";
 import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
+import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
 import * as sightshapes from "./sightshapes.js";
@@ -35,7 +36,7 @@ import * as graphics from "./graphics.js";
 import * as light from "./light.js";
 import * as crash from "./crash.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -955,6 +956,16 @@ export function validateContent(C = CONTENT) {
         num("creatures.ESCORT.wake", K.ESCORT.wake, 100, 3000); num("creatures.ESCORT.most", K.ESCORT.most, 20, K.ESCORT.leave);
         for (const t of ["high", "balanced"]) { const T = K.TIERS[t], w = `creatures.TIERS.${t}`; if (!T) { bad(w, "missing"); continue; } num(`${w}.share`, T.share, 0.1, 1); int(`${w}.skinned`, T.skinned, 0, 4); num(`${w}.lod`, T.lod, 0.2, 2); num(`${w}.far`, T.far, 300, 5000); num(`${w}.wake`, T.wake, 500, 20000); num(`${w}.pictures`, T.pictures, 0.25, 1); }
         if (K.TIERS.balanced && K.TIERS.high && (K.TIERS.balanced.share > K.TIERS.high.share || K.TIERS.balanced.skinned > K.TIERS.high.skinned)) bad("creatures.TIERS.balanced", "must draw no more than High");
+        // what is solid (solids.js): every plant with a trunk has its shape, as high as the plant; the animals' and the aircraft's are there and whole
+        {
+            const Q = C.solids, bare = new Set(["shrub", "rock", "under"]), n = 13;
+            for (const [k, lo, hi] of [["crash", 1, 10], ["scrape", 0, 1], ["drag", 0, 5], ["shake", 0, 5], ["ease", 0.1, 5], ["animals", 5, 60]]) num(`solids.RULES.${k}`, Q.RULES[k], lo, hi);
+            const kinds = [...Object.entries(C.scenery.PLANTS).map(([p, P]) => [p, P.kind, P.top]), ...C.biomes.KINDS.map(q => [q.model, q.kind, q.top])];
+            for (const [p, kind, top] of kinds) { if (bare.has(kind)) continue; const P = Q.PLANTS[p]; if (!P) { bad(`solids.PLANTS.${p}`, "missing"); continue; } if (top && Math.abs(P.top / top - 1) > 0.06) bad(`solids.PLANTS.${p}.top`, `${P.top} m, the plant is ${top} m`); }
+            for (const [p, P] of Object.entries(Q.PLANTS)) { if (!kinds.some(q => q[0] === p)) bad(`solids.PLANTS.${p}`, "is no plant"); num(`solids.PLANTS.${p}.top`, P.top, 1, 60); for (const k of ["x", "z", "trunk", "cx", "cz", "core", "leaf"]) { if (!Array.isArray(P[k]) || P[k].length !== n) { bad(`solids.PLANTS.${p}.${k}`, `needs ${n} numbers`); continue; } P[k].forEach((v, i) => num(`solids.PLANTS.${p}.${k}[${i}]`, v, /x|z/.test(k) ? -12 : 0, 16)); } }
+            for (const [id, L] of Object.entries(Q.ANIMALS)) { if (!K.SPECIES[id]) bad(`solids.ANIMALS.${id}`, "is no species"); for (const [i, p] of L.entries()) { p.forEach((v, j) => num(`solids.ANIMALS.${id}[${i}][${j}]`, v, -30, 50)); num(`solids.ANIMALS.${id}[${i}] radius`, p[7], 0.02, 1.6); } }
+            for (const id of Object.keys(C.aircraft.AIRCRAFT)) if (!Q.CRAFT[id]) bad(`solids.CRAFT.${id}`, "missing"); else for (const [i, p] of Q.CRAFT[id].entries()) { if (p.length !== 7) bad(`solids.CRAFT.${id}[${i}]`, "needs 7 numbers"); num(`solids.CRAFT.${id}[${i}] radius`, p[6], 0.05, 2); }
+        }
         // the dolphins and the whales
         const S = K.SEA_LIFE, w = "creatures.SEA_LIFE", span = (p, r, lo, hi) => { num(`${p}[0]`, r[0], lo, hi); num(`${p}[1]`, r[1], r[0], hi); }, ids = new Set();
         int(`${w}.level`, S.level, 8, 12); num(`${w}.sight`, S.sight, 3, 40); num(`${w}.lane.beyond`, S.lane.beyond, 300, 5000); num(`${w}.lane.side`, S.lane.side, 50, 1000); for (const [k, v] of Object.entries(S.clear)) num(`${w}.clear.${k}`, v, 1, 300); num(`${w}.owed.secs`, S.owed.secs, 30, 240); span(`${w}.owed.near`, S.owed.near, 200, 3000); num(`${w}.owed.dolphin.secs`, S.owed.dolphin.secs, 20, 240); span(`${w}.owed.dolphin.near`, S.owed.dolphin.near, 200, 3000); num(`${w}.owed.dolphin.from`, S.owed.dolphin.from, 600, 3000); num(`${w}.owed.dolphin.low`, S.owed.dolphin.low, 50, 1000);

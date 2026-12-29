@@ -12,6 +12,7 @@ const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
 const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
+const { solidsTest } = require("./solids.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -879,11 +880,14 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         for (const id of ["runner", ...Object.keys(s.AC).filter(k => k !== "runner")]) { await s.wantModels(id); s.save.plane = id; s.spec(); s.dress(); out.all[id] = hit(42, 16); }
         s.save.plane = "runner"; s.spec(); s.dress();
         out.soft = hit(20, 4.6); out.sea = hit(40, 12, true);
+        // (into a tree, 12 m up: it falls to the ground, which bears no mark)
+        { const G = await import("/src/game.js"); s.respawn(); draw(2); const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); f.y = 0; f.normalize(); st.pos.addScaledVector(f, 250); st.pos.y += 12; st.vel.copy(f).multiplyScalar(45); G.crash("Flew into a tree", ""); draw(2); run(14); const I = s.crash.info();
+          out.tree = { state: s.state, broken: I.broken, marked: I.marked, n: I.pieces.length, high: Math.max(...I.pieces.map(p => p.over)), low: Math.min(...I.pieces.map(p => p.over)), v: Math.max(...I.pieces.map(p => p.v)) }; }
         const L = lights(); s.respawn(); draw(2); out.again = { on: s.crash.info().on, same: lights() === L, plane: s.plane.visible, n: s.crash.info().pieces.length };
         s.save.plane = was; s.spec(); s.dress(); s.respawn(); return out;
     });
     const W = Object.entries(wr.all), brk = ([, r]) => r.state === "crashed" && r.broken && r.fire > 0 && r.n >= 7 && !r.nan && r.v < 1.5 && r.low > -1 && r.high < 5 && r.far < 140;
-    check("a hard crash breaks every aircraft into pieces that come to rest on the ground", W.length > 6 && W.every(brk), W.map(([k, r]) => `${k}: ${r.n} pieces to ${r.far.toFixed(0)} m${brk([k, r]) ? "" : " " + JSON.stringify(r)}`).join("; "));
+    check("a hard crash breaks every aircraft into pieces that come to rest on the ground", W.length > 6 && W.every(brk) && wr.tree.state === "crashed" && wr.tree.broken && !wr.tree.marked && wr.tree.n >= 7 && wr.tree.high < 5 && wr.tree.low > -1 && wr.tree.v < 1.5, "into a tree: " + JSON.stringify(wr.tree) + "; " + W.map(([k, r]) => `${k}: ${r.n} pieces to ${r.far.toFixed(0)} m${brk([k, r]) ? "" : " " + JSON.stringify(r)}`).join("; "));
     check("a gentle one leaves it whole, and the sea puts no fire on it", wr.soft.state === "crashed" && !wr.soft.broken && !wr.soft.fire && wr.soft.whole === 5 && wr.sea.water && !wr.sea.fire && wr.sea.broken, JSON.stringify([wr.soft, wr.sea]));
     check("a crash and a new start change no light in the scene", W.every(([, r]) => r.same) && wr.soft.same && wr.sea.same && wr.again.same && !wr.again.on && wr.again.plane && !wr.again.n, JSON.stringify(wr.again));
     const aq = await page.evaluate(() => {
@@ -4318,6 +4322,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("sights")) {
     // the places to come upon and the shores' small life: tests/sights.test.js
     await sightsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
+    }
+
+    if (section("solids")) {
+    // the trees and the great animals are solid: tests/solids.test.js
+    await solidsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
     }
 
     if (section("free")) {
