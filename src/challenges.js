@@ -22,7 +22,9 @@ export function nextMedal(points) {
     for (const k of ["bronze", "silver", "gold"]) if (points < MEDALS[k]) return { medal: k, by: MEDALS[k] - points };
     return null;
 }
-const result = (points, measure, parts, note = "") => { const p = Math.round(clamp(points, 0, MAX)); return { points: p, medal: medal(p), measure, parts, note }; };
+const result = (points, measure, parts, note = "", won = null) => { const p = Math.round(clamp(points, 0, MAX)); return { points: p, medal: won === null ? medal(p) : won, measure, parts, note }; };
+// the medal for these points when some need more than points (the spot landing, the line's)
+export function medalWith(points, has, needs) { let won = ""; for (const k of ["bronze", "silver", "gold"]) if (points >= MEDALS[k] && has >= needs[k]) won = k; return won; }
 const metres = v => `${Math.round(v).toLocaleString("en-US")} m`;
 
 // a line through the given points, smoothed (Catmull-Rom), as short pieces with the distance along them
@@ -80,16 +82,21 @@ function spot(G) {
     function worth() {
         const d = Math.abs(touch.d), line = Math.round(S.line[0] * share(d, S.line[1], S.line[2])), soft = Math.round(S.soft[0] * share(touch.sink, S.soft[1], S.soft[2]));
         const [most, dr, nose, side] = S.straight, straight = Math.round(most * (0.5 * share(touch.drift, ...dr) + 0.25 * share(touch.nose, ...nose) + 0.25 * share(touch.side, ...side)));
-        const total = Math.round((line + soft + straight) * (off ? C.off : 1));
+        // (far from the line, the rest counts only in part)
+        const share_ = Math.min(1, line / S.near), rest = Math.round((soft + straight) * share_), total = Math.round((line + rest) * (off ? C.off : 1));
         const parts = [
             { label: where(), points: line, of: S.line[0] },
             { label: `${touch.sink.toFixed(1)} m/s sink`, points: soft, of: S.soft[0] },
             { label: "Straight", points: straight, of: S.straight[0] },
         ];
-        if (off) parts.push({ label: "Off the runway", points: total - line - soft - straight, of: 0 });
-        return { total, parts };
+        if (share_ < 1) parts.push({ label: "Far from the line", points: rest - soft - straight, of: 0 });
+        if (off) parts.push({ label: "Off the runway", points: total - line - rest, of: 0 });
+        return { total, parts, line };
     }
-    const finish = () => { const w = worth(); return done = result(w.total, where(), w.parts); };
+    const finish = () => {
+        const w = worth(), won = medalWith(w.total, w.line, S.needs);
+        return done = result(w.total, where(), w.parts, won !== medal(w.total) ? "Come nearer the line for a medal to match." : "", won);
+    };
     return {
         get done() { return done; }, get touch() { return touch; },
         step(s) {

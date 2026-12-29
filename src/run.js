@@ -152,7 +152,7 @@ export function challengeCrash(why) {
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 function finish(r, crashed = false) {
     run.over = true; run.result = r;
-    run.added = r.points > 0 ? board.add({ t: run.id, score: r.points, measure: r.measure, help: save.profile, date: today(), game: BUILD, ac: save.plane }) : null;
+    run.added = r.points > 0 ? board.add({ t: run.id, score: r.points, measure: r.measure, medal: r.medal, help: save.profile, date: today(), game: BUILD, ac: save.plane }) : null;
     if (!crashed) { setState("paused"); showCard(); }
 }
 export const nextChallenge = id => CHALLENGES[(CHALLENGES.findIndex(c => c.id === id) + 1) % CHALLENGES.length].id;

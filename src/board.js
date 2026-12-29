@@ -7,6 +7,7 @@
 // control profile, name, date: "YYYY-MM-DD", game: BUILD, ac: aircraft }
 import { CHALLENGES } from "./data/challenges.js";
 import { RECORDS } from "./data/records.js";
+import { RIVALS } from "./data/rivals.js";
 
 export const BOARD_KEY = "skyrunner-v2-board", BOARD_VERSION = 1, TOP = 10, NAME_MAX = 12;
 // the tables there are now
@@ -27,8 +28,10 @@ const good = e => e && typeof e === "object" && typeof e.t === "string" && Numbe
 function clean(e) {
     const o = { t: e.t, v: e.v, score: e.score, name: cleanName(e.name), date: /^\d{4}-\d\d-\d\d$/.test(e.date) ? e.date : "", game: Number.isInteger(e.game) ? e.game : 0, ac: typeof e.ac === "string" ? e.ac.slice(0, 16) : "", help: typeof e.help === "string" ? e.help.slice(0, 16) : "" };
     if (typeof e.measure === "string") o.measure = e.measure.slice(0, 40);
+    if (["bronze", "silver", "gold", ""].includes(e.medal)) o.medal = e.medal;
     return o;
 }
+const rivals = id => (RIVALS[id] || []).map(([name, score, measure]) => ({ t: id, v: table(id).v, name, score, measure, cpu: true, date: "", ac: "", help: "" }));
 const order = T => (a, b) => (T && T.low ? a.score - b.score : b.score - a.score) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 // The ten best of a table (kept by aircraft: of each aircraft), and each name's best, whatever its place, for the totals.
 // Tables and versions this game doesn't know are kept as they are.
@@ -62,19 +65,25 @@ export function makeBoard(store) {
     const now = (b, id) => b.entries.filter(e => e.t === id && e.v === table(id).v);
     const api = {
         get name() { return load().name; },
-        // the ten best of table id (kept by aircraft: of aircraft ac, or of all of them)
-        read(id, ac = null) { return now(load(), id).filter(e => !ac || e.ac === ac).sort(order(table(id))).slice(0, TOP); },
-        // the best there is (of aircraft ac, for a table kept by aircraft), or null
-        best(id, ac = null) { return api.read(id, table(id).craft ? ac : null)[0] || null; },
+        // the ten best of table id, the computer pilots (cpu: true) among them (kept by aircraft: of aircraft ac, or of all)
+        read(id, ac = null) { return [...now(load(), id).filter(e => !ac || e.ac === ac), ...rivals(id)].sort(order(table(id))).slice(0, TOP); },
+        // the best a person has flown (of aircraft ac, for a table kept by aircraft), or null
+        best(id, ac = null) { const T = table(id); return now(load(), id).filter(e => !T.craft || !ac || e.ac === ac).sort(order(T))[0] || null; },
+        // the one to beat next: the nearest above score (a person's best, null: none yet), or null at the top
+        next(id, score) {
+            const T = table(id), above = e => score === null || (T.low ? e.score < score : e.score > score);
+            return [...rivals(id), ...now(load(), id)].filter(above).sort(order(T)).pop() || null;
+        },
         // a result: { entry (as kept), rank: its place among the ten (0: not among them), record: it is the best now }
         add(rec) {
             const b = load(), T = table(rec.t), e = clean({ v: T.v, name: b.name, ...rec });
             if (!good(e)) return null;
             b.entries.push(e);
-            const list = now(b, e.t).filter(o => !T.craft || o.ac === e.ac).sort(order(T)), at = list.indexOf(e);
+            const mine = now(b, e.t).filter(o => !T.craft || o.ac === e.ac).sort(order(T)), list = [...mine, ...rivals(e.t)].sort(order(T)), at = list.indexOf(e);
             b.entries = trim(b.entries);
             save(b);
-            return { entry: e, rank: at < TOP ? at + 1 : 0, record: at === 0 };
+            // record: the best a person has flown; rank: its place among all that are shown (0: not among the ten)
+            return { entry: e, rank: at < TOP ? at + 1 : 0, record: mine[0] === e && mine.length > 1 };
         },
         // the name from now on; results not yet named take it
         setName(name) {

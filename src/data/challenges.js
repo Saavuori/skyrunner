@@ -26,7 +26,9 @@ export const CHALLENGES = [
         start: { back: 900, up: 63, speed: 31, throttle: 0.2, flaps: 1 },
         // points: by how far from the line (full within `full` m, none beyond `zero`), by the sink rate, and by how straight
         // (sideways drift m/s, nose off its track in degrees, metres off the middle of the strip), each full and zero
-        score: { line: [500, 2, 60], soft: [300, 0.5, 3], straight: [200, [0.3, 2.5], [2, 15], [1.5, 10]] },
+        // nobody gets a medal without coming near the spot: `needs` the line's points for each, and below `near` of them the
+        // rest of the points count only in that share
+        score: { line: [500, 2, 150], soft: [300, 0.5, 3], straight: [200, [0.3, 2.5], [2, 15], [1.5, 10]], near: 200, needs: { bronze: 200, silver: 300, gold: 425 } },
         // off the runway, touching down or rolling: the points by this
         off: 0.5,
     },
