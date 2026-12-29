@@ -33,8 +33,9 @@ import * as sightshapes from "./sightshapes.js";
 import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
 import * as light from "./light.js";
+import * as touch from "./touch.js";
 
-export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear };
+export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1044,6 +1045,20 @@ export function validateContent(C = CONTENT) {
         num("light.DAYLIGHT.saturation", L.saturation, 0.5, 2); num("light.DAYLIGHT.overcast", L.overcast, 0.2, 4); L.bounce.forEach((v, i) => num(`light.DAYLIGHT.bounce.${i}`, v, 0, 1));
         for (const k of ["coat", "rough", "mirror"]) num(`light.PAINT.${k}`, light.PAINT[k], 0, 1);
         num("light.EYE.key", E.key, 0.05, 1); num("light.EYE.share", E.share, 0, 1); num("light.EYE.least", E.least, 0.2, 1); num("light.EYE.most", E.most, 1, 5); num("light.EYE.up", E.up, 0.01, 20); num("light.EYE.down", E.down, 0.01, 20);
+    }
+    // what the wheels and the floats throw up (plane/touch.js)
+    {
+        const { KINDS, THROW, LINES } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water"];
+        for (const k of K0) if (!KINDS[k]) bad(`touch.KINDS.${k}`, "missing");
+        for (const [k, K] of Object.entries(KINDS)) {
+            const w = `touch.KINDS.${k}`; if (!K0.includes(k)) bad(w, "is not one plane/touch.js knows");
+            K.colour.forEach((v, i) => num(`${w}.colour[${i}]`, v, 0, 1)); num(`${w}.thick`, K.thick, 0, 1); num(`${w}.burst`, K.burst, 0, 60); num(`${w}.roll`, K.roll, 0, 60);
+            num(`${w}.up`, K.up, 0, 10); num(`${w}.fall`, K.fall, 0, 10); K.size.forEach((v, i) => num(`${w}.size[${i}]`, v, 0.05, 6)); num(`${w}.life`, K.life, 0.2, 8);
+        }
+        num("touch.THROW.v[0]", THROW.v[0], 0, 50); num("touch.THROW.v[1]", THROW.v[1], THROW.v[0] + 0.1, 100); num("touch.THROW.most", THROW.most, 1, 10); num("touch.THROW.off", THROW.off, 0.05, 5); num("touch.THROW.dry", THROW.dry, 0.05, 10);
+        for (const k of ["nose", "sink", "carry", "rain"]) num(`touch.THROW.${k}`, THROW[k], 0, 1); num("touch.THROW.beach", THROW.beach, 0, 20);
+        num("touch.LINES.wide[0]", LINES.wide[0], 0.1, 3); num("touch.LINES.wide[1]", LINES.wide[1], 0, 2); num("touch.LINES.hull", LINES.hull, 0.1, 3); num("touch.LINES.fade", LINES.fade, 0.01, 2); num("touch.LINES.v[1]", LINES.v[1], LINES.v[0] + 0.1, 50);
+        for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); }
     }
     // which game this is, and a line for each aircraft in free flying's chooser
     if (typeof C.mode.MODE.free !== "boolean") bad("mode.MODE.free", "must be true or false");

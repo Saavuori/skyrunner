@@ -127,6 +127,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `plane/rig.js` | An authored aircraft model (`assets/aircraft/*.glb`) by its node names (`assets/aircraft/README.md`): control surfaces, propellers with blade sets and blur discs, gear legs and wheels, light anchors with glows, the cockpit panel showing the instruments, glass, upgrade parts (`dressRig`), the pose of the moving parts (`poseRig`). |
 | | `plane/frame.js`, `plane/boat.js`, `plane/jet.js`, `plane/likeness.js` | What differs on an aircraft of another shape (the eye, cameras, hangar views, tyre height, panel); the flying boat, the jet and (one table entry each, `likeness.js` `SHAPES`) the others made in code, shown until their models have loaded. |
 | | `render/waterline.js` | Where a floating hull meets the water: the foam line and darker patch drawn by the sea's and the lakes' own materials (`hullWater`, no extra draw), the wet edge in the hull's (`wetHull`), set each frame by `lineFrame`. The hull's outline is a baked distance picture (`art/scripts/tide_waterline.py`); the numbers are `WATERLINE` in `data/hull.js`. |
+| | `plane/touch.js`, `render/dust.js`, `data/touch.js` | What the wheels and the floats throw up: `touchFrame` reads each wheel's contact once a frame (a burst as it meets the ground, a trail as it rolls; `groundKind` says of what) and the floats' meeting the water; `dust` throws soft puffs, all one instanced draw whose shader works out their whole way, faded by height over the ground, at the rim and before the eye. Drawn only. |
 | | `plane/spray.js` | The sheets of water a planing hull throws off its chines: two ribbons of ballistic points in one mesh (`hullSpray`). |
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
@@ -535,8 +536,8 @@ their streaks laid out by the time the water has been falling, so they stretch a
 (by the clock), steam and the cloud on the peaks are instanced cards, torn by noise, faded where the relief map says
 the ground is, with a rainbow in the spray when the sun is behind you. The falls' roar and the river's rush are
 filtered noise, as loud as the nearest is near. To the flight model a lake is flat water at its level (`physics.js
-freshLevel`): floats ride it as a calm sea, wheels ditch in it (`tick.js overIsle`). Wakes and rings (`seaTrail`,
-`seaRing`) are drawn by the sea's shader only, so a floatplane on a lake has spray but no wake yet. The generated world's rivers and lakes (`world/drainage.js`) are still
+freshLevel`): floats ride it as a calm sea, wheels ditch in it (`tick.js overIsle`). Wakes, the floats' lines and rings (`seaTrail`,
+`seaRing`) are drawn by the lakes' material too (`stirred` in `render/sea.js`). The generated world's rivers and lakes (`world/drainage.js`) are still
 not drawn; they could use this material once the streamed tiles cut their beds.
 
 ## World foundation
@@ -1163,10 +1164,10 @@ down the wind above `foam.streak` m/s; all the foam goes through one lace (`lace
 threads where it thins, just its cover far off). On Balanced the sea is the flat grid as before, shaded by six of the waves,
 without the lace, the streaks and one ripple layer.
 
-*Disturbances* are part of the same shader, with no textures: a trail of up to 12 points (the wake behind the floats:
-churned water, two arms, wavelets, all measured from the nearest place on the trail; or the streak a low pass's
+*Disturbances* are part of the same shader, with no textures: a trail of up to 16 points (the wake behind the floats:
+churned water, two arms, wavelets, and the thin line each float draws, `LINES` in `data/touch.js`, all measured from the nearest place on the trail; or the streak a low pass's
 propeller wash ruffles, `seaTrail("wash", …)`, a point with its strength negative, written so a rotor's downwash can
-drive it), up to four expanding rings (`seaRing`: an alighting, a splash), and rain rings
+drive it; its first point moves with the aircraft, and the others lie further apart the faster it goes), up to eight expanding rings (`seaRing`: an alighting, a splash), and rain rings
 under the shower cells. `waterFrame` in `main.js` feeds them and the spray.
 
 *Ridden* (`flight/physics.js`, numbers in `FLOATS`). With the Floats upgrade (`SP.floats`) eight points, four along

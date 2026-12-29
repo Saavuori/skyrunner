@@ -576,6 +576,24 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     check("take-off run", slow && slow.m > 120 && slow.m < 450, slow ? `${slow.m} m in ${slow.s.toFixed(1)} s at 30 fps` : "never left the ground");
     check("same physics at any frame rate", slow && fast && Math.abs(slow.m - fast.m) / slow.m < 0.03, `${slow && slow.m} m at 30 fps, ${fast && fast.m} m at 144 fps`);
 
+    // what the wheels throw up (plane/touch.js): a burst from each as it meets the ground, of what lies there, a trail on gravel and
+    // none on tarmac, nothing for an aircraft put down on the strip (no pictures drawn: only what is thrown is looked at)
+    const du = await page.evaluate(async () => {
+        const { renderer } = await import("./src/render/graphics.js"), s = window.__sky, st = s.st, rw = s.islandOf(s.save.at).rw, was = rw.surf, draw = renderer.render, out = {};
+        let now = performance.now(); const step = n => { for (let i = 0; i < n; i++) { st.thr = 0; now += 1000 / 60; window.__raf(now); } };
+        renderer.render = () => {};
+        try {
+            s.setWeather("fair"); s.respawn(); s.setWind(0); let b = s.touch.TOUCH.bursts; step(30); out.parked = s.touch.TOUCH.bursts - b;
+            for (const surf of ["paved", "gravel"]) {
+                s.respawn(); rw.surf = surf; step(2); st.pos.x += rw.dx * 0; st.pos.y += 1.2; const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); st.vel.copy(f).multiplyScalar(28); st.vel.y = -0.8; st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.ias = 28;
+                b = s.touch.TOUCH.bursts; let n = 0; while (s.touch.TOUCH.bursts === b && n++ < 180) step(1);
+                const at = s.touch.now(); step(200); out[surf] = { kind: s.touch.TOUCH.kind, at, later: s.touch.now(), state: s.state };
+            }
+        } finally { renderer.render = draw; rw.surf = was; s.respawn(); }
+        return out;
+    });
+    check("the wheels throw up dust as they meet the ground", du.parked === 0 && du.paved.kind === "paved" && du.paved.at >= 5 && du.paved.later < 5 && du.gravel.kind === "gravel" && du.gravel.at >= 5 && du.gravel.later > 20, JSON.stringify(du));
+
     // the engine spooling, the flaps and air brake moving, the controls' lag, the gusts and the fuel all run in the fixed
     // steps, so the same flight at 30, 60 and 144 fps ends in the same place with the same engine
     const fr = {};
@@ -3420,7 +3438,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 // picture takes about 20 s, and the next answer from the GPU waits for them all)
                 const draw = renderer.render, none = () => {}, t0 = performance.now();
                 try { for (let i = 0; i < 120; i++) { renderer.render = i < 2 || i > 116 ? draw : none; window.__raf(t0 + i * 1000 / 60); } } finally { renderer.render = draw; }
-                return Object.assign({ state: s.state, detail: s.sea.detail() }, s.sea.fx()); })();
+                return Object.assign({ state: s.state, detail: s.sea.detail(), lines: s.sea.seaU.lines.filter(l => l.x === s.sea.FLOATS.x && l.z > 0.2).length }, s.sea.fx()); })();
             s.save.up.floats = 0; s.spec(); s.respawn(); s.setWeather("fair"); s.setWind(0, 0);
             return out;
         });
@@ -3458,7 +3476,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         check("a wing tip that brushes the water flies on, one deep in it does not", sea.brush.every(([a, b]) => felt(a) && b.crashed === "Ditched in the sea"), JSON.stringify(sea.brush));
         check("in showers it is the wave's own height that the wing tip meets", sea.brushClear.deep === 0 && !sea.brushClear.crashed && flew.length >= 3 && flew.every(r => r.deep < 0.5 && r.lost > 0), `12 turns that clear a still sea: ${sea.brushRough.map(r => r.crashed ? "in" : r.deep ? `${f(r.deep)} m` : "clear").join(", ")}`);
         check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
-        check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2, `${sea.fx.trail} points of wake, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
+        check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2 && sea.fx.lines >= 2, `${sea.fx.trail} points of wake, ${sea.fx.lines} with the floats' own lines, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
         { const { fly, judge } = require("./tide.js"); await page.evaluate(async () => { await window.__sky.wantModels("tide"); }); judge(await page.evaluate(fly), check); }
         // the jet: its warning low and slow, its stick, turbine, brakes and folding wheels (tests/jet.js)

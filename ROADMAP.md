@@ -1625,6 +1625,10 @@ the grass in front of you is drawn. Pictures that were on the card several times
 
 **The menu in seconds over an ordinary line** (version 90, 29 December 2026). Your aircraft is fetched before the scenery and no longer waits in line behind it: over 50 Mbit/s the menu is there after about 3 to 6 seconds, before 18.
 
+**You see the wheels touch** (version 91, 29 December 2026). Each wheel throws up a soft puff as it meets the ground, more the harder it comes down, and a trail while it rolls fast, in the colour of what it rolls on: tarmac, grass, gravel,
+dirt, sand, black sand, rock, salt, ash, snow, or spray in the rain. All of it is one draw (`render/dust.js`). A float or a hull that meets the water throws up white with a ring from each float, and each float draws its own line on the water, which stays
+longer than the wake; the wake is as long in time at any speed. Lakes show wakes, lines and rings now, as the sea did. A wheeled aircraft that ditches leaves rings.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

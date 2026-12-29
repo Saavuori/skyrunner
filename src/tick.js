@@ -14,7 +14,6 @@ import { trackFound, trackPoint } from "./tracks.js";
 import { atHome, toHome } from "./world/origin.js";
 import { live } from "./world/fields.js";
 import { CADENCE, CHART } from "./data/discovery.js";
-import { emit } from "./render/effects.js";
 import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
@@ -22,9 +21,8 @@ import { seenOn } from "./life/creatures.js";
 import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
-import { seaRing } from "./render/sea.js";
 import { syncSea } from "./world/seastate.js";
-import { WHEELS, wheelAt, _wp, engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
+import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
@@ -220,9 +218,7 @@ export function gameTick(dt) {
             buzzTouchdown(sk);
             const on = runwayUnder();
             Object.assign(meas, { kind: "landing", td: st.pos.clone(), strip: on, past: on ? pastThreshold(on) : null });
-            // a puff of tyre smoke from each main wheel
-            const sm = sk + st.drift;
-            for (let i = 0; i < 2; i++) emit(_wp.copy(wheelAt(i)).applyQuaternion(st.q).add(st.pos), { n: 2 + Math.round(sm * 2), color: "#e4e4e2", size: 0.5 + 0.2 * sk, grow: 4.5, life: 1.8, spread: 0.4, up: 0.5, speed: 1.2, opacity: Math.min(0.75, 0.3 + 0.12 * sk) });
+            // (what the wheels throw up: plane/touch.js)
         }
         st.airT = 0;
     } else if (st.afloat) {
@@ -232,7 +228,6 @@ export function gameTick(dt) {
             noiseBurst(0.5, 0.1 + 0.07 * Math.min(4, sk), 900);
             jolt.a = 0.05 * sk ** 1.5; jolt.t = 0;
             buzzTouchdown(sk);
-            seaRing(st.pos.x, st.pos.z, 0.5 + 0.2 * sk);
             Object.assign(meas, { kind: "water", td: st.pos.clone(), strip: null, past: null });
             flash(sk < 1 ? "On the water, smoothly" : sk < 2.2 ? "On the water" : "A hard arrival", `${sk.toFixed(1)} m/s onto the water. ${SP.hull ? `Throttle idle and it comes off the step and settles by itself; steer with the ${profile().groundSteer ? "stick" : "rudder"}. To leave: full power, and once it skims, ease back at 45 kt.` : "Throttle idle and hold the nose a little up as it settles. To leave: full power, stick back until it climbs onto the step, then ease forward and let it fly off."}`, 5);
         }

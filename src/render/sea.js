@@ -108,13 +108,14 @@ export function drawShore(x, z, t = 0) {
 }
 // ---------- the sea's uniforms ----------
 // WA, WB: the waves, one vec4 pair each (seaFrame): WA = (k·dx, k·dz, the phase now at the texture origin, amplitude),
-// WB = (q·a·dx, q·a·dz, wavelength, q·a·k). trail, rings, cells: what disturbs the water (below; a trail point's strength is negative for wash).
-const NT = 12, NR = 8, NC = 4;
+// WB = (q·a·dx, q·a·dz, wavelength, q·a·k). trail, rings, cells: what disturbs the water (below; a trail point's strength is negative for wash);
+// lines: the thin lines the floats draw within a trail, a vec4 a point = (how far to each side of its middle, half-width, strength, how white the water between them is churned).
+const NT = 16, NR = 8, NC = 4;
 const V4 = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)),
     WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
-    uCenter: uniform(new THREE.Vector2()), trail: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
-const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
+    uCenter: uniform(new THREE.Vector2()), trail: V4(NT), lines: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
+const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uLines = uniformArray(seaU.lines), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
 // GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
 // The waves `list` (their numbers) at rest point p (relative to the texture origin), each weighted by wOf(its wavelength) and by what
@@ -154,23 +155,28 @@ export function surfOf(pAbs, depth, expo) {
 // What disturbs the water, drawn into the same surface: a trail of points behind whatever runs through or low over
 // it (a wake: a ribbon of foam that widens behind, with wavelets along its edges), rings spreading from a splash or
 // from air blown down onto it, and rain's rings under the showers. Only worked out while there is any (a real
-// branch: no texture is read in it). Returns (the slope's change, foam, rain).
-const effects = Fn(([p, dist]) => {
-    const S = seaU, sl = vec2(0).toVar(), fm = float(0).toVar(), rn = float(0).toVar();
+// branch: no texture is read in it). stirred: the trail and the rings, for the lakes too (render/inland.js); returns (the
+// slope's change, foam). effects: with the rain; returns (the slope's change, foam, rain).
+export const stirred = Fn(([p]) => {
+    const S = seaU, sl = vec2(0).toVar(), fm = float(0).toVar();
     If(S.uFx.greaterThan(0.5), () => {
         // the place in the trail nearest the point, measured in the trail's own half-widths there: one ribbon, with no
         // seams where its pieces meet. nr: (that distance u, the half-width, the strength, 1 for wash); nd: which way
-        const nr = vec4(9, 1, 0, 0).toVar(), nd = vec2(0).toVar();
+        const nr = vec4(9, 1, 0, 0).toVar(), nd = vec2(0).toVar(), ln = float(0).toVar(), churn = float(1).toVar();
         for (let j = 0; j < NT - 1; j++) {
             const a = uTrail.element(int(j)), b = uTrail.element(int(j + 1));
-            const ba = b.xy.sub(a.xy), pa = p.sub(a.xy), t = clamp(dot(pa, ba).div(max(dot(ba, ba), 1e-4)), 0, 1);
+            const ba = b.xy.sub(a.xy), pa = p.sub(a.xy), bb = max(dot(ba, ba), 1e-4), raw = dot(pa, ba).div(bb), t = clamp(raw, 0, 1);
             const dv = pa.sub(ba.mul(t)), w = mix(a.z, b.z, t), u = length(dv).div(w);
-            If(u.lessThan(nr.x).and(max(abs(a.w), abs(b.w)).greaterThan(0.001)), () => { nr.assign(vec4(u, w, mix(abs(a.w), abs(b.w), t), mix(step(a.w, -1e-5), step(b.w, -1e-5), t))); nd.assign(dv); });
+            If(u.lessThan(nr.x).and(max(abs(a.w), abs(b.w)).greaterThan(0.001)), () => { nr.assign(vec4(u, w, mix(abs(a.w), abs(b.w), t), mix(step(a.w, -1e-5), step(b.w, -1e-5), t))); nd.assign(dv); churn.assign(mix(uLines.element(int(j)).w, uLines.element(int(j + 1)).w, t)); });
+            // the line each float (or the keel) draws: as far to either side of the middle as the floats stand, and no
+            // further on than the trail's own ends
+            const A = uLines.element(int(j)), C = uLines.element(int(j + 1)), wide = mix(A.y, C.y, t);
+            ln.assign(max(ln, mix(A.z, C.z, t).mul(sstep(1, 0.3, abs(length(dv).sub(mix(A.x, C.x, t))).div(max(wide, 0.05)))).mul(sstep(0.5, 0.1, abs(raw.sub(t)).mul(bb.sqrt())))));
         }
         // churned water down the middle, and the wake's two arms at its edges
         // (air blown down on the water, wash, only ruffles a streak: no arms, little foam)
         const u = nr.x, w = nr.y, it = nr.z, wake = nr.w.oneMinus(), d = u.mul(w);
-        fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)), sstep(0.22, 0, abs(u.sub(0.9))).mul(0.6).mul(wake))));
+        fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)).mul(churn), sstep(0.22, 0, abs(u.sub(0.9))).mul(0.6).mul(wake))));
         // (a low pass blows small steep ripples across its whole strip, and tears flecks off the steepest)
         const ruf = it.mul(wake.oneMinus()).mul(sstep(1.05, 0.5, u)), T3 = S.uFxT.mul(3);
         const r1 = sin(dot(p, vec2(5.3, 2.1)).add(T3)).add(sin(dot(p, vec2(-1.9, 1.3)).add(T3.mul(0.7)))), r2 = sin(dot(p, vec2(-3.1, 4.7)).sub(T3)).add(sin(dot(p, vec2(1.1, 2.3)).sub(T3.mul(0.8))));
@@ -181,7 +187,12 @@ const effects = Fn(([p, dist]) => {
             sl.addAssign(pr.div(max(d, 0.01)).mul(sin(d.sub(R.z).mul(2.6)).mul(sstep(3, 0, abs(d.sub(R.z)))).mul(R.w).mul(0.45)));
             fm.assign(max(fm, R.w.mul(sstep(R.z.mul(0.75), R.z.mul(0.2), d)).mul(0.85)));
         }
+        fm.assign(max(fm, ln));
     });
+    return vec3(sl, fm);
+});
+const effects = Fn(([p, dist]) => {
+    const S = seaU, st = stirred(p), sl = st.xy.toVar(), rn = float(0).toVar();
     If(S.uRain.greaterThan(0.01), () => {
         const m = float(0).toVar();
         for (let k = 0; k < NC; k++) { const C = uCells.element(int(k)); m.assign(max(m, sstep(C.z, C.z.mul(0.6), length(p.sub(C.xy))).mul(step(1, C.z)))); }
@@ -192,7 +203,7 @@ const effects = Fn(([p, dist]) => {
         sl.addAssign(f.div(max(d, 0.01)).mul(ring.mul(m).mul(1.1)).mul(sstep(160, 50, dist)));
         rn.assign(m);
     });
-    return vec4(sl, fm, rn);
+    return vec4(sl, st.z, rn);
 });
 // how fine the polar grid is: a cell is about CELL × its distance from the middle (seaPolar)
 const POLAR = { seg: 224, r0: 1.2, grow: 1.022, r1: 2000, grow2: 1.12, r2: 200000 }, CELL = Math.max(POLAR.grow - 1, 2 * Math.PI / POLAR.seg);
@@ -463,25 +474,36 @@ export function seaFrame(S, t) {
 }
 
 // ---------- what disturbs the water ----------
-// seaTrail(id, x, z, width, spread, strength): the newest point of a wake (one trail at a time: the aircraft's, or
-// whatever `id` last laid one), dropped every couple of metres; each point's foam widens at `spread` m/s and fades.
+// seaTrail(id, x, z, width, spread, strength, more): the trail's head, moved along with whatever runs through the water (one
+// trail at a time: the aircraft's, or whatever `id` last laid one); it leaves a point behind every so often, further apart
+// the faster it goes (more.v, m/s), so that a fast run's trail is as long in time as a slow one's. Each point's foam widens at
+// `spread` m/s and fades. more.line { side, wide, grow, fade, s }: the two thin lines the floats draw, `side` m out from the
+// middle (0: one line, a keel's), which last longer than the churned water between them.
 // seaRing(x, z, strength, speed): a ring spreading from a splash, or from air blown down on the water (a low pass's
 // prop wash now; a rotor's downwash can call the same). seaFxFrame(dt) ages them and writes the uniforms.
-const TRAIL = [], RINGS = [];
+const TRAIL = [], RINGS = [], NO_LINE = { side: 0, wide: 0.3, grow: 0, fade: 1, s: 0 };
 let trailId = null;
-export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1) {
+export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1, { v = 0, line = NO_LINE } = {}) {
     // (the wash of the air is kept apart from a wake point by point, by its sign: a wake goes on behind as its maker lifts off)
     const wash = id === "wash";
     if (!wash && id !== trailId) { if (trailId !== null) TRAIL.length = 0; trailId = id; }
-    const h = TRAIL[0];
-    if (h && Math.hypot(x - h.x, z - h.z) < Math.max(1.5, h.gap)) { if (h.wash === wash) h.s = Math.max(h.s, strength); return; }
-    TRAIL.unshift({ x, z, w: width, spread, wash, s: strength, gap: h ? Math.min(9, Math.max(1.5, Math.hypot(x - h.x, z - h.z) * 0.9)) : 1.5 });
+    // (off the water for a while, and on it again further on: no ribbon joins the two)
+    if (TRAIL.length && Math.hypot(x - TRAIL[0].x, z - TRAIL[0].z) > 12) seaTrailBreak(x, z);
+    const now = { x, z, w: width, spread, wash, s: strength, side: line.side, lw: line.wide, lg: line.grow, lf: line.fade, ls: line.s };
+    // (all behind it faded away while it stood still: it begins again)
+    if (TRAIL.length === 1) TRAIL.length = 0;
+    let h = TRAIL[0]; const b = TRAIL[1];
+    if (h && h.live && h.wash === wash && Math.hypot(h.x - b.x, h.z - b.z) < h.gap) { Object.assign(h, now); return; }
+    // the head stays where it is, and a new one goes on from it (a trail begins at a point that shows nothing)
+    if (!h) TRAIL.unshift(h = { ...now, s: 0, ls: 0, gap: 0 });
+    const on = h.live && h.wash === wash; h.live = false;
+    TRAIL.unshift({ ...now, live: true, gap: on ? Math.min(14, Math.max(1.5, v * 0.5)) : 1.5 });
     if (TRAIL.length > NT) TRAIL.length = NT;
 }
 // the trail ends and goes on at (x, z): two points that show nothing, so that no ribbon joins the two
 export function seaTrailBreak(x, z) {
     const h = TRAIL[0]; if (!h) return;
-    TRAIL.unshift({ x, z, w: h.w, spread: 0, wash: h.wash, s: 0, gap: 0 }, { ...h, s: 0 }); if (TRAIL.length > NT) TRAIL.length = NT;
+    h.live = false; TRAIL.unshift({ ...h, x, z, spread: 0, s: 0, ls: 0, gap: 0 }, { ...h, s: 0, ls: 0 }); if (TRAIL.length > NT) TRAIL.length = NT;
 }
 // r: how wide it begins (the foam lies within it); fade: how fast it goes (1/s)
 export function seaRing(x, z, strength = 1, speed = 2.2, r = 0.6, fade = 0.3) {
@@ -492,10 +514,13 @@ export const seaFx = () => ({ trail: TRAIL.length, rings: RINGS.length });
 // a new flat frame (main.js reanchor): mp maps a point
 export function shiftSeaFx(mp) { for (const a of [TRAIL, RINGS]) for (const e of a) mp(e); }
 export function seaFxFrame(dt, cells = [], rain = 0) {
-    const U = seaU, O = texOrigin;
-    for (let i = TRAIL.length - 1; i >= 0; i--) { const e = TRAIL[i]; e.w += e.spread * dt; e.s -= dt * (0.11 + 0.05 * e.s); if (e.s <= 0 && i === TRAIL.length - 1) TRAIL.pop(); }
+    const U = seaU, O = texOrigin, gone = e => !e || (e.s <= 0 && e.ls <= 0);
+    for (let i = TRAIL.length - 1; i >= 0; i--) { const e = TRAIL[i]; e.w += e.spread * dt; e.s -= dt * (0.11 + 0.05 * e.s); e.lw += e.lg * dt; e.ls -= dt * e.lf; if (i === TRAIL.length - 1 && gone(e) && gone(TRAIL[i - 1])) TRAIL.pop(); }
+    // (the oldest points fade out, by how far the head has come since the last one was dropped: nothing goes at a step)
+    const h = TRAIL[0], full = TRAIL.length === NT && h.live ? Math.min(1, Math.hypot(h.x - TRAIL[1].x, h.z - TRAIL[1].z) / h.gap) : 0, last = i => Math.min(1, Math.max(0, TRAIL.length - 1 - i - full) / 5);
     for (let i = RINGS.length - 1; i >= 0; i--) { const e = RINGS[i]; e.r += e.v * dt; e.s -= dt * e.fade; if (e.s <= 0) RINGS.splice(i, 1); }
-    for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) * Math.min(1, (TRAIL.length - 1 - i) / 5) * (e.wash ? -1 : 1) : 0); else U.trail[i].set(0, 0, 1, 0); }
+    for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) * last(i) * (e.wash ? -1 : 1) : 0); else U.trail[i].set(0, 0, 1, 0);
+        if (e) U.lines[i].set(e.side, e.lw, i < TRAIL.length ? Math.max(0, e.ls) * last(i) : 0, e.side > 0 ? 0.5 : 1); else U.lines[i].set(0, 1, 0, 1); }
     for (let i = 0; i < NR; i++) { const e = RINGS[i]; if (e) U.rings[i].set(e.x - O.x, e.z - O.y, e.r, e.s); else U.rings[i].set(0, 0, 1, 0); }
     U.uFx.value = TRAIL.length || RINGS.length ? 1 : 0;
     for (let i = 0; i < NC; i++) { const c = cells[i]; if (c) U.cells[i].set(c.x - O.x, c.z - O.y, c.R, 0); else U.cells[i].set(0, 0, 0, 0); }

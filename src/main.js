@@ -43,6 +43,9 @@ import { boat } from "./plane/boat.js";
 import { jetBody } from "./plane/jet.js";
 import { likeness } from "./plane/likeness.js";
 import { hullSpray, noSpray, spraying } from "./plane/spray.js";
+import { TOUCH, dustNow, groundKind, touchFrame } from "./plane/touch.js";
+import { shiftDust } from "./render/dust.js";
+import { LINES } from "./data/touch.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { auto, autoReset } from "./ui/auto.js";
@@ -130,7 +133,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftFx(mp, _turn); shiftRec(mp, _turn);
+    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -153,7 +156,7 @@ function hideAuthored() {
     if (atHome()) return null;
     if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, deck, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
     const hid = [];
-    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
+    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.air && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
     return hid;
 }
 let shoreT = -1, seaT = 0;
@@ -209,7 +212,7 @@ function waterFrame(dt) {
         // the hull: a wake that narrows as it climbs onto the step; the bow throws water aside while it ploughs, and
         // planing it leaves two flat sheets from the chines at the step
         const Y = SP.hull.spray, k = smooth(Y.v[0], Y.v[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
-        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V));
+        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
         // a few drops torn off the sheets (plane/spray.js), thrown further
         _sr.set(1, 0, 0).applyQuaternion(q);
         sprayAcc += dt * (V > 4 && st.wheels === 0 ? 4 + 9 * k : 0);
@@ -222,7 +225,8 @@ function waterFrame(dt) {
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
-        if (V > 1.2) seaTrail("plane", pos.x - _sf.x * 0.5, pos.z - _sf.z * 0.5, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k);
+        // (and in it the line each float draws, which stays longest: data/touch.js LINES)
+        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k, { v: V, line: { side: FLOATS.x, wide: LINES.wide[0], grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
         // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
         sprayAcc += dt * (V > 2 ? 4 + 26 * k : 0);
         while (sprayAcc >= 1) {
@@ -240,7 +244,7 @@ function waterFrame(dt) {
         const was = lowTip; lowTip = cut || low < -1 && over < (was ? 3.6 : 2.4) ? side : 0;
         if (lowTip) {
             if (was !== lowTip) seaTrailBreak(t.x, t.z);
-            seaTrail(cut ? "plane" : "wash", t.x, t.z, cut ? 0.7 : 1.1, 1.3, cut ? 1 : 0.85 * clamp(1 - over / 4.5, 0, 1));
+            seaTrail(cut ? "plane" : "wash", t.x, t.z, cut ? 0.7 : 1.1, 1.3, cut ? 1 : 0.85 * clamp(1 - over / 4.5, 0, 1), { v: V });
             sprayAcc += cut ? dt * 90 : 0;
             while (sprayAcc >= 1) {
                 sprayAcc -= 1; const r = Math.random();
@@ -250,7 +254,7 @@ function waterFrame(dt) {
         } else {
             const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
             if (was) seaTrailBreak(x, z);
-            if (s > 0.1) seaTrail("wash", x, z, 3.2, 1.3, Math.min(1, s));
+            if (s > 0.1) seaTrail("wash", x, z, 3.2, 1.3, Math.min(1, s), { v: V });
         }
     }
 }
@@ -392,6 +396,7 @@ function frame0(now) {
         p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
     waterFrame(dt); seaSoundFrame(dt);
+    touchFrame(state === "paused" ? 0 : dt, state, (x, z) => freshLevel(x, z) ?? seaHeight(groundAt, x, z, seaT));
     tickFx(dt);
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
@@ -486,7 +491,7 @@ window.__sky = {
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab, syncToggles,
     plane, cockpit, bake, unbake, SYSTEMS, registerSystem, haptics,
     // the authored aircraft and the post-processing (step 4a)
-    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt,
+    cycleGear, gearStep, gearWanted, gearWrong, hullReset, HULLS, fits, foldWings, folding, boat, jetBody, likeness, spraying, wheelAt, touch: { TOUCH, now: dustNow, kind: groundKind },
     risingAt, AIR, rigFor, lodFor, wantModels, modelRoot, dressRig, REST, POST, fxNow, applyPost, applyGfx, poseAircraft,
     // the authored islands (world/epic.js, world/epicland.js)
     camera, epic: Object.assign({}, epic, { EL: EPIC, info: epicInfo, ready: epicReady, drawn: epicDrawn, wooded: epicWooded, sound: waterSound }), finds, life: LIFE, nearby: nearbyViews, sealife: SEALIFE, creatureData: CREATURES, voices: VOICES,
