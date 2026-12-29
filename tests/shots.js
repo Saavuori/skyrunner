@@ -1112,6 +1112,19 @@ const SCENES = [
     // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
+    // Lanternwell's cave from the way through it (--only=430*)
+    { name: "430-cave-gate-in-noon", run: () => SH.isle([1180,45,66], [800,52,100], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "430-cave-gate-in-eve", run: () => SH.isle([1180,45,66], [800,52,100], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    { name: "431-cave-hall-noon", run: () => SH.isle([560,62,150], [240,45,125], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "431-cave-hall-eve", run: () => SH.isle([560,62,150], [240,45,125], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    { name: "432-cave-to-well-noon", run: () => SH.isle([60,72,55], [-470,110,-285], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "432-cave-to-well-eve", run: () => SH.isle([60,72,55], [-470,110,-285], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    { name: "433-cave-up-the-well-noon", run: () => SH.isle([-540,80,-350], [-720,230,-465], { key: "lanternwell", clock: 12, fov: 72 }) },
+    { name: "433-cave-up-the-well-eve", run: () => SH.isle([-540,80,-350], [-720,230,-465], { key: "lanternwell", clock: 16.8, fov: 72 }) },
+    { name: "434-cave-water-noon", run: () => SH.isle([330,34,188], [60,0,110], { key: "lanternwell", clock: 12, fov: 62 }) },
+    { name: "434-cave-water-eve", run: () => SH.isle([330,34,188], [60,0,110], { key: "lanternwell", clock: 16.8, fov: 62 }) },
+    { name: "435-cave-lamp-noon", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "435-cave-lamp-eve", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 16.8, fov: 66 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 

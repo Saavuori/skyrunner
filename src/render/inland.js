@@ -48,8 +48,9 @@ const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new
 
 // aWater: x depth (m, negative on the bank), y how broken (0 glass, 1 white), z heat (a hot pool's colour), w speed (m/s);
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
-// (dark: under a roof, how much light there is at a point, world/caveview.js)
-export function waterMaterial(V, dark = null) {
+// (cave: under a roof, what is different about water there: light() how much daylight it has, mirror(W, R) what it shows,
+// sun(W) whether the sun comes down on it; world/caveview.js and cavelight.js)
+export function waterMaterial(V, cave = null) {
     const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
     const depth = a.x, broken = a.y, hot = a.z.max(0), tar = a.z.negate().max(0), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
     const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k);
@@ -61,13 +62,20 @@ export function waterMaterial(V, dark = null) {
     const flow = mix(rip(fl(ph), 1), rip(fl(ph2).add(0.37), 1), ph.sub(0.5).abs().mul(2)).mul(broken.mul(0.5).add(0.2));
     // what floats on it stirs it as it does the sea: the wake, the floats' lines, the rings of a splash (render/sea.js)
     const by = stirred(W.xz.sub(seaU.uOrigin)).toVar();
-    const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15)).add(by.xy);
+    // (in a cave no wind reaches it: it slides by like oil, but for the rings where the roof drips into it)
+    let drips = vec2(0);
+    if (cave) {
+        const cell = floor(f.add(U.at).div(11)), h = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), turn = fract(t.mul(h.mul(0.14).add(0.16)).add(h.mul(7.3)));
+        const off = fract(f.add(U.at).div(11)).sub(vec2(fract(h.mul(17.3)).mul(0.5).add(0.25), fract(h.mul(41.9)).mul(0.5).add(0.25))).mul(11), d = length(off), x = d.sub(turn.mul(5.2));
+        drips = off.div(d.max(0.05)).mul(sin(x.mul(9))).mul(smoothstep(1.1, 0, abs(x))).mul(turn.oneMinus().mul(turn.oneMinus())).mul(smoothstep(0.35, 0.45, h)).mul(0.16).mul(smoothstep(500, 60, dist));
+    }
+    const g = (cave ? still.mul(0.55).add(flow.mul(0.06)).add(drips) : mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15))).add(by.xy);
     const N = normalize(vec3(g.x, 1, g.y));
     const R0 = reflect(Vw.negate(), N), R = normalize(vec3(R0.x, R0.y.abs().max(0.015), R0.z));
-    const fres = pow(max(dot(N, Vw), 0).oneMinus(), 5).mul(0.95).add(0.05);
+    const fres = pow(max(dot(N, Vw), 0).oneMinus(), cave ? 3 : 5).mul(cave ? 0.82 : 0.95).add(cave ? 0.18 : 0.05);
     // what the reflected ray meets: the mountains on the relief map, else the sky
-    let mirror = skyColor(R);
-    if (V.T.mirror) {
+    let mirror = cave ? cave.mirror(W, R) : skyColor(R);
+    if (V.T.mirror && !cave) {
         const n = V.T.mirror; let hitT = float(-1), prev = float(0), gap = float(-26), tt = 26;
         for (let i = 0; i < n; i++) {
             const d = float(tt), p = W.add(R.mul(d)), g1 = U.relief.sample(reliefUv(U, p.xz)).r.sub(p.y).toVar(), in_ = g1.greaterThan(0).and(hitT.lessThan(0));
@@ -86,7 +94,8 @@ export function waterMaterial(V, dark = null) {
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     const body = mix(mix(mix(vec3(0.27, 0.5, 0.38), vec3(0.2, 0.3, 0.2), run), mix(vec3(0.035, 0.19, 0.175), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
     const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
-    let c = mix(paintedLight(own), mirror, fres);
+    // (in a cave it is clear and nearly black: all one sees in it is what it mirrors, and the green floor where the sun reaches it)
+    let c = cave ? mix(paintedLight(mix(vec3(0.004, 0.022, 0.026), vec3(0.05, 0.3, 0.27).mul(smoothstep(3, 0.2, depth).add(0.35)), cave.sun(W))).mul(cave.light()), mirror, fres) : mix(paintedLight(own), mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
     c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK));
