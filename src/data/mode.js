@@ -5,7 +5,7 @@
 //                    record of its own (src/free.js); the full game's saves are not touched.
 //   MODE.free false  the full game
 // To try the other one without changing this: ?mode=full or ?mode=free in the address. Bump VERSION when it changes.
-export const VERSION = 8;
+export const VERSION = 9;
 
 export const MODE = { free: true };
 
@@ -15,6 +15,11 @@ export const OPEN_ISLES = {
     blank: "Dinosaur island", emberhorn: "Volcano", lanternwell: "Cave island", winterhark: "Ice fjord", hacklestone: "Stone blades", veilcrown: "Crater lake", choir: "Stone pillars",
     skyglass: "Salt mirror", palesand: "White dunes", highshade: "Umbrella trees", stillwater: "Reef",
 };
+
+// The plain islands of the chain that free flying leaves off its map and its list of places, by their numbers: main islands, and
+// the practice islands beside them. Nothing is near them to fly to. They are still there to be flown to; one the plane stands
+// on, or is being guided to, shows; the full game and old saves keep them all.
+export const OFF_CHART = { main: [7, 8, 9, 10, 11, 12, 13, 14], easy: [14] };
 
 // Where the herds are out of sight of such an island's strip (src/meet.js): what the HUD calls them, the animals it leads
 // to (data/epic.js herds), where the first of them graze (m from the island's middle; led to until the animals are in),

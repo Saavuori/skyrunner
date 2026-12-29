@@ -16,6 +16,17 @@ function helpers() {
         frames(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { now += dt * 1000; window.__raf(now); } },
         on() { return [...document.querySelectorAll(".panel.on")].map(p => p.id).join(); },
         click(sel) { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) throw new Error(`${sel} is not there to press`); e.click(); },
+        // an aircraft picked in a chooser, whose aircraft are folded under one button
+        plane(box, id) { this.click(`${box} [data-crafts]`); this.click(`${box} [data-plane="${id}"]`); },
+        // a place picked in a chooser's list as a player does it (its first big island, if none is named); returns its strip
+        pick(box, id) {
+            this.click(`${box} [data-unfold]`);
+            const b = document.querySelector(id ? `${box} [data-start="${id}"]` : `${box} .srow`), fold = b && b.closest("details");
+            if (fold && !fold.open) this.click(`${box} summary`);
+            const to = b && b.dataset.start;
+            this.click(`${box} [data-start="${to}"]`);
+            return to;
+        },
         // the visible text, with what a screen reader or a tooltip adds, and the lists' choices
         text() {
             const out = [], W = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
@@ -77,22 +88,32 @@ async function freeTest(browser, base, check, openGame) {
         const sight = q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight ? e.textContent : ""; };
         out.ver = [sight("#pMenu .ver")];
         for (const id of all) {
-            F.click(`#pMenu [data-plane="${id}"]`); F.frames(1);
+            F.plane("#pMenu", id); F.frames(1);
             out.got[id] = s.save.plane; out.stock[id] = Object.values(s.save.up).every(v => v === 0) && s.st.cargo === 0 && s.st.fuel === s.SP.cap;
         }
-        F.click('#pMenu [data-plane="runner"]');
+        F.plane("#pMenu", "runner");
+        // the island first and the aircraft under it, folded; both and Fly in sight together
+        out.order = [...document.querySelectorAll("#pMenu [data-unfold], #pMenu [data-crafts], #bPlay")].map(e => e.getBoundingClientRect()).every((r, i, a) => r.height >= 44 && r.top >= 0 && (!i || r.top >= a[i - 1].top));
+        out.crafts = [...document.querySelectorAll("#pMenu .craft")].filter(e => e.checkVisibility()).length;
         out.starts = s.free.starts().map(([g, l]) => [g, l.length]);
-        out.names = [...document.querySelectorAll("#pMenu select option")].map(o => o.textContent);
+        F.click("#pMenu [data-unfold]");
+        out.names = [...document.querySelectorAll("#pMenu .srow")].map(b => b.textContent);
+        out.signs = document.querySelectorAll("#pMenu .srow .sign").length;
+        out.lines = [...document.querySelectorAll("#pMenu .srow small")].filter(e => / m,|\d m\b/.test(e.textContent)).length;
+        out.folded = [...document.querySelectorAll("#pMenu details .srow")].filter(b => b.checkVisibility()).length;
+        out.small = [...document.querySelectorAll("#pMenu .srow, #pMenu summary, #pMenu [data-unfold], #pMenu [data-map]")].filter(b => b.checkVisibility() && b.getBoundingClientRect().height < 44).length;
+        F.click("#pMenu [data-unfold]");
         out.hidden = s.epic.epicPlaces().filter(e => e.sub).map(e => e.name).filter(n => out.names.some(o => o.includes(n)));
         F.click("#bPlay"); F.frames(1);
         out.flying = s.state; out.shown = F.on(); out.ver.push(sight("#verFly"));
         return out;
     });
     check("free flying is the game as it opens, with every aircraft to pick on a new save", first.free && first.panel === "pMenu" && first.all.length >= 4 && first.all.every(id => first.got[id] === id && first.stock[id]) && first.flying === "fly" && first.shown === "",
-        `${first.all.join(", ")}: each picked with one tap, as built, tank full; then Fly → ${first.flying}`);
+        `${first.all.join(", ")}: each picked from the unfolded aircraft, as built, tank full; then Fly → ${first.flying}`);
+    check("the island comes first in the chooser, the aircraft folded under it", first.order && !first.crafts && !first.lines, `start, aircraft, Fly in that order: ${first.order}; aircraft cards showing: ${first.crafts}; rows naming a strip's length: ${first.lines}`);
     check("the version is in sight in a phone's menu and in flight", /^Version \d+ /.test(first.ver[0]) && /^v\d+$/.test(first.ver[1]), first.ver.join("; "));
-    check("every ordinary island and the big islands are places to start, and no hidden strip is named", first.starts[0].join() === "Big islands,11" && /^Dinosaur island: The Blank \(/.test(first.names[0]) && first.starts.slice(1, 3).every(([, n]) => n === 15) && first.starts.slice(3).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
-        `${first.starts.map(([g, n]) => `${g}: ${n}`).join("; ")}; hidden ones named: ${first.hidden.join(", ") || "none"}`);
+    check("the big islands come first in the list, the small ones folded under a line, and no hidden strip is named", first.starts[0].join() === "Big islands,11" && /^Dinosaur islandThe Blank: /.test(first.names[0]) && first.signs === first.names.length && !first.folded && !first.small && first.starts[1].join() === "Islands,7" && first.starts[2][1] === 14 && first.starts.slice(3).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
+        `${first.starts.map(([g, n]) => `${g}: ${n}`).join("; ")}; hidden ones named: ${first.hidden.join(", ") || "none"}; first row "${first.names[0]}", ${first.signs} signs for ${first.names.length} rows, ${first.folded} folded ones showing, ${first.small} targets under 44 px`);
 
     // two aircraft take off and land, on two strips; the tank is full again and the card opens
     const flights = await p.evaluate(() => {
@@ -132,13 +153,13 @@ async function freeTest(browser, base, check, openGame) {
         F.click("#bRetry"); F.frames(1);
         out.again = { state: s.state, panel: F.on(), at: s.save.at, fuel: st.fuel > s.SP.cap * 0.999, alt: st.pos.y };
         out.second = await hit();
-        F.click("#bChangeCrash"); F.click('#pFly [data-plane="bush"]');
-        const sel = document.querySelector("#pFly select"); sel.value = "home.strip.easy.05"; sel.dispatchEvent(new Event("change", { bubbles: true }));
+        F.click("#bChangeCrash"); F.plane("#pFly", "bush");
+        F.pick("#pFly", "home.strip.easy.05");
         F.click("#flyGo"); F.frames(1);
         out.changed = { state: s.state, plane: s.save.plane, at: s.save.at, d: Math.round(Math.hypot(st.pos.x - s.islandOf(s.save.at).rw.x, st.pos.z - s.islandOf(s.save.at).rw.z)), built: s.land.includes(s.islandOf(s.save.at)) };
         // and in the air, from the pause menu
-        st.pos.y += 200; F.click("#pause"); F.click("#bChange"); F.click('#pFly [data-plane="twin"]'); out.waits = s.save.plane;
-        F.click("#flyBack"); out.back = F.on(); F.click("#bChange"); F.click('#pFly [data-plane="twin"]'); F.click("#flyGo");
+        st.pos.y += 200; F.click("#pause"); F.click("#bChange"); F.plane("#pFly", "twin"); out.waits = s.save.plane;
+        F.click("#flyBack"); out.back = F.on(); F.click("#bChange"); F.plane("#pFly", "twin"); F.click("#flyGo");
         out.air = { plane: s.save.plane, state: s.state };
         return out;
     });
@@ -170,7 +191,7 @@ async function freeTest(browser, base, check, openGame) {
         F.frames(4); for (let i = 0; i < 3000 && s.rp.on; i++) F.frames(1, 1 / 30);
         out.ended = [s.state, s.rp.on, F.on()].join();
         F.click("#flyReplay"); F.frames(10); s.endReplay(); out.cut = [s.state, s.rp.on, F.on()].join();
-        F.click('#pFly [data-plane="bush"]'); F.click("#flyGo"); F.frames(1); out.after = [s.state, s.save.plane, F.on()].join();
+        F.plane("#pFly", "bush"); F.click("#flyGo"); F.frames(1); out.after = [s.state, s.save.plane, F.on()].join();
         return out;
     });
     check("the landing can be watched again from the card", again1.playing === "replay,true," && again1.ended === "paused,false,pFly" && again1.cut === again1.ended && again1.after === "fly,bush,", `playing: ${again1.playing}; at its end: ${again1.ended}; cut short: ${again1.cut}; then Fly: ${again1.after}`);
@@ -178,13 +199,13 @@ async function freeTest(browser, base, check, openGame) {
     // the mainland: from the list and from the map, a landing there, and back to the islands in another aircraft
     await p.waitForFunction(() => __sky.free.starts().some(([g]) => g === "The mainland"), null, { timeout: 120000, polling: 250 }).catch(() => {});
     const over = await p.evaluate(() => {
-        const s = __sky, out = {}, choose = (box, v) => { const e = document.querySelector(box + " select"); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); };
+        const s = __sky, out = {}, choose = (box, v) => F.pick(box, v);
         F.click("#pause"); F.click("#bMenu");
-        const o = document.querySelector('#pMenu optgroup[label="The mainland"] option'); if (!o) return { none: true };
-        choose("#pMenu", o.value); F.click("#bPlay"); F.frames(3);
+        F.click("#pMenu [data-unfold]"); const gate = document.querySelector('#pMenu .sgroup[aria-label="The mainland"] .srow')?.dataset.start; F.click("#pMenu [data-unfold]"); if (!gate) return { none: true };
+        choose("#pMenu", gate); F.click("#bPlay"); F.frames(3);
         const up = () => ({ at: s.save.at, state: s.state, wheels: s.st.wheels, gen: !!s.islandOf(s.save.at).gen });
-        out.gate = o.value; out.list = up(); out.land = F.land(o.value).panel;
-        F.click('#pFly [data-plane="twin"]'); choose("#pFly", "home.strip.03"); F.click("#flyGo"); F.frames(3); out.home = { ...up(), plane: s.save.plane };
+        out.gate = gate; out.list = up(); out.land = F.land(gate).panel;
+        F.plane("#pFly", "twin"); choose("#pFly", "home.strip.03"); F.click("#flyGo"); F.frames(3); out.home = { ...up(), plane: s.save.plane };
         F.click("#pause"); F.click("#bMap"); F.click("#mapOver"); F.frames(3); out.map = up();
         F.click("#pause"); F.click("#bMap"); F.click("#mapOver"); F.frames(3); out.back = up();
         return out;
@@ -193,11 +214,37 @@ async function freeTest(browser, base, check, openGame) {
     check("the mainland can be flown from, by the list and by the map, and left again", !over.none && stands(over.list, over.gate) && over.list.gen && over.land === "pFly" && stands(over.home, "home.strip.03") && over.home.plane === "twin" && stands(over.map, over.gate) && stands(over.back, "home.strip.00"),
         over.none ? "its first strip never joined the list" : `list → ${over.list.at}, landed (${over.land}); then the ${over.home.plane} at ${over.home.at}; map → ${over.map.at} → ${over.back.at}`);
 
+    // the map's list, the far chain off it, and the gamepad's way round both
+    const chart = await p.evaluate(() => {
+        const s = __sky, out = {}, far = "home.strip.09", ids = () => s.atlas.model.places.map(q => q.id);
+        F.click("#pause"); F.click("#bMap");
+        out.far = ids().filter(id => /^home\.(island|islet)\.(0[7-9]|1[0-4])|^home\.easy\.14$/.test(id));
+        F.click("#mapSheet .lhead");   // (folded on a screen this short)
+        out.rows = document.querySelectorAll('#mapSheet .sgroup[aria-label="Big islands"] .srow').length;
+        out.listed = !!document.querySelector(`#mapSheet [data-start="${far}"]`);
+        F.click('#mapSheet [data-start^="epic.choir"]'); out.picked = s.atlas.sel; F.click('#mapSheet [data-act="unsel"]'); out.again = !!document.querySelector("#mapSheet .lhead");
+        // a pad: down to a button, A presses it, B closes the map
+        const pad = { connected: true, index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) }, real = navigator.getGamepads;
+        navigator.getGamepads = () => [pad];
+        const press = i => { pad.buttons[i] = { pressed: true, value: 1 }; F.frames(1); pad.buttons[i] = { pressed: false, value: 0 }; F.frames(1); };
+        const seen = new Set();
+        for (let i = 0; i < 30; i++) { press(13); seen.add(document.activeElement); }
+        const all = [...document.querySelectorAll("#pMap button, #pMap summary")].filter(e => e.checkVisibility());
+        out.missed = all.filter(e => !seen.has(e)).length; out.dbg = `${seen.size} of ${all.length}: ` + [...seen].map(e => e.id || e.tagName + "." + e.className).join(" ") + " / missed " + all.filter(e => !seen.has(e)).map(e => e.id || e.className).join(" ");
+        press(1); out.closed = !s.atlas.open && s.state === "paused";
+        press(13); out.focus = document.activeElement.closest(".panel")?.id;
+        navigator.getGamepads = real;
+        F.click("#bResume");
+        return out;
+    });
+    check("the map lists the big islands, leaves out the far chain, and a gamepad gets round it", !chart.far.length && chart.rows === 11 && !chart.listed && /^epic\.choir/.test(chart.picked) && chart.again && !chart.missed && chart.closed && chart.focus === "pPause",
+        `${chart.rows} big islands listed; off the chart still shown: ${chart.far.join() || "none"}; picked ${chart.picked}; ${chart.missed} buttons the d-pad missed; B closed it: ${chart.closed}; then focus in ${chart.focus}`);
+
     // the dinosaur island: from the list, a flight off its strip and a landing back on it
     const dino = await p.evaluate(() => {
         const s = __sky, out = {};
-        F.click("#pause"); F.click("#bMenu"); F.click('#pMenu [data-plane="runner"]');
-        const o = document.querySelector('#pMenu optgroup[label="Big islands"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); F.click("#bPlay"); s.setWeather("calm"); s.setWind(0); F.frames(3);
+        F.click("#pause"); F.click("#bMenu"); F.plane("#pMenu", "runner");
+        const value = F.pick("#pMenu"); F.click("#bPlay"); s.setWeather("calm"); s.setWind(0); F.frames(3);
         out.at = s.save.at; out.state = s.state; out.wheels = s.st.wheels;
         // a few live in view of the start, on dry level ground clear of the strip; the arrow leads to the other herds, and
         // once there it points to the next island again
@@ -207,7 +254,7 @@ async function freeTest(browser, base, check, openGame) {
         // (clear of the strip too)
         const rw = s.islandOf(s.save.at).rw; out.side = Math.abs((I.X + h.at[0] - rw.x) * -rw.dz + (I.Z + h.at[1] - rw.z) * rw.dx);
         F.frames(12); out.led = name(); s.meet.meetAt({ x: I.X + 1420, z: I.Z - 190 }, null); F.frames(12); out.after = name();
-        out.run = F.takeOff(); out.land = F.land(o.value).panel;
+        out.run = F.takeOff(); out.land = F.land(value).panel;
         F.click("#flyMenu"); return out;
     });
     check("the dinosaur island can be chosen in the menu and flown from", /^epic\.blank/.test(dino.at) && dino.state === "fly" && dino.wheels >= 2 && dino.run > 60 && dino.land === "pFly", `at ${dino.at} on ${dino.wheels} wheels, off in ${dino.run} m, landed again (${dino.land})`);
@@ -277,7 +324,7 @@ async function freeTest(browser, base, check, openGame) {
     const kept = await p.evaluate(() => {
         const s = __sky, out = { text: localStorage.getItem("skyrunner-v2-slot0") }, sv = s.save;
         out.start = { at: sv.at, plane: sv.plane, visited: sv.visited.length, up: Object.values(sv.up).some(v => v), job: sv.job, coins: sv.coins };
-        F.click('#pMenu [data-plane="twin"]'); F.click("#bPlay");
+        F.plane("#pMenu", "twin"); F.click("#bPlay");
         F.takeOff(); const l = F.land("home.strip.easy.03"); out.landed = l.state;
         // a secret found and the island's bonus: only in free flying's own record
         const isle = s.epic.epicIsle("veilcrown"); s.finds.record(s.save, isle, isle.D.finds[0]); s.saves.persist(s.save);
@@ -315,7 +362,7 @@ async function freeTest(browser, base, check, openGame) {
         out.slot = localStorage.getItem("skyrunner-v2-slot0");
         return out;
     });
-    check("slots and starting afresh leave the full game alone", slots.two.finds === 0 && slots.two.at === "home.strip.00" && slots.one.finds === 1 && slots.one.plane === "twin" && slots.fresh.finds === 0 && slots.fresh.visited === 1 && slots.fresh.state === "fly" && slots.fresh.starts === 15 && slots.slot === fixture,
+    check("slots and starting afresh leave the full game alone", slots.two.finds === 0 && slots.two.at === "home.strip.00" && slots.one.finds === 1 && slots.one.plane === "twin" && slots.fresh.finds === 0 && slots.fresh.visited === 1 && slots.fresh.state === "fly" && slots.fresh.starts === 7 && slots.slot === fixture,
         `slot 2 new, slot 1 as left; afresh: at ${slots.fresh.at}, ${slots.fresh.finds} secrets, ${slots.fresh.starts} islands to start from; the full game's save ${slots.slot === fixture ? "the same" : "CHANGED"}`);
     await p.context().close();
     check("no page errors in free flying", !errs.length, errs.join(" | ") || "none");

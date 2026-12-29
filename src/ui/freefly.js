@@ -1,19 +1,19 @@
 import { $ } from "../util.js";
 import { AC, persist, save, spec } from "../progress.js";
-import { FLY_WORDS, OPEN_ISLES } from "../data/mode.js";
-import { byId, islandOf } from "../world/islands.js";
-import { SURF, stripSuits } from "../world/jobs.js";
-import { epicPlaceId } from "../world/ids.js";
-import { FD, onGateway, wantGateway } from "../world/fields.js";
+import { FLY_WORDS } from "../data/mode.js";
+import { islandOf } from "../world/islands.js";
+import { onGateway, wantGateway } from "../world/fields.js";
 import { isNight, applySky, setClock } from "../world/daytime.js";
-import { CHARTED, level, visit } from "../discovery.js";
+import { visit } from "../discovery.js";
 import { engGain, ac } from "../audio.js";
 import { dressPlane } from "../plane/upgrades.js";
 import { REC, startReplay } from "../replay.js";
 import { arrival, play, show, spawnOn, state, taxiOn } from "../game.js";
 import { openAtlas } from "./atlas.js";
+import { listHtml, signSvg, starts, words } from "./startlist.js";
 import { target } from "../game.js";
 import { FREE } from "../mode.js";
+export { starts };
 
 // ---------- free flying's chooser ----------
 // One control, the aircraft and the place to start from, in two places: the main menu (picks show at once behind it),
@@ -24,32 +24,30 @@ const pick = { plane: null, at: null };
 let why = "change", back = null;
 const now = () => ({ plane: pick.plane || save.plane, at: pick.at || save.at });
 
-// what the list calls an island that is offered from the start (data/mode.js OPEN_ISLES), or nothing for any other
-const openName = is => Object.keys(OPEN_ISLES).filter(k => is.id === epicPlaceId(k)).map(k => OPEN_ISLES[k])[0];
-// the strips to start from, in groups, nearest home first
-export function starts() {
-    const G = { open: [], islands: [], practice: [], found: [], mainland: [] }, seen = new Set();
-    const add = is => {
-        if (!is || !is.rw || seen.has(is.id)) return;
-        seen.add(is.id);
-        (is.gen ? G.mainland : openName(is) ? G.open : is.epic ? G.found : is.easy ? G.practice : G.islands).push(is);
-    };
-    for (const id of Object.keys(save.places)) if (level(save, id) >= CHARTED) add(byId(id));
-    add(islandOf(save.at));
-    if (FD.gateway) add(FD.gateway);
-    G.islands.sort((a, b) => a.n - b.n); G.practice.sort((a, b) => a.n - b.n);
-    const order = Object.keys(OPEN_ISLES).map(k => epicPlaceId(k)); G.open.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    return [["Big islands", G.open], ["Islands", G.islands], ["Practice strips, easy to land on", G.practice], ["Found by you", G.found], ["The mainland", G.mainland]].filter(([, l]) => l.length);
+// which choosers have their list of places unfolded, in it the small islands, and which their aircraft
+const unfolded = new WeakSet(), smalls = new WeakSet(), hangar = new WeakSet();
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function pickerHtml(el) {
+    const P = now(), is = islandOf(P.at), [title, line] = words(is, P.plane), open = unfolded.has(el), crafts = hangar.has(el);
+    // the island first; the aircraft folded away under it, like the list of places
+    return `<div class="from"><button type="button" class="startbtn" data-unfold aria-expanded="${open}">${signSvg(is)}<span><i>Start from</i><b>${title}</b>${line ? `<small>${line}</small>` : ""}</span>${CHEV}</button><button class="alt" data-map>Map</button></div>
+        <div class="startlist"${open ? "" : " hidden"}>${open ? listHtml({ at: P.at, plane: P.plane, fold: smalls.has(el) }) : ""}</div>
+        <button type="button" class="startbtn craftbtn" data-crafts aria-expanded="${crafts}" style="--paint:${AC[P.plane].paint}"><span><i>Aircraft</i><b>${AC[P.plane].name}</b></span>${CHEV}</button>
+        <div class="crafts" role="radiogroup" aria-label="Aircraft"${crafts ? "" : " hidden"}>${Object.entries(AC).map(([id, a]) => `<button class="craft${id === P.plane ? " sel" : ""}" role="radio" aria-checked="${id === P.plane}" data-plane="${id}" style="--paint:${a.paint}"><b>${a.name}</b><span>${FLY_WORDS[id] || ""}</span></button>`).join("")}</div>`;
 }
-const surface = rw => (SURF[rw.surf] || SURF.paved).name.replace(/ (runway|strip)$/, "");
-const suits = (rw, id) => { const w = stripSuits(rw, AC[id].jet); return w && `, ${w} for this jet`; };
-function pickerHtml() {
-    const P = now();
-    return `<div class="crafts" role="radiogroup" aria-label="Aircraft">${Object.entries(AC).map(([id, a]) => `<button class="craft${id === P.plane ? " sel" : ""}" role="radio" aria-checked="${id === P.plane}" data-plane="${id}" style="--paint:${a.paint}"><b>${a.name}</b><span>${FLY_WORDS[id] || ""}</span></button>`).join("")}</div>
-        <div class="from"><label><span>Start from</span><select data-from>${starts().map(([g, l]) => `<optgroup label="${g}">${l.map(is => `<option value="${is.rw.id}"${is.rw.id === P.at ? " selected" : ""}>${openName(is) ? `${openName(is)}: ` : ""}${is.name} (${Math.round(is.rw.len)} m, ${surface(is.rw)}${suits(is.rw, P.plane)})</option>`).join("")}</optgroup>`).join("")}</select></label><button class="alt" data-map>Map</button></div>`;
+// the chooser wherever it is showing, its list staying where it was scrolled to and the same button focused
+export function syncPicker() {
+    if (!FREE) return;
+    for (const el of document.querySelectorAll(".picker")) {
+        const top = (el.querySelector(".startlist") || {}).scrollTop, on = el.contains(document.activeElement) && document.activeElement.dataset;
+        const q = on && (on.start ? `[data-start="${on.start}"]` : on.plane ? `[data-plane="${on.plane}"]` : "unfold" in on ? "[data-unfold]" : "crafts" in on ? "[data-crafts]" : "map" in on ? "[data-map]" : "");
+        el.innerHTML = pickerHtml(el);
+        const list = el.querySelector(".startlist"), d = el.querySelector("details");
+        list.scrollTop = top || 0;
+        if (d) d.addEventListener("toggle", () => d.open ? smalls.add(el) : smalls.delete(el));
+        if (q) el.querySelector(q)?.focus({ preventScroll: true });
+    }
 }
-// the chooser wherever it is showing
-export function syncPicker() { if (FREE) for (const el of document.querySelectorAll(".picker")) el.innerHTML = pickerHtml(); }
 // the picks made: the aircraft and the strip are the ones flown from now on
 function apply() {
     const P = now(), is = islandOf(P.at);
@@ -77,6 +75,7 @@ const TITLES = { change: "Change aircraft or place", crash: "Change aircraft or 
 export function openFly(w) {
     why = w; back = w === "change" ? "pPause" : w === "crash" ? "pCrash" : null;
     pick.plane = pick.at = null;
+    for (const el of document.querySelectorAll(".picker")) { unfolded.delete(el); smalls.delete(el); hangar.delete(el); }
     if (engGain) engGain.gain.setTargetAtTime(0, ac.currentTime, 0.2);
     render();
     show("pFly");
@@ -114,12 +113,29 @@ for (const el of document.querySelectorAll(".picker")) {
     el.addEventListener("click", e => {
         const b = e.target.closest("button");
         if (!b) return;
-        if (b.dataset.plane) { choose({ plane: b.dataset.plane }); const s = el.querySelector(".craft.sel"); if (s) s.focus({ preventScroll: true }); }
-        else if ("map" in b.dataset) openAtlas({ mode: "pick", here: islandOf(now().at), target, onStart: id => choose({ at: id }) });
+        if (b.dataset.plane) { hangar.delete(el); choose({ plane: b.dataset.plane }); el.querySelector("[data-crafts]").focus({ preventScroll: true }); }
+        else if ("crafts" in b.dataset) {
+            hangar.has(el) ? hangar.delete(el) : hangar.add(el);
+            unfolded.delete(el);
+            syncPicker();
+            const s = el.querySelector("[data-crafts]");
+            s.focus({ preventScroll: true });
+            if (hangar.has(el)) s.scrollIntoView({ block: "start" });
+        }
+        else if ("unfold" in b.dataset) {
+            unfolded.has(el) ? unfolded.delete(el) : unfolded.add(el);
+            hangar.delete(el);
+            syncPicker();
+            const s = el.querySelector("[data-unfold]");
+            s.focus({ preventScroll: true });
+            // (the list comes into view under its button)
+            if (unfolded.has(el)) s.scrollIntoView({ block: "start" });
+        }
+        else if (b.dataset.start) { unfolded.delete(el); choose({ at: b.dataset.start }); el.querySelector("[data-unfold]").focus({ preventScroll: true }); }
+        else if ("map" in b.dataset) openAtlas({ mode: "pick", here: islandOf(now().at), target, plane: now().plane, onStart: id => choose({ at: id }) });
     });
-    el.addEventListener("change", e => { if ("from" in e.target.dataset) choose({ at: e.target.value }); });
 }
 if (FREE) {
     // the mainland's first strip takes a while to work out: it joins the list when it is known
-    wantGateway(); onGateway(() => { if (!document.activeElement || document.activeElement.tagName !== "SELECT") syncPicker(); });
+    wantGateway(); onGateway(syncPicker);
 }
