@@ -3937,7 +3937,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         bp.on("pageerror", e => berr.push(e.message));
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: "low" })); window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "the generated land gets its scans too", "on Balanced too the impostors look like their models, morning and evening"].forEach(n => check(n, false, why));
+        if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "the generated land gets its scans too", "on Balanced too the impostors look like their models, morning and evening", "a phone's ground settles over the mainland, and leaves nothing behind"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
@@ -3971,6 +3971,20 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 say.push(`${hour} h ${mean.toFixed(2)}× (${Math.min(...L).toFixed(2)} to ${Math.max(...L).toFixed(2)})`);
             }
             check("on Balanced too the impostors look like their models, morning and evening", bad.length === 0 && berr.length === 0, bad.length ? bad.join("; ") : `as bright as the models: ${say.join(", ")}`);
+            // over the mainland: the ground's tiles come, and then stay (once, the coarse ones above those drawn were thrown away and made again for
+            // ever: Low's cache is small), and the far trees' old lists don't stay on the graphics card when new ones take their place
+            const ti = await bp.evaluate(async () => {
+                const s = window.__sky, W = s.world, st = s.st, mem = (await import("/src/render/graphics.js")).renderer.info.memory, b = W.findBiome("tropical");
+                let now = window.__at = Math.max(window.__at || 0, performance.now());
+                const go = km => { const p = W.along(km, b.deg); W.teleport(p, Math.max(0, W.streamedAt(p)) + 70, (b.deg + 40) * Math.PI / 180, 41); st.parked = false; st.wheels = 0; return [st.pos.clone(), st.vel.clone(), st.q.clone()]; };
+                const settle = async at => { let calm = 0, n = 0, last = -1; for (const t0 = performance.now(); calm < 8 && performance.now() - t0 < 25000; n++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const i = W.info(); calm = W.idle() && i.drawn === last && ["ready", "failed"].includes(i.flora.state) ? calm + 1 : 0; last = i.drawn; await new Promise(r => setTimeout(r, 8)); } return { calm, n }; };
+                let at = go(b.km); const first = await settle(at), i0 = W.info(); let lo = i0.drawn, hi = i0.drawn;
+                for (let k = 0; k < 120; k++) { window.__raf(now += 16.7); st.pos.copy(at[0]); st.vel.copy(at[1]); st.q.copy(at[2]); const d = W.info().drawn; lo = Math.min(lo, d); hi = Math.max(hi, d); if (k % 4 === 0) await new Promise(r => setTimeout(r, 4)); }
+                const i1 = W.info(), size = []; for (let k = 1; k <= 3; k++) { size.push(mem.attributesSize / 1e6); await settle(at = go(b.km + k)); } size.push(mem.attributesSize / 1e6);
+                window.__at = now; return { ...first, lo, hi, made: i1.made - i0.made, gone: i1.evicted, cached: i1.cached, trees: i1.flora.imp, grew: size[3] - size[1] };
+            });
+            check("a phone's ground settles over the mainland, and leaves nothing behind", ti.calm >= 8 && ti.lo > 100 && ti.lo === ti.hi && ti.made === 0 && ti.trees > 100 && ti.grew < 0.5,
+                `${ti.calm >= 8 ? "still" : "NOT still"} after ${ti.n} frames; then ${ti.lo} to ${ti.hi} tiles drawn and ${ti.made} made in 120 frames, ${ti.cached} kept; ${ti.trees} far trees, their lists ${ti.grew.toFixed(1)} MB larger two places further on`);
         }
         await bp.close();
     }

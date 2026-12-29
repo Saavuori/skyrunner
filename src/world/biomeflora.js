@@ -8,7 +8,7 @@ import { conform, kit, wantKit } from "./envkit.js";
 import { hasRelief } from "./scanground.js";
 import { PLAIN } from "../data/surfaces.js";
 import { FADE, LEAVES, ROW, fadeColor, fades, setFade } from "../render/fade.js";
-import { BITS, bandGeometry, thinned, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
+import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 import { Patches, culled } from "../render/culled.js";
@@ -184,6 +184,7 @@ function rebuildImpostors(list) {
             j++;
         }
     }
+    freeBuffers(I.geo);
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(AP, 4));
     I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(AQ, 4));
     I.geo.setAttribute("aN", new THREE.InstancedBufferAttribute(AN, 1)); I.geo.setAttribute("aL", new THREE.InstancedBufferAttribute(AL, 4));

@@ -1584,6 +1584,10 @@ its own leaves as far as it is a model: they go one by one with distance, and th
 low over the dinosaur island's forest takes the graphics card 13.6 ms, before 14.3. The trunks and limbs still change at 200 m, dissolving.
 Also put right: over the mainland some frames were not drawn, a fault of the round before (what stands still was not sent its new lists of trees).
 
+**The ground on phones stays** (29 December 2026). On *Low* the mainland's ground was thrown away and made again for ever, falling back to its
+coarsest shape each time. It now loads once and stays: a scene that took 57 seconds to be ready takes 9. On every setting, the lists of far
+trees no longer pile up in the graphics card's memory as you fly (67 MB in 40 seconds on *Ultra*).
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

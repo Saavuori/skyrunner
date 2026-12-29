@@ -55,7 +55,7 @@ export const ST = {
     drawn: new Set(),      // records drawn this frame
     workers: [], idle: [], jobs: new Map(), nextId: 1, failed: false,
     uploads: [],           // records made, waiting for their mesh
-    frame: 0, frameNo: -1, wanted: new Map(),
+    frame: 0, chosen: 0, frameNo: -1, wanted: new Map(),
     stats: { drawn: 0, visible: 0, queued: 0, active: 0, cached: 0, made: 0, hits: 0, misses: 0, cancelled: 0, discarded: 0, evicted: 0, ms: 0, uploads: 0, bytes: 0, pool: 0, empty: 0, mode: "", gen: {}, props: 0, roots: 0, frameNo: 0 },
 };
 // a record: { key, t, level, state ("queued", "active", "made"), pri, seen (frame last wanted), used (frame last
@@ -711,7 +711,7 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
     const L = ST.last, fresh = !ST.list || (ST.frame & 1) === 0 || ST.frameNo !== L.no || Math.hypot(cam.x - L.x, cam.y - L.y, cam.z - L.z) > 100;
     let list = ST.list;
     if (fresh) {
-        list = ST.list = select(cam, vel);
+        ST.chosen = ST.frame; list = ST.list = select(cam, vel);
         ST.last = { x: cam.x, y: cam.y, z: cam.z, no: ST.frameNo };
         // drop the queued tiles nobody wants now
         for (const [k, r] of ST.cache) if (r.state === "queued" && r.seen !== ST.frame) { ST.cache.delete(k); S.cancelled++; }
@@ -763,12 +763,14 @@ export function streamFrame(cam = camera.position, vel = _p.set(0, 0, 0)) {
     S.ms += (performance.now() - t0 - S.ms) * 0.05;
 }
 // the least recently drawn made tiles go once the cache is over its size, a few more than that at once (so that
-// the sort is not done every frame)
+// the sort is not done every frame). Never one that the last choice wanted, drawn or not: the coarse tiles above the drawn ones,
+// too. (They are chosen every other frame, and on the frames between it looked as if nobody wanted those: with Low's small cache they
+// were thrown away and made again for ever, 70 a second, and the ground fell back to its coarsest tiles each time)
 function evict(n) {
     const T = ST.T;
     if (n <= T.cache) return;
     const to = Math.floor(T.cache * 0.94);
-    const old = [...ST.cache.values()].filter(r => (r.state === "made" || r.state === "upload") && r.used !== ST.frame && r.seen !== ST.frame).sort((a, b) => Math.max(a.used, a.seen) - Math.max(b.used, b.seen));
+    const old = [...ST.cache.values()].filter(r => (r.state === "made" || r.state === "upload") && r.used < ST.chosen && r.seen < ST.chosen).sort((a, b) => Math.max(a.used, a.seen) - Math.max(b.used, b.seen));
     for (let i = 0; i < old.length && n > to; i++, n--) { dropMesh(old[i]); ST.cache.delete(old[i].key); ST.stats.evicted++; }
 }
 // the tiles into the sea's shore map (render/sea.js drawShore): their heights, through the shore material, from cam

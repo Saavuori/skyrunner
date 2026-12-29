@@ -285,6 +285,9 @@ export function impostorMaterial(arr, nArr, U) {
     }
     return m;
 }
+// Before a geometry is given new lists: the graphics card's copies of the old ones are let go. three.js does that only when a geometry is
+// disposed of; a list merely replaced stays there until the browser happens to clear it up (5 MB for a forest, at every new tile of ground)
+export const freeBuffers = g => g.dispose();
 // every island's plants into the one impostor list
 function rebuildImpostors() {
     const I = FL.imp, own = [...FL.islands].filter(is => !is.ownImpostors), n = own.reduce((s, is) => s + is.flora.n, 0);
@@ -298,6 +301,7 @@ function rebuildImpostors() {
             Qa[k * 4] = F.kind[i]; Qa[k * 4 + 1] = F.yaw[i]; Qa[k * 4 + 2] = F.tint[i]; Qa[k * 4 + 3] = F.keep[i];
         }
     }
+    freeBuffers(I.geo);
     I.geo.setAttribute("aP", new THREE.InstancedBufferAttribute(P, 4));
     I.geo.setAttribute("aQ", new THREE.InstancedBufferAttribute(Qa, 4)); I.geo.setAttribute("aL", new THREE.InstancedBufferAttribute(La, 4));
     const N = new Float32Array(Math.max(1, n)); let j = 0;
