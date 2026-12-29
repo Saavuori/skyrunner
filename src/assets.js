@@ -36,7 +36,9 @@ export const wantAsset = async id => { await parsed; if (starter) starter(id); r
 // What the menu waits for comes first and alone: among five hundred files of scenery the aircraft's model took its 15 s and more to come over an ordinary
 // line, and the menu waited out its time. The others start when these are in, or FIRST_MS after they could first be asked for
 // (the loaders have to come first: on a slow computer they took all of that time, and the scenery went ahead). Say which before loadAssets
-let first = new Set(), openGate; const gate = new Promise(ok => openGate = ok), FIRST_MS = 30000;
+// (also how long the menu waits for the aircraft, main.js. A test on a computer without a graphics card lengthens it: it checks the order, not the clock)
+export const FIRST_MS = window.__skyFirstMs || 15000;
+let first = new Set(), openGate; const gate = new Promise(ok => openGate = ok);
 export const loadFirst = ids => { first = new Set(ids); };
 // a file's address, for what reads it by itself (render/pixels.js), or null if it isn't listed
 export const assetUrl = async id => { await parsed; await gate; return urls.get(id) || null; };
