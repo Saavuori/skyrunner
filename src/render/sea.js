@@ -337,7 +337,7 @@ const seaMaterial = ({ displace, waves }) => {
     // narrows), elsewhere by the true depth. It is the beach's own colour, a little bluer the deeper, grained like a bed
     const stripDepth = shelf.near.greaterThan(0.5).select(shelf.depth, displace ? lagoonDepth(p.add(S.uOrigin)) : depth);
     const grain = texture(noiseTex, p.div(2.3)).r, patch = texture(noiseTex, p.div(19)).g;
-    const stripK = paleOf(stripDepth.mul(patch.sub(0.5).mul(0.35).add(1))).mul(shelf.near.greaterThan(0.5).select(sstep(5, 42, shelf.wide), displace ? G.on : onMap)).toVar();
+    const stripK = paleOf(stripDepth.mul(displace ? patch.sub(0.5).mul(0.14).add(1) : float(1))).mul(shelf.near.greaterThan(0.5).select(sstep(5, 42, shelf.wide), displace ? G.on : onMap)).toVar();
     const stripColour = paintedLight(mix(STRIP_SAND, STRIP_AQUA, smoothstep(0.05, 1, stripDepth))).mul(dayHere).mul(grain.sub(0.5).mul(0.16).add(patch.sub(0.5).mul(0.1)).add(1.04));
     body = mix(body, stripColour, stripK.mul(0.8));
     const mirrored = skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;

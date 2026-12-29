@@ -462,7 +462,7 @@ function helpers() {
             s.setCam(cam, true); if (cam === "orbit") Object.assign(s.cam.orbit, orbit);
             for (let i = 0, touched = false; i < 1800 && s.state === "fly"; i++) { touched = touched || st.wade > 0; s.stick.y = touched ? after : stick; st.thr = touched && st.vel.length() < 9 ? 0 : thr; this.frames(1); if (touched && st.vel.length() < 0.4) break; if (touched && t < 8 && i && st.wade > 0) { for (let k = 0; k < t * 60; k++) { s.stick.y = after; this.frames(1); } break; } }
             if (s.state !== "fly") this.frames(Math.round(t * 60));
-            this.quiet(); console.log(`sight wade ${(1.8 * off / B.W).toFixed(2)} m: ${s.state}, ${st.vel.length().toFixed(1)} m/s, wade ${st.wade.toFixed(2)}, ${s.touch.now()} puffs, ${s.state === "fly" ? "" : document.getElementById("crashWhy").textContent}`);
+            this.quiet(); console.log(`sight wade ${(1.8 * off / B.W).toFixed(2)} m: ${s.state}, ${st.vel.length().toFixed(1)} m/s, wade ${(st.wade || 0).toFixed(2)}, ${s.touch.now()} puffs, ${s.state === "fly" ? "" : document.getElementById("crashWhy").textContent}`);
         },
         // close over the water by that beach, looking along it: what the shallows look like where an aeroplane stands
         async shoreView({ off = 16, up = 4, from = -18, to = 8, at = 14, fov = 55 } = {}) {
