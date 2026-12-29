@@ -43,7 +43,8 @@ import { tier, tierOf } from "../render/tier.js";
 // impostors, near the camera as models with every other island's (world/flora.js).
 // Everything is made in Web Workers (world/epicgen.js) and put into the scene a piece or a few a frame.
 // The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
-export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null };
+export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null, want: new Set() };
+// (want: islands held ready however far off they are: a challenge's, src/run.js)
 // a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
 const TOP = 2816, CHUNK = 1056;
 // (the trees can have a tier of their own: Settings, Graphics)
@@ -600,7 +601,7 @@ function choose(cam, heading) {
     for (const isle of epicIsles) {
         const V = EL.views.get(isle.key), dx = isle.X - cam.x, dz = isle.Z - cam.z, c = Math.hypot(dx, dz), d = c - isle.D.R;
         // (one held already is let go a little later than it was taken up)
-        if (d < (V ? BUILD.always + 3000 : BUILD.always) || (d < (V ? BUILD.drop : nearOf(isle)) && seenShare(isle, cam.x, cam.y, cam.z) >= BUILD.least * (V ? 0.4 : 1))) must.add(isle);
+        if (EL.want.has(isle.key) || d < (V ? BUILD.always + 3000 : BUILD.always) || (d < (V ? BUILD.drop : nearOf(isle)) && seenShare(isle, cam.x, cam.y, cam.z) >= BUILD.least * (V ? 0.4 : 1))) must.add(isle);
         else if (d < QUIET) rest.push([d - BUILD.lean * (heading ? (dx * heading.x + dz * heading.z) / Math.max(c, 1) : 0), isle]);
     }
     return [must, rest.sort((a, b) => a[0] - b[0]).map(r => r[1])];

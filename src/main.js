@@ -111,6 +111,10 @@ import { noiseBurst, seaSound, useContext } from "./audio.js";
 import "./ui/map.js";
 import { flyNow, openFly, starts, syncPicker } from "./ui/freefly.js";
 import { tier, tierOf } from "./render/tier.js";
+import { PIPES } from "./render/engine.js";
+import { active, board, challengeStep, leaveChallenge, run, startChallenge } from "./run.js";
+import { challengeLine } from "./ui/challenges.js";
+import { courseFrame } from "./render/course.js";
 
 // ---------- render loop ----------
 export { camF };
@@ -275,14 +279,29 @@ function frame(now) {
 // seconds to make, and for its trees, whose files may still be on their way (on a first visit): a cover says so meanwhile,
 // for 45 s at most (a slow phone, a slow line) or 20 s from when the ground is there, if that is later; and that
 // island's work goes before the others'
-let groundT = 0, treesT = 0;
+let groundT = 0, treesT = 0, quiet = 0, heldT = 0;
 function groundWait(now) {
-    const isle = FREE && (state === "menu" || state === "fly") && st.vel.lengthSq() < 1 && atHome() && islandOf(save.at).epic;
+    // (a challenge waits for its island too, in either game, before the aircraft moves: src/run.js)
+    const course = active() && !run.over && run.t === 0 && state === "fly";
+    const isle = atHome() && (course || (FREE && (state === "menu" || state === "fly") && st.vel.lengthSq() < 1)) && (course ? run.G.isle : islandOf(save.at).epic);
     const ground = isle && epicDrawn(isle);
-    if (!isle || (ground && epicWooded(isle))) groundT = treesT = 0; else { groundT ||= now; if (ground) treesT ||= now; }
-    const on = groundT > 0 && (now - groundT < 45000 || (treesT > 0 && now - treesT < 20000));
+    // and, for a challenge, everything round it in view: the trees' leaves, the scenery, the materials on their way. It has
+    // to have been so for a few frames on end (a thing is asked for when it is first drawn); trying again, all is there
+    let more = false;
+    if (course) {
+        const sc = ground && epicWooded(isle) && sceneryState(), busy = !sc || sc.pending || sc.queued || PIPES.pending;
+        quiet = busy ? 0 : quiet + 1;
+        heldT ||= now;
+        // (and the first time, long enough to read the one line that matters)
+        more = (quiet < (run.seen ? 2 : 20) || run.brief && now - heldT < 3500) && now - heldT < 45000;
+        if (!more) { run.seen = true; heldT = 0; }
+    } else quiet = heldT = 0;
+    if (!isle || (!course && ground && epicWooded(isle))) groundT = treesT = 0; else { groundT ||= now; if (ground) treesT ||= now; }
+    const on = course ? more : groundT > 0 && (now - groundT < 45000 || (treesT > 0 && now - treesT < 20000));
     EPIC.first = on ? isle.D.key : null;
-    if ($("veil").classList.toggle("wait", on)) $("veilTxt").textContent = ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
+    // (a cover only for a wait worth one)
+    const cover = on && (!course || run.brief || now - groundT > 250);
+    if ($("veil").classList.toggle("wait", cover)) $("veilTxt").textContent = course ? run.brief ? run.G.C.brief : "Getting the course ready…" : ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
     return on;
 }
 // Auto's test (render/quality.js), behind the menu or the pause card, once the view is all there
@@ -382,7 +401,7 @@ function frame0(now) {
         beams[0].position.set(rw.x - Lx * h, 700, rw.z - Lz * h); beams[1].position.set(rw.x + Lx * h, 700, rw.z + Lz * h);
         // the beams mark a strip the pilot has seen: none over a place known only by rumour (src/discovery.js)
         const seen = level(save, t.id) >= SIGHTED;
-        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen && save.beams !== false; });
+        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen && save.beams !== false && !active(); });
         placeGuide(t, appr.s);
         guideMat.uniforms.uTime.value = tt;
         guideMat.uniforms.uScale.value = rwGlowMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];
@@ -419,6 +438,7 @@ function frame0(now) {
     { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
+    if (active()) { challengeLine(); courseFrame(run.R); }
     // the streamed terrain for this view, then the view, bent by the planet's curve
     camera.updateMatrixWorld();
     streamFrame(camera.position, st.vel);
@@ -479,6 +499,7 @@ function objectsIn(fn) {
     return { n, by };
 }
 window.__sky = {
+    challenges: { run, start: startChallenge, leave: leaveChallenge, board, step: challengeStep },
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, line: lineNow, lineStep: () => waterFrame(0), frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },

@@ -29,6 +29,7 @@ import { auto } from "./ui/auto.js";
 import { PAD_MAP, PAD_NAMES, pad } from "./ui/gamepad.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 import { seaLifeAt } from "./life/opensea.js";
+import { active, challengeStep, run } from "./run.js";
 import { NEAR, craftPoints, hitter, solidName, solidsNear } from "./solids.js";
 
 // ---------- per-frame game logic ----------
@@ -122,6 +123,8 @@ export function drawnPose(live) {
 // (st.t, which the gusts and turbulence follow); then the rigid body itself.
 function flightStep(h) {
     controlStep(h);
+    // (the tests fly a challenge by hand in the steps, so the flight is the same at any frame rate)
+    if (run.pilot && active()) run.pilot(run.t, st, ctl);
     // the engine model the control profile asks for, then the aircraft systems that profile runs (flight/systems.js)
     const P = profile();
     (ENGINES[P.engine] || ENGINES.simple).tick(h);
@@ -152,6 +155,8 @@ function flightStep(h) {
     physics(h, ctl);
     if (state === "fly" && NEAR.np + NEAR.na > 0) intoSolids(h, wx0, wy0, wz0);
     if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
+    // (a challenge scores itself in the steps: src/run.js; nothing of it is discovered or logged)
+    if (active()) { if (state === "fly") challengeStep(h, wx0, wy0, wz0); return; }
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
 }
 // Over an authored island (world/epic.js): the rock that isn't in the ground's height (arches, roofs, overhangs), met by the
@@ -227,9 +232,9 @@ export function gameTick(dt) {
     syncSea(wind, wx.kind, wx.gust);
     if (n) solidsNear((n + 1) * STEP);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
-    if (state === "fly") { feelSolids(dt); metAtSea(dt); }
+    if (state === "fly") { feelSolids(dt); if (!active()) metAtSea(dt); }
     if (state !== "fly") return;
-    setClock(clock + (dt * 12 / 3600)); applySky(false);
+    if (!active()) setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
     if (n) missionTick(n * STEP);
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
@@ -290,6 +295,8 @@ export function gameTick(dt) {
             else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}.${brakeHint()}`, 3);
         }
     }
+    // (the rest is the flight's own: the arrival, the cues, the words about where you are)
+    if (active()) return;
     countBraking(V);
     if (V > 4) st.parked = false;
     // dead in the water (drowned engine, or nothing under the wheels) and going nowhere: the way out is said, and said again

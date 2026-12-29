@@ -90,6 +90,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/wildlife.js`, `world/epicfinds.js` | The animals (instanced, moved in the vertex shader; the hook for large creatures), and what the hidden things look like (props, the camp, the glowing plants). |
 | | `data/sights.js`, `world/sights.js`, `world/sightland.js`, `life/shore.js` | The places to come upon (abandoned houses, a jetty, a camp, a lookout, a wreck) and the shores' small life. The data says what stands where on which island; `sights.js` works out each piece's height and turn, what is solid, what can be stood on and which plants make way (no three.js, ported to C#); `sightland.js` joins a place's pieces into one mesh per level of detail (fine within 40 m), hung on the island's own group, and draws the animals `shore.js` moves near the viewer. Models and their solids: `assets/sights/sights.glb` and `data/sightshapes.js`, made by `art/scripts/sights/`. |
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
+| | `challenges.js`, `run.js`, `board.js` | The challenges: their rules (pure), flying one, and the scoreboard on this device ("Challenges" below). `ui/challenges.js`, `ui/medals.js` and `render/course.js` show them; their courses are in `data/challenges.js`. |
 | The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
 | The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | What is solid | `data/solids.js`, `flight/hit.js`, `solids.js` | The trees and the great animals as the aircraft meets them. The data: the rules, each aircraft, plant and animal as capsules (the plants' and animals' measured by the headset game's `tools/make-solids.py`). `hit.js`, pure, follows each fixed step in pieces of 15 cm (the core's `Hitter.cs`: keep them alike). `solids.js` lists what is near once a frame, from what is drawn: `floraNear`, `biomeFloraNear`, `creaturesNear`. Stepped and felt in `tick.js`. |
@@ -241,6 +242,21 @@ With `FREE` false nothing below runs. With it true:
 - **The map** (`ui/atlas.js`) leaves out its services, deliveries and ownership, and gets two actions, *Guide me there*
   (`guideTo`) and *Start from here*; `#mapOver` starts from the other side of the ocean.
 - **Texts** differ where they would name something that isn't there; in `index.html`, `.full-only` and `.free-only`.
+
+## Challenges
+
+`data/challenges.js` holds the three courses as plain data, each place in its island's own frame. `challenges.js` has the
+rules, pure, fed one sample per physics step (`resolve()` puts a course where its island is; `makeRun()` scores it).
+`run.js` flies one: `progress.js` `practice(true)` swaps the live save for a copy and makes `persist()` a no-op, so nothing
+reaches the slot however the challenge is left; from the pause menu it also snapshots the flight (`st`, weather, clock,
+frame, track) and puts it back. `tick.js` calls `challengeStep` after each step and skips discovery, arrival and messages;
+`game.js` sends a crash to the challenge's card. `main.js` `groundWait` holds the start until the island and everything
+round it is drawn (`EL.want` in `world/epicland.js` makes the island ready from the list). `render/course.js` draws the line,
+gates and floats (a draw or two each), `ui/challenges.js` the cards (`#pChal`) and the line in flight.
+
+The scoreboard (`board.js`) is a record of its own, `skyrunner-v2-board` `{ version, name, told, entries }`, apart from the
+save slots (`BOARD_VERSION`, `BOARD_MIGRATE`), behind `read()` and `add()`. `data/rivals.js` are the computer pilots' figures,
+flown by `tests/pilots.js`. Export and import of a save carry the board; import adds to it.
 
 ## Save
 

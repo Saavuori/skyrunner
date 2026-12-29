@@ -37,8 +37,11 @@ import * as graphics from "./graphics.js";
 import * as light from "./light.js";
 import * as crash from "./crash.js";
 import * as touch from "./touch.js";
+import * as challenges from "./challenges.js";
+import * as records from "./records.js";
+import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, challenges, records, rivals };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1137,6 +1140,53 @@ export function validateContent(C = CONTENT) {
     }
     for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
     for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
+
+    // the challenges (src/challenges.js), the records and the computer pilots on their tables (src/board.js)
+    if (C.challenges) {
+        const { CHALLENGES: list, MEDALS: M, MAX } = C.challenges, islesBy = new Map(C.epic.ISLES.map(e => [e.key, e]));
+        if (!(0 < M.bronze && M.bronze < M.silver && M.silver < M.gold && M.gold <= MAX)) bad("challenges.MEDALS", "must rise, up to MAX");
+        unique("challenges", list.map(c => c.id));
+        for (const c of list) {
+            const w = `challenges.${c.id}`, I = islesBy.get(c.isle);
+            str(`${w}.name`, c.name); str(`${w}.tag`, c.tag); str(`${w}.brief`, c.brief); str(`${w}.place`, c.place); int(`${w}.v`, c.v, 1);
+            if (!I) { bad(`${w}.isle`, "is not an island"); continue; }
+            if (!AIRCRAFT[c.ac]) bad(`${w}.ac`, "is not an aircraft");
+            if (!C.weather.WEATHER[c.wx.kind]) bad(`${w}.wx`, "is not a weather"); int(`${w}.wx.seed`, c.wx.seed, 1);
+            num(`${w}.wind.from`, c.wind.from, 0, 360); num(`${w}.wind.spd`, c.wind.spd, 0, 15); num(`${w}.clock`, c.clock, 0, 24); num(`${w}.limit`, c.limit, 20, 180);
+            num(`${w}.start.speed`, c.start.speed, 20, 80); num(`${w}.start.throttle`, c.start.throttle, 0, 1);
+            // (every place in the island's own frame, on or close by it: a course moves with its island)
+            const near = (k, p) => { if (!(Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.hypot(...p) <= I.R * 1.2)) bad(k, "is not a place on the island, in its own frame"); };
+            if (c.kind === "spot") {
+                const rw = I.places.find(p => p.key === c.strip);
+                if (!rw) bad(`${w}.strip`, "is not a strip of the island");
+                else num(`${w}.line`, c.line, 20, rw.len * 0.6);
+                if (c.sense !== 1 && c.sense !== -1) bad(`${w}.sense`, "must be 1 or -1");
+                num(`${w}.start.back`, c.start.back, 200, 3000); num(`${w}.start.up`, c.start.up, 15, 400);
+                const S = c.score; if (S.line[0][1] + S.soft[0] + S.straight[0] !== MAX) bad(`${w}.score`, "the parts must add up to MAX");
+                if (!(S.soft[1] < S.soft[2]) || S.line.some((p, i) => i && !(p[0] > S.line[i - 1][0] && p[1] < S.line[i - 1][1])) || S.line[S.line.length - 1][1] !== 0) bad(`${w}.score`, "full must be under zero, and the line's points fall to nothing");
+                for (const k of ["bronze", "silver", "gold"]) num(`${w}.score.needs.${k}`, S.needs[k], 0, S.line[0][1]);
+                num(`${w}.off`, c.off, 0, 1);
+            } else if (c.kind === "gates") {
+                near(`${w}.start.at`, c.start.at); num(`${w}.start.y`, c.start.y, 5, 2000);
+                if (!Array.isArray(c.gates) || c.gates.length < 2) bad(`${w}.gates`, "a row of two gates or more");
+                else c.gates.forEach((g, i) => { near(`${w}.gates[${i}]`, g.at); num(`${w}.gates[${i}].hdg`, g.hdg, 0, 360); num(`${w}.gates[${i}].w`, g.w, 8, 100); num(`${w}.gates[${i}].y[1]`, g.y[1], g.y[0] + 12, 2500); });
+                if (!(c.time[0] < c.time[1])) bad(`${w}.time`, "full points must take less than none"); num(`${w}.miss`, c.miss, 0, 30); num(`${w}.each`, c.each, 0, MAX / c.gates.length);
+            } else if (c.kind === "skim") {
+                if (!Array.isArray(c.line) || c.line.length < 2) bad(`${w}.line`, "a line of two points or more"); else c.line.forEach((p, i) => near(`${w}.line[${i}]`, p));
+                num(`${w}.wide`, c.wide, 5, 200); num(`${w}.under`, c.under, 2, 50); num(`${w}.start.back`, c.start.back, 50, 1000); num(`${w}.start.y`, c.start.y, 3, 100);
+                const N = c.narrows; if (!Array.isArray(N.at) || N.at.some((s, i) => !(s > (i ? N.at[i - 1] : 0)))) bad(`${w}.narrows.at`, "distances along the line, rising"); num(`${w}.narrows.w`, N.w, 6, c.wide); num(`${w}.narrows.under`, N.under, 1.5, c.under); num(`${w}.narrows.for`, N.for, 20, 1000);
+                num(`${w}.rate.base`, c.rate.base, 0.001, 1); num(`${w}.rate.height`, c.rate.height, 0, 10); num(`${w}.rate.mult`, c.rate.mult, 1, 10); num(`${w}.rate.grow`, c.rate.grow, 10, 5000); num(`${w}.wet`, c.wet, 0, MAX);
+            } else bad(`${w}.kind`, "is not a kind of challenge");
+        }
+        const R = C.records.RECORDS; unique("records", [...list, ...R].map(c => c.id));
+        for (const r of R) { str(`records.${r.id}.name`, r.name); int(`records.${r.id}.v`, r.v, 1); num(`records.${r.id}.least`, r.least, 1, 1e6); if (r.unit !== "m" && r.unit !== "s") bad(`records.${r.id}.unit`, "must be m or s"); }
+        for (const [t, L] of Object.entries(C.rivals.RIVALS)) {
+            const c = list.find(q => q.id === t);
+            if (!c && !R.some(q => q.id === t)) bad(`rivals.${t}`, "is not a table");
+            unique(`rivals.${t}`, L.map(q => q[0]));
+            L.forEach(([name, score, measure], i) => { str(`rivals.${t}[${i}].name`, name); if ([...name].length > 12) bad(`rivals.${t}[${i}].name`, "is longer than a name may be"); num(`rivals.${t}[${i}].score`, score, 0, c ? MAX : 1e6); if (c) str(`rivals.${t}[${i}].measure`, measure); });
+        }
+    }
 
     return errs;
 }

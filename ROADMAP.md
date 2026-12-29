@@ -1699,6 +1699,13 @@ The automatic brake is gone. After the touchdown you hold the brake (Space, the 
 almost 3 km on a paved strip, so every strip now asks for it. It works at any throttle (stand on the brakes, open up, let go), the air brakes still come out with it, and a parking brake holds a stopped aircraft until power is added.
 The flaps and the air brakes in the air work themselves as before, and the flight model's numbers are unchanged. A line at your first touchdowns says which button. The *Engine out* sign no longer stays on over an aircraft standing in the water.
 
+## Challenges and a scoreboard (version 98)
+
+- Three short challenges, from the start menu and the pause menu: a spot landing on Stillwater's sandbank, a gate run down Hacklestone's canyon to the sea, and a sea skimmer along Stillwater's reef, with three narrows of buoys that double the points. Points to 1000, bronze, silver and gold; a result card with one button to try again.
+- A scoreboard on this device with computer pilots to beat, marked as such. No network.
+- Fixed conditions for each, scored in the 240 Hz steps; a challenge plays on a copy of the save, so nothing in it touches progress.
+- Next: records that count by themselves in free flying (longest low flight, shortest landing and take-off, water skiing).
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

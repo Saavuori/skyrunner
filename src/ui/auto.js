@@ -21,7 +21,8 @@ import { st } from "../flight/physics.js";
 //   Every other aircraft in the air with the throttle closed: the air brakes stand out, so that it slows as soon as it is asked
 //   to, and fold as it comes near its landing speed, close over the ground, in a hard pull or on its back, and with power.
 // The flight tests set the flaps and the brakes themselves: auto.on = false leaves both alone.
-export const auto = { on: true, pedal: false };
+// (auto.foot: a brake held by something other than the player's hand, taken with the pedal: a computer pilot's, in the steps)
+export const auto = { on: true, pedal: false, foot: false };
 const RATE = 0.3, HOLD = 0.6, PARK = 0.3, WALK = 1;
 const CLOSED = 0.03, OPEN = 0.05;               // the throttle: closed under the first, opened over the second
 const LOW = 250, GLIDE = 60;                    // how high up the landing flaps may come out (m): with an engine, without one
@@ -54,6 +55,7 @@ function sloping() {
 // the aircraft put somewhere: parked with its take-off flaps out and held by its parking brake, or flying
 export function autoReset(air = false) {
     look = 0; landing = false; steep = 0; ground = air ? 0 : HOLD;
+    auto.foot = false;
     st.flaps = st.flapPos = auto.on && !air ? 1 : 0;
     park = st.brake = auto.on && !air; st.spoil = 0;
 }
@@ -66,7 +68,7 @@ export function autoStep(h) {
     const v = st.vel.length();
     if (thr > OPEN || ground <= 0) park = false;
     else if (!park && thr <= CLOSED && st.wheels > 0 && v < WALK) park = v < PARK || st.brake || sloping();
-    st.brake = park || auto.pedal && ground > 0;
+    st.brake = park || (auto.pedal || auto.foot) && ground > 0;
     // the air brakes put the weight on the wheels while they roll, and fold away once stopped
     st.spoil = st.brake && v > 3 ? 1 : 0;
 
