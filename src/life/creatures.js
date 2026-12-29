@@ -142,8 +142,11 @@ function creatureMaterial(V, K, lod, deep = false) {
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)
-    const coats = SPECIES[K.c.id] && (SPECIES[K.c.id].coats || SPECIES[K.c.id].pales), tone = WET(K.c.id) ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
-    m.colorNode = vec4(texture(color, t).rgb.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
+    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    let skin = texture(color, t).rgb;
+    // (a pale one: its own colour, light and dark as the picture has them)
+    if (pale) skin = mix(skin, vec3(...pale).mul(dot(skin, vec3(0.3, 0.6, 0.1)).mul(2).add(0.7)), varying(fract(iC.z).greaterThan(0.5).select(float(1), float(0))));
+    m.colorNode = vec4(skin.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
     if (V.U) m.hazeNode = tallHaze;
     if (WET(K.c.id)) wetSkin(m, varying(iC.w), varying(iB.w), varying(fract(iC.z).mul(12)));

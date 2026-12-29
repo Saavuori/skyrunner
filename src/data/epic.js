@@ -238,7 +238,7 @@ export const ISLES = [
             mere_shallows: { at: [950, -120], r: 80, do: "wallow", plain: true }, mere_shallows2: { at: [940, 100], r: 80, do: "wallow", plain: true }, mere_west: { at: [-560, -250], r: 100, do: "wallow", plain: true }, west_meadow: { at: [-760, -420], r: 100, do: "graze", plain: true },
         }, trails: [],
         herds: [
-            { species: "stag", n: 1, haunts: ["crown_mouth"], stay: true, size: 2.8, pale: true }, { species: "stag", n: 1, haunts: ["crown_mere"], stay: true, size: 2.8, pale: true },
+            { species: "stag", n: 1, haunts: ["crown_mouth"], stay: true, size: 3, pale: true }, { species: "stag", n: 1, haunts: ["crown_mere"], stay: true, size: 3, pale: true },
             { species: "stag", n: 40, haunts: ["strip_end", "shore_flat"] }, { species: "stag", n: 22, haunts: ["strip_side"] },
             { species: "stag", n: 16, haunts: ["run_low"], leash: 60 }, { species: "stag", n: 16, haunts: ["run_mid"], leash: 60 }, { species: "stag", n: 14, haunts: ["run_high"], leash: 60 }, { species: "stag", n: 20, haunts: ["cleft_bank"], leash: 60 }, { species: "buffalo", n: 14, haunts: ["run_pool"], leash: 60 }, { species: "stag", n: 26, haunts: ["south_flat", "south_meadow"] }, { species: "stag", n: 22, haunts: ["north_glade", "north_far"] },
             { species: "buffalo", n: 16, haunts: ["mouth_north", "mouth_south"] },
