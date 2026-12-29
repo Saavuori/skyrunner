@@ -73,6 +73,7 @@ export function validateContent(C = CONTENT) {
         if (!/^[a-z][a-z0-9]*$/.test(id)) bad(w, "ids are lower-case letters and digits (saves store them)");
         str(`${w}.name`, a.name); str(`${w}.desc`, a.desc); hex(`${w}.paint`, a.paint);
         int(`${w}.cost`, a.cost, 0); num(`${w}.mass`, a.mass, 300, 8000);
+        if (a.ski !== undefined) num(`${w}.ski`, a.ski, 0, 2);
         for (const k of ["S", "drag", "thrust", ...(a.jet ? [] : ["prop"]), "burn", "cap", "side", "rough", "inertia", "tyre"]) num(`${w}.${k}`, a[k], 0.05, 8);
         num(`${w}.flap`, a.flap, 0, 1); num(`${w}.pf`, a.pf, 0, 2); num(`${w}.sink`, a.sink, 0, 5); int(`${w}.crates`, a.crates, 1 - BASE.crates, 20);
         // a flying boat, and how it stalls and sounds
@@ -1087,8 +1088,12 @@ export function validateContent(C = CONTENT) {
         num("touch.THROW.v[0]", THROW.v[0], 0, 50); num("touch.THROW.v[1]", THROW.v[1], THROW.v[0] + 0.1, 100); num("touch.THROW.most", THROW.most, 1, 10); num("touch.THROW.off", THROW.off, 0.05, 5); num("touch.THROW.dry", THROW.dry, 0.05, 10);
         for (const k of ["nose", "sink", "carry", "rain"]) num(`touch.THROW.${k}`, THROW[k], 0, 1); num("touch.THROW.beach", THROW.beach, 0, 20);
         num("touch.LINES.wide[0]", LINES.wide[0], 0.1, 3); num("touch.LINES.wide[1]", LINES.wide[1], 0, 2); num("touch.LINES.hull", LINES.hull, 0.1, 3); num("touch.LINES.fade", LINES.fade, 0.01, 2); num("touch.LINES.v[1]", LINES.v[1], LINES.v[0] + 0.1, 50);
-        num("touch.WADE.film", WADE.film, 0.005, 0.5); num("touch.WADE.sheet", WADE.sheet, WADE.film + 0.01, 1); num("touch.WADE.v[0]", WADE.v[0], 0, 20); num("touch.WADE.v[1]", WADE.v[1], WADE.v[0] + 0.1, 60); num("touch.WADE.wide", WADE.wide, 0, 1); num("touch.WADE.ring", WADE.ring, 0.05, 2); num("touch.WADE.wake", WADE.wake, 0.2, 6); num("touch.WADE.sound", WADE.sound, 0.05, 1); num("touch.WADE.drops", WADE.drops, 0, 2000);
-        for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); }
+        num("touch.WADE.v[0]", WADE.v[0], 0, 20); num("touch.WADE.v[1]", WADE.v[1], WADE.v[0] + 0.1, 60); num("touch.WADE.ring", WADE.ring, 0.05, 2); num("touch.WADE.wake", WADE.wake, 0.2, 6); num("touch.WADE.sound", WADE.sound, 0.05, 1);
+        const P = C.touch.SPRAY;
+        num("touch.SPRAY.drops", P.drops, 0, 3000); num("touch.SPRAY.sheets", P.sheets, 0, 600); num("touch.SPRAY.kiss", P.kiss, 0, 1); num("touch.SPRAY.hold", P.hold, 0.05, 5); num("touch.SPRAY.wall", P.wall, 0.3, 1.5);
+        for (const [k, v] of [["fan.out", P.fan.out], ["fan.up", P.fan.up], ["fan.keep", P.fan.keep], ["tail.up", P.tail.up], ["tail.keep", P.tail.keep], ["drop", P.drop], ["sheet", P.sheet], ["life", P.life], ["foam.churn", P.foam.churn], ["hiss.gain", P.hiss.gain], ["hiss.freq", P.hiss.freq]]) v.forEach((x, n) => num(`touch.SPRAY.${k}[${n}]`, x, 0, 8000));
+        num("touch.SPRAY.foam.wide", P.foam.wide, 0.02, 2); num("touch.SPRAY.foam.strength", P.foam.strength, 0, 1); num("touch.SPRAY.foam.grow", P.foam.grow, 0, 1); num("touch.SPRAY.foam.fade", P.foam.fade, 0.01, 2);
+        for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); int(`touch.TIERS.${t}.spray`, C.touch.TIERS[t].spray, 100); }
     }
     // shallow water: the wading shelf off the home beaches and what water does to a wheeled aeroplane (world/shelf.js, flight/ditch.js)
     if (C.shallows) {
@@ -1099,7 +1104,10 @@ export function validateContent(C = CONTENT) {
         if (S.warm[0] !== warm[0] || S.warm[1] !== warm[1]) bad("shallows.SHELF.warm", "must be the lagoons' own (graphics.js SEALOOK.lagoon.warm)");
         n("WATER.rho", W.rho, 990, 1040); n("WATER.sand.roll", W.sand.roll, 0.01, 0.5); n("WATER.sand.brake", W.sand.brake, 0.05, 1);
         n("WATER.tyre.r", W.tyre.r, 0.1, 0.6); n("WATER.tyre.b", W.tyre.b, 0.05, 0.5); n("WATER.tyre.cd", W.tyre.cd, 0.05, 2); n("WATER.tyre.lift", W.tyre.lift, 0, 1); n("WATER.leg.b", W.leg.b, 0.02, 0.4); n("WATER.leg.cd", W.leg.cd, 0.1, 2);
-        n("WATER.skim.film", W.skim.film, 0.01, 0.2); n("WATER.skim.v[0]", W.skim.v[0], 5, 60); n("WATER.skim.v[1]", W.skim.v[1], W.skim.v[0] + 0.5, 70); n("WATER.skim.over[0]", W.skim.over[0], W.skim.v[1], 60); n("WATER.skim.over[1]", W.skim.over[1], W.skim.over[0] + 1, 80); n("WATER.skim.lift", W.skim.lift, 0, 500); n("WATER.skim.drag", W.skim.drag, 0.05, 1);
+        const K = W.ski;
+        n("WATER.ski.v[0]", K.v[0], 8, 30); n("WATER.ski.v[1]", K.v[1], K.v[0] + 0.5, 40); n("WATER.ski.lift", K.lift, 5, 300); n("WATER.ski.curve", K.curve, 0.02, 2); n("WATER.ski.deepest", K.deepest, 0.1, 1); n("WATER.ski.most", K.most, K.v[1], 80); n("WATER.ski.damp", K.damp, 0, 1000); n("WATER.ski.bite", K.bite, 0.005, 0.2);
+        n("WATER.ski.drag", K.drag, 0.02, 1); n("WATER.ski.deep", K.deep, 0, 2); n("WATER.ski.worst", K.worst, 0, 20); n("WATER.ski.warn", K.warn, 0.02, 0.5); n("WATER.ski.nose", K.nose, 0, 1); n("WATER.ski.lead[0]", K.lead[0], 0.02, 1); n("WATER.ski.lead[1]", K.lead[1], K.lead[0] + 0.01, 1.5);
+        n("WATER.ski.push[0]", K.push[0], 0, 1); n("WATER.ski.push[1]", K.push[1], K.push[0] + 0.01, 1); n("WATER.ski.pitch", K.pitch, 0, 1); n("WATER.ski.open", K.open, 0, 1); n("WATER.ski.shake", K.shake, 0, 0.012);
         n("WATER.fold", W.fold, 0.3, 5); n("WATER.impact", W.impact, 0, 1); n("WATER.noseDrag", W.noseDrag, 1, 3); n("WATER.dig", W.dig, 0.2, 3); n("WATER.deep", W.deep, 0.2, 2);
         let float = 0; for (const [k, B] of Object.entries(W.body)) { n(`WATER.body.${k}.float`, B.float, 0.02, 1.5); n(`WATER.body.${k}.area`, B.area, 0.01, 2); float += B.float * (k === "wing" || k === "root" ? 2 : 1); }
         if (float < 1.3) bad("shallows.WATER.body", "together they must hold up more than the aeroplane weighs, or it never floats");

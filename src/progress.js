@@ -71,7 +71,7 @@ export function spec() {
         cd0: upgraded("cd0", u) * A.drag, k: upgraded("k", u), propV: upgraded("propV", u), prop: upgraded("prop", u) * A.prop, fuse: upgraded("fuse", u), rudder: upgraded("rudder", u),
         flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u),
         // how gently it stalls (aircraft.js): the wing drop, the lift's fall past the stall and the elevator's reach; and its hull
-        drop: A.drop ?? 1, tyre: A.tyre, brk: A.stall ?? 1, pull: A.pull ?? 0.35, settle: A.settle ?? 0, hull: A.hull ? HULLS[A.hull] : null };
+        drop: A.drop ?? 1, tyre: A.tyre, ski: A.ski ?? 1, brk: A.stall ?? 1, pull: A.pull ?? 0.35, settle: A.settle ?? 0, hull: A.hull ? HULLS[A.hull] : null };
     // where its wheels and its hard points are, when they are its own (a jet's are with its other numbers)
     SP.body = A.jet || A.body || null;
     // how its wing and tail differ from the Island Runner's (aircraft.js air); 1 and none change nothing

@@ -1,5 +1,5 @@
 // ---------- sound ----------
-export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null, surfGain = null, hullGain = null;
+export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null, surfGain = null, hullGain = null, skiGain = null, skiF = null;
 export function startAudio() {
     try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -34,6 +34,11 @@ export function startAudio() {
             const hs = ac.createBufferSource(), hf = ac.createBiquadFilter(); hs.buffer = b; hs.loop = true; hs.playbackRate.value = 0.8; hf.type = "bandpass"; hf.frequency.value = 1100; hf.Q.value = 0.6;
             hullGain = ac.createGain(); hullGain.gain.value = 0;
             hs.connect(hf).connect(hullGain).connect(ac.destination); hs.start();
+            // the water torn by skiing tyres: a high hiss that comes down to a roar as they go deeper (skiSound)
+            const ks = ac.createBufferSource(); ks.buffer = b; ks.loop = true; ks.playbackRate.value = 1.13;
+            skiF = ac.createBiquadFilter(); skiF.type = "bandpass"; skiF.frequency.value = 3000; skiF.Q.value = 0.5;
+            skiGain = ac.createGain(); skiGain.gain.value = 0;
+            ks.connect(skiF).connect(skiGain).connect(ac.destination); ks.start();
         }
     } catch (e) { ac = null; }
 }
@@ -86,6 +91,12 @@ export function chime(freqs) {
         g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
         o.connect(g).connect(ac.destination); o.start(); o.stop(t + 0.55);
     });
+}
+// the tyres on the water: how loud (0: none) and how high
+export function skiSound(gain, freq) {
+    if (!ac || !skiGain) return;
+    skiGain.gain.setTargetAtTime(gain, ac.currentTime, 0.07);
+    skiF.frequency.setTargetAtTime(freq, ac.currentTime, 0.1);
 }
 // the sea's sound: surf (0..1: how loud the surf and the waves' wash are where the listener is) and hull (0..1: the
 // water rushing along the floats)
