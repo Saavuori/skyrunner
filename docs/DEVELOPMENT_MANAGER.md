@@ -124,10 +124,10 @@ Newest first. One line each: what happened, and what it changes. A lesson that h
 - **29 December 2026.** Leaves came and went near the eye in flight although every still picture was right: anything that changes with distance is
   judged moving.
 - **29 December 2026.** Two changes were made at the same time with the same version number (91): the manager gives the numbers out.
-- **29 December 2026.** GitHub's tests had failed on every finished run on `main` since the afternoon of the 28th while changes went on being merged on the computer's own
-  runs. A check that is always red warns of nothing: compare with `main`, and get it mended or say that it is not.
-- **29 December 2026.** The failures were three unrelated things: a lost frame in the game, a loading race, and tests that queued hundreds of
-  frames nobody looked at (2 to 4 s each without a graphics card). Read what a red check says before calling it a slow computer.
+- **29 December 2026.** GitHub's tests were red from the 28th to the evening of the 29th while changes went on being merged: a lost frame in the
+  game, a loading race, and test waits and time limits that a computer without a graphics card could not meet. A check that is always red warns of
+  nothing: read what it says, and get it mended or say that it is not.
+- **29 December 2026.** A check that waits minutes on GitHub is usually waiting for pictures nobody looks at: do not draw them.
 - **28 December 2026.** Grass that ended near the aircraft was reported many times, because it was judged from the ground and on one setting:
   draw distance is judged from above, on all four.
 - **26 December 2026.** "Falls like a rock" was partly an instrument that misled the pilot, not only the flight model: check what the player is told
