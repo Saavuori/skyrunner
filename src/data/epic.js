@@ -79,7 +79,7 @@ import hacklestone from "./isles/hacklestone.js";
 import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
-export const VERSION = 6;
+export const VERSION = 7;
 
 // Which islands are built (world/epicland.js): near, m from its shore: how near the aircraft must be before an island is built
 // at all, and drop: how far off it is let go. Within `always` m it is built whatever can be seen; further off only if the haze
