@@ -13,6 +13,8 @@ export const STILL = { on: true, check: false, full: 0, shared: 0, none: 0, miss
 const NONE = 0, SHARED = 1, FULL = 2;   // three.js's RenderObjectRefreshType
 const WAIT = 3;                         // frames unchanged before it counts as still (the last frame's place has caught up by then)
 
+// a number for each buffer: a new one put in an old one's place has the same version (0), and was never sent: the frame it was in was lost
+let named = 0; const names = new WeakMap(), nameOf = b => { let n = names.get(b); if (n === undefined) names.set(b, n = ++named); return n; };
 const kinds = new WeakMap(), kept = new WeakMap(), seen = new WeakMap();
 // what of a shader is an object's own: the plain numbers (the materials' own), or false where that is more than is known here
 function kindOf(state, ro) {
@@ -34,10 +36,10 @@ function sum(ro, own, textures) {
     const o = ro.object, m = ro.material, g = ro.geometry; let s = m.version * 1.37 + g.id + (ro.scene.environmentIntensity || 0) * 0.77;   // (render/sky.js materialEnvIntensity)
     for (const k of PROPS) { const v = m[k]; if (v !== undefined) s = s * 1.013 + num(v); }
     for (const n of own) s = s * 1.013 + num(n.value);
-    for (const k in g.attributes) { const a = g.attributes[k]; s = s * 1.013 + (a.isInterleavedBufferAttribute ? a.data.version : a.version); }
-    if (g.index) s = s * 1.013 + g.index.version + g.index.count * 0.01;
-    if (o.instanceMatrix) s = s * 1.013 + o.instanceMatrix.version;
-    if (o.instanceColor) s = s * 1.013 + o.instanceColor.version;
+    for (const k in g.attributes) { const a = g.attributes[k], b = a.isInterleavedBufferAttribute ? a.data : a; s = s * 1.013 + b.version + nameOf(b) * 0.61; }
+    if (g.index) s = s * 1.013 + g.index.version + g.index.count * 0.01 + nameOf(g.index) * 0.61;
+    if (o.instanceMatrix) s = s * 1.013 + o.instanceMatrix.version + nameOf(o.instanceMatrix) * 0.61;
+    if (o.instanceColor) s = s * 1.013 + o.instanceColor.version + nameOf(o.instanceColor) * 0.61;
     for (const g of ro.getBindings()) for (const b of g.bindings) if (b.isSampledTexture) {
         const t = b.textureNode ? b.textureNode.value : b.texture, d = t && textures.has(t) ? textures.get(t).generation : 0;
         s = s * 1.013 + (t ? t.id + t.version * 0.37 : 0) + (d || 0) * 0.11;

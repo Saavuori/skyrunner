@@ -184,6 +184,16 @@ export const COVER_TINT = [0.7, 0.62, 0.42];
 export const TREE_TINTS = [[0.7, 0.78, 0.76], [0.98, 0.98, 0.92], [1.3, 1.1, 0.7]];
 // how much of the sun on a leaf's far side comes through it, spread (over the bright glow against the sun)
 export const LEAF_THROUGH = 0.32;
+// How much a crown's leaves widen as the others go with distance (render/leaves.js): the area of each goes up with the share left
+// to this power, down (0.3 to 1.23). Measured so that the crown covers as much of the sky as all its leaves do there: node tests/steady.js --leaves
+export const LEAF_WIDE = {
+    other: 0.67,
+    tree_rainforest: 0.66, tree_broadleaf: 1.23, tree_flowering: 1.08, shrub_round: 0.99, shrub_flowering: 1.08, mangrove: 1.17, tree_giant: 0.6,
+    tree_umbrella: 0.63, tree_pole: 0.6, tree_spreading: 0.72, tree_forked: 0.72, tree_leaning: 0.84, tree_fig: 0.78, tree_vines: 1.08,
+    tree_stilt: 1.05, tree_tiered: 0.63, tree_young_a: 0.63, tree_young_b: 1.17, tree_oak: 0.99, shrub_hedge: 0.75, tree_spruce: 1.08,
+    tree_birch: 0.96, tree_acacia: 0.63, shrub_dry: 0.81, tree_oak_old: 1.05, tree_oak_tall: 0.99, tree_spruce_tall: 0.69, tree_spruce_broken: 0.9,
+    tree_pine_flat: 0.6, tree_pine_mast: 0.81, tree_birch_clump: 0.78, tree_birch_weeping: 0.93, tree_acacia_low: 0.81, tree_acacia_tall: 0.66,
+};
 
 // The sun through the leaves makes the plants' models brighter than their far pictures were matched to: what each picture's
 // gain (src/data/scenery.js PLANTS imp and impFlat) is multiplied by to match again (measured with __sky.plantMatch(): the

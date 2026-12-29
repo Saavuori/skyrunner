@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LEAF, LEVELS, SHADE_LEVEL, levelAt } from "./leaves.js";
 
 // ---------- of a batch, only what each view can see ----------
 // The plants drawn as models (world/flora.js, world/biomeflora.js) stand all round the camera, and three.js would draw every
@@ -56,13 +57,15 @@ export class Patches {
 // many there are (three.js draws neighbours of one shape with one command, but its own order is the order they came in: a
 // command for nearly every tree of a mixed wood). (three.js r188's own fields: _indirectTexture and _mergedDraw*, read for
 // every pass after onBeforeRender: look again when vendor/ is updated)
-export function culled(bm, patches) {
-    const max = bm.maxInstanceCount, cell = new Int32Array(max).fill(-1), shape = new Uint16Array(max), lists = new WeakMap(), round = [];
+// (parts: for crowns that thin out, render/leaves.js: each shape's index counts at each level; a view then has a command for each shape and level)
+export function culled(bm, patches, parts = null) {
+    const max = bm.maxInstanceCount, cell = new Int32Array(max).fill(-1), shape = new Uint16Array(max), lists = new WeakMap(), round = [], LV = parts ? LEVELS : 1, pos = parts ? new Float32Array(max * 3) : null, level = parts ? new Uint8Array(max) : null;
     const own = { add: bm.addInstance, set: bm.setMatrixAt, drop: bm.deleteInstance };
     let ver = 0, top = 0, at = [];
     bm.addInstance = function (g) { const id = own.add.call(this, g); shape[id] = g; cell[id] = -1; if (id >= top) top = id + 1; return id; };
     bm.setMatrixAt = function (id, m) {
         own.set.call(this, id, m);
+        if (pos) { pos[id * 3] = m.elements[12]; pos[id * 3 + 1] = m.elements[13]; pos[id * 3 + 2] = m.elements[14]; }
         const g = shape[id], s = round[g] || (round[g] = this.getBoundingSphereAt(g, new THREE.Sphere()).clone());
         _s.copy(s).applyMatrix4(m);
         if (cell[id] >= 0) patches.take(cell[id]);
@@ -70,25 +73,30 @@ export function culled(bm, patches) {
         return this;
     };
     bm.deleteInstance = function (id) { own.drop.call(this, id); if (cell[id] >= 0) patches.take(cell[id]); cell[id] = -1; ver++; return this; };
-    const fill = (L, seen) => {
+    const fill = (L, seen, shade) => {
         const G = bm._geometryInfo, out = L.tex.image.data, bytes = bm.geometry.index.array.BYTES_PER_ELEMENT;
-        if (at.length !== G.length) at = new Array(G.length);
+        if (at.length !== G.length * LV) at = new Array(G.length * LV);
         at.fill(0);
-        for (let i = 0; i < top; i++) { const c = cell[i]; if (c >= 0 && seen[c]) at[shape[i]]++; }
+        for (let i = 0; i < top; i++) {
+            const c = cell[i]; if (c < 0 || !seen[c]) continue;
+            if (parts) { const x = pos[i * 3] - LEAF.eye.x, y = pos[i * 3 + 1] - LEAF.eye.y, z = pos[i * 3 + 2] - LEAF.eye.z, l = CULL.on ? levelAt(x * x + y * y + z * z) : 0; level[i] = CULL.on && shade && l < SHADE_LEVEL ? SHADE_LEVEL : l; }
+            at[shape[i] * LV + (parts ? level[i] : 0)]++;
+        }
         let n = 0, m = 0;
         for (let g = 0; g < at.length; g++) {
             const k = at[g]; at[g] = n;
             if (!k) continue;
-            L.starts[m] = G[g].start * bytes; L.counts[m] = G[g].count; L.inst[m++] = k; n += k;
+            const s = LV > 1 ? Math.floor(g / LV) : g, p = parts && parts[s];
+            L.starts[m] = G[s].start * bytes; L.counts[m] = p ? p[g % LV] : G[s].count; L.inst[m++] = k; n += k;
         }
-        for (let i = 0; i < top; i++) { const c = cell[i]; if (c >= 0 && seen[c]) out[at[shape[i]]++] = i; }
+        for (let i = 0; i < top; i++) { const c = cell[i]; if (c >= 0 && seen[c]) out[at[shape[i] * LV + (parts ? level[i] : 0)]++] = i; }
         L.n = n; L.m = m; L.bytes = bytes; L.tex.needsUpdate = true;
     };
     bm.onBeforeRender = function (renderer, scene, camera) {
         const v = patches.look(camera, this.matrixWorld);
         let L = lists.get(camera);
-        if (!L) lists.set(camera, L = { tex: this._createIndirectTexture(), starts: new Int32Array(this._geometryInfo.length), counts: new Int32Array(this._geometryInfo.length), inst: new Int32Array(this._geometryInfo.length), n: 0, m: 0, bytes: 4, ver: -1, seen: -1 });
-        if (L.ver !== ver || L.seen !== v.n) { fill(L, v.seen); L.ver = ver; L.seen = v.n; }
+        if (!L) lists.set(camera, L = { tex: this._createIndirectTexture(), starts: new Int32Array(this._geometryInfo.length * LV), counts: new Int32Array(this._geometryInfo.length * LV), inst: new Int32Array(this._geometryInfo.length * LV), n: 0, m: 0, bytes: 4, ver: -1, seen: -1 });
+        if (L.ver !== ver || L.seen !== v.n || (parts && L.eye !== LEAF.ver)) { fill(L, v.seen, !!camera.isOrthographicCamera); L.ver = ver; L.seen = v.n; L.eye = LEAF.ver; }
         this._indirectTexture = L.tex; this._mergedDrawStarts = L.starts; this._mergedDrawCounts = L.counts; this._mergedDrawInstanceCounts = L.inst;
         this._mergedDrawCount = L.m; this._multiDrawCount = L.n; this._multiDrawBytesPerElement = L.bytes; this._visibilityChanged = false;
     };

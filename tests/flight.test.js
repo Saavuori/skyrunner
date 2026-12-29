@@ -3699,6 +3699,37 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("what stands still goes straight to its draw, and nothing is missed by it", en.missed.length === 0 && en.still > 5, `${en.still.toFixed(0)} draws a frame with nothing to work out, ${en.full.toFixed(0)} in full; missed: ${en.missed.map(([k, n]) => `${k} ×${n}`).join("; ") || "nothing"}`);
             check("a shadow map kept a while is read where it was drawn", en.maps === 4 && en.kept > 10 && en.moved === 0, `${en.maps} maps; ${en.kept} times one was kept for a frame, ${en.moved} times its matrix moved all the same`);
             check("drawing only what is seen changes nothing in the picture", Object.values(en.pic).every(([d, again, n]) => d <= again + n * 0.0002), Object.entries(en.pic).map(([k, [d, again, n]]) => `${k}: ${d} of ${n} values differ (${again} between two the same)`).join("; "));
+            // a still mesh given new buffers in the old ones' place, as the far trees are when a tile of ground comes or goes: they must be sent
+            const nb = await sp.evaluate(async () => {
+                const m = f => import("/src/" + f), T = await import("three"), GR = await m("render/graphics.js"), { FL } = await m("world/flora.js"), { STILL } = await m("render/still.js"), dev = GR.renderer.backend.device, errs = [], on = e => errs.push(e.error.message.split("\n")[0]);
+                const step = async n => { for (let i = 0; i < n; i++) { window.__raf(performance.now()); await new Promise(r => setTimeout(r, 4)); } }, g = FL.imp.geo;
+                dev.addEventListener("uncapturederror", on); await step(8); const none = STILL.none; await step(2); const still = STILL.none - none;
+                for (const k of ["aP", "aQ", "aL", "aN"]) { const a = g.attributes[k]; g.setAttribute(k, new T.InstancedBufferAttribute(a.array.slice(), a.itemSize)); }
+                await step(4); await dev.queue.onSubmittedWorkDone(); await step(2); dev.removeEventListener("uncapturederror", on);
+                return { still, errs, n: g.instanceCount, shown: FL.imp.mesh.visible };
+            });
+            check("a still thing's new buffers are sent", nb.still > 0 && nb.n > 0 && nb.shown && nb.errs.length === 0, nb.errs.length ? `${nb.errs.length} errors: ${nb.errs[0]}` : `${nb.n} far trees given new lists while still, no error from the graphics card`);
+            // render/leaves.js: every card is still there once, in the order it goes; what is drawn at a distance holds every card that
+            // is not yet shrunk away there; and each kind has its own measured widening
+            const lv = await sp.evaluate(async () => {
+                const m = f => import("/src/" + f), L = await m("render/leaves.js"), E = await m("world/envkit.js"), F = await m("world/flora.js"), { LEAF_WIDE } = await m("data/surfaces.js"), bad = []; let n = 0, least = 1;
+
+                for (const [name, K] of E.KITS) for (const [k, g] of F.thinned(K)) {
+                    n++; const C = g.userData.cards, w = g.attributes.aCard.array, ix = g.index.array, cut = L.cuts(g), N = C.ends.length, say = t => bad.push(`${name} ${k}: ${t}`);
+                    if (C.least < 1 && !(name in LEAF_WIDE)) say("no widening of its own");
+                    if (C.ends[N - 1] !== ix.length || cut[0] !== ix.length) say("cards missing from the index");
+                    const seen = new Set(); for (const v of ix) seen.add(v); if (seen.size !== g.attributes.position.count) say(`${g.attributes.position.count - seen.size} points in no card`);
+                    let was = -1; for (let i = 0; i < ix.length; i++) { const r = w[ix[i] * 4 + 3] % 1; if (r < was) { say("out of order"); break; } was = r; }
+                    for (let l = 1; l < L.LEVELS; l++) {
+                        // (from the nearest place this level is drawn at, taken from levelAt itself)
+                        let d = 1; while (L.levelAt(d * d) < l && d < 5000) d++;
+                        const s = Math.min(1, Math.max(C.least, (L.LEAF.at / Math.max(1, d - 17)) ** L.LEAF.fall)); for (let i = cut[l]; i < ix.length; i++) if (s * (1 + L.LEAF.soft) - w[ix[i] * 4 + 3] % 1 > 1e-4) { say(`level ${l} leaves out a card that shows at ${d} m`); break; }
+                        least = Math.min(least, cut[l] / ix.length);
+                    }
+                }
+                return { on: L.LEAF.on, n, bad, least };
+            });
+            check("a crown loses its leaves in order, and draws every one that shows", lv.on && lv.n > 10 && lv.bad.length === 0, lv.bad.slice(0, 5).join("; ") || `${lv.n} crowns; the furthest draw ${(lv.least * 100).toFixed(0)}% of their leaves`);
             // each plant drawn as the model you see just before the switch and as its impostor, side by side under
             // the game's light: the same colour (each channel within 20%) and about the same size (the model 0.7–1.8
             // times the impostor's cover, so a palm can't go bare before its impostor takes over)

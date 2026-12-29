@@ -335,6 +335,8 @@ our changes to three.js are in place
 what stands still goes straight to its draw, and nothing is missed by it
 a shadow map kept a while is read where it was drawn
 drawing only what is seen changes nothing in the picture
+a still thing's new buffers are sent
+a crown loses its leaves in order, and draws every one that shows
 the impostors look like their models
 a tree far away is as bright as it is near
 the ground cover keeps to its rules
