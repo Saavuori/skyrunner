@@ -387,8 +387,19 @@ lead's area is always within sighting range of its island, so following a lead f
 ## The Sleeping Isles (authored islands)
 
 `docs/EPIC_ISLANDS.md` is the design. An island is a record in the list of `data/epic.js`, each new one in a file of its own (`data/isles/<key>.js`; list it in `sw.js` too). One with `held: true` is not in the game yet: `world/epic.js` leaves it out of `epicIsles`, and only `heldIsles()`, for tools, has it (none now). One with a glacier (relief ops `trough` and `glacier`) may say what ice stands in its water (`ice`: the front, bergs, floes), and its land map tells ice from rock. An island may have a `cave` (`world/cave.js`): the rock's hollow as a field, and its floor as a ground of its own (`under`). One is built, **Veilcrown**
-(`epic.veilcrown`, 17.5 km east and 5.5 km north of Home Key). The generated world can't reach it (its sea stays empty
-for 200 km round the chain) and the chain runs the other way, so nothing that existed moved.
+(`epic.veilcrown`, 17.5 km east and 5.5 km north of Home Key). The big islands stand round Home Key in four neighbourhoods (`docs/EPIC_ISLANDS.md`).
+The generated world can't reach them (its sea stays empty for 200 km round the chain). Ten practice islands stand on the ways between
+them: `STEPPING` in `src/data/islands.js`, by the island's number (`world/islands.js easyIsland` moves them after drawing their numbers,
+so their size, hills, wind, strip and ID are what they were).
+
+**Which islands are built** (`world/epicland.js` `choose`, numbers in `data/epic.js BUILD`): every one within `always` m of its shore, every
+one the haze of a clear day would let at least `least` of through (`seenShare`, the same thinning as the shader's `tallHaze`, for the island's
+top), and the others up to `ahead` held in all, made ready at quiet moments, nearest and those ahead of the nose first (an island a
+challenge asks for, `EL.want`, is among those that must be there).
+
+**Far off** (`tallHaze`, `farDim`; numbers in `data/isleview.js FAR`): in clear weather, past `from` m, an island's own materials take a
+share `haze` of the haze (more at its foot), are no brighter than `white` times the low sky, and fade wholly into the haze over `fade` of
+`camera.far`. Low islands have a cloud bank of their own (`VIEW[key].bank`, mist cards of kind 6 in `render/inland.js`).
 
 **Ground** (`world/epic.js` `compile(data)`): `ground(x, z)`, from the island's middle, runs the island's `relief` list
 in order, each entry a building block of `OPS` (coast, crown, horn, flutes, rough, bands, hollow, stack, pillars, fin, crack, tilt, dome, crest, edge, bench,

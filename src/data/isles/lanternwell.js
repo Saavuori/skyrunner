@@ -4,7 +4,7 @@ export default {
     key: "lanternwell", name: "Lanternwell", n: 980, type: "tropical", look: "basin", whole: true,
     land: { turf: 1.25, sheer: 1.35, open: 0.3, knolls: 0.2, bed: 38 },
     blurb: "a green table of limestone with a hole in it, and a light at the bottom of the hole",
-    at: [-30000, 24000], R: 4500, top: 430, seed: 6121,
+    at: [-18000, 8500], R: 4500, top: 430, seed: 6121,
     relief: [
         { op: "coast", cap: 34, ring: [[0, 3500, 60], [16, 3800, 90], [32, 3650, 20], [46, 3250, 40], [58, 2700, 60], [70, 1980, 20], [80, 1640, 0], [92, 1560, 0], [103, 1640, 0], [114, 2050, 20], [126, 2850, 70], [140, 3500, 40], [156, 3750, 10], [172, 3450, 0], [188, 3600, 20], [204, 3850, 70], [222, 3500, 30], [240, 3300, 0], [256, 3650, 40], [272, 3900, 90], [290, 3650, 40], [306, 3300, 10], [322, 3550, 60], [340, 3750, 80]] },
         // the table: sheer to the sea in the east, where the gate is, wooded slopes under it on the other sides

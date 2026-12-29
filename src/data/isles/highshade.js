@@ -5,7 +5,7 @@ export default {
     // (thin soil: stone through the turf nearly everywhere it leans, loose stone under every wall)
     land: { hill: 760, turf: 0.5, craggy: 0.36, sheer: 1.0, soft: 0.6, knolls: 0.02, scree: 2.3, open: 0.2, face: 0.9 },
     blurb: "a dry table of white stone where the trees keep their umbrellas up",
-    at: [3500, -42000], R: 5200, top: 392, seed: 6421,
+    at: [-34000, 500], R: 5200, top: 392, seed: 6421,
     relief: [
         { op: "coast", cap: 20, ring: [[0, 3900, 60], [16, 3720, 90], [32, 3950, 50], [50, 4180, 20], [66, 3950, 40], [82, 3700, 80], [98, 3880, 50], [116, 4250, 10], [132, 4380, 0], [146, 4260, 0], [160, 4050, 20], [176, 4180, 10], [192, 4420, 0], [208, 4600, 0], [226, 4640, 0], [244, 4520, 0], [258, 4250, 0], [272, 3850, 40], [288, 3620, 90], [304, 3760, 70], [322, 4020, 20], [340, 4080, 30]] },
         // the table: its walls near the sea in the north and the west, far back over the white beach in the south-west
