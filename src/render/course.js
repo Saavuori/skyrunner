@@ -9,7 +9,7 @@ import { lineAt } from "../challenges.js";
 
 const made = new Map();
 let shown = null;
-const GOLD = lin("#ffc935"), WHITE = lin("#ffffff"), RED = lin("#e0392f"), GREEN = lin("#38c46a"), ORANGE = lin("#ff7a1a"), DIM = lin("#9aa4ad");
+const GOLD = lin("#ffc935"), WHITE = lin("#ffffff"), NEXT = lin("#6fd8ff"), RED = lin("#e0392f"), GREEN = lin("#38c46a"), ORANGE = lin("#ff7a1a"), DIM = lin("#9aa4ad");
 // (vertex colours, so a course's parts go into one draw)
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); g.deleteAttribute("uv"); return g; };
 const flat = o => new THREE.MeshBasicNodeMaterial({ toneMapped: false, ...o });
@@ -46,8 +46,8 @@ function gateCourse(G) {
         for (const [k, e] of [[0, -1], [1, 1]]) { put(k, g.x + rx * e * g.w, y0 + h / 2, g.z + rz * e * g.w, up, h); balls.setMatrixAt(i * 2 + k, M.compose(p.set(g.x + rx * e * g.w, y1 + 2.6, g.z + rz * e * g.w), q.identity(), s.set(2.2, 2.6, 2.2))); }
         put(2, g.x, y1, g.z, side, g.w * 2); put(3, g.x, y0, g.z, side, g.w * 2);
     });
-    // every colour set before the first draw: the next gate white, the rest gold
-    for (let i = 0; i < n * 4; i++) bars.setColorAt(i, i < 4 ? WHITE : GOLD);
+    // every colour set before the first draw: the next gate blue, the rest gold
+    for (let i = 0; i < n * 4; i++) bars.setColorAt(i, i < 4 ? NEXT : GOLD);
     for (let i = 0; i < n * 2; i++) balls.setColorAt(i, RED);
     bars.computeBoundingSphere(); balls.computeBoundingSphere();
     let at = "";
@@ -56,7 +56,7 @@ function gateCourse(G) {
         if (key === at) return;
         at = key;
         for (let i = 0; i < n; i++) {
-            const c = i < next ? got[i] ? GREEN : DIM : i === next ? WHITE : GOLD;
+            const c = i < next ? got[i] ? GREEN : DIM : i === next ? NEXT : GOLD;
             for (let k = 0; k < 4; k++) bars.setColorAt(i * 4 + k, c);
             for (let k = 0; k < 2; k++) balls.setColorAt(i * 2 + k, i < next ? got[i] ? GREEN : DIM : RED);
         }

@@ -50,7 +50,7 @@ export const CHALLENGES = [
             { at: [1180, -562], hdg: 90, w: 16, y: [5, 30] },
         ],
         // seconds for full points and for none; seconds a missed gate costs; points a passed gate is worth if the run ends early
-        time: [40, 58], miss: 4, each: 40,
+        time: [41, 68], miss: 4, each: 40,
     },
     {
         id: "skim", v: 1, kind: "skim", name: "Sea skimmer", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
