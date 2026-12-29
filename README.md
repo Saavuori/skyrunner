@@ -28,9 +28,18 @@ The fuel never runs out, so you can stay up for as long as you like, and land wh
 
 ## Places
 
-Fifteen islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. All of them are on the map from the start.
+The big islands stand round Home Key in four neighbourhoods, about six minutes' flying from one to the next. Take off, look for the shapes on the horizon and pick a direction:
 
-**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 60 km east of Home Key, if you would rather fly there yourself.
+- **Green giants, east:** Veilcrown, The Blank and the Stone Choir.
+- **Fire and ice, north:** Emberhorn and Winterhark.
+- **Sand and shallows, south:** Palesand, Skyglass and Stillwater.
+- **Stone country, west:** Lanternwell, Highshade and Hacklestone.
+
+Small practice islands with a long, level runway lie on the longer ways between them: somewhere to put down, or to wade ashore. The islands are all on the map from the start.
+
+A chain of smaller islands runs away to the north-west from Home Key, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, the first of them with a practice island beside each.
+
+**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 36 km east of Home Key, beyond Veilcrown, if you would rather fly there yourself.
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 

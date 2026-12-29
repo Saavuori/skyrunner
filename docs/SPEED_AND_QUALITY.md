@@ -141,7 +141,7 @@ On Ultra it took 14 to 17 s from opening the page to the menu, the main thread b
   - Three.js's own part, writing the shader, comes for a few new materials a frame (`PIPES.ms`): dozens at once held the game for two seconds after the menu.
   - What is drawn once into a picture (the lagoons, the shore) waits as before: it would be empty.
   - A crown's shape and light come together (`partner`), and a trunk not before its leaves (`after`).
-- **Islands ahead of time.** Parked, paused or in a menu, islands up to 62 km off are made and each of their materials is drawn once (`warm` in `world/epicland.js`). On the way to one, no frame over 50 ms; before, five of 90 to 107.
+- **Islands ahead of time.** Parked, paused or in a menu, islands up to 62 km off are made, up to ten held in all (`BUILD` in `data/epic.js`), and each of their materials is drawn once (`warm` in `world/epicland.js`). On the way to one, no frame over 50 ms; before, five of 90 to 107.
 - A ground's shader reads its scans from two stacks, not more: a card need allow only 16 samplers in a shader, and with the scans in five stacks it was refused.
 
 ## A light must never come or go

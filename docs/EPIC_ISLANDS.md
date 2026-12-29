@@ -4,7 +4,7 @@ Status: design for all six; **Veilcrown** and **The Blank** are built. The other
 (`art/scripts/epic/drafts.mjs`), which is what their maps below are rendered from.
 
 The home archipelago teaches you to fly: islands a kilometre across, hills of 50 to 160 m. The Sleeping Isles are what
-that is for. They stand east of Home Key, 18 to 70 km out, nine to thirteen kilometres across and up to about 1,600 m high:
+that is for. They stand round Home Key, 18 to 39 km out, in four neighbourhoods, nine to thirteen kilometres across and up to about 1,600 m high:
 lush, towering, very old, and never properly charted. On a clear morning you can see the nearest one from Home Key's
 runway, a broken crown on the horizon with something white hanging in the gap. Nobody tells you to go. You just look at it.
 
@@ -23,19 +23,33 @@ or game is referred to.
 
 | | Island | From Home Key | Across | Top | Silhouette | The flying |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Veilcrown** | 18 km E | 9 km | 1,590 m | a broken crown, a white thread in the gap, one fang behind | in through the Cleft over a 225 m waterfall, land by the crater lake |
-| 2 | **The Stone Choir** (built) | 32 km E | 8 km | 670 m | an organ: sixty pillars standing in the sea | weave the pillars, land on the biggest one |
-| 3 | **Emberhorn** | 39 km NE | 9 km | 1,490 m | a dark cone with a bite out of it, leaning smoke, a glow at night | up the lava valley, a strip of black sand |
-| 4 | **Rainshelf** | 40 km E | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
-| 5 | **Longsorrow** | 56 km NE | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
-| 6 | **The Blank** (built) | 60 km E | 12 km | 1,290 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
-| 7 | **Lanternwell** | 38 km SW | 8 km | 430 m | a green table with a round dark hole in it, breathing mist in the morning | down the hole, along a hall under the island, out of a gate over the sea |
-| 8 | **Winterhark** | 72 km N | 10 km | 1,420 m | dark peaks, and a white wall across the end of the water between them | a low flight up a fjord, through a gate of ice, to a glacier that answers |
+| 1 | **Veilcrown** | 18 km ENE | 9 km | 1,590 m | a broken crown, a white thread in the gap, one fang behind | in through the Cleft over a 225 m waterfall, land by the crater lake |
+| 2 | **The Stone Choir** (built) | 30 km ESE | 8 km | 670 m | an organ: sixty pillars standing in the sea | weave the pillars, land on the biggest one |
+| 3 | **Emberhorn** | 25 km NNE | 9 km | 1,490 m | a dark cone with a bite out of it, leaning smoke, a glow at night | up the lava valley, a strip of black sand |
+| 4 | **Rainshelf** | not placed | 9 km | 1,240 m | a table with a cloth of cloud pouring off it | below the cloud, inside the canyon, behind the water |
+| 5 | **Longsorrow** | not placed | 11 km | 1,180 m | two whales swimming side by side | 9 km up a fjord with the walls over your wingtips, a one-way strip at the head |
+| 6 | **The Blank** (built) | 37 km E | 12 km | 1,290 m | a wall with no beach and no top, always in cloud | find the river mouth; what lives inside has never seen an aircraft |
+| 7 | **Lanternwell** | 20 km WSW | 8 km | 430 m | a green table with a round dark hole in it, breathing mist in the morning | down the hole, along a hall under the island, out of a gate over the sea |
+| 8 | **Winterhark** | 39 km NE | 10 km | 1,420 m | dark peaks, and a white wall across the end of the water between them | a low flight up a fjord, through a gate of ice, to a glacier that answers |
 
-Distances are from Home Key's runway. All are inside the empty home sea (the generated world starts 200 km out), all but Lanternwell east of
-the archipelago's chain, which runs north-west; nothing that exists moves. Reach: a stock Sky Runner's full tank reaches
-Veilcrown and back three times over; the Blank is a one-way trip in it, so you need a strip on the way, which is what
-the others are for.
+Distances are from Home Key's runway. All are inside the empty home sea (the generated world starts 200 km out).
+
+### The four neighbourhoods
+
+The islands stand in four groups round Home Key, so that a pilot who takes off sees a big shape and picks a direction by mood. Between
+neighbours it is 5 to 6 minutes (17 to 19 km), and every big island has at least one other in clear sight.
+
+| Neighbourhood | Islands (km east, km south of Home Key) |
+| --- | --- |
+| Green giants, east | Veilcrown (17.5, -5.5), The Blank (35.5, -9), The Stone Choir (29, 9) |
+| Fire and ice, north | Emberhorn (9, -23.5), Winterhark (25.5, -30) |
+| Sand and shallows, south | Palesand (8, 17), Skyglass (20, 29), Stillwater (-4, 29) |
+| Stone country, west | Lanternwell (-18, 8.5), Highshade (-34, 0.5), Hacklestone (-33, 17.5) |
+
+Ten of the home chain's practice islands stand on the longer ways between them as stepping stones (`STEPPING` in `src/data/islands.js`).
+In fair weather, 300 m up, Home Key shows Veilcrown, Emberhorn and Lanternwell clearly and Palesand faintly (the haze lies low: a mountain
+shows from further off than a plain). Which islands are built is in `BUILD` (`src/data/epic.js`): every one near, every one the haze
+of a clear day would let through, and up to ten held in all.
 
 ---
 

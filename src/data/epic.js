@@ -211,7 +211,7 @@ export const ISLES = [
             { id: "throat", name: "The Whale's Throat", at: [3900, 3330], how: "gate", hdg: 225, w: 30, y: [1, 60], coins: 120, hint: "A long rock like a whale lies off the south-east head. It swallows the tide and gives it back.", text: "In at its side and out at the other, a hundred and fifty metres of dark." },
             { id: "ledge", name: "Widow's Ledge", at: [3560, 260], how: "land", place: "ledge", coins: 200, hint: "Camp Nine had its stores flown in. Not to the lake: to 'the ledge, on the sunrise side, where nobody looks'.", text: "Two hundred and eighty-five metres of gravel with nothing at the end. Someone kept it swept." },
         ],
-        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has a bearing on it, east-south-east, and one word: 'Singing.'" },
+        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has a bearing on it, south-east, and one word: 'Singing.'" },
         // what stands about (world/epicfinds.js): [model, x, z, heading, more]; y is up from the ground; pack: a model of
         // the pack (assets/epic/props.glb), else one of assets/env
         props: [
@@ -520,7 +520,7 @@ export const ISLES = [
             { id: "embers", name: "The Water That Burns", at: [820, 60], how: "near", r: 360, below: 150, night: true, coins: 100, hint: "The fishermen will not row between the Lectern and the Nave after dark. They say the water looks back.", text: "Blue fire, wherever the wind of our wings touched the sea." },
             { id: "stair", name: "The Drowned Stair", at: [540, 690], how: "near", r: 130, below: 110, coins: 90, hint: "Look at the feet of the Nave's tallest pillar. Somebody has cut steps there.", text: "The steps are worn in the middle. They don't begin at the water. They come up out of it." },
         ],
-        complete: { coins: 800, text: "All twelve. The case in the shrine holds one chart. It has every island on it that we know, and far out to the east a white space, with two words: 'No soundings.' On the back, in another hand: 'Go round to the sunrise side. At first light the cloud lifts off the river.'" },
+        complete: { coins: 800, text: "All twelve. The case in the shrine holds one chart. It has every island on it that we know, and just to the north of this one a white space, with two words: 'No soundings.' On the back, in another hand: 'Go round to the sunrise side. At first light the cloud lifts off the river.'" },
         props: [
             // the village by the quay, its boats and the houses on the beach
             { model: "house_tin_cottage", at: [905, -2692], hdg: 190, s: 1 }, { model: "house_tin_cottage_b", at: [940, -2686], hdg: 175, s: 1 }, { model: "shop", at: [982, -2670], hdg: 186, s: 1 }, { model: "house_tin_cottage", at: [1024, -2662], hdg: 200, s: 1 }, { model: "house_tin_cottage_b", at: [866, -2704], hdg: 160, s: 1 }, { model: "chapel", at: [1072, -2668], hdg: 192, s: 1 },
