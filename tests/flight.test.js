@@ -4158,7 +4158,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const addr = `http://localhost:${srv.address().port}/index.html`, no = await openGame(dp, addr);
         if (no) check("a game opened on the dinosaur island asks for its trees", false, no);
         else {
-            await dp.evaluate(async () => { await __sky.ready; const o = document.querySelector('#pMenu optgroup[label="Big islands"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); });
+            await dp.evaluate(async () => { await __sky.ready; document.querySelector("#pMenu [data-unfold]").click(); document.querySelector("#pMenu .srow").click(); });
             await dp.goto("about:blank"); const again = await openGame(dp, addr);
             const da = again ? { again } : await dp.evaluate(async () => { const s = __sky; await s.ready; const t0 = performance.now(); for (let i = 0; i < 3; i++) window.__raf(t0 + i * 16); const c = s.sceneryState(); return { at: s.save.at, asked: c.pending + c.failed.length, far: s.epic.EL.views.has("blank") }; });
             check("a game opened on the dinosaur island asks for its trees", /^epic\.blank/.test(da.at) && da.far && da.asked > 20 && nerr.length === 0, `${JSON.stringify(da)}${nerr.length ? "; errors: " + nerr.join(" | ") : ""}`);
