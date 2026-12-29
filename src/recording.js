@@ -16,7 +16,7 @@ import { chime } from "./audio.js";
 
 const rec = makeRecorder();
 const _w = new V3(), _up = new V3();
-export function recordsReset() { rec.reset(); line(null); }
+export function recordsReset() { rec.reset(); cheer = null; line(null); }
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 // whether anything counts now
 const counting = () => FREE && !devMode();
@@ -43,8 +43,15 @@ function finish({ id, score }) {
     const r = record(id), ac = save.plane, best = board.best(id, ac);
     const added = board.add({ t: id, score, help: save.profile, date: today(), game: BUILD, ac });
     if (!added || (best && (r.low ? score >= best.score : score <= best.score))) return;
+    // (said at the next frame: after the game's own word about the take-off, or on the card a landing opens)
+    cheer = [`New record: ${r.name}`, `${score.toLocaleString("en-US")} ${r.unit}${r.craft ? ` in the ${(AC[ac] || {}).name}` : ""}.`];
+}
+let cheer = null;
+function say() {
+    const [title, text] = cheer; cheer = null;
     chime([659, 880, 1175]);
-    flash(`New record: ${r.name}`, `${score.toLocaleString("en-US")} ${r.unit}${r.craft ? ` in the ${(AC[ac] || {}).name}` : ""}.`, 5);
+    if (!$("pFly").classList.contains("on")) return flash(title, text, 5);
+    const p = document.createElement("p"); p.className = "found"; p.textContent = `${title}, ${text}`; $("flyNote").appendChild(p);
 }
 // the one line that counts along: the most promising of what is being counted, for how near it is to the best there is
 let shown = "";
@@ -57,6 +64,7 @@ function line(text) {
 }
 let wait = 0;
 export function recordLine(dt, on) {
+    if (cheer) say();
     if ((wait -= dt) > 0) return;
     wait = 0.2;
     // (never when the aircraft is in trouble, and not with the switch off: the records count all the same)

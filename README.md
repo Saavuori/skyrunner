@@ -24,6 +24,17 @@ The **Challenges** button, on the menu and on the pause card, has three things t
 
 Each gives up to 1000 points, with bronze, silver and gold. **Try again** takes a second, and **Done** puts you back where you were: nothing done in a challenge counts towards anything else. The **scoreboard** keeps the ten best of each on this device, with your name (asked once) and the computer pilots to beat, and the totals add each name's best of the three. An exported save carries it.
 
+## Records
+
+Four records count by themselves whenever you fly, in any aircraft, anywhere. There is nothing to start: when something worth counting begins, one quiet line counts along, and a new best is cheered.
+
+- **Low flyer.** The longest way flown under 10 m over land or water, at flying speed. Over a runway does not count.
+- **Shortest landing.** From the first touch to standing still, upright, on land.
+- **Shortest take-off.** From where the wheels start rolling to where they leave the ground. Holding the brakes while the engine comes up helps.
+- **Water skier.** The longest way with the wheels on the water, flying away or stopping the right way up afterwards.
+
+They are on the same scoreboard as the challenges, with computer pilots to beat; landings and take-offs are kept by aircraft. The counting line can be switched off in Settings (the records still count). Nothing counts in developer mode.
+
 ## The aircraft
 
 - **Island Runner:** the all-rounder. Easy to fly and happy almost anywhere.

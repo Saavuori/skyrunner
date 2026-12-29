@@ -15,6 +15,8 @@ export function makeRecorder(only = RECORDS.map(r => r.id)) {
     const R = Object.fromEntries(only.map(id => [id, record(id)]));
     let low = 0, roll = null, land = null, ski = null, air = 0, down = 0, last = null;
     const api = {
+        // (the tests fly by hand in the steps through this: tests/record-pilots.js)
+        pilot: null,
         reset() { low = 0; roll = land = ski = null; air = 0; down = 0; last = null; },
         update(s) {
             const out = [], done = (id, score) => { const r = R[id]; if (r && (r.low ? score <= r.least && score > 0 : score >= r.least)) out.push({ id, score: Math.round(score) }); };

@@ -1,0 +1,75 @@
+// The records that count by themselves in free flying (src/records.js, src/recording.js): tests/flight.test.js runs these
+// with the rest; on their own, quicker:   node tests/records.test.js [--gpu | --node]      (--node: only what needs no browser)
+// The pilots (tests/record-pilots.js) fly each record as worse and better players would: what they score is what the
+// computer pilots on the board have (src/data/rivals.js).
+const fs = require("fs");
+const path = require("path");
+const url = require("url");
+const ROOT = path.join(__dirname, ".."), load = f => import(url.pathToFileURL(path.join(ROOT, "src", f)).href);
+const PILOTS = fs.readFileSync(path.join(__dirname, "record-pilots.js"), "utf8");
+const IDS = ["low", "takeoff", "landing", "ski"], SKILLS = ["pip", "tansy", "bram", "ottilie"];
+
+async function pure(check) {
+    const R = await load("records.js"), dt = 1 / 240;
+    // a flight made of numbers: [seconds, what holds during them], at v m/s
+    const fly = parts => {
+        const rec = R.makeRecorder(), out = []; let y = 0;
+        for (const [secs, o] of parts) for (let i = 0; i < Math.round(secs / dt); i++) { y += (o.climb || 0) * dt; out.push(...rec.update({ dt, v: 30, wheels: 0, wet: false, height: 100, runway: false, upright: true, y, floating: false, ...o })); }
+        return Object.fromEntries(out.map(r => [r.id, r.score]));
+    };
+    {
+        const low = fly([[2, {}], [20, { height: 4 }], [2, {}]]), short = fly([[5, { height: 4 }], [1, {}]]), runway = fly([[10, { height: 4, runway: true }], [1, {}]]), across = fly([[10, { height: 4 }], [3, { height: 4, runway: true }], [10, { height: 4 }], [1, {}]]), slow = fly([[20, { height: 4, v: 10 }], [1, {}]]);
+        check("low flying counts the metres under the height, not over a runway, not slower than flying speed", low.low === 600 && !short.low && !runway.low && across.low === 600 && !slow.low, JSON.stringify({ low, short, runway, across, slow }));
+    }
+    {
+        const ground = { wheels: 3, height: 0 }, stand = [1, { ...ground, v: 0 }];
+        const up = fly([stand, [4, { ...ground, v: 25 }], [3, { climb: 3 }]]), cliff = fly([stand, [4, { ...ground, v: 25 }], [3, { climb: -3 }]]), bounce = fly([stand, [2, { ...ground, v: 25 }], [1, { climb: 2 }], [2, { ...ground, v: 25 }], [3, { climb: 3 }]]);
+        check("a take-off is measured from where the wheels start to roll to where they leave for good, and off a cliff is none", up.takeoff === 100 && !cliff.takeoff && bounce.takeoff === 100, JSON.stringify({ up, cliff, bounce }));
+        const ld = fly([[3, {}], [3, { ...ground, v: 20 }], [1, { ...ground, v: 0.5 }]]), over = fly([[3, {}], [3, { ...ground, v: 20 }], [1, { ...ground, v: 0.5, upright: false }]]), go = fly([[3, {}], [1, { ...ground, v: 20 }], [3, { climb: 3 }], [1, {}]]), wet = fly([[3, {}], [2, { ...ground, v: 20 }], [1, { ...ground, v: 0.5, wet: true }]]);
+        check("a landing is measured from the first touch to standing still, upright and on land", ld.landing >= 60 && ld.landing <= 61 && !over.landing && !go.landing && !wet.landing, JSON.stringify({ ld, over, go, wet }));
+    }
+    {
+        const away = fly([[1, {}], [3, { wet: true, height: 0 }], [3, { climb: 2 }]]), stop = fly([[1, {}], [3, { wet: true, height: 0 }], [1, { wheels: 3, v: 0.5, height: 0 }], [1, { wheels: 3, v: 0 }]]), dug = fly([[1, {}], [3, { wet: true, height: 0 }], [2, { wheels: 3, v: 0, upright: false }]]), boat = fly([[5, { floating: true, wet: true }], [3, { climb: 2 }]]);
+        check("water skiing counts when she flies away or stops the right way up, not when she goes over, and not afloat", away.ski === 90 && stop.ski === 90 && !dug.ski && !boat.ski, JSON.stringify({ away, stop, dug, boat }));
+    }
+}
+
+async function inGame(browser, at, check, openGame) {
+    const errs = [], ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, serviceWorkers: "block" }), p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
+    await p.addInitScript(() => { window.__skyMode = "free"; window.requestAnimationFrame = cb => { window.__raf = cb; return 1; }; });
+    const why = await openGame(p, at), { RIVALS } = await load("data/rivals.js");
+    if (!why) await p.evaluate(PILOTS).then(() => p.evaluate(async () => { const s = window.__sky; await s.ready; let now = performance.now(); window.RC = { frames(n) { for (let i = 0; i < n; i++) window.__raf(now += 1000 / 60); } }; RC.frames(2); }));
+    const flown = why ? null : await p.evaluate(([ids, skills]) => Object.fromEntries(ids.map(id => [id, skills.map(k => { localStorage.removeItem("skyrunner-v2-board"); return window.RECORD_FLIGHTS[id](k); })])), [IDS, SKILLS]);
+    const better = (id, a, b) => id === "takeoff" || id === "landing" ? a < b : a > b;
+    check("four pilots set each record, each better than the one before", flown && Object.entries(flown).every(([id, L]) => L.every(v => v !== null) && L.every((v, i) => !i || better(id, v, L[i - 1]))), why || JSON.stringify(flown));
+    check("the computer pilots on the records' tables flew what it says they flew", flown && IDS.every(id => flown[id].every(v => RIVALS[id].some(([, score]) => score === v))), why || JSON.stringify(flown));
+    const rates = why ? null : await p.evaluate(ids => ids.map(id => [id, [60, 30, 144].map(hz => { window.RC_HZ = hz; localStorage.removeItem("skyrunner-v2-board"); const v = window.RECORD_FLIGHTS[id]("bram"); window.RC_HZ = 0; return v; })]), IDS);
+    check("the same flight sets the same record at 30, 60 and 144 frames a second", rates && rates.every(([, L]) => L[0] !== null && L.every(v => v === L[0])), why || JSON.stringify(rates));
+    // nothing counts in developer mode, and the switch hides the line but not the record; a new record is said
+    const rules = why ? null : await p.evaluate(() => {
+        const s = window.__sky, out = {};
+        localStorage.removeItem("skyrunner-v2-board");
+        s.save.dev = true; out.dev = window.RECORD_FLIGHTS.takeoff("bram"); s.save.dev = false;
+        s.challenges.board.setQuiet(true); out.quiet = window.RECORD_FLIGHTS.takeoff("bram"); RC.frames(30); out.hidden = document.getElementById("rec").hidden; s.challenges.board.setQuiet(false);
+        out.better = window.RECORD_FLIGHTS.takeoff("ottilie"); RC.frames(1); out.said = document.querySelector("#msg b") && document.querySelector("#msg b").textContent;
+        out.best = s.challenges.board.best("takeoff", "runner").score;
+        return out;
+    });
+    check("developer mode records nothing; the switch hides the counting line and the record still counts; a new best is cheered", rules && rules.dev === null && rules.quiet > 0 && rules.hidden && rules.best === rules.better && /New record/.test(rules.said), why || JSON.stringify(rules));
+    check("no page errors with the records counting", !errs.length, errs.join(" | ") || "none");
+    await ctx.close();
+}
+async function recordsTest(browser, at, check, openGame) { await pure(check); await inGame(browser, at, check, openGame); }
+module.exports = { recordsTest };
+
+if (require.main === module) (async () => {
+    const res = [], check = (n, ok, d) => { res.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}: ${d}`); }, done = () => { const bad = res.filter(r => !r).length; console.log(bad ? `${bad} of ${res.length} failed` : `all ${res.length} passed`); process.exit(bad ? 1 : 0); };
+    if (process.argv.includes("--node")) { await pure(check); return done(); }
+    const http = require("http"), TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png", ".webp": "image/webp", ".glb": "model/gltf-binary", ".ktx2": "image/ktx2", ".bin": "application/octet-stream" };
+    const srv = http.createServer((q, r) => { const u = new URL(q.url, "http://x").pathname, f = path.join(ROOT, decodeURIComponent(u === "/" ? "/index.html" : u)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+    await new Promise(ok => srv.listen(0, ok));
+    const { browser } = await require("./browser.js").gpuBrowser();
+    const openGame = async (p, u) => { await p.route(/^https:\/\/fonts\./, r => r.abort()); await p.goto(u, { waitUntil: "commit" }); return p.waitForFunction(() => window.__raf && window.__sky, null, { timeout: 120000, polling: 250 }).then(() => "", e => e.message.split("\n")[0]); };
+    try { await pure(check); await inGame(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame); } catch (e) { check("the tests ran", false, e.stack); }
+    await browser.close(); srv.close(); done();
+})();

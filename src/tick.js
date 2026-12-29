@@ -30,7 +30,7 @@ import { PAD_MAP, PAD_NAMES, pad } from "./ui/gamepad.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 import { seaLifeAt } from "./life/opensea.js";
 import { active, challengeStep, run } from "./run.js";
-import { recordStep } from "./recording.js";
+import { recordStep, recorder } from "./recording.js";
 import { NEAR, craftPoints, hitter, solidName, solidsNear } from "./solids.js";
 
 // ---------- per-frame game logic ----------
@@ -126,6 +126,7 @@ function flightStep(h) {
     controlStep(h);
     // (the tests fly a challenge by hand in the steps, so the flight is the same at any frame rate)
     if (run.pilot && active()) run.pilot(run.t, st, ctl);
+    else if (recorder.pilot && !active()) recorder.pilot(st.t, st, ctl);
     // the engine model the control profile asks for, then the aircraft systems that profile runs (flight/systems.js)
     const P = profile();
     (ENGINES[P.engine] || ENGINES.simple).tick(h);
