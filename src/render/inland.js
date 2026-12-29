@@ -6,7 +6,7 @@ import { canvas, canvasTex } from "./graphics.js";
 import { asLight, skyColor, skyUniforms } from "./sky.js";
 import { draw } from "./tier.js";
 import { paintedLight } from "./tone.js";
-import { noiseTex } from "./sea.js";
+import { noiseTex, seaU, stirred } from "./sea.js";
 import { hullWater } from "./waterline.js";
 import { rng } from "../util.js";
 import { SKYLIGHT } from "./sky.js";
@@ -56,7 +56,9 @@ export function waterMaterial(V, dark = null) {
     // two phases of the same ripples, each fading out before it is stretched, so the flow never tears
     const ph = fract(t.mul(0.6)), ph2 = fract(t.mul(0.6).add(0.5)), fl = p => vec2(f.x.div(9), f.y.sub(speed.mul(p.div(0.6)).mul(1)).div(14));
     const flow = mix(rip(fl(ph), 1), rip(fl(ph2).add(0.37), 1), ph.sub(0.5).abs().mul(2)).mul(broken.mul(0.5).add(0.2));
-    const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15));
+    // what floats on it stirs it as it does the sea: the wake, the floats' lines, the rings of a splash (render/sea.js)
+    const by = stirred(W.xz.sub(seaU.uOrigin)).toVar();
+    const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15)).add(by.xy);
     const N = normalize(vec3(g.x, 1, g.y));
     const R0 = reflect(Vw.negate(), N), R = normalize(vec3(R0.x, R0.y.abs().max(0.015), R0.z));
     const fres = pow(max(dot(N, Vw), 0).oneMinus(), 5).mul(0.95).add(0.05);
@@ -91,7 +93,8 @@ export function waterMaterial(V, dark = null) {
     const lace = texture(noiseTex, vec2(f.x.add(fy.mul(0.23)).div(5.3), fy.sub(f.x.mul(0.31)).div(11.9))).r.mul(0.55).add(texture(noiseTex, vec2(f.x.sub(fy.mul(0.4)).div(1.9), fy.add(f.x.mul(0.4)).div(3.3)).add(0.3)).g.mul(0.45));
     const white0 = smoothstep(broken.oneMinus().mul(0.62).add(0.16), broken.oneMinus().mul(0.62).add(0.46), s1.mul(0.55).add(s2.mul(0.6))), white = white0.mul(smoothstep(0.62, 0.3, lace.sub(white0.mul(0.32)).sub(broken.mul(0.12))));
     const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.6, 0.38, lace)).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(max(hot, tar).oneMinus());
-    const foam = clamp(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), 0, 0.96);
+    const wake = by.z.mul(smoothstep(0.3, 0.75, lace.oneMinus().mul(0.6).add(by.z.mul(0.75))));
+    const foam = clamp(max(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), wake), 0, 0.96);
     // (white water in the sun is as bright as snow: over what the curve can show, so it keeps its shape)
     const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
     c = mix(c, white1, foam);

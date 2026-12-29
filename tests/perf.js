@@ -55,6 +55,9 @@ const SCENES = {
     strip: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); },
     climbout: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(700, 120, 75, 0, 0.8); },
     "low-sea": () => { const s = __sky; s.clock = 15; s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(1800, 40, 85, 3.0, 0.75); },
+    // on floats, running on the sea: the wake, its lines and the spray
+    "float-run": () => { const s = __sky; s.clock = 11; s.save.up.floats = 1; s.spec(); s.dress(); s.respawn(); s.setWeather("fair", 5); s.setWind(3); const st = s.st; st.pos.set(0, 1.3, 2500); st.q.set(0, 0, 0, 1); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 0; s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.75, pitch: 0.3, dist: 22 }); st.pos.y = 1.3;
+        window.__fast = setInterval(() => { st.pos.x = 0; st.pos.y = 1.25; st.q.set(0, 0, 0, 1); st.w.set(0, 0, 0); st.vel.set(0, 0, 18); st.vel.z = -18; }, 16); },
     // the streamed terrain (step 5a-3), flown fast so that tiles keep coming in: low along a generated coast, high over
     // a continent, and low over its higher ground (the aircraft is carried on at `fast` m/s on top of its own speed)
     "coast-low": () => { const s = __sky; s.clock = 15.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); away(s.world.coast(500, 900, 165) - 1.5, 165, 150, 175, 150); },

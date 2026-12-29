@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { V3 } from "../util.js";
 import { glowTex, lin, scene } from "./graphics.js";
 import { puffTex } from "../world/weather.js";
+import { seaRing } from "./sea.js";
 
 // ---------- smoke, fire, spray ----------
 const fx = [];
@@ -17,7 +18,7 @@ export function emit(at, { n = 1, color = "#ffffff", size = 2, grow = 3, life = 
     }
 }
 export function crashFx(at, water) {
-    if (water) { emit(at, { n: 30, color: "#f4f8fa", size: 3, grow: 10, life: 2.5, spread: 6, up: 9, speed: 8, opacity: 0.8 }); return; }
+    if (water) { seaRing(at.x, at.z, 1.2, 3.2, 2, 0.11); seaRing(at.x, at.z, 0.8, 1.6, 1, 0.14); emit(at, { n: 30, color: "#f4f8fa", size: 3, grow: 10, life: 2.5, spread: 6, up: 9, speed: 8, opacity: 0.8 }); return; }
     emit(at, { n: 26, color: "#ff8a2a", size: 4, grow: 14, life: 1.1, spread: 4, up: 4, speed: 6, add: true, opacity: 0.9 });
     emit(at, { n: 30, color: "#3b3936", size: 5, grow: 16, life: 5, spread: 5, up: 5, speed: 4, opacity: 0.7 });
 }
