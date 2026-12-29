@@ -23,16 +23,18 @@ const pointV = (st, ww, rp) => _v.crossVectors(ww, rp).add(st.vel);
 // Wheel i, its bottom at wp (rp from the centre of gravity), its leg `leg` m long below the belly, the water `h` m over its
 // bottom (or over the ground it stands on). k: the aircraft's tyre size, carry: how much of the skiing lift its tyres get
 // (0: none, it wades), open: the water is too deep to stand in,
-// push: how far the stick pushes the nose in (0 to 1: by so much the water no longer carries, and drags and pitches whole); returns the water's drag (N, for the leg's load).
-// Two waters in one, by how fast it goes (c, 0 to 1): fast, the tyre planes (lift by depth and speed squared, damped, and drag
+// ride: how much of the carrying is left (0 to 1: the stick not pushing the nose in, the wings near level), vs: its stall speed
+// (m/s); what is not carried drags and pitches whole; returns the water's drag (N, for the leg's load).
+// Two waters in one, by how fast it goes for its stall speed (c, 0 to 1): fast, the tyre planes (lift by depth and speed squared, damped, and drag
 // a share of the lift); slow, the whole drag of a wheel in water.
-export function wheelWater(i, st, ww, rp, wp, h, level, k, carry, leg, dig, open, push, M, F, T) {
+export function wheelWater(i, st, ww, rp, wp, h, level, k, carry, leg, dig, open, ride, vs, M, F, T) {
     const W = WETS[i], Y = WATER.tyre, S = WATER.ski;
     const r = Y.r * k, deep = Math.min(h, 2 * r);
     _p.copy(rp); _p.y += deep / 2;
     pointV(st, ww, _p);
     const v = Math.hypot(_v.x, _v.z), vy = _v.y;
-    const c = carry > 0 ? smooth(S.v[0], S.v[1], v) * (1 - push) : 0;
+    // (most of it is kept till well down the range, then goes quickly: she is seen to sit deeper while there is still time)
+    const slow = 1 - clamp((v / vs - S.stall[0]) / (S.stall[1] - S.stall[0]), 0, 1), c = carry > 0 ? (1 - slow * slow) * ride : 0;
     let area = Y.b * k * deep * Y.cd;
     area += WATER.leg.b * k * clamp(h - 2 * r, 0, leg) * WATER.leg.cd;
     const whole = 0.5 * WATER.rho * area * dig * v * v;
@@ -40,7 +42,8 @@ export function wheelWater(i, st, ww, rp, wp, h, level, k, carry, leg, dig, open
     const push_ = S.lift * per * u * u * d * (1 + d / S.curve);
     const lift = Math.max(0, push_ - S.damp * per * u * vy * Math.min(1, h / (S.bite * k)));
     const over = Math.min(S.worst, (h / (S.warn * k)) ** 2);
-    const drag = c * push_ * (S.drag + S.deep * over) + (1 - c) * whole;
+    // (half carried it drags much less than half: there is time, with power, to get away)
+    const drag = c * push_ * (S.drag + S.deep * over) + (1 - c) * (1 - c) * whole;
     _F.set(-_v.x, 0, -_v.z).multiplyScalar(drag / Math.max(v, 0.1));
     // (a wading tyre is held up a little by the water it shoves down)
     _F.y = c * lift + (1 - c) * (Y.lift * whole - WATER.damp * 0.3 * M * vy * Math.min(1, h / r));

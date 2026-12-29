@@ -3537,8 +3537,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 return { deep, wet, lost, tug: tug * 57.3, y: st.pos.y }; };
             out.brush = [30, 60, 144].map(fps => [low(fps, "calm", 3.3, 0.5, false, 0), low(fps, "calm", 3.3, 3, true, 0)]);
             out.brushRough = Array.from({ length: 12 }, (_, i) => low(60, "showers", 4.45, 0, false, i * 1.7)); out.brushClear = low(60, "calm", 4.45, 0, false, 0);
-            out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; const o = {}; let gap = 9;
-                for (let i = 0; i < 60 * 20; i++) { s.tick(1 / 60); if (s.state !== "fly") { let low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); return { why: why(), y: st.pos.y, low }; } } return { why: "flying" }; })();
+            // (how low she is when the water first has her: she skims and settles before she goes under)
+            out.ditch = (() => { setup({ floats: 0, wind: 9, wx: "showers" }); onSea(6, 30); st.thr = 0; let low = null;
+                for (let i = 0; i < 60 * 30; i++) { s.tick(1 / 60); if (low === null && st.wade > 0) { low = 9; for (const d of [-2.5, -1.5, -0.5, 0.5, 1.5]) for (const e of [-1.2, 0, 1.2]) low = Math.min(low, st.pos.y - 1.6 - s.sea.height(st.pos.x + e, st.pos.z + d, st.t)); } if (s.state !== "fly") return { why: why(), y: st.pos.y, low }; } return { why: "flying", low }; })();
             // the wake and the ring it leaves, drawn from the same place
             out.fx = (() => { setup({ wind: 3, wx: "fair" }); onSea(1.35, 30 / KT); st.airT = 0; st.thr = 0.6;
                 // (two seconds of whole frames; only the first two, with the shore's map, and the last three are drawn: with no graphics card a
@@ -3584,7 +3585,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const flew = sea.brushRough.filter(r => !r.crashed && r.deep > 0), felt = r => !r.crashed && r.deep > 0.01 && r.deep < 0.5 && r.wet > 0 && r.wet <= 0.605 && r.lost > 0.2 && r.tug > 2;
         check("a wing tip that brushes the water flies on, one deep in it does not", sea.brush.every(([a, b]) => felt(a) && b.crashed === "Ditched in the sea"), JSON.stringify(sea.brush));
         check("in showers it is the wave's own height that the wing tip meets", sea.brushClear.deep === 0 && !sea.brushClear.crashed && flew.length >= 3 && flew.every(r => r.deep < 0.5 && r.lost > 0), `12 turns that clear a still sea: ${sea.brushRough.map(r => r.crashed ? "in" : r.deep ? `${f(r.deep)} m` : "clear").join(", ")}`);
-        check("a wheeled aircraft ditches on the wave, not at height zero", sea.ditch.why === "Ditched in the sea" && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: lowest point ${f(sea.ditch.low)} m from the surface there`);
+        check("a wheeled aircraft ditches on the wave, not at height zero", /^Ditched/.test(sea.ditch.why) && sea.ditch.low !== null && Math.abs(sea.ditch.low) < 0.6, `${sea.ditch.why}: at first touch the lowest point ${f(sea.ditch.low)} m from the surface there`);
         check("a wake behind the floats", sea.fx.state === "fly" && sea.fx.trail >= 2 && sea.fx.lines >= 2, `${sea.fx.trail} points of wake, ${sea.fx.lines} with the floats' own lines, ${sea.fx.rings} rings; ${sea.fx.detail.triangles} triangles of sea, ${sea.fx.detail.moved ? "moved" : "flat"}`);
         // the flying boat's hull, wheels, water rudder and stall (tests/tide.js)
         { const { fly, judge } = require("./tide.js"); await page.evaluate(async () => { await window.__sky.wantModels("tide"); }); judge(await page.evaluate(fly), check); }
