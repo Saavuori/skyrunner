@@ -40,12 +40,12 @@ export default {
     rivers: [
         // (lava: true: molten rock, no water: src/data has it as a river because it cuts its valley as one)
         { id: "lava", name: "the Red Road", lava: true, depth: 3, wall: 1.05, bank: 12, path: [[-10, 120, 1085, 36], [-12, 235, 1084, 32], [-16, 340, 1076, 26], [-22, 440, 1018, 22], [-30, 560, 916, 20], [-20, 720, 800, 20], [20, 920, 646, 22], [10, 1150, 470, 24], [-60, 1400, 384, 26], [-140, 1700, 318, 26], [-120, 2050, 232, 28], [-170, 2450, 128, 30], [-290, 2850, 92, 32], [-310, 3300, 72, 34], [-380, 3750, 38, 40], [-400, 4200, 10, 54], [-420, 4520, 1.4, 74], [-425, 4640, 0.4, 84]] },
-        { id: "hot", name: "the Warm Water", hot: true, depth: 1.8, wall: 0.8, bank: 26, path: [[-2174, 1279, 149.4, 6], [-2205, 1375, 132, 5], [-2300, 1420, 116, 6], [-2345, 1510, 100, 7], [-2310, 1610, 92, 8], [-2390, 1690, 82, 8], [-2510, 1690, 75, 9], [-2570, 1780, 60, 8], [-2660, 1830, 48, 9], [-2680, 1930, 34, 10], [-2790, 1985, 18, 12], [-2900, 1990, 9, 13], [-2960, 2090, 4, 16], [-3060, 2190, 0.7, 24], [-3180, 2265, 0.2, 40]] },
+        { id: "hot", name: "the Warm Water", hot: true, depth: 1.8, wall: 0.8, bank: 11, path: [[-2174, 1279, 149.4, 4], [-2176, 1312, 143, 3], [-2201, 1337, 138, 3.4], [-2195, 1371, 132.5, 3], [-2224, 1397, 127, 3.8], [-2264, 1403, 121, 3.6], [-2300, 1420, 116, 4.5], [-2345, 1510, 100, 7], [-2310, 1610, 92, 8], [-2390, 1690, 82, 8], [-2510, 1690, 75, 9], [-2570, 1780, 60, 8], [-2660, 1830, 48, 9], [-2680, 1930, 34, 10], [-2790, 1985, 18, 12], [-2900, 1990, 9, 13], [-2960, 2090, 4, 16], [-3060, 2190, 0.7, 24], [-3180, 2265, 0.2, 40]] },
     ],
     falls: [],
     lakes: [
-        { id: "fire", name: "the Hearth", lava: true, x: 0, z: 0, level: 1085, depth: 3, ring: [[0, 146], [40, 162], [80, 143], [120, 156], [160, 152], [200, 160], [240, 142], [280, 158], [320, 148]] },
-        { id: "spring", name: "the Warm Water's spring", x: -2150, z: 1250, level: 150, depth: 9, hot: true, rings: true, ring: [[0, 45], [70, 47], [140, 44], [220, 46], [300, 44]] },
+        { id: "fire", name: "the Hearth", lava: true, x: 0, z: 0, level: 1085, depth: 3, ring: [[0, 138], [22, 160], [45, 168], [66, 141], [86, 137], [105, 166], [126, 152], [146, 172], [170, 147], [196, 165], [214, 136], [238, 142], [262, 126], [286, 170], [306, 160], [332, 139]] },
+        { id: "spring", name: "the Warm Water's spring", x: -2150, z: 1250, level: 150, depth: 9, hot: true, rings: true, ring: [[0, 46], [35, 52], [72, 40], [112, 49], [146, 39], [185, 46], [222, 56], [258, 41], [300, 50], [334, 40]] },
     ], isletsInLake: [],
     places: [
         { key: "cinder", main: true, name: "Emberhorn", x: -2398, z: 2758, hdg: 131, len: 520, surf: "dirt", slope: 0, elev: 4 },
@@ -58,9 +58,18 @@ export default {
     ],
     // steam: where the Red Road meets the sea, over the vent and the warm water; and a little cloud on the shoulders
     mists: [
-        { x: -425, z: 4700, y: 26, r: 170, h: 24, n: 16, size: 120, wide: 1.3, strength: 0.5, kind: 2 },
+        // (the sea boils along the lava's foot: thick low banks of it, and a tall head over them)
+        { x: -425, z: 4668, y: 8, r: 80, h: 6, n: 26, size: 46, wide: 1.3, strength: 0.7, kind: 2, glow: true },
+        { x: -430, z: 4700, y: 34, r: 130, h: 34, n: 20, size: 105, wide: 1.1, strength: 0.6, kind: 2, glow: true },
         { x: -1870, z: -700, y: 790, r: 46, h: 30, n: 9, size: 70, wide: 1, strength: 0.42, kind: 2 },
+        // (the vents round the lip breathe)
+        { x: -330, z: 90, y: 1378, r: 16, h: 6, n: 8, size: 38, wide: 0.8, strength: 0.5, kind: 2 },
+        { x: -215, z: -300, y: 1470, r: 18, h: 6, n: 9, size: 44, wide: 0.8, strength: 0.5, kind: 2 },
+        { x: 390, z: 40, y: 1460, r: 16, h: 6, n: 8, size: 38, wide: 0.8, strength: 0.45, kind: 2 },
+        { x: -440, z: -250, y: 1240, r: 20, h: 6, n: 9, size: 46, wide: 0.8, strength: 0.5, kind: 2 },
         { x: -2150, z: 1262, y: 186, r: 34, h: 5, n: 8, size: 30, wide: 1.2, strength: 0.4, kind: 2 },
+        // (low wisps off the pool itself)
+        { x: -2150, z: 1250, y: 153, r: 32, h: 2, n: 16, size: 17, wide: 1.5, strength: 0.34, kind: 2 },
         { x: -2760, z: 1920, y: 62, r: 210, h: 40, n: 12, size: 42, wide: 1.4, strength: 0.28, kind: 2 },
         { x: 900, z: -1900, y: 640, r: 900, h: 70, n: 14, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
     ],

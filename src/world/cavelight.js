@@ -1,0 +1,135 @@
+import * as THREE from "three";
+import { abs, attribute, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, fract, length, max, mix, normalize, normalWorldGeometry, positionWorld, pow, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { noiseTex } from "../render/sea.js";
+import { skyColor } from "../render/sky.js";
+import { TAU, dcos, dsin, hash2, u01 } from "./dmath.js";
+
+// ---------- the light in a cave ----------
+// What makes a hole in the roof a place (world/caveview.js draws the rock and the water; this is the daylight that comes down): the
+// patch the sun lays on the floor and the walls, the shaft it makes in the damp air with dust turning in it, what the still water
+// shows of the roof, and the green that hangs from the lip. All from the wells of `cave` (src/data/epic.js) and the sun.
+const RAD = Math.PI / 180;
+// the sun's height under which it sends nothing down a well
+const lit = U => smoothstep(0.08, 0.3, U.sun.y);
+const wellsOf = V => V.isle.D.cave.wells.map(w => { const s = dsin(w.turn * RAD), c = -dcos(w.turn * RAD); return { ...w, s, c, x: w.x + V.isle.X, z: w.z + V.isle.Z }; });
+// how far out of the well's opening (1: its lip) a point of the plane at the lip's height is
+const out = (w, q) => { const d = q.sub(vec2(w.x, w.z)), a = dot(d, vec2(w.s, w.c)).div(w.long), b = dot(d, vec2(w.c, -w.s)).div(w.wide); return length(vec2(a, b)); };
+
+// how much of the sun comes through a well on to the point W (all of the island's frame), 0 to 1: the way from it towards the sun
+// goes out through the opening, its edge ragged with what grows there
+export function sunThrough(V, U, W) {
+    let in_ = float(0);
+    for (const w of wellsOf(V)) {
+        const run = max(float(w.rim).sub(W.y), 0).div(U.sun.y.max(0.08)), q = W.xz.add(U.sun.xz.mul(run)), rag = texture(noiseTex, q.div(47)).g.sub(0.5).mul(0.34);
+        in_ = max(in_, smoothstep(1.02, 0.82, out(w, q).add(rag)));
+    }
+    return in_.mul(lit(U));
+}
+// what the still water shows: the roof's dark rock, lit round the openings, and the sky through them; far to the east, the gate
+export function caveMirror(V, U) {
+    const wells = wellsOf(V);
+    return (W, R) => {
+        const up = R.y.max(0.03), n = texture(noiseTex, R.xz.div(up.add(0.35)).mul(0.9)).g;
+        let c = mix(vec3(0.012, 0.022, 0.026), vec3(0.075, 0.085, 0.07), smoothstep(0.3, 0.75, n)), open = float(0), halo = float(0);
+        for (const w of wells) {
+            const d = float(w.rim).sub(W.y), q = W.xz.add(R.xz.mul(d.div(up))), e = out(w, q).add(texture(noiseTex, q.div(39)).r.sub(0.5).mul(0.22));
+            open = max(open, smoothstep(1.04, 0.94, e)); halo = max(halo, smoothstep(2.1, 1.0, e));
+        }
+        c = mix(c, vec3(0.34, 0.33, 0.26).mul(n.add(0.45)), halo.mul(halo).mul(0.85));
+        const day = U.night.oneMinus().mul(0.94).add(0.06), gate = smoothstep(0.82, 0.98, R.x).mul(smoothstep(0.24, 0.02, R.y));
+        return mix(c, skyColor(R), max(open, gate.mul(0.75))).mul(mix(float(1), day, max(halo, open).oneMinus()));
+    };
+}
+
+// ----- the shafts
+function shaftMesh(V, w, floor, inner) {
+    const U = V.U, A = 56, H = 14, pos = [], nrm = [], u = [], idx = [], k = inner ? 0.42 : 0.82;
+    for (let j = 0; j <= H; j++) for (let i = 0; i <= A; i++) {
+        const t = i / A * TAU, h = j / H, a = Math.cos(t) * w.long * k, b = Math.sin(t) * w.wide * k, na = Math.cos(t) / w.long, nb = Math.sin(t) / w.wide, nx = na * w.s + nb * w.c, nz = na * w.c - nb * w.s, l = Math.hypot(nx, nz);
+        pos.push(w.x + a * w.s + b * w.c, w.rim + 6 - h * (w.rim + 6 - floor), w.z + a * w.c - b * w.s); nrm.push(nx / l, 0, nz / l); u.push(i / A, h);
+    }
+    for (let j = 0; j < H; j++) for (let i = 0; i < A; i++) { const p = j * (A + 1) + i, q = p + A + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aN", new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); g.setIndex(idx); g.computeBoundingSphere(); g.boundingSphere.radius += 400;
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    // (leaning the way the sun comes: the lower, the further from under the opening)
+    const p = attribute("position", "vec3"), drop = float(w.rim).sub(p.y).max(0), lean = U.sun.xz.div(U.sun.y.max(0.3)).mul(drop).negate();
+    m.positionNode = p.add(vec3(lean.x, 0, lean.y));
+    const toCam = cameraPosition.sub(positionWorld), dist = length(toCam), N = varying(attribute("aN", "vec3")), face = abs(dot(normalize(N.xz), normalize(toCam.xz.add(0.0001)))), h = uv().y, round = uv().x;
+    // thin at its edges, in rays that slowly move, fading out towards the floor, and not in your eyes
+    const rays = texture(noiseTex, vec2(round.mul(5), h.mul(0.25).add(U.time.mul(0.006)))).g.mul(1.7).sub(0.3).clamp(0, 1.3).mul(texture(noiseTex, vec2(round.mul(13).sub(U.time.mul(0.004)), h.mul(0.6))).r.add(0.45));
+    const soft = pow(face, 2.2).mul(smoothstep(0, 0.1, h)).mul(mix(float(1), float(0.3), smoothstep(0.35, 1, h))).mul(smoothstep(1, 0.86, h)).mul(smoothstep(8, 90, dist));
+    m.colorNode = vec4(vec3(1, 0.9, 0.66).mul(rays.mul(soft).mul(lit(U)).mul(inner ? 0.2 : 0.13)), 1);
+    m.fog = false;
+    const me = new THREE.Mesh(g, m); me.position.set(0, 0, 0); me.renderOrder = 6; me.name = "shaft"; return me;
+}
+// ----- dust in the shaft: motes that drift and turn and catch the light
+function moteMesh(V, w, floor) {
+    const U = V.U, n = 420, A = new Float32Array(n * 4), g = new THREE.InstancedBufferGeometry(), r = (i, k) => u01(hash2(i, k, 4111));
+    for (let i = 0; i < n; i++) A.set([r(i, 1) * TAU, Math.sqrt(r(i, 2)) * 0.8, r(i, 3), r(i, 4)], i * 4);
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute("aS", new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = n;
+    const s = attribute("aS", "vec4"), corner = attribute("position", "vec3"), t = U.time, h = fract(s.z.sub(t.mul(0.0025))), y = float(floor + 6).add(h.mul(w.rim - floor - 10)), turn = s.x.add(t.mul(s.w.sub(0.5).mul(0.05)));
+    const a = cos(turn).mul(s.y).mul(w.long), b = sin(turn).mul(s.y).mul(w.wide), lean = U.sun.xz.div(U.sun.y.max(0.3)).mul(float(w.rim).sub(y)).negate();
+    const mid = vec3(a.mul(w.s).add(b.mul(w.c)).add(w.x).add(lean.x), y.add(sin(t.mul(0.4).add(s.w.mul(40))).mul(1.6)), a.mul(w.c).sub(b.mul(w.s)).add(w.z).add(lean.y));
+    const toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0.0001, fwd.x.negate())), top = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
+    // (never smaller on the screen than a speck, and dimmer by as much)
+    const size = max(s.w.mul(0.16).add(0.14), dc.mul(0.0016)), twinkle = sin(t.mul(s.w.add(0.6)).add(s.x.mul(9))).mul(0.45).add(0.7);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    m.positionNode = mid.add(right.mul(corner.x.mul(size))).add(top.mul(corner.y.mul(size)));
+    const vD = varying(dc), vK = varying(twinkle);
+    m.colorNode = vec4(vec3(1, 0.88, 0.6).mul(smoothstep(0.5, 0.1, length(uv().sub(0.5))).mul(vK).mul(smoothstep(380, 60, vD)).mul(smoothstep(2, 12, vD)).mul(lit(U)).mul(0.55)), 1);
+    m.fog = false;
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 7; me.name = "motes"; return me;
+}
+
+// ----- what hangs from the lip: ropes of creeper and tree roots, thick in places
+function vines(V, w, seed) {
+    const C = V.isle.C, pos = [], u = [], idx = [], r = (i, k) => u01(hash2(i, k, seed));
+    let v = 0;
+    for (let i = 0; i < 260; i++) {
+        const t = (i + r(i, 1)) / 260 * TAU;
+        // (they come in bunches, with bare rock between)
+        if (u01(hash2(Math.floor(t * 4), 7, seed)) < 0.3) continue;
+        const ax = dcos(t), bx = dsin(t), lx = w.x - V.isle.X, lz = w.z - V.isle.Z, at = k => [lx + ax * w.long * k * w.s + bx * w.wide * k * w.c, lz + ax * w.long * k * w.c - bx * w.wide * k * w.s];
+        // the lip: going out from under the opening, where the rock begins just below the ground
+        let k = 0.55, p = null;
+        for (; k < 1.7; k += 0.015) { const [x, z] = at(k), y = C.over(x, z); if (C.cave.hollow(x, y - 5, z) > 0.5) { p = [x, z, y]; break; } }
+        if (!p) continue;
+        const [ix, iz] = at(k - 0.012 - r(i, 2) * 0.03), top = p[2] - 0.5 - r(i, 3) * 4, big = r(i, 4) < 0.2, len = big ? 14 + r(i, 5) * 20 : 4 + r(i, 5) * r(i, 5) * 15, wide = big ? 3.4 + r(i, 6) * 3 : 1 + r(i, 6) * 2.2, rows = 8;
+        const tx = -(bx * w.wide * w.s - ax * w.long * w.c), tz = -(bx * w.wide * w.c + ax * w.long * w.s), tl = Math.hypot(tx, tz) || 1;
+        for (let j = 0; j <= rows; j++) {
+            const q = j / rows, sag = Math.sin(q * 2.6 + r(i, 7) * 6) * 0.7 * q, hw = wide * (0.5 + 0.5 * (1 - q)) * (j === 0 ? 0.7 : 1);
+            for (const side of [-1, 1]) { pos.push(ix + tx / tl * (side * hw / 2 + sag), top - q * len, iz + tz / tl * (side * hw / 2 + sag)); u.push(side * 0.5 + 0.5 + r(i, 8) * 7, q * len, q, r(i, 9)); }
+            if (j) { const b = v + j * 2; idx.push(b - 2, b - 1, b, b - 1, b + 1, b); }
+        }
+        v += (rows + 1) * 2;
+    }
+    return { pos, u, idx };
+}
+function vineMesh(V, U, wells) {
+    const pos = [], u = [], idx = [];
+    wells.forEach((w, n) => { const g = vines(V, w, 5200 + n), at = pos.length / 3; for (const q of g.pos) pos.push(q); for (const q of g.u) u.push(q); for (const q of g.idx) idx.push(q + at); });
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aV", new THREE.Float32BufferAttribute(u, 4)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const a = attribute("aV", "vec4"), t = U.time, p = attribute("position", "vec3"), sway = sin(t.mul(0.7).add(a.w.mul(31)).add(a.z.mul(2))).mul(a.z.mul(a.z).mul(0.9));
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 0.85, side: THREE.DoubleSide });
+    m.positionNode = p.add(vec3(sway, 0, sway.mul(0.7)));
+    // a stem down the middle of each and leaves to both sides of it, thinning to the tip
+    const q = vec2(fract(a.x), a.y), mid = abs(q.x.sub(0.5)), leaf = texture(noiseTex, vec2(a.x.mul(0.21), a.y.div(9.5))).g.mul(0.6).add(texture(noiseTex, vec2(a.x.mul(0.57), a.y.div(3.7))).r.mul(0.6));
+    const shape = max(smoothstep(0.07, 0.04, mid), smoothstep(0.5, 0.56, leaf.sub(mid.mul(0.55)).sub(a.z.mul(0.14)).add(0.06)).mul(smoothstep(0.5, 0.4, mid)));
+    const green = mix(vec3(0.018, 0.04, 0.008), vec3(0.11, 0.19, 0.03), texture(noiseTex, vec2(a.x.mul(0.4), a.y.div(2.3))).g.mul(1.6).sub(0.3).clamp(0, 1));
+    m.colorNode = vec4(green, 1); m.opacityNode = shape; m.alphaTest = 0.5;
+    // (the daylight shines through them from above)
+    m.emissiveNode = green.mul(vec3(0.9, 1.1, 0.5)).mul(U.night.oneMinus().mul(0.55).add(0.02)).mul(a.z.mul(0.7).oneMinus());
+    const me = new THREE.Mesh(g, m); me.position.set(V.isle.X, 0, V.isle.Z); me.name = "vines"; return me;
+}
+
+// all of it for one cave, to be added to the view and hidden with it
+export function makeCaveLight(V) {
+    const wells = wellsOf(V), meshes = [vineMesh(V, V.U, wells)];
+    for (const w of wells) {
+        const floor = V.isle.under.C.ground(w.x - V.isle.X, w.z - V.isle.Z);
+        meshes.push(shaftMesh(V, w, floor, false), shaftMesh(V, w, floor, true), moteMesh(V, w, floor));
+    }
+    for (const m of meshes) { m.visible = false; V.group.add(m); }
+    return meshes;
+}

@@ -453,6 +453,8 @@ says when a map is due. `render/shapes.js` draws the leaf batches' depth first a
 stone over the ground's own material, near, far and solid rock alike. `render/fire.js` is lava (a material for a lake's or river's mesh), the smoke and the glowing seam, and
 `world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/ice.js` draws floes, the broken front
 and the aurora. `world/needles.js` has one shape for the standing rocks, for the mesh and for `epicSolid`. `world/islemodels.js` makes the small models the pack lacks.
+What stands or runs in a lake or river says so to its shader in `aWater.z` (`world/watershape.js`): 0 water, 1 to 2 a hot pool (middle to rim),
+3 to 4 a warm stream (middle to banks), under 0 tar, and for lava how far across or out it is.
 
 **A cave** (`world/cave.js` is the hollow): `cavegen.js` meshes the rock and the floor in the workers, with the daylight at every corner; `caveview.js` draws them, and on the floor a view of its own
 (river, woods, glow, life). `epic.js setRoof`, called before each physics step, says whether the aircraft is under the roof: then `epicH` and `epicWater` answer with the cave's floor for everybody. The walls are

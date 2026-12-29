@@ -68,7 +68,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 
-- **Emberhorn**, a volcano that is awake: a river of lava, a lake of fire in the crater, black beaches. Warm air over the lava lifts you; the smoke chokes the engine, so turn out of it.
+- **Emberhorn**, a volcano that is awake: a river of lava with a black crust that drifts and splits, a lake of fire in the crater, sulphur and steam round the vents, a hot spring ringed in blue, green and gold, black beaches. Where the lava meets the sea it boils. Warm air over the lava lifts you; the smoke chokes the engine, so turn out of it.
 - **Lanternwell**, a green table with a cave right through it. Fly down the well, along the hall under the island where the plants shine, and out by a gate over the sea. There is a gravel bank in there to land on.
 - **Winterhark**, a fjord with a glacier at its head, icebergs (one has a hole to fly through) and northern lights after dark.
 - **Hacklestone**, ranks of stone blades with narrow lanes between them.

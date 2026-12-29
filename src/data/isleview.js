@@ -55,7 +55,11 @@ export const VIEW = {
     emberhorn: {
         mark: { hood: "Fire and ice", say: "lava and seabirds", sign: [["#ffc935", "M-15 12L-4 -4H4L15 12z"], ["#ff8a5a", "M-7 -9a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM-1 -12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM5 -7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"]] },
         near: 30000, map: { low: [92, 140, 78], high: [70, 62, 60], from: 260, to: 700, rock: [84, 76, 72] },
-        ground: { kind: "ash", from: 430, to: 760, olive: [-3045, -1485, 190] },
+        ground: { kind: "ash", from: 430, to: 760, olive: [-3045, -1485, 190],
+            // (vents: [x, z, how far round it the sulphur lies], round the crater's lip; springs: [x, z, the water's level, how far out
+            // to look for its shore], a rim of sinter round it)
+            vents: [[-330, 90, 62], [-285, 215, 40], [-215, -300, 70], [200, -290, 55], [390, 40, 62], [260, -430, 44], [-440, -250, 74]],
+            springs: [[-2150, 1250, 150, 76]] },
         // (seam: a crack that glows at night, a path [x, z, half its width])
         seam: [[1080, -40, 4], [1290, 10], [1500, -20], [1700, 40], [1900, 20]],
         props: [{ model: "cargo_coaster", at: [-1525, 3620], hdg: 62, y: 0.6, tilt: [0, 7] }, { model: "chapel", at: [3000, 1480], hdg: 210, y: -4.2 }, { model: "house_tin_cottage", at: [-338, 1026], hdg: 120 }, { model: "drums_cluster", at: [-324, 1040], hdg: 20 }], tufts: { to: 420 }, strip: [58, 54, 52],
