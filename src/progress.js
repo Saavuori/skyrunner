@@ -1,7 +1,7 @@
 import { AIRCRAFT, BASE, START } from "./data/aircraft.js";
 import { HULLS } from "./data/hull.js";
 import { UPGRADES } from "./data/upgrades.js";
-import { DEF, freeKey, memoryStore, saveStore, withAssist } from "./save.js";
+import { DEF, SETTINGS, freeKey, memoryStore, saveStore, withAssist } from "./save.js";
 import { asFree, newFree } from "./free.js";
 import { FREE } from "./mode.js";
 import { DEFAULT_PROFILE, PROFILES } from "./data/profiles.js";
@@ -11,14 +11,27 @@ export { DEF, FREE };
 // ---------- progress ----------
 // The live save: the slot in use, with the settings. save.js keeps the slots, their backups and their versions.
 // Without localStorage (blocked storage, some private modes) the game still runs, but saves only until it closes.
-const store = (() => { try { const s = globalThis.localStorage; s.getItem("skyrunner-v2"); return s; } catch (e) { return memoryStore(); } })();
+export const store = (() => { try { const s = globalThis.localStorage; s.getItem("skyrunner-v2"); return s; } catch (e) { return memoryStore(); } })();
 // (free flying keeps its own record beside each slot, and leaves the slots alone: free.js)
 export const saves = FREE ? saveStore(store, { key: freeKey, seed: newFree }) : saveStore(store);
 const play = s => withAssist(FREE ? asFree(s) : s);
 const first = saves.load();
 // saveNote: what went wrong reading the save, for the menu to say (a damaged save rescued from its backup)
 export let save = play(first.save), saveNote = first.note;
-export const persist = () => saves.persist(save);
+export const persist = () => real ? false : saves.persist(save);
+// A challenge (src/run.js) plays on a copy of the game, which is never written: on = true swaps it in, false puts the real
+// one back as it was, keeping only what was changed in the settings meanwhile.
+let real = null;
+export function practice(on) {
+    if (on && !real) { real = save; save = withAssist(JSON.parse(JSON.stringify(real))); }
+    else if (!on && real) {
+        let changed = false;
+        for (const k of SETTINGS) if (save[k] !== undefined && JSON.stringify(save[k]) !== JSON.stringify(real[k])) { real[k] = save[k]; changed = true; }
+        save = real; real = null;
+        if (changed) persist();
+    }
+    spec();
+}
 // how far along the chain the player has got: the highest main island whose strip is in save.visited (0: Home Key)
 export const reach = () => reachOf(save.visited);
 // still learning: fewer than n islands along the chain reached (in free flying, where any order goes: nor n landings made)

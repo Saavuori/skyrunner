@@ -32,6 +32,8 @@ import { restRing } from "./ui/input.js";
 import { autoReset } from "./ui/auto.js";
 import { exploreReset, snapPose } from "./tick.js";
 import { recReset, startReplay } from "./replay.js";
+import { active, board, challengeCrash, run } from "./run.js";
+import { showCard } from "./ui/challenges.js";
 import { applyGfx } from "./render/quality.js";
 import { camF, setCam } from "./render/cameras.js";
 import { systemsReset } from "./flight/systems.js";
@@ -51,7 +53,7 @@ import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "
 
 // ---------- game flow ----------
 export let state = "menu";
-export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings", "pFly"];
+export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings", "pFly", "pChal"];
 // (in flight, body.learn labels the touch controls until the second island is reached)
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) { restRing(); document.body.classList.toggle("learn", novice(1)); } }
 // where the next leg goes: the job aboard, else the strip picked on the map, else the next island along the chain
@@ -148,7 +150,7 @@ export function prepareLeg(is) {
     newLeg(rw.id);
 }
 // the aircraft standing, its tank full, its engine idling and every control at rest
-function freshAircraft() {
+export function freshAircraft() {
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0); st.trim = 0; st.cht = Math.min(Math.max(st.cht, 80), 150); st.hot = 1; setHotWarned(false);
     st.thr = 0; st.rpm = 0; autoReset(); st.spoilPos = 0; st.feed = 1; st.gz = 1;
     st.fuel = SP.cap; st.ash = 0; st.airT = 0; st.tdT = 0; st.impact = 0; st.drift = 0; st.lastDrift = 0; st.lastHeavy = false; st.parked = true; st.wheels = 3; jolt.a = 0; meterT = 0;
@@ -184,6 +186,8 @@ export function crash(why, txt) {
     state = "crashed";
     plane.visible = false; $("hud").classList.remove("on");
     startCrash(st, why);
+    // (a challenge's own card, with what the run was worth: src/run.js)
+    if (challengeCrash(why)) { setTimeout(() => { if (state === "crashed") showCard(); }, TIMES.card * 1000); return; }
     trackPoint(st.pos.x, st.pos.y, st.pos.z, st.t, st.wheels === 0, true);
     if (endTrack(save, "crashed")) persist();
     if (/gear|Hard landing/i.test(why)) buzzGear();
@@ -393,11 +397,12 @@ export function teleportAir(u) {
 export let msgT = 0;
 export function flash(title, text, secs = 3) { $("msg").innerHTML = `<b></b><span></span>`; $("msg").firstChild.textContent = title; $("msg").lastChild.textContent = text || ""; $("msg").style.opacity = 1; msgT = secs; }
 // the pause menu offers the ground operations hub while the plane is parked on a strip
-export function pauseGame() { if (state !== "fly") return; state = "paused"; askNewer(); $("bHub").style.display = !FREE && parkedOn() ? "" : "none"; show("pPause"); }
-export function resumeGame() { if (state !== "paused") return; if ($("pFly").classList.contains("on") && $("flyBack").hidden) return taxiOn(); state = "fly"; show(null); }
+export function pauseGame() { if (state !== "fly") return; state = "paused"; if (active()) return showCard("paused"); askNewer(); $("bHub").style.display = !FREE && parkedOn() ? "" : "none"; show("pPause"); }
+export function resumeGame() { if (state !== "paused" || run.over) return; if ($("pFly").classList.contains("on") && $("flyBack").hidden) return taxiOn(); state = "fly"; show(null); }
 $("bResume").onclick = resumeGame;
 // the map in flight (the pause menu's Map, or M): read only, with the flight so far; closing it leaves the game paused
 export function openFlightMap() {
+    if (active()) return;
     if (state === "fly") pauseGame();
     if (state !== "paused") return;
     // (free flying: the map can also say where to be guided, or start somewhere else)
@@ -482,14 +487,17 @@ for (let n = 0; n < SLOTS; n++) $("bSlot" + n).onclick = () => {
 };
 $("bExport").onclick = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([saves.exportText(save)], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([exportAll()], { type: "application/json" }));
     a.download = `farwing-slot${saves.slot + 1}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     syncSlots(`Slot ${saves.slot + 1} saved as ${a.download}.`);
 };
+// (the scoreboard goes with the file, and a file's is added to this device's: src/board.js)
+const exportAll = () => JSON.stringify({ ...JSON.parse(saves.exportText(save)), board: board.dump() }, null, 1);
 // the slot's old game stays behind as its backup until the next save, so one mistaken import can still be undone by hand
-const doImport = s => { saves.adopt(s); loadGame(saves.load().save, `Imported into slot ${saves.slot + 1}.`); };
+let importBoard = null;
+const doImport = s => { board.merge(importBoard); saves.adopt(s); loadGame(saves.load().save, `Imported into slot ${saves.slot + 1}.`); };
 $("bImport").onclick = () => {
     if (importing) return doImport(importing);
     $("fImport").value = ""; $("fImport").click();
@@ -498,7 +506,7 @@ $("fImport").onchange = async () => {
     const f = $("fImport").files[0];
     if (!f) return;
     let s;
-    try { s = saves.importText(await f.text()); } catch (e) { return syncSlots(e.message); }
+    try { const text = await f.text(); s = saves.importText(text); importBoard = JSON.parse(text).board || null; } catch (e) { return syncSlots(e.message); }
     const cur = saves.summary(saves.slot);
     if (!cur) return doImport(s);
     if (FREE) syncSlots(`The file has ${freeWords({ visited: s.visited.length, finds: s.finds.length })}; slot ${saves.slot + 1} has ${freeWords(cur)}. Tap Import again to replace it.`);

@@ -25,7 +25,8 @@ const aim = { e: 0, a: 0, r: 0, trim: 0 };
 addEventListener("keydown", e => {
     if (e.repeat) { keys[e.code] = true; return; }
     keys[e.code] = true;
-    if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+    // (but not from a name being typed: ui/challenges.js)
+    if ((e.code.startsWith("Arrow") || e.code === "Space") && !(e.target.matches && e.target.matches("input[type=text],input:not([type])"))) e.preventDefault();
     if (state === "fly") {
         if (e.code === "KeyG") cycleGear();
         if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
@@ -101,7 +102,9 @@ export function pollInput() {
     const P = pollPad(), dz = v => Math.abs(v) < 0.18 ? 0 : v;
     lookPad(P.connected && state === "fly" ? dz(P.lookX) : 0, P.connected && state === "fly" ? dz(P.lookY) : 0);
     for (const a of P.pressed) {
-        if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
+        // (A on a challenge's card: try again, or resume)
+        if (a === "ok") { if ($("pChal").classList.contains("on")) { const b = $("chAgain") || $("chalCard").querySelector(".main"); if (b) b.click(); } }
+        else if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
         else if (state === "fly") {
             if (a === "gear") cycleGear();
             else if (a === "camera") cycleCam(1);

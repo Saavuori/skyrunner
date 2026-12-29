@@ -522,3 +522,47 @@ body.free #pMenu h1{font-size:30px}body.free #pMenu .card>p.free-only{display:no
 .crafts{gap:6px;margin-top:8px}.craft{padding:6px 8px 6px 14px}.craft b{font-size:15px}.craft span{display:none}
 #pFly .row,body.free #pMenu .row{margin-top:8px;gap:8px}}
 @media (max-width:420px){.craft{padding-right:6px}.craft span{font-size:13px}}
+
+/* ---------- challenges: the line in flight and the card ---------- */
+#chal{display:flex;align-items:baseline;gap:10px;padding:5px 16px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-shadow:none;white-space:nowrap;max-width:100%}
+#chal[hidden]{display:none}
+#chalMain{font:var(--t1) "Russo One",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
+#chalSub{font:700 13px Barlow,sans-serif;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+/* little on the screen: no destination, map, cue or words from elsewhere */
+body.chal #nav,body.chal #cue,body.chal #msg,body.chal #amapw,body.chal #verFly,body.chal #more,body.chal #bGear,body.chal #fuelbar{display:none}
+#pChal .card{max-width:520px}
+.chlist{display:flex;flex-direction:column;gap:8px}
+.chrow{display:flex;align-items:center;gap:12px;text-align:left;background:rgba(255,255,255,.08);padding:10px 14px;font:14px/1.3 Barlow,sans-serif;touch-action:pan-y}
+.chwords{flex:1;display:flex;flex-direction:column}
+.chwords b{font:17px "Russo One",sans-serif}
+.chwords small,.chbest small{color:var(--dim);font-size:12px}
+.chbest{display:flex;align-items:center;gap:8px}
+.chbest b{font:var(--t1) "Russo One",sans-serif;font-variant-numeric:tabular-nums}
+.medal{display:inline-block;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.16);flex:none}
+.medal.bronze{background:#c9844a}.medal.silver{background:#d5dde6}.medal.gold{background:var(--gold)}
+.medal.none{box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);background:none}
+.chbig{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px}
+.chpts b{font:64px/1 "Russo One",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;margin-right:6px}
+.chpts span{color:var(--dim);font-weight:700}
+.chgot b{font:30px/1.1 "Russo One",sans-serif;font-variant-numeric:tabular-nums}
+.chmedal{display:flex;align-items:center;gap:8px}
+.chmedal b{font:var(--t2) "Russo One",sans-serif}
+.chmedal span{color:var(--dim)}
+.chrank{color:var(--gold);font:var(--t2) "Russo One",sans-serif}
+.chparts{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.chparts li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.chparts b{font-variant-numeric:tabular-nums}
+.chname{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.chname label{font-weight:700}
+.chname input{flex:1 1 140px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:16px Barlow,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
+.chtabs{display:flex;flex-wrap:wrap;gap:6px}
+.chtabs .alt{font-size:13px;min-height:38px;padding:4px 12px}
+.chtabs .alt.sel{background:var(--gold);color:var(--navy)}
+.chboard{margin:10px 0 0;padding:0;list-style:none;counter-reset:r}
+.chboard li{display:grid;grid-template-columns:28px 1fr auto;column-gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);counter-increment:r}
+.chboard li::before{content:counter(r);grid-row:span 2;color:var(--dim);font-weight:700}
+.chboard li.me{background:rgba(255,201,53,.16);border-radius:8px}
+.chboard .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chboard b{display:flex;align-items:center;gap:6px;justify-content:flex-end;font:var(--t2) "Russo One",sans-serif;font-variant-numeric:tabular-nums}
+.chboard small{grid-column:2/4;color:var(--dim);font-size:12px}
+@media (max-height:500px) and (orientation:landscape){#pChal .card{max-width:680px;padding:12px 16px}.chpts b{font-size:44px}.chgot b{font-size:22px}#pChal .card p{margin:4px 0}.chrow{padding:6px 12px}}

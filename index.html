@@ -27,6 +27,7 @@
       <div id="fuelbar" class="full-only" aria-hidden="true"><i></i></div>
     </div>
     <div id="more"><div id="adi"><div id="horizon"></div></div><span><b id="vs">0</b> ft/min</span><span class="full-only">fuel <b id="fuelL"></b> · <b id="range"></b></span><span id="rpmlab"></span></div>
+    <div id="chal" role="status" hidden><b id="chalMain"></b><span id="chalSub"></span></div>
     <div id="warn" role="status"></div>
     <div id="stall">STALL</div>
     <button id="bGear" aria-label="Wheels" title="Wheels (G)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g class="dn"><path d="M12 3v9"/><circle cx="12" cy="16" r="4"/></g><path class="up" d="M3 15q3-3 6 0t6 0 6 0M12 11V3M9 6l3-3 3 3"/></svg><span id="gearlab"></span></button>
@@ -81,7 +82,7 @@
   <p class="free-only">Pick an aircraft, pick a place, and fly.</p>
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
-  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
+  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
   <p class="note" id="progress"></p>
   <details class="how saved"><summary>Saved games</summary>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
@@ -116,7 +117,7 @@
 <div class="panel" id="pPause"><div class="card menu">
   <h2>Paused</h2>
   <button class="main" id="bResume">Resume</button>
-  <div class="list"><button class="alt full-only" id="bHub">Ground operations</button><button class="alt free-only" id="bChange">Change aircraft or place</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
+  <div class="list"><button class="alt full-only" id="bHub">Ground operations</button><button class="alt free-only" id="bChange">Change aircraft or place</button><button class="alt" id="bChalPause">Challenges</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
   <button class="quiet" id="bReset">Reset progress</button>
   <p class="note ver"></p>
   <button class="alt small newer" hidden></button>
@@ -138,6 +139,8 @@
   <div id="mapFoot"><button class="alt" id="mapOver" hidden></button><div id="mapScale"><i></i><span></span></div><div id="mapLegend"><span class="lg-v">visited</span><span class="lg-c">charted</span><span class="lg-s">sighted</span><span class="lg-l">rumour</span><span class="lg-f">unexplored</span></div></div>
   <div id="mapSheet" hidden></div>
 </div>
+
+<div class="panel" id="pChal"><div class="card" id="chalCard"></div></div>
 
 <div class="panel" id="pSettings"><div class="card" id="setCard"></div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>
@@ -164,8 +167,9 @@ const show = why => {
     const none = () => { document.getElementById("noGpuExport").hidden = document.getElementById("noGpuSave").hidden = true; };
     import("./src/progress.js").then(P => {
         const n = P.saves.slot, had = P.saves.summary(n); if (!had) return none();
-        document.getElementById("noGpuExport").onclick = () => {
-            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([P.saves.exportText(P.save)], { type: "application/json" }));
+        document.getElementById("noGpuExport").onclick = async () => {
+            const board = (await import("./src/board.js")).makeBoard(P.store).dump(), text = JSON.stringify({ ...JSON.parse(P.saves.exportText(P.save)), board }, null, 1);
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
             a.download = `farwing-slot${n + 1}-${new Date().toISOString().slice(0, 10)}.json`; a.click();
         };
     }).catch(none);
