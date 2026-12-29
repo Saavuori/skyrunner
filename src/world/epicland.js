@@ -4,6 +4,8 @@ import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
+import { floorPaint, underWater, seaGlass, seaRocks } from "../render/clearwater.js";
+import { reefFrame, reefInfo } from "./reefheads.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
 import { FL, KEPT, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, reachKind } from "./flora.js";
@@ -120,7 +122,7 @@ export function islandUniforms(isle) {
     const lit = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); lit.needsUpdate = true;
     // (the sampler a material gets is its stand-in's: with a DataTexture's own, nearest, the maps would show their texels as squares)
     for (const t of [blank, lit]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
-    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
+    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !isle.D.ice, reef: isle.D.reef || null, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
@@ -204,7 +206,13 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     c = mix(c, sandC, sand);
     c = mix(c, PAL.silt.mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92));
     const under = smoothstep(-0.2, -1.4, y);
-    c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
+    // (where the water is clear, warm seas, the floor is what is seen through it: render/clearwater.js)
+    const F = U.warm && !solid ? floorPaint(U.reef, P, max(y.negate(), 0), W, !lib) : null, sunk = smoothstep(0.05, -0.45, y);
+    if (F) c = mix(c, F.albedo, sunk);
+    else c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
+    // a rock's foot in the sea: dark and wet as far as the water reaches
+    const wetRock = solid ? smoothstep(1.5, 0.35, y.add(mid.sub(0.5).mul(0.9))) : float(0);
+    if (solid) c = c.mul(mix(vec3(1), vec3(0.36, 0.38, 0.36), wetRock));
     // ----- the scans: each surface's own light and dark, its stones and blades, over the colours above
     const pBump = lib ? property("vec3", "epicBump") : null;
     if (lib) {
@@ -228,7 +236,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
-    m.roughnessNode = mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand)));
+    m.roughnessNode = mix(mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand))), float(0.28), wetRock);
     // ----- relief finer than the mesh: the crowns' roundness, the crags
     {
         const lump = vec3(n2(26, "r", 0.1).sub(0.5), 0, n2(26, "g", 0.45).sub(0.5)).mul(1.7).mul(leafy).mul(smoothstep(6000, 1500, dist));
@@ -240,9 +248,10 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
             fineN = mix(vec3(a.x, a.y, 0), vec3(0, b.y, b.x), wx).mul(1.1).mul(bare).mul(smoothstep(420, 60, dist));
         }
         if (lib && lib.data) fineN = pBump;
-        m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(N.add(lump).add(crags).add(fineN)), 0)).xyz);
+        const bent = normalize(N.add(lump).add(crags).add(fineN));
+        m.normalNode = normalize(cameraViewMatrix.mul(vec4(F ? normalize(mix(bent, normalize(N.add(F.bump)), sunk)) : bent, 0)).xyz);
     }
-    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
+    m.afterLight = U.warm ? c => underWater(c, W, { caustics: !!lib }) : c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
     m.userData.epic = true;
@@ -254,7 +263,7 @@ const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.s
 function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
-    m.afterLight = c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    m.afterLight = U.warm ? c => underWater(c, positionWorld) : c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
 }
@@ -319,7 +328,7 @@ async function dress(V) {
     V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r;
     if (V.cave) redress(V, caveWays(V));
 }
-const caveWays = V => ({ job, ready: f => EL.ready.push(f), rock: () => skin(V.land ? landMat(V.U, V.land, V.look && V.look.lib || null, true) : groundMat(V.U, V.T, true, V.look), V, true) });
+const caveWays = V => ({ job, ready: f => EL.ready.push(f), rock: () => skin(V.land ? landMat({ ...V.U, warm: false }, V.land, V.look && V.look.lib || null, true) : groundMat({ ...V.U, warm: false }, V.T, true, V.look), V, true) });
 // (for the shots: the ground drawn by another epicground.js, or as the mask in flat colours, without starting again)
 EL.relook = (nodes, mask) => { EL.landNodes = nodes; EL.mask = mask; for (const V of EL.views.values()) if (V.land && V.look) dress(V); };
 function geometry(r, box) {
@@ -574,7 +583,7 @@ export function epicFrame(cam, t, dt, quiet = false) {
     unshow();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
-    if (!atHome() || LEFT_OUT()) return;
+    if (!atHome() || LEFT_OUT()) { seaGlass([]); seaRocks(null); reefFrame(null, cam); return; }
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
@@ -600,6 +609,10 @@ export function epicFrame(cam, t, dt, quiet = false) {
         watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
+    // the sea over the warm islands whose floors are drawn is glass, and knows their rocks (render/clearwater.js)
+    const wet = [...EL.views.values()].filter(V => V.U.warm && V.drawn.size && V.group.visible).sort((a, b) => a.near - b.near);
+    seaGlass(wet.map(V => V.isle)); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null);
+    reefFrame(wet.length && wet[0].near < 500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
     if (next && ![...EL.views.values()].some(V => V.wait || !V.far)) makeView(next[1]).early = true;
     if (quiet) warm();
     pumpHere(); pump();
@@ -611,4 +624,4 @@ export async function epicReady(step, ms = 60000) {
     while (performance.now() - t0 < ms && quiet < 4) { step(); await new Promise(ok => setTimeout(ok, 15)); quiet = J.queue.length || J.wait.size || EL.ready.length ? 0 : quiet + 1; }
     return epicInfo();
 }
-export const epicInfo = () => ({ ...EL.stats, queue: J.queue.length + J.wait.size, ready: EL.ready.length, views: [...EL.views.values()].map(V => ({ key: V.isle.key, tiles: V.drawn.size, held: V.tiles.size, relief: V.N, lit: !!V.light.sun, solids: V.solids.length })), workers: J.workers ? J.workers.length : 0 });
+export const epicInfo = () => ({ ...EL.stats, reef: reefInfo(), queue: J.queue.length + J.wait.size, ready: EL.ready.length, views: [...EL.views.values()].map(V => ({ key: V.isle.key, tiles: V.drawn.size, held: V.tiles.size, relief: V.N, lit: !!V.light.sun, solids: V.solids.length })), workers: J.workers ? J.workers.length : 0 });

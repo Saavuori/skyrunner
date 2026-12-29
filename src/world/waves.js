@@ -11,8 +11,13 @@
 // the same numbers (the GPU's own sine: the two agree to a millimetre or so, which the tests check).
 // No three.js, no DOM: plain numbers, so the tests run it in Node and the VR build ports it as it is.
 import { SEA } from "../data/sea.js";
+import { ROCK } from "../data/reef.js";
 import { TAU, clamp, dpow, dsincos, fract, hash2, mix, smooth, u01 } from "./dmath.js";
 
+// how far a rock standing in the sea is from (x, z) (m), if whoever knows of rocks has said (world/reefmask.js)
+let rocks = null;
+export const setRocks = f => { rocks = f; };
+export const calmBy = d => mix(ROCK.least, 1, smooth(0, ROCK.calm, d));
 export const NS = SEA.swell.waves.length, NW = SEA.wind.waves.length, N = NS + NW;
 const SC = [0, 0];
 
@@ -92,6 +97,8 @@ export function localSea(S, ground, x, z, o = {}) {
     o.depth = depth;
     o.kw = mix(H.lee.min, 1, ew) * sh; o.ks = mix(H.lee.swellMin, 1, es) * sh;
     o.surf = S.surfH * mix(SEA.surf.lee, 1, Math.max(ew, es));
+    // (and near a rock the waves are less: the sea never stands through it)
+    if (rocks) { const d = rocks(x, z); if (d < ROCK.calm) { const k = calmBy(d); o.kw *= k; o.ks *= k; o.surf *= k; } }
     return o;
 }
 // the breaker's shape across one wave: v is the phase past the crest (0 at the crest, rising out to sea, 1 back at
