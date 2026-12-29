@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { keepCover } from "../render/cutout.js";
+import { keepCover, knowCover } from "../render/cutout.js";
+import { pix } from "../render/pixels.js";
 import { attribute, cameraPosition, cameraViewMatrix, diffuseColor, faceDirection, float, length, materialColor, max, min, mix, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionWorld, sin, uv, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
@@ -99,7 +100,8 @@ const SETS = {
     "trees.Leaf": { set: "spray_trees", leaf: true }, "trees.North": { set: "spray_north", leaf: true }, "trees.Bark": { set: "bark_trees", rough: 0.9 },
     "veg.Leaf": { set: "spray_clusters", leaf: true }, "veg.LeafB": { set: "spray_biome", leaf: true }, "veg.BarkB": { set: "bark_biome", rough: 0.9 }, "veg.Bark": { set: "tree_bark", rough: 0.9 },
 };
-const wantSet = S => S.asked || (S.asked = Promise.all(["color", "normal"].map(k => wantAsset(`env.tex.${S.set}_${k}`))).then(([c, n]) => {
+const wantSet = S => S.asked || (S.asked = Promise.all(["color", "normal"].map(k => wantAsset(`env.tex.${S.set}_${k}`))).then(async ([c, n]) => {
+    if (c && S.leaf) try { knowCover(c.image, (await pix({ what: "cover", url: c.userData.url })).scales); } catch (e) { /* measured when it is first drawn */ }
     for (const t of [c, n]) if (t) { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
     S.maps = c && { map: c, normalMap: n };
 }));

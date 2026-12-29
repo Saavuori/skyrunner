@@ -1,7 +1,8 @@
+import { built } from "../render/engine.js";
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
 import { GROUND_STATE, groundMaterial, splatWeights, wantGround, wantStrips } from "./ground.js";
-import { FL, bloomOf, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, plantColour, setImpostorNear, modelAt, uEye } from "./flora.js";
+import { FL, bloomOf, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, plantColour, setImpostorNear, wantImpostors, modelAt, uEye } from "./flora.js";
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
 import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomeflora.js";
@@ -53,9 +54,10 @@ function start() {
     SC.pending++;
     wantStrips().then(() => { SC.pending--; if (SC.onStrips) SC.onStrips(); });
     // the plants and their impostors
-    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p)), ...impNormalIds().map(askAsset)]).then(() => {
+    SC.pending++; const far = wantImpostors().then(p => { SC.pending--; if (!p) SC.failed.add("env.imp"); return p; });
+    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors")]).then(() => far).then(pictures => {
         for (const p of PLANT_NAMES) { const k = kit(p); if (k) for (const m of k.mats.values()) scanBark(m); }
-        if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); } else FL.off = true;
+        if (floraStart(pictures)) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); } else FL.off = true;
     });
     // the airfields
     Promise.all(AIRFIELD_MODELS.map(m => ask(m, m === "windsock" ? ["Sock"] : []))).then(() => {
@@ -63,7 +65,15 @@ function start() {
     });
 }
 // an island's ground material: the scanned surfaces (world/scanground.js), else, and until they are in, the painted sets
-function wear(is) { const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (m) wearLand(is, m); }
+// (its shader takes the driver a second the first time: what is there stays until it is ready, render/engine.js built)
+const READY = new WeakSet();
+function wear(is) {
+    const m = scanMaterial(is) || groundMaterial(is.rw || is.easy ? is.type || "tropical" : "tropical"); if (!m) return;
+    if (READY.has(m)) return wearLand(is, m);
+    if (is.wearing === m) return; is.wearing = m; SC.pending++;
+    const on = m.userData.ground === "scanned" && is.skin || is.ground;
+    built(m, on).then(() => { SC.pending--; READY.add(m); if (is.wearing === m) is.wearing = null; if (is.ground) wear(is); });
+}
 SCAN.onReady = () => { for (const is of SC.islands) if (is.ground) wear(is); };
 // the splat material on every island built so far (and on those built later, in sceneryAdd)
 function applyGround() {

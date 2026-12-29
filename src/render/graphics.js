@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
-import { layerMips, rowsOnly, sameDepth, skipHidden } from "./engine.js";
+import { drawSquares, inBackground, layerMips, rowsOnly, sameDepth, skipHidden } from "./engine.js";
 import { precise } from "./precise.js";
 import { skipStill } from "./still.js";
 import { PAINT } from "../data/light.js";
@@ -67,7 +67,7 @@ export function tileNoise(size, octaves, seed) {
 // No multisampling on the screen: the post chain (render/post.js) draws one full-screen quad there, and does its own
 // anti-aliasing (TRAA, SMAA or FXAA) on the scene.
 // (more pictures in one shader than the 16 every card has to allow, where this one can: the scanned ground reads many)
-const limits = await (async () => { try { const a = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), L = a.limits; return { maxSampledTexturesPerShaderStage: Math.min(48, L.maxSampledTexturesPerShaderStage) }; } catch { return {}; } })();
+const limits = await (async () => { try { const a = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), L = a.limits; return { maxSampledTexturesPerShaderStage: Math.min(48, L.maxSampledTexturesPerShaderStage), maxSamplersPerShaderStage: Math.min(32, L.maxSamplersPerShaderStage) }; } catch { return {}; } })();
 export const manyTextures = (limits.maxSampledTexturesPerShaderStage || 16) >= 32;
 export const renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: "high-performance", requiredLimits: limits });
 renderer._getFallback = null;
@@ -89,7 +89,7 @@ document.body.prepend(renderer.domElement);
 // (an adapter that then gives no device: index.html shows the same page)
 try { await renderer.init(); } catch (e) { throw Object.assign(new Error("WebGPU didn't start: " + (e && e.message || e)), { code: "webgpu" }); }
 export const scene = new THREE.Scene();
-skipHidden(scene); layerMips(renderer); rowsOnly(renderer); sameDepth(renderer); skipStill(renderer);
+skipHidden(scene); layerMips(renderer); rowsOnly(renderer); drawSquares(renderer); inBackground(renderer, scene); sameDepth(renderer); skipStill(renderer);
 scene.background = SKY.horizon.clone();
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
 // layers beyond the default: the streamed terrain is on its own (the camera sees it; the sun's far shadow cascades

@@ -22,7 +22,7 @@ const MANIFEST = asked && new URL(asked, location.href).origin === location.orig
 // what the loading screen shows: required files done (loaded or given up) out of required files
 export const loading = { done: 0, total: 0, failed: [], late: [], manifest: null };
 // got: what has arrived (null for a failure); want: a promise for every file in the manifest, kept when it settles
-const got = new Map(), want = new Map(), begin = new Map();
+const got = new Map(), want = new Map(), begin = new Map(), urls = new Map();
 let listed = null, starter = null, parsedOk;
 // settles once the manifest has been read (or couldn't be)
 const parsed = new Promise(ok => parsedOk = ok);
@@ -33,6 +33,8 @@ export const whenAsset = async id => { await parsed; return want.get(id) || null
 // the same, but a background file is fetched now rather than in its turn: for what the player needs next (the
 // aircraft just picked in the hangar)
 export const wantAsset = async id => { await parsed; if (starter) starter(id); return want.get(id) || null; };
+// a file's address, for what reads it by itself (render/pixels.js), or null if it isn't listed
+export const assetUrl = async id => { await parsed; return urls.get(id) || null; };
 // is id in the manifest at all (once it has been read)
 export const listedAsset = async id => { await parsed; return want.has(id); };
 
@@ -46,16 +48,41 @@ const gltf = () => gltfLoader || (gltfLoader = Promise.all([
     import("three/addons/loaders/GLTFLoader.js"), import("three/addons/loaders/DRACOLoader.js"), import("three/addons/libs/meshopt_decoder.module.js"), ktx2(),
 ]).then(([{ GLTFLoader }, { DRACOLoader, DRACO_GLTF_CONFIG }, { MeshoptDecoder }, k]) =>
     // the WebAssembly decoder only (vendor/addons/libs/draco/gltf/): every browser with WebGPU has WebAssembly
-    new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)).setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder)));
+    new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)).setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder).register(parser => { oneOfEach(parser); return { name: "one of each picture" }; })));
+// ---------- one of each picture ----------
+// The models carry their pictures inside them, and 213 of the 525 are the very same bytes as another's: a plane and its far copy, eight trees with one
+// bark. Each is unpacked once here and the same texture given to all that carry it. It counts them: it is let go when the last has disposed of it
+export const PICTURES = { of: new Map(), shared: 0 };
+function print(b) { let h = 0x811c9dc5, g = b.length; const w = new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))); for (let i = 0; i < w.length; i++) { h = Math.imul(h ^ w[i], 0x01000193); g = Math.imul(g + w[i], 0x9e3779b1) ^ g >>> 15; } return `${h >>> 0}.${g >>> 0}.${b.length}`; }
+function oneOfEach(parser) {
+    const own = parser.loadTextureImage, J = parser.json;
+    parser.loadTextureImage = async function (index, source, loader) {
+        const im = J.images[source], tx = J.textures[index];
+        if (im.bufferView === undefined || loader.isKTX2Loader) return own.call(this, index, source, loader);
+        const key = print(new Uint8Array(await this.getDependency("bufferView", im.bufferView))) + JSON.stringify((J.samplers || [])[tx.sampler] || 0), was = PICTURES.of.get(key);
+        if (was) { was.uses++; PICTURES.shared++; const t = await was.t; if (t) this.associations.set(t, { textures: index }); return t; }
+        const e = { uses: 1, t: null }; PICTURES.of.set(key, e);
+        e.t = own.call(this, index, source, loader).then(t => {
+            if (!t) { PICTURES.of.delete(key); return t; }
+            const drop = t.dispose, img = t.image, close = img && img.close;
+            t.dispose = function () { if (--e.uses > 0) return; if (PICTURES.of.get(key) === e) PICTURES.of.delete(key); drop.call(this); };
+            if (close) img.close = () => { if (e.uses <= 0) close.call(img); };
+            return t;
+        });
+        return e.t;
+    };
+}
 async function fetchOk(url) { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`${r.status} ${r.statusText}`), { response: r }); return r; }
 async function load(a, url) {
     switch (a.kind) {
         case "gltf": return (await gltf()).loadAsync(url);
         case "texture": {
             if (/\.ktx2$/i.test(a.path)) return (await ktx2()).loadAsync(url);
-            const { TextureLoader, SRGBColorSpace } = await import("three");
-            const t = await new TextureLoader().loadAsync(url);
+            // (unpacked beside the game: an <img> is on the main thread, in the frame that first draws it, 20 ms and more for a big one)
+            const { Texture, SRGBColorSpace } = await import("three"), blob = await (await fetchOk(url)).blob();
+            const t = new Texture(await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" })); t.needsUpdate = true;
             if (a.color !== false) t.colorSpace = SRGBColorSpace;
+            t.userData.url = url;
             return t;
         }
         case "json": return (await fetchOk(url)).json();
@@ -92,6 +119,7 @@ async function loadAll(onProgress) {
     loading.manifest = { url: MANIFEST, version: man.version, n: man.assets.length };
     const base = new URL(MANIFEST, location.href);
     const list = man.assets.filter(a => a && a.id && a.path);
+    for (const a of list) { const u = new URL(a.path, base); u.searchParams.set("v", a.version ?? man.version ?? 1); urls.set(a.id, u.href); }
     // every file gets its promise now (whenAsset can wait on a background one); start() sets it loading
     for (const a of list) if (!want.has(a.id)) want.set(a.id, new Promise(ok => begin.set(a.id, () => {
         const url = new URL(a.path, base);

@@ -3732,14 +3732,18 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 delete R.render; if (R.render !== own) R.render = own;
                 Object.assign(out, { maps: L.length, kept, moved });
                 // only what each view sees, against all of it in every pass
-                const W = 480, H = 270, rt = new T.RenderTarget(W, H), shot = async (o, v) => { KEEP.on = o === "keep" ? v : true; SHAPES.on = o === "shapes" ? v : true; shapesFrame(); CULL.on = o === "cull" ? v : true; ENGINE.hidden = o === "hidden" ? v : true; STILL.on = o === "still" ? v : true; L.forEach(q => { q.needsUpdate = true; }); for (let i = 0; i < 2; i++) { R.setRenderTarget(rt); R.render(GR.scene, GR.camera); R.setRenderTarget(null); } return R.readRenderTargetPixelsAsync(rt, 0, 0, W, H); };
+                const W = 480, H = 270, rt = new T.RenderTarget(W, H), shot = async (o, v) => { KEEP.on = o === "keep" ? v : true; SHAPES.on = o === "shapes" ? v : true; shapesFrame(); ENGINE.squares = o === "squares" ? v : true; CULL.on = o === "cull" ? v : true; ENGINE.hidden = o === "hidden" ? v : true; STILL.on = o === "still" ? v : true; L.forEach(q => { q.needsUpdate = true; }); for (let i = 0; i < 2; i++) { R.setRenderTarget(rt); R.render(GR.scene, GR.camera); R.setRenderTarget(null); } return R.readRenderTargetPixelsAsync(rt, 0, 0, W, H); };
                 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) n++; return n; };
-                out.pic = {}; for (const o of ["cull", "hidden", "still", "keep", "shapes"]) { const a = await shot(o, true), b = await shot(o, false), c = await shot(o, true); out.pic[o] = [differ(a, b), differ(a, c), a.length]; }
+                out.pic = {}; for (const o of ["cull", "hidden", "still", "keep", "shapes", "squares"]) { const a = await shot(o, true), b = await shot(o, false), c = await shot(o, true); out.pic[o] = [differ(a, b), differ(a, c), a.length]; }
                 CULL.on = ENGINE.hidden = STILL.on = KEEP.on = SHAPES.on = true;
                 // the batches' tables: moved about so that trees come and go, only the rows that changed are sent; then all of every table, and the picture is the same
                 { const p0 = s.st.pos.clone(), sent = ENGINE.sent; for (let i = 0; i < 24; i++) { s.st.pos.x = p0.x + Math.sin(i / 24 * 6.2832) * 240; await step(1); } s.st.pos.copy(p0); await step(12); out.rows = ENGINE.sent - sent;
                   await shot("", true); const a = await shot("", true); ENGINE.rows = false; let n = 0; GR.scene.traverse(o => { if (o.isBatchedMesh) for (const t of [o._matricesTexture, o._colorsTexture]) if (t) { t.needsUpdate = true; n++; } }); await shot("", true); const b = await shot("", true); ENGINE.rows = true; out.tables = [n, differ(a, b), a.length]; }
                 rt.dispose();
+                ENGINE.squares = true; out.copies = [...ENGINE.copies];
+                // a picture gone through in a worker is what the main thread makes of it; each model picture is unpacked once
+                { const { pix, PIX } = await m("render/pixels.js"), { work } = await m("render/pixelwork.js"), A = await m("assets.js"), u = async i => A.assetUrl("env.surf.sand_dry_" + i), job = { what: "scan", urls: { a: await u("a"), h: await u("h"), m: await u("m"), n: await u("n") }, S: 256 }, a = await pix(job), b = await work(job, (w, h) => new OffscreenCanvas(w, h));
+                  let d = 0; for (const k of ["color", "data"]) for (let i = 0; i < a[k].length; i++) if (a[k][i] !== b[k][i]) d++; out.pictures = { d, n: a.color.length + a.data.length, made: PIX.made, off: PIX.off, shared: A.PICTURES.shared, kept: A.PICTURES.of.size }; }
                 // the view has its own list of trees in every frame, also where a shadow map is drawn in the middle of it
                 { const B = R.backend, draw = B.draw, lists = new Map(), s0 = KEEP.still, c0 = KEEP.copies; B.draw = function (ro) { const o = ro.object; if (o.isBatchedMesh && o._indirectTexture && !ro.camera.isOrthographicCamera && ro.camera === GR.camera) { const k = o.name; if (!lists.has(k)) lists.set(k, new Set()); lists.get(k).add(o._indirectTexture.id); } return draw.apply(this, arguments); };
                   await step(40); B.draw = draw; out.lists = [...lists].map(([k, v]) => [k, v.size]); out.keep = [KEEP.still - s0, KEEP.copies - c0]; out.shapes = SHAPES.list.filter(q => q.bm.visible).map(q => [q.bm.name, q.bm.material === q.light, q.o.visible]); }
@@ -3751,6 +3755,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             check("the view draws its own trees, whatever shadow map is drawn meanwhile", en.lists.length > 2 && en.lists.every(([, n]) => n === 1), en.lists.map(([k, n]) => `${k}: ${n}`).join("; "));
             check("what stands still in a shadow map is drawn now and then, what moves every frame", en.keep[0] > 2 && en.keep[0] < 24 && en.keep[1] >= 78, `in 40 frames ${en.keep[0]} drawings of what stands still, ${en.keep[1]} copies with what moves on top`);
             check("only the changed rows of the trees' tables are sent, and nothing is missed by it", en.rows > 0 && en.tables[0] > 10 && en.tables[1] <= en.tables[2] * 0.0002, `${(en.rows / 1024).toFixed(0)} KB in rows; against all ${en.tables[0]} tables sent whole ${en.tables[1]} of ${en.tables[2]} values differ`);
+            check("only the grass in view is drawn", en.copies[0] > 0 && en.copies[1] > 0, `${en.copies[0]} clumps drawn, ${en.copies[1]} behind the camera or beside it left out`);
+            check("pictures gone through in a worker are the same, and each in the models is unpacked once", en.pictures.d === 0 && en.pictures.made > 10 && !en.pictures.off && en.pictures.shared > 5, JSON.stringify(en.pictures));
             check("leaves are drawn as shapes, then lit", en.shapes.length > 0 && en.shapes.every(q => q[1] && q[2]), en.shapes.map(q => q[0]).join(", "));
             check("drawing only what is seen changes nothing in the picture", Object.values(en.pic).every(([d, again, n]) => d <= again + n * 0.0002), Object.entries(en.pic).map(([k, [d, again, n]]) => `${k}: ${d} of ${n} values differ (${again} between two the same)`).join("; "));
             // a still mesh given new buffers in the old ones' place, as the far trees are when a tile of ground comes or goes: they must be sent
@@ -3999,12 +4005,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 run(2); s.respawn(); run(2); await s.sceneryReady(240000); run(30);
                 const o = s.objectsIn(() => run(1));
                 const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
-                const loaded = files.map(id => { const t = s.getAsset(id); return t && t.image ? t.image.width : 0; });
+                // (unpacked in workers: the files themselves are looked at)
+                const { assetUrl } = await import("/src/assets.js"), loaded = await Promise.all(files.map(async id => { const u = await assetUrl(id), b = u && await createImageBitmap(await (await fetch(u)).blob()); return b ? b.width : 0; }));
                 // the generated land's scans, on its way or in
                 for (let i = 0; i < 600 && s.world.info().scans === "loading"; i++) await new Promise(ok => setTimeout(ok, 100));
                 return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
-            const BUDGET = 84;   // (80 until Low saw further, on 29 December 2026: three draws more)
+            const BUDGET = 90;   // (80 until Low saw further, on 29 December 2026: three draws more; and since the leaves are drawn in two passes, which halves the graphics card's time there, two to four more)
             check("a phone's frame stays within its object budget", b.gfx === "low" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
             const heavy = b.scans.filter(id => !/_(a_512|h)$/.test(id));
@@ -4196,7 +4203,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         else {
             const on = await gp.evaluate(async () => {
                 const s = window.__sky; s.respawn(); s.setWeather("fair", 5); s.clock = 10;
-                for (let i = 0; i < 5; i++) window.__raf(performance.now() + i * 16);
+                // (what isn't drawn yet waits for its shader, put together beside the game: until none is on its way)
+                const { PIPES } = await import("/src/render/engine.js"); let quiet = 0;
+                for (let i = 0; i < 1500 && quiet < 5; i++) { window.__raf(performance.now() + i * 16); await new Promise(ok => setTimeout(ok, 20)); quiet = PIPES.pending ? 0 : quiet + 1; }
                 return !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend;
             });
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
@@ -4268,7 +4277,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             });
             check("The Stone Choir is drawn: the arches, the scanned stone, the animals, the hidden things", cho.look && cho.solids === 10 && cho.life === cho.of && cho.glow && cho.relics && cho.queue === 0 && gerr.length === 0, `${JSON.stringify(cho)}${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const iv = isle.in.views.find(v => v.key === "veilcrown") || {};
-            check("Veilcrown is drawn: a silhouette from home, the whole island close by", isle.home.views.map(v => v.key).join() === "veilcrown,choir" && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
+            check("Veilcrown is drawn: a silhouette from home, the whole island close by", ["veilcrown", "choir"].every(k => isle.home.views.some(v => v.key === k)) && new Set(isle.home.views.map(v => v.key)).size === isle.home.views.length && isle.farShown && isle.trees0 === 0 && isle.strips === 6 && isle.farHid && iv.tiles > 12 && iv.relief >= 512 && iv.lit && isle.solids === 4 && isle.water === isle.waters && isle.life > 12 && isle.trees > 14 && isle.in.impostors > 5000 && isle.in.queue === 0 && gerr.length === 0,
                 `from Home Key ${isle.home.views.map(v => v.key).join(" and ")}, one mesh each; at the lake ${iv.tiles} tiles, a ${iv.relief}² relief map, ${isle.in.impostors} trees in ${isle.trees} chunks, ${isle.water} waters, ${isle.solids} solids, ${isle.life} kinds of animal groups; ${isle.in.queue} jobs left (${isle.wait})${gerr.length ? "; errors: " + gerr.join(" | ") : ""}`);
             const addGPU = await gp.evaluate(addonCheck);
             check("the add-ons load and the post effects render on WebGPU", addGPU.webgpu && addGPU.bad.length === 0 && Object.values(addGPU.post).every(v => v === "ok") && Object.values(addGPU.chain).every(v => v === "ok") && gerr.length === 0,

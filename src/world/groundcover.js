@@ -445,7 +445,7 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
 // frame, was half of what a frame cost in flight. Every mesh is two (a slot): the front is drawn while the back is filled a
 // slice a frame, each slice sent as it is made (a mesh with no copies draws nothing, but three.js still sends its buffers),
 // and when the last is in they change places. `slack` (m): how far the camera may get meanwhile.
-const SLICE = 2200, MARGIN = 0.03;
+const SLICE = 2200, MARGIN = 0.03, SQUARE = 48, SQUARES_FROM = 90;
 let job = null, allTo = 1;
 const CELL_ACROSS = 34;   // from a cell's nearest point to its furthest, at most (a cell and its clumps' overhang)
 function startFill(cam, slack) {
@@ -456,7 +456,14 @@ function startFill(cam, slack) {
         for (const k of m.kinds) route.set(k, m.lods[0].L === 0 ? [o[0], o[o.length - 1]] : [o[o.length - 1], o[o.length - 1]]);
     }
     for (const cell of GC.cells.values()) if (cell.data.length) { const d = offOf(cam, cell.x, cell.z, cell.lo, cell.hi, 11); if (d - slack < T.radius) order.push([d, cell]); }
-    order.sort((a, b) => a[0] - b[0]);
+    // By squares (a cell each near by, where most of it stands, SQUARE m further off), those in one direction next to each other, so that what the camera sees is a few stretches of the list
+    // (render/engine.js drawSquares)
+    const sq = new Map();
+    for (const o of order) { const c = o[1], near = o[0] < SQUARES_FROM, x = Math.floor(c.x / SQUARE), z = Math.floor(c.z / SQUARE), k = near ? c : x * 65536 + z; let q = sq.get(k); if (!q) sq.set(k, q = { turn: near ? Math.atan2(c.x - cam.x, c.z - cam.z) : Math.atan2((x + 0.5) * SQUARE - cam.x, (z + 0.5) * SQUARE - cam.z), box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity], i: 0 }); o[2] = q; const b = q.box; b[0] = Math.min(b[0], c.x - 14); b[1] = Math.min(b[1], c.lo - 2); b[2] = Math.min(b[2], c.z - 14); b[3] = Math.max(b[3], c.x + 14); b[4] = Math.max(b[4], c.hi + 5); b[5] = Math.max(b[5], c.z + 14); }
+    const squares = [...sq.values()].sort((a, b) => a.turn - b.turn); squares.forEach((q, i) => { q.i = i; });
+    order.sort((a, b) => a[2].i - b[2].i || a[0] - b[0]);
+    const land = { n: squares.length, box: Float32Array.from(squares.flatMap(q => q.box)), seen: new Uint8Array(squares.length), for: -1 };
+    for (const o of outs) o.squares = { land, first: new Int32Array(squares.length), count: new Int32Array(squares.length) };
     // more than the tier's max asks for: all of it a little thinner (and wider), never full near by and then nothing (which
     // drew a line across the open meadows of the great islands, sixty metres off). MARGIN: what the fill takes over the share
     let want = 0; for (const [d, cell] of order) want += cell.data.length / STRIDE * Math.min(1, shareAt(T, Math.max(0, d - slack)) + MARGIN);
@@ -465,7 +472,8 @@ function startFill(cam, slack) {
     job.all = Math.min(1, T.max * 0.97 / Math.max(1, want)); job.put = slack ? Math.min(1, job.all * 1.25, Math.max(job.all, uAll.value)) : job.all;
     GC.at = { x: cam.x, y: cam.y, z: cam.z }; GC.dirty = false;
 }
-function put(out, D, i) {
+function put(out, D, i, q) {
+    const Q = out.squares; if (!Q.count[q]++) Q.first[q] = out.n;
     const g = out.slot.back.geometry;
     if (out.n >= g.userData.cap) { const old = g.userData.buf.array; instanceAttrs(g, Math.max(out.n * 2, 1024)).array.set(old.subarray(0, out.n * STRIDE)); }
     // (number by number: a view for each of tens of thousands of clumps is garbage to collect in flight)
@@ -476,10 +484,10 @@ function put(out, D, i) {
 function stepFill(most) {
     const T = GC.T, J = job, stop = J.total + most, MAX = T.max * 1.25;
     for (; J.i < J.order.length && J.total < MAX; J.i++, J.o = 0) {
-        const [d, cell] = J.order[J.i], D = cell.data, lim = Math.min(1, shareAt(T, Math.max(0, d - J.slack)) + MARGIN) * J.put, full = d - J.slack < T.lod0, low = d + CELL_ACROSS + J.slack > T.lod0 * (1 - FADE);
+        const [d, cell, { i: q }] = J.order[J.i], D = cell.data, lim = Math.min(1, shareAt(T, Math.max(0, d - J.slack)) + MARGIN) * J.put, full = d - J.slack < T.lod0, low = d + CELL_ACROSS + J.slack > T.lod0 * (1 - FADE);
         for (; J.o < D.length && J.total < stop && J.total < MAX; J.o += STRIDE) {
             if (D[J.o + 11] > lim) continue;
-            const r = J.route.get(D[J.o + 19]); if (!r) put(J.outs[0], D, J.o); else { if (full) put(r[0], D, J.o); if (r[1] !== r[0] && (low || !full)) put(r[1], D, J.o); }
+            const r = J.route.get(D[J.o + 19]); if (!r) put(J.outs[0], D, J.o, q); else { if (full) put(r[0], D, J.o, q); if (r[1] !== r[0] && (low || !full)) put(r[1], D, J.o, q); }
             J.total++;
         }
         if (J.total >= stop) break;
@@ -490,7 +498,7 @@ function stepFill(most) {
         const { front, back } = o.slot, buf = back.geometry.userData.buf;
         if (o.n > o.sent) { buf.addUpdateRange(o.sent * STRIDE, (o.n - o.sent) * STRIDE); buf.needsUpdate = true; o.sent = o.n; back.visible = true; }
         if (!done) continue;
-        back.geometry.instanceCount = o.n; back.visible = o.n > 0; front.geometry.instanceCount = 0; front.visible = false;
+        back.squares = o.squares; back.geometry.instanceCount = o.n; back.visible = o.n > 0; front.geometry.instanceCount = 0; front.visible = false;
         o.slot.front = back; o.slot.back = front;
         if (o.n) GC.stats.byMesh[back.name] = o.n;
     }

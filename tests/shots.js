@@ -1021,6 +1021,8 @@ const SCENES = [
     // and every aircraft's models, for the scenes that switch aircraft
     await page.evaluate(() => window.__sky.wantModels && Promise.all(["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => window.__sky.wantModels(id)))).catch(() => {});
     await page.evaluate(helpers);
+        // (every shader waited for, so that nothing is missing from a picture: in the game what isn't ready yet comes a moment later)
+        await page.evaluate(async () => { (await import(new URL("src/render/engine.js", location.href).href)).PIPES.on = false; });
     // the isle scenes show the view alone
     await page.addStyleTag({ content: "body.noui #hud, body.noui #msg { display: none !important; }" });
     // one frame on the menu builds the islands (main.js), so a scene picked with --only finds them as the full run does

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { remade } from "../render/engine.js";
 import { V3, rng } from "../util.js";
 import { landH } from "./islands.js";
 import { DEF, FREE, devMode, reach, save } from "../progress.js";
@@ -148,12 +149,12 @@ function useStripTextures() {
     for (const [k, m] of [["paved", AF.asphalt], ["apron", AF.apron], ["gravel", AF.gravel], ["dirt", AF.dirt]]) {
         const t = stripMaps(k);
         if (!t) continue;
-        Object.assign(m, t); m.color.setRGB(1, 1, 1); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+        remade(m, m => { Object.assign(m, t); m.color.setRGB(1, 1, 1); m.roughness = 1; m.normalScale.set(0.8, 0.8); });
     }
     for (const [k, m] of Object.entries(LOOKM)) {
         const t = stripMaps(k);
         if (!t) continue;
-        Object.assign(m, t); evenOut(m); m.roughness = 1; m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+        remade(m, m => { Object.assign(m, t); evenOut(m); m.roughness = 1; m.normalScale.set(0.8, 0.8); });
     }
 }
 onStripTextures(useStripTextures);
@@ -366,16 +367,16 @@ function dropLand(is) {
 // world's, world/fields.js)
 // (kept on the function, not in a let: world/fields.js may set it while this module is still being evaluated)
 export function setGenRebuild(f) { setGenRebuild.f = f; }
+function buildAgain(is) {
+    const old = is.rwGroup;
+    dropRunway(is);
+    is.mesh.remove(old);
+    old.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose(); if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    is.mesh.add(buildRunway(is));
+}
 onAirfieldModels(() => {
     if (setGenRebuild.f) setGenRebuild.f();
-    for (const is of land) {
-        if (!is.mesh || !is.rwGroup || is.rwEnv) continue;
-        const old = is.rwGroup;
-        dropRunway(is);
-        is.mesh.remove(old);
-        old.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose(); if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
-        is.mesh.add(buildRunway(is));
-    }
+    for (const is of land) if (is.mesh && is.rwGroup && !is.rwEnv) buildAgain(is);
 });
 // developer mode and free flying: the home islands near the aircraft, built however far the player has got (devmode.js)
 export const extraLand = new Set();
@@ -401,5 +402,5 @@ export function refreshLand(rebuild) {
     for (const is of land) if (!is.mesh) buildLand(is);
     SHORE.dirty = true;
 }
-// the airfields built before the far models arrived have a procedural sister ship: build them again with the model
-for (const id of Object.keys(AC)) whenModel(id, 1).then(g => { if (g && land.some(is => is.sister === "procedural") && (AC[save.plane] ? save.plane : "runner") === id) refreshLand(true); });
+// the airfields built before the far models arrived have a procedural sister ship: build them again with the model (the airfield alone, not its island: that took half a second)
+for (const id of Object.keys(AC)) whenModel(id, 1).then(g => { if (g && land.some(is => is.sister === "procedural") && (AC[save.plane] ? save.plane : "runner") === id) for (const is of land) if (is.sister === "procedural" && is.mesh && is.rwGroup) buildAgain(is); });

@@ -4,7 +4,7 @@
 // (ENGINE turns them off, for the tests). Look at each again when vendor/ is updated. docs/SPEED_AND_QUALITY.md has the measurements.
 import * as THREE from "three";
 
-export const ENGINE = { hidden: true, layerMips: false, rows: true, sent: 0 };   // (sent: bytes of tables in rows, so far)
+export const ENGINE = { hidden: true, layerMips: false, rows: true, sent: 0, squares: true, copies: [0, 0] };   // (sent: bytes of tables in rows, so far; copies: drawn and left out by drawSquares)
 
 // WebGPUTextureUtils.updateTexture sends only the first level of an array of pictures, though the texture has room for the
 // levels it was given (texture.mipmaps, the first among them): here the others go too. After renderer.init().
@@ -60,6 +60,102 @@ export function skipHidden(scene) {
         if (walking && ENGINE.hidden && this.visible === false) { if (force || this.matrixWorldNeedsUpdate) this.late = true; return; }
         if (this.late === true) { this.late = false; force = true; }
         own.call(this, force);
+    };
+}
+
+// ---------- shaders put together in the background ----------
+// The driver takes 0.2 to 1.4 s to turn one of the game's big shaders into what the card runs, and three.js asks for it in a way that holds up all else
+// that goes to the card: the start, and every first look at an island, stood still for as long. Here a thing not drawn before asks for it to be done
+// beside the game, and is drawn once it is there. What has been drawn never goes away for it: with a new material that isn't ready it waits as three.js does
+// (so give it one that is: built).
+//   PIPES.pending   how many are on their way
+export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0 };   // (put: how often something new was put off to the next frame)
+let world = null; const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
+export function inBackground(renderer, scene) {
+    const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
+    // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
+    const again = ro => { const t = ro.context.renderTarget; return !t || t.isSceneOut === true || (t.depthTexture && /^Shadow/.test(t.depthTexture.name)); };
+    const mayWait = ro => PIPES.on && ro.object.isMesh && !drawn.has(ro.object) && again(ro) && top(ro.object) === scene;
+    // Three.js's own part, writing the shader, is 5 to 100 ms of script for each new material, and at the start dozens came in one frame, two seconds of it. So
+    // once a frame has spent PIPES.ms on them, what else is new waits for the next one
+    const direct = renderer._renderObjectDirect, met = [new WeakSet(), new WeakSet()]; let at = -1, spent = 0;
+    renderer._renderObjectDirect = function (o, m, sc, cam) {
+        const know = met[cam.isOrthographicCamera ? 1 : 0], t = this.getRenderTarget();
+        if (!PIPES.on || !o.isMesh || drawn.has(o) || !o.material || know.has(o.material) || !again({ context: { renderTarget: t } }) || top(o) !== scene) return direct.apply(this, arguments);
+        const f = this._nodes.nodeFrame.frameId; if (f !== at) { at = f; spent = 0; }
+        if (spent > PIPES.ms) { PIPES.put++; if (!cam.isOrthographicCamera) o.viewReady = false; return; }
+        const t0 = performance.now(); direct.apply(this, arguments); spent += performance.now() - t0; know.add(o.material);
+    };
+    B.createRenderPipeline = function (ro, promises) {
+        if (promises || !mayWait(ro)) return make.call(this, ro, promises || null);
+        const L = []; make.call(this, ro, L); PIPES.pending++; PIPES.made++; Promise.all(L).finally(() => { PIPES.pending--; });
+    };
+    B.draw = function (ro, info) {
+        const o = ro.object, p = this.get(ro.pipeline), view = !ro.camera.isOrthographicCamera;
+        if (p.error) o.viewReady = true;
+        if (!p.pipeline && !p.error) {
+            if (mayWait(ro)) { PIPES.late++; if (view) o.viewReady = false; return; }
+            make.call(this, ro, null);
+        }
+        if (o.onReady) { o.onReady(); return; }
+        // (a crown's shape and its light, render/shapes.js: both or neither)
+        if (view && o.partner) { o.viewReady = true; if (o.partner.visible && !o.partner.viewReady) return; }
+        // (a tree's wood not before its leaves)
+        if (view && o.after && !drawn.has(o) && o.after.visible && !o.after.viewReady) return;
+        if (!drawn.has(o)) drawn.add(o);
+        return own.call(this, ro, info);
+    };
+}
+// Resolves when `material` is ready to be drawn on `like`, a mesh that is being drawn (or after `ms`): a stand-in with it is asked for and never seen
+export function built(material, like, ms = 6000) {
+    if (!PIPES.on || !like || !like.parent) return Promise.resolve();
+    return new Promise(ok => {
+        const o = new THREE.Mesh(like.geometry, material); o.position.copy(like.position); o.quaternion.copy(like.quaternion); o.scale.copy(like.scale);
+        o.name = like.name + " stand-in"; o.frustumCulled = false; o.receiveShadow = like.receiveShadow; o.layers.mask = like.layers.mask; o.renderOrder = like.renderOrder;
+        let left = false; const done = () => { if (left) return; left = true; setTimeout(() => { o.removeFromParent(); ok(); }, 0); };
+        o.onReady = done; like.parent.add(o); setTimeout(done, ms);
+    });
+}
+
+// A material that is being drawn gets a new look: change(copy) makes it on a copy first, and when that is ready the material takes it over (its nodes and
+// pictures, and with them the shader that is there). At once where nothing is drawn with it yet
+export async function remade(m, change) {
+    let like = null; if (PIPES.on && world) world.traverse(o => { if (!like && o.isMesh && o.material === m && drawn.has(o)) like = o; });
+    if (!like) { change(m); m.needsUpdate = true; return; }
+    const p = m.clone(); for (const k of Object.keys(m)) if (/Node$/.test(k)) p[k] = m[k]; change(p); await built(p, like);
+    for (const k of Object.keys(p)) if (!/^(_.*|uuid|id|name|version|userData)$/.test(k) && p[k] !== m[k]) m[k] = p[k];
+    m.needsUpdate = true;
+}
+
+// ---------- of many copies, the squares in view ----------
+// An instanced mesh is drawn whole, and the grass is a circle of it round the camera: two thirds are behind you or beside. A mesh whose copies lie
+// sorted by squares of ground says so in `squares`: { first, count (whole numbers, by square), land: { n, box (six numbers each: least and most x, y, z, in the
+// world), seen, for } }; the meshes of one filling share their land, so a square is looked at once a pass. Of those, only
+// the ones the pass's camera sees are drawn, neighbours in the list with one command. (three.js draws the copies from 0 on; the card can start anywhere)
+const _sm = new THREE.Matrix4(), _sf = new THREE.Frustum(), SEEN = { m: new THREE.Matrix4(), n: 0 };
+const JOIN = 24;   // (so few copies out of view between two in view are drawn along)
+export function drawSquares(renderer) {
+    const B = renderer.backend, own = B.draw, first = [], count = [];
+    B.draw = function (ro, info) {
+        const Q = ro.object.squares; if (!Q || !ENGINE.squares) return own.call(this, ro, info);
+        const cam = ro.camera; _sm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+        if (!SEEN.n || !SEEN.m.equals(_sm)) { SEEN.m.copy(_sm); SEEN.n++; _sf.setFromProjectionMatrix(_sm, cam.coordinateSystem, cam.reversedDepth); }
+        const L = Q.land, S = L.seen; let k = 0, end = -1, all = 0;
+        if (L.for !== SEEN.n) {
+            L.for = SEEN.n; const P = _sf.planes, X = L.box;
+            for (let i = 0; i < L.n; i++) { let see = 1; for (let p = 0; see && p < 6; p++) { const n = P[p].normal; if (n.x * X[i * 6 + (n.x > 0 ? 3 : 0)] + n.y * X[i * 6 + (n.y > 0 ? 4 : 1)] + n.z * X[i * 6 + (n.z > 0 ? 5 : 2)] + P[p].constant < 0) see = 0; } S[i] = see; }
+        }
+        for (let i = 0; i < L.n; i++) {
+            if (!S[i] || !Q.count[i]) continue;
+            if (k && Q.first[i] - end <= JOIN) count[k - 1] = Q.first[i] + Q.count[i] - first[k - 1]; else { first[k] = Q.first[i]; count[k++] = Q.count[i]; }
+            end = Q.first[i] + Q.count[i];
+        }
+        for (let i = 0; i < k; i++) all += count[i];
+        ENGINE.copies[0] += all; ENGINE.copies[1] += ro.geometry.instanceCount - all;
+        if (!k) return;
+        const pass = B.get(ro.context).currentPass, draw = pass.drawIndexed;
+        pass.drawIndexed = function (n, _, from, base) { for (let i = 0; i < k; i++) draw.call(this, n, count[i], from, base, first[i]); };
+        try { own.call(this, ro, info); } finally { delete pass.drawIndexed; }
     };
 }
 

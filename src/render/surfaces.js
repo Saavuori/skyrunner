@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { Fn, If, abs, clamp, dFdx, dFdy, float, floor, fract, int, luminance, max, mix, pow, select, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
-import { listedAsset, wantAsset } from "../assets.js";
+import { assetUrl, listedAsset } from "../assets.js";
+import { pix } from "./pixels.js";
+import { toCard } from "./tocard.js";
 import { noiseTex } from "./sea.js";
 import { DEFAULT_LOOK, SURFACES, TIERS } from "../data/surfaces.js";
 import { tierOf } from "./tier.js";
@@ -26,37 +28,15 @@ import { tierOf } from "./tier.js";
 // High has colour + height and normal + roughness + occlusion; Balanced colour + height alone (the rest is the
 // surface's average, shaped by the height), 512² pictures.
 export const LOOK_NEW = typeof location === "undefined" ? DEFAULT_LOOK === "new" : (new URLSearchParams(location.search).get("surfaces") || DEFAULT_LOOK) !== "old";
-export const SURF = { libs: new Map(), files: new Set(), state: "none" };
+export const SURF = { libs: new Map(), of: new Map(), files: new Set(), state: "none" };
 
 const myTier = () => tierOf(TIERS, "surfaces");
-const yieldFrame = () => new Promise(ok => setTimeout(ok, 0));
-let ctx = null;
-// the pixels of picture `img` drawn at w × h
-function pixels(img, w, h) {
-    if (!ctx) ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    ctx.canvas.width = w; ctx.canvas.height = h;
-    ctx.drawImage(img, 0, 0, w, h);
-    return ctx.getImageData(0, 0, w, h).data;
-}
 // a surface's pictures, unpacked: { color: RGB + height, data: normal x, y, roughness, occlusion (null on Balanced) }
 async function unpack(name, T) {
     const id = m => `env.surf.${name}_${m}`, small = T.size <= 512 && await listedAsset(id("a_512"));
-    const ids = [id(small ? "a_512" : "a"), id("h"), ...(T.data ? [id("m"), id("n")] : [])];
-    ids.forEach(i => SURF.files.add(i));
-    const [a, h, m, n] = await Promise.all(ids.map(wantAsset));
-    if (!a || !h || (T.data && !(m && n))) throw new Error(`${name} is missing`);
-    const S = SURFACES[name].big ? T.size * 2 : T.size, color = new Uint8Array(pixels(a.image, S, S)), H = pixels(h.image, S, S), k = S * S * 4;
-    for (let p = 0; p < k; p += 4) color[p + 3] = H[p];
-    let data = null;
-    if (T.data) {
-        const N = pixels(n.image, S, S * 2), M = pixels(m.image, S, S * 2);
-        data = new Uint8Array(k);
-        for (let p = 0; p < k; p += 4) { data[p] = N[p]; data[p + 1] = N[k + p]; data[p + 2] = M[p]; data[p + 3] = M[k + p]; }
-    }
-    // (the pictures are in the arrays now)
-    for (const t of [a, h, m, n]) if (t) { t.dispose(); }
-    await yieldFrame();
-    return { color, data };
+    const ids = { a: id(small ? "a_512" : "a"), h: id("h"), ...(T.data ? { m: id("m"), n: id("n") } : {}) }, U = {};
+    for (const k in ids) { SURF.files.add(ids[k]); U[k] = await assetUrl(ids[k]); if (!U[k]) throw new Error(`${name} is missing`); }
+    try { return await pix({ what: "scan", urls: U, S: SURFACES[name].big ? T.size * 2 : T.size }); } catch (e) { throw new Error(`${name} is missing (${e.message})`); }
 }
 function finish(t, srgb) {
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -68,24 +48,29 @@ function finish(t, srgb) {
 // the library for these surfaces, at the graphics setting in use; the same names give the same library. Resolves to
 // null (once, with a warning) if anything is missing: the caller keeps what it drew before.
 export function surfaceLibrary(names) {
-    // (the big scans, twice the size, are a library of their own)
-    const big = names.filter(n => SURFACES[n] && SURFACES[n].big);
-    if (big.length && big.length < names.length) return surfaceSet(names.filter(n => !big.includes(n)), big);
-    const T = myTier(), key = names.join() + "|" + T.size + T.data;
-    if (!SURF.libs.has(key)) SURF.libs.set(key, build(names, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }));
-    return SURF.libs.get(key);
+    // Each scan is on the graphics card once, whoever asks: those there (or on their way) are used where they are, and only the others make a new
+    // stack. (A stack for each set of names had the six big scans there fourteen times, 600 MB.) The land's, big and small,
+    // are asked for by nearly every island, now these, now those: all of a size at once. (In more stacks a ground's shader would read more than the 16
+    // samplers a card may have)
+    const T = myTier(), at = T.size + "|" + T.data, own = n => SURF.of.get(n + "|" + at), need = [...new Set(names)], parts = new Set();
+    for (const n of need) if (!SURFACES[n]) return Promise.reject(new Error(`no surface called ${n}`));
+    const make = list => { if (!list.length) return; const p = build(list, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }); SURF.libs.set(list.join() + "|" + at, p); for (const n of list) SURF.of.set(n + "|" + at, p); };
+    for (const L of [LAND_BIG, LAND_SMALL]) if (need.some(n => L.includes(n) && !own(n))) make(L.filter(n => !own(n)));
+    make(need.filter(n => SURFACES[n].big && !own(n))); make(need.filter(n => !own(n)));
+    for (const n of need) parts.add(own(n));
+    if (parts.size === 1) return own(need[0]);
+    return Promise.all(need.map(own)).then(L => L.every(Boolean) ? { ...L[0], names: need, data: L.every(l => l.data) ? L[0].data : null, layer: (name, o) => L[need.indexOf(name)].layer(name, o) } : null);
 }
-// one library out of two: the base set, which its users share, and what only this one needs besides
-export async function surfaceSet(base, names) {
-    const rest = [...new Set(names)].filter(n => !base.includes(n)).sort(), [a, b] = await Promise.all([surfaceLibrary(base), rest.length ? surfaceLibrary(rest) : null]);
-    if (!a || (rest.length && !b)) return null;
-    return b ? { ...a, names: [...base, ...rest], layer: (name, o) => (base.includes(name) ? a : b).layer(name, o) } : a;
-}
+const LAND_SMALL = ["cliff_rock", "sand_dry", "sand_wet", "grass_green", "meadow", "jungle_floor", "moss_rock", "soil_brown", "basalt", "scree", "forest_soil", "grass_dry"];
+const LAND_BIG = ["bluff", "crag", "hillside", "ledge", "stony_turf", "worn_soil"];
+// the scans of two lists in one library
+export const surfaceSet = (base, names) => surfaceLibrary([...base, ...names]);
 async function build(names, T) {
     for (const n of names) if (!SURFACES[n]) throw new Error(`no surface called ${n}`);
     const S = SURFACES[names[0]].big ? T.size * 2 : T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;
-    for (let i = 0; i < names.length; i++) { const u = await unpack(names[i], T); col.set(u.color, i * k); if (dat) dat.set(u.data, i * k); }
+    await Promise.all(names.map(async (n, i) => { const u = await unpack(n, T); col.set(u.color, i * k); if (dat) dat.set(u.data, i * k); }));
     const color = finish(new THREE.DataArrayTexture(col, S, S, names.length), true), data = dat && finish(new THREE.DataArrayTexture(dat, S, S, names.length), false);
+    await toCard(color, true); if (data) await toCard(data, true);
     return { names, color, data, tier: T, grads, layer: (name, o) => layer({ names, color, data, T }, name, o), dispose() { color.dispose(); if (data) data.dispose(); } };
 }
 // one surface as plain textures, for a material with UVs of its own (bark): { map, normalMap, roughnessMap } or null

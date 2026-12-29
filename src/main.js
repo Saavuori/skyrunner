@@ -399,12 +399,13 @@ function frame0(now) {
     if (EPIC.views.size) wantScenery();
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
-    epicFrame(camera.position, tt, state === "paused" ? 0 : dt);
+    epicFrame(camera.position, tt, state === "paused" ? 0 : dt, state !== "fly" || st.parked);
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
     nearbyFrame(camera.position, state === "paused" ? 0 : dt);
-    if (EPIC.views.size !== epicNear.size) { epicNear.clear(); for (const k of EPIC.views.keys()) epicNear.add(k); refreshLand(); }
+    // (not of those only made ready from afar)
+    { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     // the streamed terrain for this view, then the view, bent by the planet's curve

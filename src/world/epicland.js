@@ -13,6 +13,7 @@ import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
 import { BUILD, TIERS } from "../data/epic.js";
+import { built } from "../render/engine.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
@@ -308,8 +309,11 @@ function needlesFrame(V, cam) {
     }
 }
 // the ground's and the rock's materials made again, with what has come in since
-function dress(V) {
-    const g = skin(V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), V), r = skin(V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look), V, true);
+async function dress(V) {
+    const g = skin(V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), V), r = skin(V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look), V, true), n = V.dressing = (V.dressing || 0) + 1;
+    // (in view already: the old ones until the new are ready)
+    if (V.far && V.group.visible) await Promise.all([built(g, V.far), V.solids.length && V.near < 9000 ? built(r, V.solids[0]) : null]);
+    if (V.dead || V.dressing !== n) { g.dispose(); r.dispose(); return; }
     V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; });
     V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r;
     if (V.cave) redress(V, caveWays(V));
@@ -544,7 +548,30 @@ export function epicWooded(isle) {
     for (const c of V.chunks.values()) if (c.state === "asked" && c.used === V.tick && c.d < V.T.trees.imp / 2) return false;
     return true;
 }
-export function epicFrame(cam, t, dt) {
+// Three.js puts a material's shader together when it is first drawn: 80 to 140 ms for an island's ground, as much again for its rock, a jerk in
+// flight. So at quiet moments (parked, paused, in a menu) islands further off than usual are made too, the nearest first and one at a time, and
+// each of their materials is drawn once: far off, a frame or so, a few pixels at most. In flight they are there.
+const QUIET = 62000, QUIET_DROP = 75000;   // m from its shore
+const materialsOf = V => { const M = new Map(); V.group.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.geometry && (o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position || {}).count) && !(o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) && !M.has(o.material)) M.set(o.material, o); }); return M; };
+let shown = null;
+function unshow() { if (!shown) return; const { o, up, cull } = shown; shown = null; o.frustumCulled = cull; for (const [q, v] of up) q.visible = v; }
+function warm() {
+    for (const V of EL.views.values()) {
+        if (V.wait || !V.far || !V.waters) continue;
+        V.warm ||= new WeakSet();
+        for (const [m, o] of materialsOf(V)) {
+            if (V.warm.has(m)) continue;
+            V.warm.add(m); EL.stats.warmed = (EL.stats.warmed || 0) + 1;
+            let on = true; const up = []; for (let q = o; q && q !== scene; q = q.parent) { if (!q.visible) on = false; up.push([q, q.visible]); }
+            if (on && !o.frustumCulled) continue;   // (drawn already)
+            shown = { o, up, cull: o.frustumCulled }; o.frustumCulled = false; for (const [q] of up) q.visible = true;
+            return;
+        }
+    }
+}
+export function epicFrame(cam, t, dt, quiet = false) {
+    unshow();
+    const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) return;
     // (added up over the islands in range: more than one can be)
@@ -553,9 +580,10 @@ export function epicFrame(cam, t, dt) {
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
         if (!V && d < ((VIEW[isle.key] || {}).near || BUILD.near)) V = makeView(isle);
-        else if (V && d > BUILD.drop) { dropView(V); continue; }
-        if (!V) continue;
+        else if (V && d > (V.early ? QUIET_DROP : BUILD.drop)) { dropView(V); continue; }
+        if (!V) { if (idle && d < QUIET && (!next || d < next[0])) next = [d, isle]; continue; }
         V.near = d; V.at.copy(cam); V.tick = tick;
+        V.within = d < (V.within ? BUILD.drop : (VIEW[isle.key] || {}).near || BUILD.near);   // (near enough for its strips: main.js)
         if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
         V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
@@ -570,6 +598,8 @@ export function epicFrame(cam, t, dt) {
         watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
+    if (next && ![...EL.views.values()].some(V => V.wait || !V.far)) makeView(next[1]).early = true;
+    if (quiet) warm();
     pumpHere(); pump();
     for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
 }

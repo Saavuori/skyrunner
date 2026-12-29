@@ -2,19 +2,20 @@ import * as THREE from "three";
 import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform, uniformArray } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
-import { shaped } from "../render/shapes.js";
+import { shaped, together } from "../render/shapes.js";
 import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
 import { conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
-import { getAsset } from "../assets.js";
+import { assetUrl, getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
 import { inLandLight } from "../render/landlight.js";
 import { FADE, LEAVES, ROW, fadeColor, fadeIn, fades, setFade, shownIn, uEye } from "../render/fade.js";
 import { IMPOSTOR_GAIN, LEAF_THROUGH, TREE_TINTS } from "../data/surfaces.js";
 import { Patches, culled } from "../render/culled.js";
 import { cuts, leafFrame } from "../render/leaves.js";
-import { cutoutMips } from "../render/cutout.js";
+import { pix } from "../render/pixels.js";
+import { toCard } from "../render/tocard.js";
 import { ENGINE } from "../render/engine.js";
 import { atHome } from "./origin.js";
 import { full, tier, tierOf } from "../render/tier.js";
@@ -70,6 +71,7 @@ function batchPool(band, L) {
         meshes.set(mk, bm); geo.set(mk, ids);
         scene.add(bm); shaped(bm);
     }
+    together([...meshes.values()]);
     return {
         meshes: [...meshes.values()],
         add(kind, m, leaf, wood, row) {
@@ -101,37 +103,25 @@ function makePools() {
 export const lookGain = (g, p, k) => { const m = LOOK_NEW && IMPOSTOR_GAIN[k] && IMPOSTOR_GAIN[k][p], l = LOOK_NEW && k === "imp" && !full("trees") && IMPOSTOR_GAIN.low[p]; return g && m ? g.map((v, i) => v * m[i] * (l ? l[i] : 1)) : g; };
 const plantGain = (p, k) => lookGain(PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp), p, k);
 // (names: the plants, in layer order; gainOf(p, gain): a plant's gain, or null for none; world/biomeflora.js makes
-// its own for the streamed ground's plants)
-export function impostorArray(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
-    const big = full("trees"), W = big ? 512 : 256, H = big ? 256 : 128, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const g = c.getContext("2d", { willReadFrequently: true }), data = new Uint8Array(W * H * 4 * names.length);
-    const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-    const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
-    const crown = [], high = [], box = [];   // how much of its square card each plant's pictures fill: half its width and its top, as shares of it
-    names.forEach((p, i) => {
-        const t = getAsset("env.imp." + p + suffix), k = (gain && gainOf(p, gain)) || [1, 1, 1];
-        g.clearRect(0, 0, W, H); g.drawImage(t.image, 0, 0, W, H);
-        const px = g.getImageData(0, 0, W, H).data;
-        if (gain) for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
-        data.set(px, i * W * H * 4);
-        let half = 0, top = 0;
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { half = Math.max(half, Math.abs((x % H) + 0.5 - H / 2) + 0.5); top = Math.max(top, H - y); }
-        box.push(new THREE.Vector2(half / H, top / H));
-        // (where the crown stands in the front and in the side view, from the card's middle, and half its width: a leaning palm's is all
-        // to one side; and how high up it stands, and half its height, as shares of the card: a palm's is all at the top)
-        const v = [0, 1].map(s => {
-            let n = 0, a = 0, b = 0, c = 0, e = 0;
-            for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) if (px[(y * W + s * H + x) * 4 + 3] > 127) { const q = (x + 0.5) / H - 0.5, u = 1 - (y + 0.5) / H; n++; a += q; b += q * q; c += u; e += u * u; }
-            const m = n ? a / n : 0, h = n ? c / n : 0.5; return [m, Math.max(0.03, 2 * Math.sqrt(Math.max(0, n ? b / n - m * m : 0))), h, Math.max(0.03, 2 * Math.sqrt(Math.max(0, n ? e / n - h * h : 0)))];
-        });
-        crown.push(new THREE.Vector4(v[0][0], v[1][0], v[0][1], v[1][1])); high.push(new THREE.Vector4(v[0][2], v[1][2], v[0][3], v[1][3]));
-    });
-    const t = new THREE.DataArrayTexture(data, W, H, names.length);
+// its own for the streamed ground's plants). Unpacked and gone through in a worker (render/pixelwork.js farTrees); resolves to what impostorArray takes, null if a picture is missing
+export async function impostorWork(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
+    const big = full("trees"), W = big ? 512 : 256, H = big ? 256 : 128, urls = await Promise.all(names.map(p => assetUrl("env.imp." + p + suffix)));
+    if (urls.some(u => !u)) return null;
+    try { return { ...await pix({ what: "far", urls, gains: gain ? names.map(p => gainOf(p, gain) || [1, 1, 1]) : null, W, H, levels: ENGINE.layerMips }), W, H, gain, n: names.length }; }
+    catch (e) { console.warn(`scenery: a far tree's picture is missing (${e.message})`); return null; }
+}
+// both of a set: the colours, and the normals where the tier draws them and all are there
+export async function impostorPictures(names, gainOf, normals) {
+    const nrm = normals ? await impostorWork(".normal", false, names) : null, col = await impostorWork("", nrm ? "imp" : "impFlat", names, gainOf);
+    return col && { col: await toCard(impostorArray(col)), nrm: nrm && await toCard(impostorArray(nrm)) };
+}
+export function impostorArray({ data, W, H, gain, n, box, crown, high, mips }) {
+    const t = new THREE.DataArrayTexture(data, W, H, n);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     // (its levels made here, each tree as wide and as bright in all of them: render/cutout.js)
-    if (ENGINE.layerMips) { t.generateMipmaps = false; t.mipmaps = cutoutMips(data, W, H, names.length, { srgb: !!gain }); } else t.generateMipmaps = true;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box; t.userData.crown = crown; t.userData.high = high;
+    if (mips) { t.generateMipmaps = false; t.mipmaps = [{ data, width: W, height: H }, ...mips]; } else t.generateMipmaps = true;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box.map(v => new THREE.Vector2(...v)); t.userData.crown = crown.map(v => new THREE.Vector4(...v)); t.userData.high = high.map(v => new THREE.Vector4(...v));
     return t;
 }
 // a corner of a plant's card, no more of it than its pictures fill (and a hundredth and a pixel or so round them, for the
@@ -142,10 +132,9 @@ const cardCorner = (arr, layer, corner, d, size) => {
 };
 // the normal pictures are drawn where the tier asks for them and every one has arrived
 const impNormalsWanted = () => !!tierOf(TIERS, "scenery", "trees").impostorNormals;
-export const impNormalIds = () => impNormalsWanted() ? PLANT_NAMES.map(p => "env.imp." + p + ".normal") : [];
-function impostorMesh() {
-    const info = getAsset("env.impostors"), lit = impNormalsWanted() && PLANT_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
-    const arr = impostorArray("", lit ? "imp" : "impFlat"), nArr = lit ? impostorArray(".normal", false) : null;
+export const wantImpostors = () => impostorPictures(PLANT_NAMES, plantGain, impNormalsWanted());
+function impostorMesh(P) {
+    const info = getAsset("env.impostors"), arr = P.col, nArr = P.nrm;
     // each plant's quad size (m) and how far up its picture the plant stands
     const size = PLANT_NAMES.map(p => (info[p] && info[p].quad_width_m) || 10);
     const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: true });
@@ -434,12 +423,13 @@ export function floraFrame(cam) {
     FL.pools.near.frame(false); FL.pools.mid.frame(cast);
 }
 // the kits and the impostors have arrived: start drawing
-export function floraStart() {
+// (pictures: from wantImpostors)
+export function floraStart(pictures) {
     if (FL.on) return true;
-    if (PLANT_NAMES.some(p => !kit(p)) || !getAsset("env.impostors") || PLANT_NAMES.some(p => !getAsset("env.imp." + p))) return false;
-    FL.normals = impNormalsWanted() && PLANT_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
+    if (PLANT_NAMES.some(p => !kit(p)) || !getAsset("env.impostors") || !pictures) return false;
+    FL.normals = !!pictures.nrm;
     FL.pools = makePools(); THIN = PLANT_NAMES.map(p => thinned(kit(p)).length > 0);
-    FL.imp = impostorMesh();
+    FL.imp = impostorMesh(pictures);
     FL.on = true;
     rebuildImpostors();
     FL.at.set(1e9, 0, 0);
