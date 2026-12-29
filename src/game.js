@@ -1,3 +1,4 @@
+import { setRoof } from "./world/epic.js";
 import { $ } from "./util.js";
 import { DEF, FREE, MASS, SP, devMode, novice, persist, profile, reach, save, saveNote, saves, setSave, spec } from "./progress.js";
 import { SETTINGS, SLOTS } from "./save.js";
@@ -119,6 +120,7 @@ export function spawnOn(is) {
     const fx = rw.dx * s, fz = rw.dz * s;
     st.pos.set(rw.x - fx * (rw.len / 2 - 25), 0, rw.z - fz * (rw.len / 2 - 25));
     st.pos.y = rwElevAt(rw, st.pos.x, st.pos.z) + rideHeight();
+    setRoof(st.pos.x, st.pos.y, st.pos.z);   // (a strip in a cave stands on its floor)
     // sit level on the slope
     st.q.setFromAxisAngle(UP, Math.atan2(-fx, -fz)).multiply(_dq.setFromAxisAngle(_r.set(1, 0, 0), Math.atan((rw.slope || 0) * s)));
     st.vel.set(0, 0, 0); st.w.set(0, 0, 0);

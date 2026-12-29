@@ -19,7 +19,7 @@ import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
 import { seenOn } from "./life/creatures.js";
-import { epicAt, epicSolid, epicWater } from "./world/epic.js";
+import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
 import { seaRing } from "./render/sea.js";
@@ -146,6 +146,7 @@ function flightStep(h) {
     if (FREE) st.fuel = SP.cap;
     else if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
+    if (atHome()) setRoof(st.pos.x, st.pos.y, st.pos.z);
     physics(h, ctl);
     if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }

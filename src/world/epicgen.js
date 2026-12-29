@@ -3,6 +3,7 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { needleMesh } from "./needles.js";
+import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
@@ -336,6 +337,8 @@ export function runJob(m, state) {
         case "land": return { out: epicIsle(m.key).C.land.rows(m.j0, m.j1) };
         case "woods": return buildWoods(m.key, m.x0, m.z0, m.size, m.under);
         case "solid": return buildSolid(m.key, m.i, m.cell);
+        case "caverock": return buildCaveRock(m.key, m.x0, m.z0);
+        case "cavefloor": return buildCaveFloor(m.key, m.x0, m.z0) || { idx: new Uint32Array(0) };
         case "needles": { const { D, needles } = epicIsle(m.key); return needleMesh(needles.list.filter(r => r.x >= m.x0 && r.x < m.x0 + m.size && r.z >= m.z0 && r.z < m.z0 + m.size), D.seed, m.fine); }
         case "heights": state[m.key] = m.H; return {};
         case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };

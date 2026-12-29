@@ -26,6 +26,7 @@ import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
 import { hasRelief } from "./scanground.js";
 import { skin } from "./isleskin.js";
+import { caveFrame, dropCave, makeCaveView, redress } from "./caveview.js";
 import { dropIce, iceFrame, makeIce } from "../render/ice.js";
 import { tier, tierOf } from "../render/tier.js";
 
@@ -281,7 +282,7 @@ function makeView(isle) {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null;
+    V.waters = makeWaters(V); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
@@ -305,7 +306,9 @@ function dress(V) {
     const g = skin(V.land ? landMat(V.U, V.land, V.look.lib, false) : groundMat(V.U, V.T, false, V.look), V), r = skin(V.land ? landMat(V.U, V.land, V.look.lib, true) : groundMat(V.U, V.T, true, V.look), V, true);
     V.group.traverse(o => { if (o.material === V.ground) o.material = g; else if (o.material === V.rock) o.material = r; });
     V.ground.dispose(); V.rock.dispose(); V.ground = g; V.rock = r;
+    if (V.cave) redress(V, caveWays(V));
 }
+const caveWays = V => ({ job, ready: f => EL.ready.push(f), rock: () => skin(V.land ? landMat(V.U, V.land, V.look && V.look.lib || null, true) : groundMat(V.U, V.T, true, V.look), V, true) });
 // (for the shots: the ground drawn by another epicground.js, or as the mask in flat colours, without starting again)
 EL.relook = (nodes, mask) => { EL.landNodes = nodes; EL.mask = mask; for (const V of EL.views.values()) if (V.land && V.look) dress(V); };
 function geometry(r, box) {
@@ -505,21 +508,22 @@ function dimFrame(V, cam, dt) {
         V.under = up < 22 ? woodsAt(V.isle.C, x, z, h, 0.95) * Math.min(1, (22 - up) / 10) : 0;
     }
     // (over the island at all, a little of it: the light off all that green)
-    const want = Math.max(V.under || 0, 0.3 * Math.min(1, Math.max(0, -V.near / 800))) * (1 - 0.85 * V.U.night.value);
+    const want = Math.max(V.under || 0, 0.3 * Math.min(1, Math.max(0, -V.near / 800))) * (1 - 0.85 * V.U.night.value) * (V.cave ? V.cave.light : 1);
+    const cave = V.cave ? V.cave.light ** 0.6 : 1;   // (under a roof: what light there is, to an eye that opens for it)
     dim += (want - dim) * Math.min(1, dt * 1.6 + (dt ? 0 : 0.2));
     // (world/daytime.js sets it whenever it works the sky out: this is laid over that)
     if (hemi.userData.dim !== hemi.intensity) { hemi.userData.base = hemi.intensity; hemi.userData.col = hemi.color.clone(); hemi.userData.gnd = hemi.groundColor.clone(); }
     const low = hemi.userData.low || 0, over = Math.min(1, Math.max(0, (200 - V.near) / 1000)), up = Math.min(1, 3 * (1 - V.U.night.value));
-    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + (hasRelief() ? 12 : 7) * dim);
+    hemi.intensity = hemi.userData.dim = hemi.userData.base * (1 + (hasRelief() ? 12 : 7) * dim) * cave;
     hemi.color.copy(hemi.userData.col).lerp(EVENING, 0.42 * low * over).lerp(LEAF, 0.75 * dim * (1 - 0.7 * low)); hemi.groundColor.copy(hemi.userData.gnd).lerp(EVENING, 0.35 * low * over).lerp(EARTH, 0.6 * dim * (1 - 0.5 * low));
-    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 + (hasRelief() ? 7 : -0.3) * Math.max(0, dim - (hasRelief() ? 0.3 : 0))); sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
+    if (hemi.userData.env !== undefined) { scene.environmentIntensity = hemi.userData.env * (1 + (hasRelief() ? 7 : -0.3) * Math.max(0, dim - (hasRelief() ? 0.3 : 0))) * cave; sun.color.copy(sun.userData.col).lerp(GOLD, 0.3 * low * over * up); }
 }
 
 // ---------- frames ----------
 export function dropView(V) {
     V.dead = true;
     for (const c of V.chunks.values()) dropChunk(V, c);
-    dropWaters(V); dropLife(V); dropCreatures(V); dropFinds(V); if (V.ice) dropIce(V.ice);
+    dropWaters(V); dropLife(V); dropCreatures(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
     V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
     for (const m of [V.ground, V.rock, V.woods, V.woodShade]) if (m) m.dispose();
     V.U.relief.value.dispose(); V.U.light.value.dispose();
@@ -559,7 +563,7 @@ export function epicFrame(cam, t, dt) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
+        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
     pumpHere(); pump();

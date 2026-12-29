@@ -765,9 +765,15 @@ export const epicIsle = key => epicIsles.find(e => e.key === key) || waiting.fin
 // the island whose ground reaches (x, z) of the home frame (m metres round it too), or null
 export function epicAt(x, z, m = 0) { for (const e of epicIsles) if (abs(x - e.X) < e.D.R + m && abs(z - e.Z) < e.D.R + m) return e; return null; }
 // the ground's height at (x, z) of the home frame for a place on an authored island
-export const epicH = (is, x, z) => is.epic.C.ground(x - is.epic.X, z - is.epic.Z);
+// (under a roof the ground is the cave's floor: whoever asks, for as long as the aircraft is in there: setRoof)
+let within = null;
+export const roofed = (e, x, y, z) => !!e.C.cave && e.C.cave.inBox(x, z) && y < e.C.over(x, z) - 6 && e.C.cave.hollow(x, y, z) < 4;
+// the aircraft at (x, y, z) of the home frame: whether it is in a cave, from now on
+export function setRoof(x, y, z) { const e = epicAt(x, z); return within = e && e.C.cave && roofed(e, x - e.X, y, z - e.Z) ? e : null; }
+const inCave = (e, x, z) => within === e && e.C.cave.inBox(x, z);
+export const epicH = (is, x, z) => { const e = is.epic; x -= e.X; z -= e.Z; return inCave(e, x, z) ? e.C.under.ground(x, z) : e.C.ground(x, z); };
 // the fresh water's level there, or null
-export const epicWater = (e, x, z) => e.C.water(x - e.X, z - e.Z);
+export const epicWater = (e, x, z) => { x -= e.X; z -= e.Z; return inCave(e, x, z) ? e.C.under.water(x, z) : e.C.water(x, z); };
 // how far a point is from the nearest solid rock (m; negative inside it)
 export function epicSolid(e, x, y, z) {
     let best = 1e9;
@@ -777,6 +783,8 @@ export function epicSolid(e, x, y, z) {
         const B = s.box, dx = Math.max(B[0] - x, 0, x - B[3]), dy = Math.max(B[1] - y, 0, y - B[4]), dz = Math.max(B[2] - z, 0, z - B[5]), far = Math.max(dx, dy, dz);
         best = Math.min(best, far > 30 ? far : solidDist(s.parts, x, y, z));
     }
+    // (a cave's walls: the rock is wherever the hollow is not, under the ground's own surface)
+    if (e.C.cave && e.C.cave.inBox(x, z) && y < e.C.over(x, z) - 1) best = Math.min(best, -e.C.cave.hollow(x, y, z));
     if (e.needles) best = Math.min(best, needleDist(e.needles, x, y, z));
     return best;
 }
