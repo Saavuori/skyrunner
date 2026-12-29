@@ -470,7 +470,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     };
     function stepHerd(H, dt, P) {
         // (W.foot: where someone is on foot, { x, z }, or null)
-        wade = SPECIES[H.id]?.wade ?? WADE; over = SPECIES[H.id]?.over ?? 2.4;
+        wade = SPECIES[H.id]?.wade ?? WADE; over = H.state === "flee" ? SPECIES[H.id]?.over ?? 2.4 : 2.4;
         if (H.lizard) lizards.step(H, P, W.foot, dt); else if (H.state === "air") fly(H, P, dt); else if (H.state === "water") swim(H, P, dt);
         else {
             mind(H, P, dt);

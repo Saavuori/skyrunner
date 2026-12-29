@@ -13,7 +13,7 @@ export const VERSION = 5;
 //   leash   how far (m) from the haunt nearest it a fleeing herd runs before it swings round, so that it stays in its meadow
 //   scale   × the art's own size (they are lost-world islands); step: × the clips' rate, so that the great ones step slower;
 //           pales: two colours the picture is multiplied by, an ordinary one and the rare pale giant of a herd list (pale: true)
-//   wade    how deep (m) it goes into water (0.7 for the rest); over: the deepest it finds its way across (2.4)
+//   wade    how deep (m) it goes into water (0.7 for the rest); over: the deepest it runs across when it flees (2.4; on the way back it wades as deep as any)
 //   see     how near (m) an aircraft must come to have seen one, for the finds
 //   neck    how far (radians) the head and neck turn to either side to watch something, and how fast (radians a second)
 //   feet    how many footfalls a stride, for the sound
