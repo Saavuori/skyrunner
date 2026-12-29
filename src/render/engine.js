@@ -68,14 +68,16 @@ export function skipHidden(scene) {
 // that goes to the card: the start, and every first look at an island, stood still for as long. Here a thing not drawn before asks for it to be done
 // beside the game, and is drawn once it is there. What has been drawn never goes away for it: with a new material that isn't ready it waits as three.js does
 // (so give it one that is: built).
+// Under the cover before a flight (PIPES.covered, ui/loading.js) nothing of the view is on screen, so what has been drawn may wait for a new shader too: the
+// driver's own thread is then never held, and the cover's bar goes on moving.
 //   PIPES.pending   how many are on their way
-export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0 };   // (put: how often something new was put off to the next frame)
+export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0, covered: false };   // (put: how often something new was put off to the next frame)
 let world = null; const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
 export function inBackground(renderer, scene) {
     const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
     // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
     const again = ro => { const t = ro.context.renderTarget; return !t || t.isSceneOut === true || (t.depthTexture && /^Shadow/.test(t.depthTexture.name)); };
-    const mayWait = ro => PIPES.on && ro.object.isMesh && !drawn.has(ro.object) && again(ro) && top(ro.object) === scene;
+    const mayWait = ro => PIPES.on && ro.object.isMesh && (PIPES.covered || !drawn.has(ro.object)) && again(ro) && top(ro.object) === scene;
     // Three.js's own part, writing the shader, is 5 to 100 ms of script for each new material, and at the start dozens came in one frame, two seconds of it. So
     // once a frame has spent PIPES.ms on them, what else is new waits for the next one
     const direct = renderer._renderObjectDirect, met = [new WeakSet(), new WeakSet()]; let at = -1, spent = 0;

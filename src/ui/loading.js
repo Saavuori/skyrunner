@@ -34,13 +34,14 @@ const IDLE = 8000;   // ms: nothing at all on the way and still not there (a fil
 const SHOW_AFTER = 150;                                     // ms: a wait shorter than this needs no cover
 
 const veil = $("veil"), bar = window.__bar(veil, 15000);
-export const COVER = { armed: false, on: false, skip: false };
-let idleAt = 0, since = 0, groundAt_ = 0, quiet = 0, heldT = 0, shown = "", put = 0, forced = false, tip = 0, most = {};
+// (log: when each part of the wait that stands was first done, ms from its start: for measuring the bar's weights)
+export const COVER = { armed: false, on: false, skip: false, pressed: false, log: {} };
+let said = "", idleAt = 0, since = 0, groundAt_ = 0, quiet = 0, heldT = 0, shown = "", put = 0, forced = false, tip = 0, most = {};
 const menuBar = window.__bar($("menuBusy"), 1e9);
 let busyT = 0, idleT = 0;
 
 // a flight is about to start where the aircraft now stands (game.js spawnOn)
-export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; }
+export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; }
 $("veilGo").onclick = () => { forced = true; };
 bar.lower = veil.querySelector("[data-lower]");
 // (the cover's own "Lower graphics" changes the setting in place: no reload, the flight stays)
@@ -64,23 +65,28 @@ function missing(isle) {
     if (isle) for (const id of loading.asked) if (id.startsWith(`creature.${isle.key}.`)) beasts++;
     const files = sc.pending + sc.queued + beasts, paint = PIPES.pending + (PIPES.put > put ? 1 : 0);
     put = PIPES.put;
+    // (by the times measured: an island's ground is most of the wait; files and shaders mostly run beside it)
     const parts = isle
-        ? [[0.45, ground ? 1 : 0.9 * left("jobs", jobs)], [0.2, trees ? 1 : 0], [0.2, files ? 0.9 * left("files", files) : 1], [0.15, paint ? 0.9 * left("paint", paint) : 1]]
+        ? [[0.6, ground ? 1 : 0.9 * left("jobs", jobs)], [0.1, trees ? 1 : 0], [0.2, files ? 0.9 * left("files", files) : 1], [0.1, paint ? 0.9 * left("paint", paint) : 1]]
         : [[0.5, files ? 0.9 * left("files", files) : 1], [0.5, paint ? 0.9 * left("paint", paint) : 1]];
-    const words = !ground ? `Building the land…` : !trees ? "Growing the trees…" : beasts ? "Letting the animals out…" : files ? "Fetching the scenery…" : "Painting the view…";
-    return { ok: ground && trees && !files && !paint, idle: !files && !paint && !jobs && !EL.ready.length, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
+    const words = !ground ? "Raising the mountains…" : !trees ? "Planting the trees…" : beasts ? "Letting the animals out…" : files ? "Bringing in the scenery…" : "Warming the engine…";
+    return { done: { ground, trees, files: !files, paint: !paint }, ok: ground && trees && !files && !paint, idle: !files && !paint && !jobs && !EL.ready.length, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
 }
 
-function dress(course) {
-    const is = course ? run_.G.isle.main : islandOf(save.at), M = is.epic && (VIEW[is.epic.key] || {}).mark;
-    const key = `${course ? run_.id : is.id}`;
-    if (shown === key) return;
-    shown = key;
-    bar.reset();
-    $("veilSign").innerHTML = signSvg(is);
-    $("veilName").textContent = course ? run_.G.C.name : openName(is) || is.name;
-    $("veilSay").textContent = course ? (run_.brief || run_.G.C.tag) : M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : TIPS[tip++ % TIPS.length];
+// the cover's words and sign for the place a flight starts on; the bar begins anew for another one
+// (to: {is, id, name, say}: what a challenge says of itself)
+function dress(to) {
+    const is = to.is, M = is.epic && (VIEW[is.epic.key] || {}).mark, key = `${to.id || is.id}`;
+    if (shown !== key) {
+        shown = key;
+        bar.reset();
+        $("veilSign").innerHTML = signSvg(is);
+        said = !to.say && !M ? TIPS[tip++ % TIPS.length] : "";
+    }
+    $("veilName").textContent = to.name || openName(is) || is.name;
+    $("veilSay").textContent = to.say || (M ? `${openName(is) ? is.name + ": " : ""}${M.say}` : said);
 }
+const destination = course => course ? { is: run_.G.isle.main, id: run_.id, name: run_.G.C.name, say: run_.brief || run_.G.C.tag } : { is: islandOf(save.at) };
 
 // behind the menu the islands' scenery comes piece by piece: a small line says that there is more on the way
 function menuLine(now, busy) {
@@ -92,6 +98,8 @@ function menuLine(now, busy) {
 
 // once a frame (main.js). true: the flight waits
 export function coverFrame(now) {
+    // (a button has just been pressed: the cover is up, and what it starts has not begun)
+    if (COVER.pressed) return false;
     // (a challenge waits for its island too, in either game, before the aircraft moves: src/run.js)
     const course = active() && !run_.over && run_.t === 0 && state === "fly";
     if (COVER.armed && state === "fly" && st.vel.lengthSq() >= 1) COVER.armed = false;   // (flying already)
@@ -120,34 +128,37 @@ export function coverFrame(now) {
     // (no ground yet: that is never over in a moment)
     const see = on && (!course && !m.ground || course && !!run_.brief || COVER.on || !m.ok && now - since >= SHOW_AFTER);
     if (see && !COVER.on && preview) COVER.skip = true;
-    if (see) { dress(course); bar.at(m.v, Math.min(0.99, m.v + 0.2), m.words); }
+    if (m && since) for (const k of ["ground", "trees", "files", "paint"]) if (m.done[k] && COVER.log[k] === undefined) COVER.log[k] = Math.round(now - since);
+    // (never full while something is still on the way)
+    if (see) { dress(destination(course)); bar.at(Math.min(0.95, m.v), Math.min(0.95, m.v + 0.2), m.words); }
     else if (!on) shown = "";
-    veil.classList.toggle("wait", see); COVER.on = see;
+    veil.classList.toggle("wait", see); veil.classList.toggle("front", see && state !== "menu"); COVER.on = PIPES.covered = see;
     return on;
 }
 
-// A button that starts a flight: answered in the next frame, the flight itself begins just after. (Only for a real press:
-// a script's click, as in the tests, starts it at once.)
-export function press(button, go) {
+// A button that starts a flight. A real press is answered at once: with the place it starts from (to()), the cover
+// goes up over everything, and only when two frames have shown it does the flight's heavy work begin. (A script's
+// click, as in the tests, starts it at once. to: left out where the place is as it was, after a crash.)
+export function press(button, go, to) {
     button.onclick = e => {
         if (!e.isTrusted) return go();
-        if (button.classList.contains("going")) return;
+        if (button.classList.contains("going") || COVER.pressed) return;
         button.classList.add("going");
+        if (to) {
+            forced = false; shown = ""; dress(to()); bar.at(0.03, 0.15, "Getting ready…");
+            veil.classList.add("wait", "front"); COVER.pressed = COVER.on = PIPES.covered = true;
+        }
         let ran = false;
         const run = () => {
             if (ran) return;
             ran = true;
             button.classList.remove("going");
+            COVER.pressed = false;
             go();
-            // the cover, if one is needed, is on screen before the first heavy frame
-            const course = active() && !run_.over && run_.t === 0, isle = atHome() && (course ? run_.G.isle : islandOf(save.at).epic) || null;
-            if (state === "fly" && (course || COVER.armed) && !missing(isle).ok) {
-                since = performance.now() - SHOW_AFTER; dress(course); bar.at(0.04, 0.2, "Building the land…");
-                veil.classList.add("wait"); COVER.on = true; COVER.skip = true;
-            }
         };
-        // (once the pressed button has been drawn; not by requestAnimationFrame, which the tests hold for the game's frames)
-        button.animate(null, 1).finished.then(() => setTimeout(run, 0), run);
-        setTimeout(run, 200);
+        // (two frames; not by requestAnimationFrame, which the tests hold for the game's own)
+        const frame = () => veil.animate(null, 1).finished;
+        frame().then(frame).then(() => setTimeout(run, 0), run);
+        setTimeout(run, 250);
     };
 }

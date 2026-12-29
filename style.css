@@ -125,7 +125,9 @@ body.manual #trim{display:flex}
 #veil h2{margin:10px 0 0;font-size:28px}
 #veilSay{margin:6px 0 0;color:var(--dim)}
 #veil .step{font:var(--t2) "Russo One",sans-serif;color:var(--gold);margin:0}
-@media (min-width:900px){body:has(#pMenu.on) .vcard{margin-left:42vw}}
+@media (min-width:900px){body:has(#pMenu.on) #veil:not(.front) .vcard{margin-left:42vw}}
+/* a flight starting: over everything, the menu or the card that was pressed too */
+#veil.front{z-index:40}
 .panel{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(5,22,38,.45);touch-action:pan-y}
 .panel.on{display:grid}
 .card{background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px;width:100%;max-width:680px;box-shadow:0 20px 50px rgba(0,0,0,.35)}

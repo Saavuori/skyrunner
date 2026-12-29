@@ -426,9 +426,10 @@ function guideTo(id) {
 $("bMap").onclick = openFlightMap;
 $("bHub").onclick = () => { const on = parkedOn(); if (on && state === "paused") openHub(on, "missions"); };
 $("bReplayCrash").onclick = () => startReplay("crash");
-press($("bRespawn"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); arm(); });
+const here = () => ({ is: islandOf(save.at) });
+press($("bRespawn"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); arm(); }, here);
 press($("bRetry"), () => { spawnOn(islandOf(save.at)); state = "fly"; show(null); arm(); flash(islandOf(save.at).name, "Full tank. Have another go.", 3); });
-press($("bPlay"), play);
+press($("bPlay"), play, here);
 $("bFull").onclick = () => {
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!req) { $("bFull").textContent = "Not available here"; return; }

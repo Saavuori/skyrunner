@@ -57,7 +57,7 @@ export function openList(back = view.back) {
     const list = el("div", "chlist");
     for (const c of CHALLENGES) {
         const mine = myBest(c.id), b = button("chrow");
-        press(b, () => { startChallenge(c.id, view.back); });
+        press(b, () => { startChallenge(c.id, view.back); }, () => ({ is: courseIsle(c.id).main, id: c.id, name: c.name, say: c.tag }));
         b.dataset.ch = c.id;
         const words = el("span", "chwords"), next = toBeat(table(c.id), mine);
         words.append(el("b", "", c.name), el("span", "", c.tag), el("small", "", c.place));

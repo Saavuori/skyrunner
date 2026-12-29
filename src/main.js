@@ -451,7 +451,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 { const id = AC[save.plane] ? save.plane : "runner"; loadFirst([modelId(id), modelId(id, 1), `${modelId(id)}.waterline`]); }
 // (the loading screen's bar, index.html: the game's code is in, the files next)
 const boot = window.__boot;
-boot.at(0.55, 0.65, "Warming up the engine…");
+boot.at(0.55, 0.65, "Warming the engine…");
 const ready = loadAssets(L => {
     if (L.total) boot.at(0.55 + 0.15 * L.done / L.total, 0.72, "Fetching the islands…");
 }).then(() => {

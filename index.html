@@ -28,6 +28,7 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 @keyframes barsheen{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 .stopped .bar::after{display:none}
 .step{min-height:1.35em}
+.calm{font-size:13px;opacity:.75}.calm[hidden]{display:none}
 .slow{margin-top:12px}.slow[hidden]{display:none}
 .slow button{font:14px "Russo One",system-ui,sans-serif;color:#fff;border:0;border-radius:12px;min-height:44px;padding:8px 16px;margin:4px;background:rgba(255,255,255,.14);cursor:pointer;pointer-events:auto}
 .slow button[hidden]{display:none}
@@ -40,6 +41,7 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
   <h1>Farwing<span>Lost Islands</span></h1>
   <div class="bar" id="loadbar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="loadfill"></i></div>
   <p class="step" id="loadTxt" role="status">Fetching the game…</p>
+  <p class="calm" hidden>Still working: a slow line or a first visit takes a while.</p>
   <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button></div>
   <p class="note ver"></p>
 </div></div>
@@ -47,8 +49,8 @@ html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barl
 // The one loading bar, of this screen and of the cover before a flight (src/ui/loading.js). at(v, next, words): v (0 to 1) is
 // reached; it creeps on towards next by itself. Never backwards. With no step for a while (slow ms) it says so and offers a way out.
 window.__bar = function (root, slow) {
-    const bar = root.querySelector(".bar"), fill = bar.firstElementChild, step = root.querySelector(".step"), out = root.querySelector(".slow");
-    let done = 0, moved = 0, said = "", run = null;
+    const bar = root.querySelector(".bar"), fill = bar.firstElementChild, step = root.querySelector(".step"), out = root.querySelector(".slow"), calm = root.querySelector(".calm");
+    let done = 0, moved = 0, since = performance.now(), said = "", run = null;
     const at = (v, next, words) => {
         const now = performance.now();
         if (words && words !== said) { step.textContent = said = words; bar.setAttribute("aria-valuenow", Math.round(100 * Math.max(v, done))); }
@@ -59,10 +61,16 @@ window.__bar = function (root, slow) {
         if (run) run.cancel();
         run = fill.animate([f(m), { ...f(a), offset: 0.01 }, { ...f(a + (b - a) * 0.45), offset: 0.12 }, { ...f(a + (b - a) * 0.75), offset: 0.35 }, f(b)], { duration: 30000, fill: "forwards" });
     };
-    const reset = () => { done = 0; said = ""; if (run) run.cancel(); run = null; moved = performance.now(); if (out) out.hidden = true; root.classList.remove("stopped"); };
+    const reset = () => { done = 0; said = ""; if (run) run.cancel(); run = null; moved = since = performance.now(); if (out) out.hidden = true; if (calm) calm.hidden = true; root.classList.remove("stopped"); };
     const tell = why => { if (!out) return; out.hidden = false; out.querySelector("p").textContent = why; };
-    const stop = why => { root.classList.add("stopped"); step.textContent = why; said = why; tell(""); clearInterval(watch); };
-    const watch = setInterval(() => { if (moved && out && out.hidden && root.getClientRects().length && performance.now() - moved > slow) tell("This is taking longer than usual. Slow connection?"); }, 1000);
+    const stop = why => { root.classList.add("stopped"); step.textContent = why; said = why; if (calm) calm.hidden = true; tell(""); clearInterval(watch); };
+    const watch = setInterval(() => {
+        if (!root.getClientRects().length) return;
+        const now = performance.now();
+        // (long, but coming: nobody need reload; standing still: a way out)
+        if (calm) calm.hidden = !(now - since > 20000 && (!out || out.hidden) && !root.classList.contains("stopped"));
+        if (moved && out && out.hidden && now - moved > slow) tell("This is taking longer than usual. Slow connection?");
+    }, 1000);
     if (out) {
         out.querySelector("[data-again]").onclick = () => location.reload();
         const low = out.querySelector("[data-lower]");
@@ -124,6 +132,7 @@ __boot.at(0.02, 0.12);
   <p id="veilSay"></p>
   <div class="bar" role="progressbar" aria-label="Getting the place ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i></i></div>
   <p class="step" id="veilTxt" role="status"></p>
+  <p class="calm" role="status" hidden>Still working: a slow line or a first visit takes a while.</p>
   <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button><button type="button" id="veilGo">Fly anyway</button></div>
 </div></div>
 

@@ -102,7 +102,7 @@ function report(is) {
     if (A.leads.length) out.push([`Word at the strip: ${A.leads.length > 1 ? "there are places" : "there is a place"} out there no chart shows. Look for the dashed circle on the map.`, "found"]);
     return out;
 }
-press($("flyGo"), flyNow);
+press($("flyGo"), flyNow, () => ({ is: islandOf(now().at) }));
 $("flyTaxi").onclick = () => taxiOn();
 $("flyBack").onclick = () => show(back);
 $("flyReplay").onclick = () => startReplay("landed");
