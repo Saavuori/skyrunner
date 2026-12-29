@@ -2,10 +2,27 @@
 // Plain data, no logic: world/islands.js builds the chain from it, terrain.js and vegetation.js dress each type.
 // The chain itself (where each island lies, its size and strip) comes from seeded random numbers, so a change here
 // moves no island; changing a type's chance or numbers changes those islands' shape, though, so bump VERSION.
-export const VERSION = 2;
+export const VERSION = 3;
 
 export const NAMES = ["Home Key", "Gull Rock", "Palmera", "Coral Cay", "Windward", "Saltmarsh", "Pelican Isle", "Driftwood", "Lantern Key", "Tern Island", "Cobalt Cay", "Far Reach", "Whale Back", "Sunset Atoll", "Last Light"];
 export const EASY_NAMES = ["Turtle Key", "Sandpiper", "Mango Cay", "Heron Isle", "Lagoon Key", "Starfish Cay", "Palm Spit", "Pebble Key", "Kite Island", "Shell Key", "Breeze Cay", "Dolphin Key", "Oyster Cay", "Driftnet Key", "Little Light"];
+
+// The stepping stones: the practice islands that stand on the ways between the big ones (src/data/epic.js), each on a longer
+// way and never in front of an island's best side. By the practice island's number (EASY_NAMES' index), where its middle is
+// (m, east and south of Home Key). One not named here lies beside its main island, as the chain's practice islands do. Its
+// size, hills, wind and strip are the ones it always had; its ID and name stay, so saves know it.
+export const STEPPING = {
+    4: [3000, -12000],      // Lagoon Key: Home Key to Emberhorn
+    5: [21500, -17800],     // Starfish Cay: Veilcrown to Winterhark
+    6: [-8000, 6000],       // Palm Spit: Home Key to Lanternwell
+    7: [-4000, 13500],      // Pebble Key: Palesand to Lanternwell
+    8: [-11000, 19500],     // Kite Island: Lanternwell to Stillwater
+    9: [8000, 30000],       // Shell Key: Stillwater to Skyglass, by the reef
+    10: [17500, 8000],     // Breeze Cay: the Stone Choir to Palesand
+    11: [-18500, 23500],    // Dolphin Key: Hacklestone to Stillwater
+    12: [30300, -19900],    // Oyster Cay: The Blank to Winterhark
+    13: [24500, 19500],     // Driftnet Key: the Stone Choir to Skyglass
+};
 
 // Island types, from island TYPES_FROM (0-based) on; the first ones are all tropical. A roll below upTo picks the
 // type (in this order). name: what the island screen calls it. hill: how much of the island's hills it keeps.

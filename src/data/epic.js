@@ -79,10 +79,13 @@ import hacklestone from "./isles/hacklestone.js";
 import winterhark from "./isles/winterhark.js";
 import highshade from "./isles/highshade.js";
 
-export const VERSION = 5;
+export const VERSION = 6;
 
-// how near the aircraft must be (m) before an island is built, and how far off it is let go
-export const BUILD = { near: 34000, drop: 42000 };
+// Which islands are built (world/epicland.js): near, m from its shore: how near the aircraft must be before an island is built
+// at all, and drop: how far off it is let go. Within `always` m it is built whatever can be seen; further off only if the haze
+// of a clear day (haze: its density) would let `least` of it through, a mountain further than a plain of sand. Above that,
+// up to `ahead` are held, made ready at quiet moments, the nearest first and `lean` m ahead of the nose for those in front
+export const BUILD = { near: 34000, drop: 42000, always: 16000, haze: 0.000085, least: 0.04, ahead: 10, lean: 6000 };
 
 // What the ground is made of (world/land.js), for every island; an island's own `land` changes some of it:
 //   hill        how far apart hills of another nature are (m): craggy or smooth, wooded or open
@@ -208,7 +211,7 @@ export const ISLES = [
             { id: "throat", name: "The Whale's Throat", at: [3900, 3330], how: "gate", hdg: 225, w: 30, y: [1, 60], coins: 120, hint: "A long rock like a whale lies off the south-east head. It swallows the tide and gives it back.", text: "In at its side and out at the other, a hundred and fifty metres of dark." },
             { id: "ledge", name: "Widow's Ledge", at: [3560, 260], how: "land", place: "ledge", coins: 200, hint: "Camp Nine had its stores flown in. Not to the lake: to 'the ledge, on the sunrise side, where nobody looks'.", text: "Two hundred and eighty-five metres of gravel with nothing at the end. Someone kept it swept." },
         ],
-        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has a bearing on it, east-south-east, and one word: 'Singing.'" },
+        complete: { coins: 600, text: "All twelve. The last page of Camp Nine's log has a bearing on it, south-east, and one word: 'Singing.'" },
         // what stands about (world/epicfinds.js): [model, x, z, heading, more]; y is up from the ground; pack: a model of
         // the pack (assets/epic/props.glb), else one of assets/env
         props: [
@@ -256,7 +259,7 @@ export const ISLES = [
         key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin", whole: true,
         land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6], [-2130, -1200, 300, 0.8]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
         blurb: "every chart leaves it white, with one note: no soundings",
-        at: [58000, -14000], R: 6500, top: 1290, seed: 5603,
+        at: [35500, -9000], R: 6500, top: 1290, seed: 5603,
         relief: [
             { op: "coast", cap: 30, ring: [[0, 4950, 300], [22, 5350, 340], [46, 4800, 280], [64, 4350, 120], [78, 4120, 0], [91, 4400, 110], [110, 5050, 310], [135, 5450, 340], [165, 5250, 300], [195, 4850, 310], [225, 5350, 340], [255, 5650, 310], [282, 5250, 270], [310, 4750, 310], [335, 5250, 340]] },
             { op: "crown", x: 0, z: 0, floor: 60, inner: 820,
@@ -426,7 +429,7 @@ export const ISLES = [
     {
         key: "choir", name: "The Stone Choir", n: 920, type: "tropical", word: "veilcrown",
         blurb: "a crescent of cliffs round a bay of standing stones, and the stones hum",
-        at: [31000, 9500], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
+        at: [29000, 9000], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
         relief: [
             { op: "coast", cap: 18, ring: [[0, 2900, 150], [18, 3050, 24], [35, 3150, 16], [48, 3500, 60], [58, 2950, 60], [68, 1700, 40], [80, 950, 20], [95, 560, 0], [115, 400, 0], [140, 400, 0], [165, 480, 0], [185, 800, 30], [198, 1500, 120], [208, 2950, 130], [218, 3250, 120], [230, 3150, 170], [255, 2800, 240], [280, 2900, 260], [300, 3100, 240], [318, 2900, 200], [338, 3000, 180]] },
             { op: "ridge", path: [[-1500, 2150, 260, 650], [-2050, 1200, 430, 850], [-2000, 100, 600, 950], [-1450, -1100, 640, 980], [-300, -1500, 560, 820], [700, -1500, 380, 640], [1700, -1750, 230, 560]], pow: 1.5 },
@@ -517,7 +520,7 @@ export const ISLES = [
             { id: "embers", name: "The Water That Burns", at: [820, 60], how: "near", r: 360, below: 150, night: true, coins: 100, hint: "The fishermen will not row between the Lectern and the Nave after dark. They say the water looks back.", text: "Blue fire, wherever the wind of our wings touched the sea." },
             { id: "stair", name: "The Drowned Stair", at: [540, 690], how: "near", r: 130, below: 110, coins: 90, hint: "Look at the feet of the Nave's tallest pillar. Somebody has cut steps there.", text: "The steps are worn in the middle. They don't begin at the water. They come up out of it." },
         ],
-        complete: { coins: 800, text: "All twelve. The case in the shrine holds one chart. It has every island on it that we know, and far out to the east a white space, with two words: 'No soundings.' On the back, in another hand: 'Go round to the sunrise side. At first light the cloud lifts off the river.'" },
+        complete: { coins: 800, text: "All twelve. The case in the shrine holds one chart. It has every island on it that we know, and just to the north of this one a white space, with two words: 'No soundings.' On the back, in another hand: 'Go round to the sunrise side. At first light the cloud lifts off the river.'" },
         props: [
             // the village by the quay, its boats and the houses on the beach
             { model: "house_tin_cottage", at: [905, -2692], hdg: 190, s: 1 }, { model: "house_tin_cottage_b", at: [940, -2686], hdg: 175, s: 1 }, { model: "shop", at: [982, -2670], hdg: 186, s: 1 }, { model: "house_tin_cottage", at: [1024, -2662], hdg: 200, s: 1 }, { model: "house_tin_cottage_b", at: [866, -2704], hdg: 160, s: 1 }, { model: "chapel", at: [1072, -2668], hdg: 192, s: 1 },
