@@ -14,7 +14,7 @@ export const skinOf = isle => (VIEW[isle.key] || {}).ground || null;
 
 // how far p (in cells) is from the nearest border between cells whose middles are strewn about: cracked mud, dried salt
 const hash = p => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453));
-const border = Fn(([p]) => {
+export const border = Fn(([p]) => {
     const i = floor(p).toVar(), f = fract(p).toVar(), a = float(9).toVar(), b = float(9).toVar();
     for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const o = vec2(x, y), r = o.add(hash(i.add(o)).mul(0.8).add(0.1)).sub(f), d = dot(r, r).toVar(); b.assign(min(b, max(a, d))); a.assign(min(a, d)); }
     return b.sqrt().sub(a.sqrt());
@@ -48,12 +48,12 @@ export function skin(m, V, solid = false) {
         const r1 = sin(run.div(4.6).add(wob)).mul(0.055).mul(near(900)), r2 = sin(run.div(0.19).add(wob.mul(3.1))).mul(0.14).mul(near(70)), r = r1.add(r2).mul(silt.oneMinus());
         const wet = max(smoothstep(0.15, 0.7, silt), smoothstep(1.1, 0.3, y));
         put(sand.mul(mix(float(1), float(0.66), wet)).mul(r.mul(-1.2).add(1)), dry.mul(green.oneMinus()), mix(float(0.92), float(0.55), wet), solid ? null : bump(r.mul(d.x), r.mul(d.y)));
-        if (solid) m.colorNode = vec4(mix(C("#5b4a3a"), C("#3a2f27"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))).mul(shade), 1);
+        if (solid) m.colorNode = vec4(mix(C("#8d7a66"), C("#5f5043"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))).mul(shade), 1);
     }
 
     if (K.kind === "salt") {
         recolour(K.grass, K.rock);
-        const r = length(P), plain = smoothstep(5.6, 4.35, y).mul(smoothstep(3.3, 3.8, y)).mul(smoothstep(K.r + 130, K.r - 60, r)), DR = K.dry;
+        const r = length(P), plain = smoothstep(5.6, 4.35, y).mul(smoothstep(1.2, 2.2, y)).mul(smoothstep(K.r + 130, K.r - 60, r)), DR = K.dry;
         // the wet part: a film over most of it, in great shallow lobes, none where the strip lies
         const lobes = n(2300, "g").mul(0.62).add(n(790).mul(0.38)), film = solid ? float(0) : smoothstep(0.4, 0.47, lobes).mul(smoothstep(DR[2], DR[2] + 260, length(P.sub(vec2(DR[0], DR[1]))))).toVar();
         const near1 = near(240), edge = fine ? border(P.div(1.35).add(n(23, "g").mul(0.6))).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.14, 0.02, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));

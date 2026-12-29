@@ -25,10 +25,13 @@ export const VIEW = {
         ground: { kind: "dry", grass: "#b09a66", rock: "#cfc5b2" }, strip: [158, 140, 96],
     },
     emberhorn: {
-        ground: { kind: "ash", from: 430, to: 760, olive: [-3045, -1485, 190] }, tufts: { to: 420 }, strip: [58, 54, 52],
+        ground: { kind: "ash", from: 430, to: 760, olive: [-3045, -1485, 190] },
+        // (seam: a crack that glows at night, a path [x, z, half its width])
+        seam: [[1080, -40, 4], [1290, 10], [1500, -20], [1700, 40], [1900, 20]],
+        props: [{ model: "cargo_coaster", at: [-1525, 3620], hdg: 62, y: 0.6, tilt: [0, 7] }, { model: "chapel", at: [3000, 1480], hdg: 210, y: -4.2 }, { model: "house_tin_cottage", at: [-338, 1026], hdg: 120 }, { model: "drums_cluster", at: [-324, 1040], hdg: 20 }], tufts: { to: 420 }, strip: [58, 54, 52],
     },
     winterhark: {
-        ground: { kind: "ice", from: 420, to: 900 }, tufts: 0, strip: [104, 100, 94],
+        ground: { kind: "ice", from: 420, to: 900 }, tufts: 0, props: [{ model: "house_tin_cottage", at: [-306, 1800], hdg: 94 }, { model: "drums_cluster", at: [-318, 1812], hdg: 40 }], strip: [104, 100, 94],
     },
     hacklestone: { ground: { kind: "dry", grass: null, rock: "#a9a59b" } },
     lanternwell: { ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },

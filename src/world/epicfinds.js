@@ -4,6 +4,7 @@ import { uniform } from "../render/uniforms.js";
 import { UP } from "../render/graphics.js";
 import { srgbOut } from "../render/sky.js";
 import { rng } from "../util.js";
+import { VIEW } from "../data/isleview.js";
 import { addProp, dropProps, propsKitArrived } from "./props.js";
 import { wantKit } from "./envkit.js";
 import { lightAt, tallHaze } from "./epicland.js";
@@ -16,7 +17,7 @@ import { packColour, packReady, wantPack } from "./wildlife.js";
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), RAD = Math.PI / 180;
 export function makeFinds(V) {
     const I = V.isle, F = { owners: [], glow: null, camp: null, relics: relicMesh(V), amber: amberMesh(V) };
-    for (const p of I.D.props) {
+    for (const p of [...I.D.props, ...((VIEW[I.key] || {}).props || [])]) {
         if (p.pack) continue;
         const [x, z] = p.at, y = (p.sea ? 0 : I.C.ground(x, z)) + (p.y || 0), t = p.tilt || [0, 0];
         _m.compose(new THREE.Vector3(I.X + x, y, I.Z + z), _q.setFromEuler(_e.set(t[0] * RAD, Math.PI - p.hdg * RAD, t[1] * RAD, "YXZ")), new THREE.Vector3().setScalar(p.s || 1));

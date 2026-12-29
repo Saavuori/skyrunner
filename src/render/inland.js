@@ -13,6 +13,7 @@ import { ac, noiseBed } from "../audio.js";
 import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
 import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
+import { dropFire, makeFire } from "./fire.js";
 
 // ---------- inland water: lakes, rivers, falls and mist ----------
 // docs/ARCHITECTURE.md ("Inland water"). The sea (render/sea.js) is one sheet at height 0; this is the water that stands or
@@ -245,9 +246,11 @@ function mistMesh(V) {
 export function makeWaters(V) {
     V.wmat = waterMaterial(V); V.fmat = fallMaterial(V);
     const C = V.isle.C, W = { meshes: [...C.lakes.map(l => lakeMesh(V, l)), ...C.rivers.map(r => riverMesh(V, r))], falls: V.isle.D.falls.map(f => fallMesh(V, f)), mist: mistMesh(V) };
+    // (on an island on fire some of the lakes and rivers are lava)
+    if (V.isle.D.fire) { W.fire = makeFire(V, { sun: sunShown, sky: skyShown }); [...C.lakes, ...C.rivers].forEach((q, i) => { if (q.lava) { W.meshes[i].material = W.fire.lava; W.meshes[i].renderOrder = 0; } }); }
     return W;
 }
-export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material]) m.dispose(); hush(); }
+export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
 
 // ---------- the sound of it ----------
 // a roar for the falls (low noise) and a rush for the rivers (higher), as loud as the nearest is near

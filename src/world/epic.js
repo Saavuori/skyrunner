@@ -4,6 +4,7 @@
 // rock no height field can hold (solidDist), and the places on it (strips) in the shape the rest of the game uses for
 // an island. Pure and deterministic (dmath only, no three.js), and small enough to port: the VR build's C# core
 // re-implements this file against tests/fixtures/determinism.json.
+import { bergSolids } from "./bergs.js";
 import { PI, TAU, clamp, datan2, dcos, dpow, dsin, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
 import { ISLES } from "../data/epic.js";
 import { epicPlaceId, epicStripId } from "./ids.js";
@@ -731,11 +732,11 @@ export function solidDist(solids, x, y, z) {
 const made = new Map();
 export const epicIsles = [];
 function make(D) {
-    const C = compile(D), [X, Z] = D.at, solids = D.solids.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
+    const C = compile(D), [X, Z] = D.at, made3d = [...D.solids, ...bergSolids(D)], solids = made3d.map(s => ({ id: s.id, parts: partsOf(s) })), wind = { from: D.wind.from * RAD, spd: D.wind.spd };
     // an isle: D its data, C its ground and water, main its own place, places all of them
     // solids: each its parts, and a box round it (x0, y0, z0, x1, y1, z1)
     for (const s of solids) { const B = s.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const p of s.parts) for (const q of p.chain) for (let k = 0; k < 3; k++) { B[k] = Math.min(B[k], q[k] - q[3]); B[k + 3] = Math.max(B[k + 3], q[k] + q[3]); } }
-    const isle = { D, C, key: D.key, X, Z, main: null, places: [], solids };
+    const isle = { D, C, key: D.key, X, Z, main: null, places: [], solids, made3d };   // (made3d: the data the solids are made from, the icebergs with them)
     if (C.under) isle.under = { D: C.under.D, C: C.under, key: D.key + "_under", X, Z, places: [], solids: [] };   // (a cave's floor: epicIsle knows it by that name)
     // (a cave's strips are places of the island too)
     const all = D.places.map((p, i) => [p, C.strips[i]]); if (C.under) C.under.D.places.forEach((p, i) => all.push([p, C.under.strips[i]]));

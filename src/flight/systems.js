@@ -27,7 +27,7 @@ function simpleTick(dt) {
     const fed = st.gz > FEED.g || SP.feed;   // (an aerobatic engine's pumps feed it upside down: aircraft.js air.feed)
     st.feed += ((fed ? 1 : 0) - st.feed) * Math.min(1, dt / (fed ? FEED.fill : FEED.drain));
     if (SP.sail) furlStep(dt);
-    const rt = st.fuel > 0 && !st.engineOut && !(SP.sail && st.furl > 0.02) ? st.thr * smooth(0.15, 0.6, st.feed) : 0;
+    const rt = st.fuel > 0 && !st.engineOut && !(SP.sail && st.furl > 0.02) ? st.thr * smooth(0.15, 0.6, st.feed) * (1 - 0.4 * (st.ash || 0)) : 0;   // (ash: in a volcano's smoke, world/fire.js)
     st.rpm += (rt - st.rpm) * Math.min(1, dt / (rt > st.rpm ? 2.4 : 0.9));
     engineHeat(dt);
 }
