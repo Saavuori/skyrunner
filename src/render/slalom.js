@@ -4,6 +4,7 @@ import { SPRAY } from "../data/touch.js";
 import { scene } from "./graphics.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { noiseTex } from "./sea.js";
+import { sprayOne, spraySend } from "./spray.js";
 
 // ---------- the sheets and the wake of skiing tyres ----------
 // The large shapes (the drops and the mist are render/spray.js): from each wheel two ragged sheets thrown out and up to its own
@@ -11,8 +12,8 @@ import { noiseTex } from "./sea.js";
 // fades, with a shallow V of ripples outside it. A sheet is what its water really does: each column of it left the wheel at its
 // own moment and has flown since (thrown, held back by the air, falling), each row of it at its own share of the speed; so it
 // bends and falls in arcs behind by itself. A few thousand points, moved here once a frame. Only drawn.
-const ROWS = 9, COLS = 110, FOAM = 180;
-let S = null, clock = 0;
+const ROWS = 11, COLS = 120, FOAM = 180;
+let S = null, clock = 0, torn = 0;
 const trail = [[], []], foam = [[], []];   // per main wheel, newest first
 
 function strip(cols, rows, sheets) {
@@ -24,7 +25,7 @@ function strip(cols, rows, sheets) {
 }
 const white = () => {
     const to = normalize(positionWorld.sub(cameraPosition)), through = dot(to, skyUniforms.uSun).max(0).pow(4);
-    return { to, through, col: mix(lightU.uShade.mul(1.7), lightU.uFlat, float(0.68).add(through.mul(0.32))).mul(vec3(0.4, 0.43, 0.46)).mul(through.mul(0.9).add(1)) };
+    return { to, through, col: mix(lightU.uShade.mul(1.7), lightU.uFlat, float(0.68).add(through.mul(0.32))).mul(vec3(0.62, 0.64, 0.66)).mul(through.mul(0.9).add(1)).max(vec3(0.5, 0.48, 0.46).mul(skyUniforms.uNight.oneMinus())) };
 };
 function mesh(g, m, order, name) {
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = order; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = name; me.userData.air = true; scene.add(me); return me;
@@ -36,23 +37,23 @@ function make() {
     const sm = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }));
     {
         // streaked along the throw (fine across the columns, long along the rows), torn more as it flies, the crest ragged
-        const streak = texture(noiseTex, vec2(born.mul(2.3), row.mul(0.16).sub(age.mul(0.25)))).r, fine = texture(noiseTex, vec2(born.mul(7.1), row.mul(0.7).sub(age.mul(0.9)))).g;
-        const n = streak.mul(0.62).add(fine.mul(0.38)), tear = age.mul(0.34).add(row.pow(3).mul(0.3)).add(0.27);
-        const body = smoothstep(tear, tear.add(0.24), n), W = white();
+        const streak = texture(noiseTex, vec2(born.mul(0.75), row.mul(0.14).sub(age.mul(0.25)))).r, fine = texture(noiseTex, vec2(born.mul(3.1), row.mul(0.55).sub(age.mul(0.9)))).g;
+        const n = streak.mul(0.62).add(fine.mul(0.38)), tear = age.mul(0.34).add(row.pow(3).mul(0.3)).add(0.08);
+        const body = smoothstep(tear.sub(0.06), tear.add(0.44), n), W = white();
         const crest = smoothstep(0.55, 1, row);
         // a thin bow where the sun is behind the eye: 42 degrees round the point opposite it
         const off = dot(W.to, skyUniforms.uSun).negate().clamp(-1, 1).acos().mul(57.3), hue = off.sub(40.4).div(2.4);
         const bow = smoothstep(0, 0.3, hue).mul(smoothstep(1, 0.7, hue)).mul(smoothstep(0.05, 0.15, skyUniforms.uSun.y));
         const tone = at => smoothstep(0.45, 0, hue.sub(at).abs()), spectrum = vec3(tone(float(0.8)), tone(float(0.5)), tone(float(0.2)));
         sm.colorNode = W.col.mul(crest.mul(W.through.mul(0.6).add(0.22)).add(1)).add(spectrum.mul(bow).mul(lightU.uFlat).mul(0.09));
-        sm.opacityNode = much.mul(body).mul(n.mul(0.7).add(0.55)).mul(age.oneMinus().pow(0.8)).mul(smoothstep(1, 0.86, row)).mul(smoothstep(0, 0.02, age).mul(0.6).add(0.4))
+        sm.opacityNode = much.mul(body).mul(n.mul(1.1).add(0.95)).mul(age.oneMinus().pow(0.55)).mul(smoothstep(1, 0.5, row).mul(0.75).add(smoothstep(1, 0.9, row).mul(0.25))).mul(smoothstep(0, 0.02, age).mul(0.6).add(0.4))
             .mul(smoothstep(1.5, 7, length(cameraPosition.sub(positionWorld)))).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 0.93);
     }
     // the foam: row is across (0 to 1), age 0 to 1 over its fading; born: how far along (m)
     const fm = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     {
         const x = row.sub(0.5).abs().mul(2), lace = texture(noiseTex, vec2(born.mul(0.09), row.mul(0.45).add(born.mul(0.013)))).r.mul(0.55).add(texture(noiseTex, vec2(born.mul(0.31), row.mul(1.3))).g.mul(0.45));
-        const gate = age.sqrt().mul(0.5).add(0.18).add(x.mul(x).mul(0.3)), W = white();
+        const gate = age.sqrt().mul(0.42).add(0.3).add(x.mul(x).mul(0.24)), W = white();
         fm.colorNode = W.col.mul(1.12);
         fm.opacityNode = much.mul(smoothstep(gate, gate.add(0.22), lace)).mul(smoothstep(1, 0.6, x)).mul(age.oneMinus().pow(1.3)).mul(mix(float(1), float(0.5), skyUniforms.uNight)).clamp(0, 0.9);
     }
@@ -118,6 +119,24 @@ export function slalomFrame(dt, W, level, share) {
         });
         S.sheets.setDrawRange(0, Infinity);
     }
+    // what tears off the crests: drops and small soft puffs, from where a sheet's upper rows are now and going its way, so that
+    // no sheet ends in a hard edge
+    if (dt > 0) {
+        torn += dt * P.tear * share;
+        const k = P.hold, g = 9.81;
+        for (; torn >= 1; torn--) {
+            const sh = SHEETS[Math.random() * SHEETS.length | 0], L = trail[sh.w], p = L[Math.random() * L.length | 0];
+            if (!p || !(p.on > 0.2)) continue;
+            const V = Math.hypot(p.vx, p.vz) || 1, ax = p.vx / V, az = p.vz / V, rad = sh.up * Math.PI / 180, v = Math.min(P.speed[2], P.speed[0] + P.speed[1] * p.h) * sh.s * (0.82 + 0.24 * Math.random());
+            const tau = clock - p.t, up = v * Math.sin(rad), out = (sh.w === 0 ? 1 : -1) * sh.side * v * Math.cos(rad) * P.wide, held = Math.exp(-k * tau), e = (1 - held) / k, slip = tau - e;
+            const fx = p.vx * sh.keep - az * out, fz = p.vz * sh.keep + ax * out, y = p.y + up * e - g / k * slip;
+            if (y < p.y) continue;
+            const soft = Math.random() < 0.28, j = () => (Math.random() - 0.5) * 1.6;
+            sprayOne(p.x + fx * e + j() * 0.3, y + j() * 0.2, p.z + fz * e + j() * 0.3, fx * held + j(), up * held - g / k * (1 - held) + j(), fz * held + j(),
+                soft ? 0.22 + 0.34 * Math.random() : 0.012 + 0.02 * Math.random(), soft ? 0.5 : 0.004, 0.25 + 0.55 * Math.random(), 0.6, soft ? 0.2 : 0.9, false, p.y);
+        }
+        spraySend();
+    }
     // the wake: per wheel a band (three points across), and outside it one thin ripple line each side
     {
         const pos = S.wake.attributes.position.array, a = S.wake.attributes.sP.array, P2 = P.foam;
@@ -134,7 +153,7 @@ export function slalomFrame(dt, W, level, share) {
                     const x = p ? p.x + px * (mid + (r - 1) * wide / 2) : 0, z = p ? p.z + pz * (mid + (r - 1) * wide / 2) : 0;
                     pos[o * 3] = x - S.at.x; pos[o * 3 + 1] = p ? level(x, z) + 0.025 : 0; pos[o * 3 + 2] = z - S.at.z;
                     a[o * 4] = (p ? p.d : 0) + part * 11.3; a[o * 4 + 1] = r / 2; a[o * 4 + 2] = age;
-                    a[o * 4 + 3] = p && c < F.length - 1 ? p.on * (kind === 0 ? 1 : kind === 1 ? 0.12 : 0.06) * Math.min(1, tau * 12 + 0.3) : 0;
+                    a[o * 4 + 3] = p && c < F.length - 1 ? p.on * (kind === 0 ? 1 : kind === 1 ? 0.07 : 0) * Math.min(1, tau * 12 + 0.3) : 0;
                 }
             }
         }
