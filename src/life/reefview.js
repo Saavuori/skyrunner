@@ -15,7 +15,7 @@ import { tierOf } from "../render/tier.js";
 // src/life/reef.js says where each is and what it does; this draws them, one instanced draw a kind (six or seven draws), and turns
 // what they do into rings and spray. Everything an animal needs is in its instance's numbers, written each frame: the shader moves
 // wings, flippers and tails from them. Nothing comes into view at a line: out to KINDS far they shrink over the last sixth.
-export const REEFVIEW = { key: "", drawn: 0, draws: 0, triangles: 0, met: null, R: null, off: false, ms: 0 };
+export const REEFVIEW = { key: "", drawn: 0, draws: 0, triangles: 0, met: null, R: null, off: false, ms: 0, sum: 0, frames: 0 };
 // for whoever asks which animals are near (src/life/near.js): p and the answers in the frame the game is in
 registerNear((p, r) => {
     const R = REEFVIEW.R, I = REEFVIEW.isle; if (!R || !I) return [];
@@ -27,7 +27,7 @@ const viewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 
 // aI: where (from the island's middle) and heading; aJ: its beat's phase, how hard, its size, its pitch; aK: roll, fold
 // flat: its shadow on the sand (aI then lies on the ground)
-const SHADOWED = { manta: 1, ray: 1, shark: 1, whaleshark: 1 };
+const SHADOWED = { manta: 1, ray: 1 };
 function material(V, flat = false) {
     const I = attribute("aI", "vec4"), J = attribute("aJ", "vec4"), Kk = attribute("aK", "vec2"), F = attribute("aFlex", "vec3"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3");
     const wave = sin(J.x.sub(F.z)).mul(J.y), fold = Kk.y;
@@ -160,14 +160,17 @@ export function reefFrame(V, cam, dt) {
     for (const e of R.events) show(V, e, cx, cz);
     sandFrame(V, Q, dt, cx, cz);
     let drawn = 0, draws = 0, triangles = 0;
+    // the numbers are written when the animals have moved (30 times a second), the birds' every frame: they are fast
+    const moved = Q.at !== R.t; Q.at = R.t;
     for (const q of Q.meshes) {
+        if (!moved && q.kind !== "booby") { if (q.me.visible) { const n = q.me.geometry.instanceCount; drawn += n; draws += q.shade ? 2 : 1; triangles += n * (q.tris + (q.shade ? q.shade.tris : 0)); } continue; }
         const far = KINDS[q.kind].far * (Q.low ? 0.7 : 1), from = far * (5 / 6), A = q.I.array, B = q.J.array, C = q.K.array;
         let n = 0;
         for (const a of q.list) {
-            const d = Math.hypot(a.x - cx, a.y - cam.y, a.z - cz); if (d >= far) continue;
+            const dx = a.x - cx, dy = a.y - cam.y, dz = a.z - cz, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= far * far) continue;
             // (deep down it is lost in the water)
             if (a.y < -9) continue;
-            const s = d > from ? (far - d) / (far - from) : 1;
+            const d = d2 > from * from || q.shade ? Math.sqrt(d2) : 0, s = d > from ? (far - d) / (far - from) : 1;
             A[n * 4] = a.x; A[n * 4 + 1] = a.y; A[n * 4 + 2] = a.z; A[n * 4 + 3] = a.hd;
             B[n * 4] = a.ph % (Math.PI * 200); B[n * 4 + 1] = a.amp; B[n * 4 + 2] = a.size * s; B[n * 4 + 3] = a.pitch;
             C[n * 2] = a.roll; C[n * 2 + 1] = a.fold;
@@ -186,5 +189,5 @@ export function reefFrame(V, cam, dt) {
     }
     for (const m of Q.still) m.visible = Math.hypot(cx - R.D.tracks.at[0], cz - R.D.tracks.at[1]) < 900;
     REEFVIEW.drawn = drawn; REEFVIEW.draws = draws; REEFVIEW.triangles = triangles;
-    REEFVIEW.met = R.met({ x: craft.x, y: craft.y, z: craft.z }); REEFVIEW.key = I.key; REEFVIEW.R = R; REEFVIEW.isle = I; REEFVIEW.ms = performance.now() - t0;
+    if (!(R.t - Q.metAt < 0.25)) { Q.metAt = R.t; REEFVIEW.met = R.met({ x: craft.x, y: craft.y, z: craft.z }); } REEFVIEW.key = I.key; REEFVIEW.R = R; REEFVIEW.isle = I; REEFVIEW.ms = performance.now() - t0; REEFVIEW.sum += REEFVIEW.ms; REEFVIEW.frames++;
 }

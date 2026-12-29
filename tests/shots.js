@@ -1113,6 +1113,10 @@ const SCENES = [
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
+    // the reef's animals (src/data/reeflife.js): the manta train off the strip, the feeding place with its birds, the eastern beach's turtles
+    { name: "414-stillwater-mantas", run: () => SH.isle([2100, 45, 1760], [1960, 0, 1520], { key: "stillwater", secs: 5 }) },
+    { name: "415-stillwater-feeding", run: () => SH.isle([2260, 40, -780], [2100, 0, -920], { key: "stillwater", secs: 6 }) },
+    { name: "416-stillwater-tracks", run: () => SH.isle([2975, 30, -380], [2900, 1, -330], { key: "stillwater", secs: 2 }) },
 ];
 
 (async () => {
