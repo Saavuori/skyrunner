@@ -25,7 +25,7 @@ export const REEFS = {
         // manta trains, each follow-my-leader round a slow ring of radius r; oval: [along x, z, half length, half width] for one
         // drawn out. The first lies along the beach off the strip, to the left of the climb-out
         manta: [
-            { at: [2078, 1444], r: 110, oval: [0.643, -0.766, 225, 40], n: [18, 10] },
+            { at: [1994, 1543], r: 110, oval: [0.643, -0.766, 240, 40], n: [18, 10] },
             { at: [2150, -900], r: 120, n: [9, 5], feed: true },
             { at: [-300, 1100], r: 230, n: [12, 0] },
         ],
@@ -78,6 +78,6 @@ export const REEFS = {
         // the turtles that haul out: their tracks, from the water to where each lies
         tracks: { at: [2905, -330], r: 60, n: 6 },
         // what the HUD's arrow says, and where it points until a manta is near
-        lead: { name: "Mantas in the lagoon", say: "Mantas glide off the end of the strip, ahead on your left.", near: 220 },
+        lead: { name: "Mantas in the lagoon", say: "Mantas are gliding in the lagoon just off the beach.", near: 200 },
     },
 };

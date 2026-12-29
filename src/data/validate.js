@@ -31,6 +31,7 @@ import * as creatures from "./creatures.js";
 import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
+import * as reeflife from "./reeflife.js";
 import * as sightshapes from "./sightshapes.js";
 import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
@@ -41,7 +42,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, challenges, records, rivals };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, reeflife, mode, graphics, wear, touch, shallows, challenges, records, rivals };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -883,7 +884,7 @@ export function validateContent(C = CONTENT) {
                 if (f.how === "gate") { num(`${k}.hdg`, f.hdg, 0, 360); num(`${k}.w`, f.w, 8, 300); num(`${k}.y[1]`, f.y[1], f.y[0] + 15, 2500); }
                 else if (f.how === "near") { num(`${k}.r`, f.r, 25, 3000); if (f.agl === undefined && f.below === undefined) bad(k, "needs a height: agl or below"); }
                 else if (f.how === "land") { if (![...I.places, ...(I.cave ? I.cave.under.places : [])].some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
-                else if (f.how === "see") { if (!I.herds || !I.herds.some(h => h.species === f.species)) bad(`${k}.species`, `no ${f.species} lives here`); }
+                else if (f.how === "see") { if (!(I.herds && I.herds.some(h => h.species === f.species)) && !(C.reeflife.REEFS[I.key] && C.reeflife.REEFS[I.key][f.species])) bad(`${k}.species`, `no ${f.species} lives here`); }
                 else if (f.how === "run") { num(`${k}.within`, f.within, 5, 600); if (!Array.isArray(f.gates) || f.gates.length < 2) bad(`${k}.gates`, "a row of two gates or more"); else f.gates.forEach((g, i) => { pt(`${k}.gates[${i}]`, g.at); num(`${k}.gates[${i}].hdg`, g.hdg, 0, 360); num(`${k}.gates[${i}].w`, g.w, 8, 300); num(`${k}.gates[${i}].y[1]`, g.y[1], g.y[0] + 15, 2500); }); }
                 else bad(`${k}.how`, "gate, run, near, land or see");
                 if (f.hours) { num(`${k}.hours[0]`, f.hours[0], 0, 24); num(`${k}.hours[1]`, f.hours[1], f.hours[0] + 0.5, 24); }
@@ -1014,6 +1015,22 @@ export function validateContent(C = CONTENT) {
             for (const k of ["where", "deep"]) if (L[k] && !(L[k][0] < L[k][1])) bad(`${w}.${k}`, "must rise");
         }
         if (!(G.DRAW.lod[0] < G.DRAW.lod[1] && G.DRAW.lod[1] < G.DRAW.far.balanced && G.DRAW.far.balanced <= G.DRAW.far.high)) bad("sights.DRAW", "distances must rise");
+    }
+
+    // a reef's animals (src/life/reef.js): the kinds' numbers, and each island's groups, rows and arcs
+    {
+        const G = C.reeflife;
+        for (const [k, K] of Object.entries(G.KINDS)) { const w = `reeflife.${k}`; num(`${w}.speed`, K.speed, 0.05, 30); num(`${w}.turn`, K.turn, 0.05, 6); num(`${w}.need`, K.need, 0, 10); num(`${w}.see`, K.see, 50, 2000); num(`${w}.far`, K.far, K.see, 6000); if (!(K.size[0] > 0 && K.size[1] >= K.size[0])) bad(`${w}.size`, "must rise from above 0"); }
+        for (const [key, R] of Object.entries(G.REEFS)) {
+            const I = C.epic.ISLES.find(e => e.key === key), w = `reeflife.${key}`; if (!I) { bad(w, "is not an island"); continue; }
+            const at = (q, v) => { if (!(Array.isArray(v) && v.length === 2 && Math.hypot(v[0], v[1]) < I.R)) bad(q, "must be a place on the island, [x, z]"); };
+            const counts = (q, n) => { if (!(Array.isArray(n) && n.length === 2 && n.every(Number.isInteger) && n[0] >= 1 && n[1] >= 0 && n[1] <= n[0] && n[0] <= 400)) bad(`${q}.n`, "two whole numbers, the lower tier's no more"); };
+            for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
+            (R.shark || []).forEach((g, i) => { const q = `${w}.shark[${i}]`; counts(q, g.n); num(`${q}.r`, g.r, 1500, I.R); if (!(g.to > g.from)) bad(q, "an arc from one bearing to a greater"); });
+            (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : R.fish[g.shoal])) bad(q, "flies over a train or a shoal of the island's"); });
+            const T = R.tracks; if (T) { at(`${w}.tracks`, T.at); num(`${w}.tracks.r`, T.r, 10, 300); int(`${w}.tracks.n`, T.n, 1, 20); }
+            str(`${w}.lead.name`, R.lead.name); str(`${w}.lead.say`, R.lead.say); num(`${w}.lead.near`, R.lead.near, 50, 600);
+        }
     }
 
     // how a crash looks: shares between 0 and 1, seconds and metres in their order, a number of puffs for both tables
