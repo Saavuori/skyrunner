@@ -45,3 +45,13 @@ export function keeps(node, i) {
     };
     const gone = node.dispose; node.dispose = function () { if (still) { still.dispose(); still = null; } return gone.apply(this, arguments); };
 }
+
+// A shadow map is drawn in the middle of the view: when the first object that reads it is about to be. If that is a batch, it has its list
+// for the view by then, and the shadow map puts its own in its place: other trees, with a third of their leaves (so the crowns lost
+// their leaves and got them back as the view changed what came first). So after each shadow map the batch takes its list again
+export const VIEW = { last: null };   // the last batch about to be drawn in the view, and with what (render/culled.js)
+export function listsBack(node) {
+    const own = node.updateShadow;
+    node.updateShadow = function () { const v = VIEW.last; own.apply(this, arguments); VIEW.last = v; if (v) v[0].onBeforeRender(v[1], v[2], v[3]); };
+    return node;
+}

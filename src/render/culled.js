@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { VIEW } from "./shadowkeep.js";
 import { LEAF, LEVELS, SHADE_LEVEL, levelAt } from "./leaves.js";
 
 // ---------- of a batch, only what each view can see ----------
@@ -93,6 +94,7 @@ export function culled(bm, patches, parts = null) {
         L.n = n; L.m = m; L.bytes = bytes; L.tex.needsUpdate = true;
     };
     bm.onBeforeRender = function (renderer, scene, camera) {
+        if (!camera.isOrthographicCamera) VIEW.last = [this, renderer, scene, camera];
         const v = patches.look(camera, this.matrixWorld);
         let L = lists.get(camera);
         if (!L) lists.set(camera, L = { tex: this._createIndirectTexture(), starts: new Int32Array(this._geometryInfo.length * LV), counts: new Int32Array(this._geometryInfo.length * LV), inst: new Int32Array(this._geometryInfo.length * LV), n: 0, m: 0, bytes: 4, ver: -1, seen: -1 });

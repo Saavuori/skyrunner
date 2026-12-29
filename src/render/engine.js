@@ -35,3 +35,11 @@ export function skipHidden(scene) {
         own.call(this, force);
     };
 }
+
+// ---------- the same depth from two shaders ----------
+// Leaves are drawn in two passes (render/shapes.js), and both must work out the very same depth: @invariant, which three.js r188 doesn't write
+export function sameDepth(renderer) {
+    const d = renderer.backend.device, own = d && d.createShaderModule;
+    if (!own) return;
+    d.createShaderModule = function (q) { return own.call(this, { ...q, code: q.code.replace("@builtin( position ) builtinClipSpace", "@invariant @builtin( position ) builtinClipSpace") }); };
+}

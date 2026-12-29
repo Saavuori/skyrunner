@@ -11,7 +11,7 @@ import { cfU, cloudMap } from "./cloudfield.js";
 import { AIR } from "../data/graphics.js";
 import { draw } from "./tier.js";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
-import { KEEP, keeps } from "./shadowkeep.js";
+import { KEEP, keeps, listsBack } from "./shadowkeep.js";
 
 // ---------- sky: the atmosphere's colours, shared by the sky dome, the sea's reflections, the haze and the lighting ----------
 // The shaders are written in TSL, three.js's shading language, which compiles to WGSL for WebGPU.
@@ -310,7 +310,7 @@ function makeCSM() {
     csm.fade = true;
     // (after the cascades are made from the sun's shadow: each its own depth range, bias and softness)
     const init = csm._init.bind(csm);
-    csm._init = b => { init(b); csm._shadowNodes.forEach((n, i) => { if (i < KEPT) keeps(n, i); }); tuneCascades(csm); };
+    csm._init = b => { init(b); csm._shadowNodes.forEach((n, i) => { listsBack(n); if (i < KEPT) keeps(n, i); }); tuneCascades(csm); };
     const upd = csm._updateShadowBounds.bind(csm);
     csm._updateShadowBounds = () => { upd(); tuneCascades(csm); };
     return csm;
@@ -344,7 +344,7 @@ export function setCascades(on, far = 2500) {
     SHADOWS.far = SHADOWS.uFar.value = far;
     if (on && (!old || moved || SHADOWS.size !== sun.shadow.mapSize.x)) { SHADOWS.csm = makeCSM(); SHADOWS.key = ""; }
     // (Low: the sun's own shadow node made here, so the leaves' glow can share it, render/sky.js translucency)
-    if (!SHADOWS.box) SHADOWS.box = shadowNode(sun, sun.shadow);
+    if (!SHADOWS.box) SHADOWS.box = listsBack(shadowNode(sun, sun.shadow));
     const want = on ? SHADOWS.csm : SHADOWS.box;
     if (sun.shadow.shadowNode === want) return;
     sun.shadow.shadowNode = want;
