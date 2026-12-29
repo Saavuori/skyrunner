@@ -61,6 +61,7 @@ import { applyLayout, currentLayout, startEdit, stopEdit } from "./ui/layout.js"
 import { openSettings, settingsTab } from "./ui/settings.js";
 import { arrival, arrive, ferry, reposition, teleportAir, teleportStrip, flight, jolt, legText, meas, msgT, openFlightMap, openHub, parkFromHub, parkedOn, pauseGame, setMsgT, setState, show, spawnOn, state, syncToggles, target } from "./game.js";
 import { AREAS, htab, openHubMap, pick } from "./ui/hub.js";
+import { NEAR, solidName, solidsNear } from "./solids.js";
 import { STEP, drawnPose, gameTick, remapPose, snapPose, stepAcc } from "./tick.js";
 import { hud } from "./ui/hud.js";
 import { REC, endReplay, recTick, replayFrame, rp, shiftRec, startReplay } from "./replay.js";
@@ -80,7 +81,7 @@ import * as epic from "./world/epic.js";
 import * as finds from "./finds.js";
 import * as sights from "./world/sights.js";
 import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
-import { LIFE } from "./life/creatures.js";
+import { LIFE, pointOf } from "./life/creatures.js";
 import { SEALIFE, openSeaFrame, shiftSeaLife } from "./life/opensea.js";
 import * as CREATURES from "./data/creatures.js";
 import { nearbyFrame, views as nearbyViews } from "./life/nearby.js";
@@ -486,6 +487,8 @@ window.__sky = {
     // Reposition from the strip the plane is on (the game's own: refused unless the hub is open there)
     bases: Object.assign({}, bases, { move: to => reposition(islandOf(save.at), to) }),
     hub: { open(n = save.at, tab = "missions") { openHub(typeof n === "number" ? island(n) : islandOf(n), tab); }, park() { parkFromHub(islandOf(save.at)); }, parkedOn, get tab() { return htab; }, AREAS }, get state() { return state; }, respawn() { if (state === "hangar") leaveHangar(); spawnOn(islandOf(save.at)); setState("fly"); show(null); }, arrive(n = save.at) { arrive(typeof n === "number" ? island(n) : islandOf(n)); }, get arrival() { return arrival; }, islandOf, reach, dress: lv => dressPlane(lv), get appr() { return appr; }, ready, getAsset, whenAsset, loading, saves, drawnPose, PERF,
+    // the trees and the great animals as the aircraft meets them (src/solids.js)
+    solids: { NEAR, near: solidsNear, name: solidName, pointOf },
     // cameras, control profiles and input (step 1b); the flaps and brakes that work themselves (ui/auto.js)
     auto, autoReset,
     target, cam, CAM_ORDER, setCam, cycleCam, lookBy, lookRelease, director, directorNext, PROFILES, pad, tilt, tiltAngles, shape, shape2, applyLayout, currentLayout, startEdit, stopEdit, openSettings, settingsTab, syncToggles,

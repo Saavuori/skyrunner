@@ -3,7 +3,7 @@ import { wheelsStep } from "./flight/jet.js";
 import { Q, V3, clamp, noise } from "./util.js";
 import { FREE, MASS, SP, novice, persist, profile, save } from "./progress.js";
 import { ENGINES, systemsTick } from "./flight/systems.js";
-import { buzzGear, buzzTouchdown } from "./ui/haptics.js";
+import { buzzGear, buzzLeaves, buzzTouchdown } from "./ui/haptics.js";
 import { TYPE_NAMES, byId, rwLocal } from "./world/islands.js";
 import { SURF, approachKt, land } from "./world/jobs.js";
 import { appr, landingSense, rwyNum, slopeRules, stripText } from "./world/beacons.js";
@@ -27,6 +27,7 @@ import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 import { seaLifeAt } from "./life/opensea.js";
+import { NEAR, craftPoints, hitter, solidName, solidsNear } from "./solids.js";
 
 // ---------- per-frame game logic ----------
 export let hinted = -1, offMsgT = 0;
@@ -145,7 +146,9 @@ function flightStep(h) {
     else if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     if (atHome()) setRoof(st.pos.x, st.pos.y, st.pos.z);
+    const wx0 = st.pos.x, wy0 = st.pos.y, wz0 = st.pos.z;
     physics(h, ctl);
+    if (state === "fly" && NEAR.np + NEAR.na > 0) intoSolids(h, wx0, wy0, wz0);
     if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
     if (++exploreN >= EXPLORE_STEPS) { exploreN = 0; explore(); }
 }
@@ -170,11 +173,28 @@ function overIsle() {
     if (SP.floats > 0) { for (const p of HULL.slice(1, 3)) { _h.copy(p).applyQuaternion(st.q).add(st.pos); if (_h.y < w) return crash("Capsized", "A wing went into the water and the aircraft rolled over. On the water keep the wings level with the ailerons, and turn only slowly."); } return; }
     if (st.pos.y < w + 0.9) crash("Ditched in the water", "Fresh water, at least. " + (FREE ? "The Tide Runner could have landed here; on wheels only the land will do." : "Fit floats and you could land here; on wheels only the airstrips are safe."));
 }
+// The trees and the great animals (src/solids.js, flight/hit.js), after a step from (x, y, z): flown into, one ends the flight; met at a walking pace it only stops
+// the aircraft; the outer leaves brush past. felt: how deep in leaves this frame was, and what it was stopped by
+const felt = { leaves: 0, by: null }; let rustleT = 0, thumpT = 0;
+function intoSolids(h, x, y, z) {
+    if (!hitter.step(h, x, y, z, st.pos, st.vel, st.q, st.w, st.t)) {
+        const what = solidName(hitter.what), how = st.wheels > 0 || st.afloat ? "Ran into " : "Flew into ";
+        return crash(how + what, hitter.what.k3 ? "It is on its feet and in a very bad temper. The aircraft came off worse: give the animals room, and pass over their backs, not between them." : "Leaves only brush the wings, but a trunk or a thick branch stops an aircraft dead. Stay above the tops, or leave more room beside them.");
+    }
+    felt.leaves = Math.max(felt.leaves, hitter.leaves); felt.by = hitter.touched || felt.by;
+}
+function feelSolids(dt) {
+    rustleT -= dt; thumpT -= dt;
+    if (felt.leaves > 0 && rustleT <= 0) { rustleT = 0.11; noiseBurst(0.2, 0.08 + 0.2 * felt.leaves, 2400); buzzLeaves(); }
+    if (felt.by && thumpT <= 0) { noiseBurst(0.25, 0.25, 160); flash(`Stopped by ${solidName(felt.by)}`, "No harm done at this speed. Ease the throttle and turn away from it.", 4); }
+    if (felt.by) thumpT = 3;
+    felt.leaves = 0; felt.by = null;
+}
 // A dolphin or a whale (life/opensea.js) is as solid as any animal: flown into, it ends the flight, and the animal swims on;
 // met slowly on the water it only pushes the aircraft aside
 function metAtSea(dt) {
     if (st.pos.y > 25) return;
-    for (const p of HULL) {
+    for (const p of craftPoints()) {
         _h.copy(p).applyQuaternion(st.q).add(st.pos); const a = seaLifeAt(_h.x, _h.y, _h.z, 0.3); if (!a) continue;
         const whale = a.k.whale, V = st.vel.length();
         if (V > (whale ? 10 : 16)) return crash(whale ? "Flew into a whale" : "Flew into a dolphin", whale ? "It hardly noticed, and dived. The aircraft is another matter: give a whale at the surface room, above all when it may jump." : "It is unhurt and off with the others. Pass over them a little higher.");
@@ -190,9 +210,10 @@ export function gameTick(dt) {
     stepAcc = Math.max(0, stepAcc - n);
     // the sea for this wind and weather, before the steps that ride it (world/seastate.js)
     syncSea(wind, wx.kind, wx.gust);
+    if (n) solidsNear((n + 1) * STEP);
     for (let i = 0; i < n && state === "fly"; i++) { prev.pos.copy(st.pos); prev.q.copy(st.q); flightStep(STEP); }
     if (SP.jet && state === "fly") wheelsStep(dt);
-    if (state === "fly") metAtSea(dt);
+    if (state === "fly") { feelSolids(dt); metAtSea(dt); }
     if (state !== "fly") return;
     setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)

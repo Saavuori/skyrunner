@@ -422,6 +422,17 @@ export function floraFrame(cam) {
     // pass would draw them all again)
     FL.pools.near.frame(false); FL.pools.mid.frame(cast);
 }
+// every plant within R m of (x, z) that is drawn on this tier, for what is solid (src/solids.js): f(model, x, y, z, size, yaw, lean x, lean z)
+export function floraNear(x, z, R, f) {
+    if (!FL.on) return;
+    const most = tierOf(TIERS, "scenery", "trees").density;
+    for (const is of FL.islands) {
+        const F = is.flora, density = F.density || most, c0 = Math.max(0, Math.floor((x - R - F.x0) / CELL)), c1 = Math.min(F.cx - 1, Math.floor((x + R - F.x0) / CELL)), r0 = Math.max(0, Math.floor((z - R - F.z0) / CELL)), r1 = Math.min(F.cz - 1, Math.floor((z + R - F.z0) / CELL));
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) for (let o = F.start[r * F.cx + c], e = F.start[r * F.cx + c + 1]; o < e; o++) {
+            const i = F.order[o]; if (F.keep[i] <= density) f(PLANT_NAMES[F.kind[i]], F.x[i], F.y[i], F.z[i], F.s[i], F.yaw[i], F.lx[i], F.lz[i]);
+        }
+    }
+}
 // the kits and the impostors have arrived: start drawing
 // (pictures: from wantImpostors)
 export function floraStart(pictures) {
