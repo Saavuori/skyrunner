@@ -103,24 +103,19 @@ async function freeTest(browser, base, check, openGame) {
     const flOk = f => f.run > 60 && f.state === "paused" && f.panel === "pFly" && f.fuel === f.cap && f.on === "fly" && f.fuel2 === f.cap;
     check("aircraft take off and land in free flying", Object.values(flights).every(flOk), Object.entries(flights).map(([k, f]) => `${k}: off in ${f.run} m, stopped ${f.roll} m after touchdown (${f.state}, ${f.panel}), tank ${f.fuel.toFixed(0)} of ${f.cap.toFixed(0)} L, Fly on → ${f.on}`).join("; "));
 
-    // an empty tank and a stop anywhere: full again, on rough ground and on the water
+    // the fuel never runs out: four minutes at full power (a tank lasts about two), and nothing on the screen speaks of it
     const dry = await p.evaluate(() => {
         const s = __sky, st = s.st, out = {};
-        s.save.plane = "tide"; s.save.at = "home.strip.00"; s.free.flyNow(); s.setWeather("calm"); s.setWind(0);
-        // (beside the runway, on the grass)
-        const rw = s.islandOf("home.strip.00").rw, a = rw.hw + 14; st.pos.x += rw.dz * a; st.pos.z -= rw.dx * a; st.pos.y = s.groundAt(st.pos.x, st.pos.z) + 1.7; st.fuel = 0;
-        for (let i = 0; i < 240; i++) s.tick(1 / 60);
-        out.land = { state: s.state, fuel: st.fuel, cap: s.SP.cap };
-        // (on the open sea)
-        s.free.flyNow(); s.setWeather("calm"); s.setWind(0);
-        for (let r = 1500; r < 9000; r += 100) if (s.groundAt(rw.x + r, rw.z) < -6) { st.pos.set(rw.x + r, 0.9, rw.z); break; }
-        st.fuel = 0; st.vel.set(0, 0, 0); st.airT = 0;
-        for (let i = 0; i < 1200; i++) s.tick(1 / 60);
-        out.sea = { state: s.state, fuel: st.fuel, cap: s.SP.cap, afloat: !!st.afloat };
+        for (const id of ["runner", "jet"]) {
+            s.save.plane = id; s.spec(); s.save.at = "home.strip.00"; s.free.flyNow(); s.setWeather("calm"); s.setWind(0); st.fuel = 0.2; let least = 1e9;
+            for (let i = 0; i < 240 * 30; i++) { st.pos.set(3000, 900, 3000); st.vel.set(0, 0, -45); st.q.set(0, 0, 0, 1); st.w.set(0, 0, 0); st.airT = 10; st.wheels = 0; st.parked = false; st.thr = 1; s.tick(1 / 30); if (i > 1) least = Math.min(least, st.fuel); }
+            out[id] = { state: s.state, least: least / s.SP.cap, rpm: st.rpm, warn: document.getElementById("warn") ? document.getElementById("warn").textContent : "" };
+        }
+        out.shown = ["fuelbar", "fuelL"].filter(k => { const e = document.getElementById(k); return e && getComputedStyle(e.closest(".full-only") || e).display !== "none"; });
         return out;
     });
-    check("running dry never ends the flight", dry.land.state === "fly" && dry.land.fuel > dry.land.cap * 0.95 && dry.sea.state === "fly" && dry.sea.afloat && dry.sea.fuel > dry.sea.cap * 0.95,
-        `stopped beside the runway: ${dry.land.fuel.toFixed(1)} of ${dry.land.cap.toFixed(1)} L; adrift at sea: ${dry.sea.fuel.toFixed(1)} L`);
+    check("in free flying the fuel never runs out", ["runner", "jet"].every(k => dry[k].state === "fly" && dry[k].least > 0.999 && dry[k].rpm > 0.9 && !/fuel/i.test(dry[k].warn)) && !dry.shown.length,
+        ["runner", "jet"].map(k => `${k}: 4 minutes at full power, the tank never under ${(dry[k].least * 100).toFixed(0)}%, engine at ${(dry[k].rpm * 100).toFixed(0)}%`).join("; ") + `; on the screen: ${dry.shown.join(", ") || "nothing about fuel"}`);
 
     // a crash: one tap and it stands on the strip again; and from there another aircraft and place
     const crash = await p.evaluate(async () => {

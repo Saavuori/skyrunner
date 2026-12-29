@@ -17,9 +17,12 @@ import { LEAF_WIDE } from "../data/surfaces.js";
 // draws no more of them than show (cuts). docs/SPEED_AND_QUALITY.md
 export const LEAF = {
     on: !(typeof location !== "undefined" && /[?&]leaves=old\b/.test(location.search)),
-    whole: 0.26,   // all the cards within this share of the tier's lod0
-    fall: 0.8,     // the share kept goes down with distance to this power
-    soft: 0.15,    // a card shrinks away over this part of the share left
+    // All the cards within this many m, or the tier's lod0 where that is more (a small lod0, Low's and Medium's: at most twice that).
+    // (52 m at first: a card is 20 pixels wide there, and as you flew low past a wood its crowns lost clumps and got them back. They go only
+    // where one is a few pixels)
+    near: 150,
+    fall: 2.5,     // from there the share kept goes down with distance to this power: quickly, for the cards are small by then
+    soft: 0.5,     // a card shrinks away over this part of the share left: slowly, over half as far again
     least: 100,    // a crown keeps at least this many cards (with 60 of them chance said which way they faced: a dry shrub went dark at sunset)
     shade: 0.34,   // the most of its cards that cast its shadow
     back: 1.5,     // m
@@ -97,7 +100,7 @@ export const levelAt = d2 => { let l = LEVELS - 1; while (l > 0 && d2 < far2[l])
 // to MOVE metres ago
 const MOVE = 16;
 export function leafFrame(cam, lod0) {
-    const at = lod0 * LEAF.whole;
+    const at = Math.max(lod0, Math.min(LEAF.near, lod0 * 2));
     if (LEAF.at !== at) { LEAF.at = uAt.value = at; PARTS.forEach((p, l) => { far2[l] = l ? (at * p ** (-1 / LEAF.fall) + MOVE + 1) ** 2 : 0; }); LEAF.eye.set(1e9, 0, 0); }
     if (LEAF.eye.distanceToSquared(cam) > MOVE * MOVE) { LEAF.eye.copy(cam); LEAF.ver++; }
 }

@@ -7,7 +7,7 @@ import { MODE } from "./data/mode.js";
 //   progress.js         the live save is free flying's own record (free.js), not the full game's
 //   ui/freefly.js       the chooser (aircraft and place) in the menu, after a landing and from the pause menu; there is
 //                       no hangar and no ground operations
-//   game.js, tick.js    an arrival opens the chooser and pays nothing; the tank fills wherever the aircraft stops
+//   game.js, tick.js    an arrival opens the chooser and pays nothing; the fuel never runs out
 //   ui/atlas.js         no layers or lines about services, pay or ownership; "Guide me there" and "Start from here"
 //   index.html          .full-only and .free-only elements (style.css, by body.free)
 const asked = (globalThis.location && new URLSearchParams(location.search).get("mode")) || globalThis.__skyMode;

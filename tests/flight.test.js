@@ -3727,9 +3727,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                         least = Math.min(least, cut[l] / ix.length);
                     }
                 }
-                return { on: L.LEAF.on, n, bad, least };
+                const { tierOf } = await m("render/tier.js"), { TIERS: SC } = await m("data/scenery.js"); return { on: L.LEAF.on, n, bad, least, whole: L.LEAF.at, lod0: tierOf(SC, "scenery", "trees").lod0 };
             });
-            check("a crown loses its leaves in order, and draws every one that shows", lv.on && lv.n > 10 && lv.bad.length === 0, lv.bad.slice(0, 5).join("; ") || `${lv.n} crowns; the furthest draw ${(lv.least * 100).toFixed(0)}% of their leaves`);
+            check("a crown loses its leaves in order, and draws every one that shows", lv.on && lv.n > 10 && lv.whole >= Math.min(lv.lod0, 150) && lv.bad.length === 0, lv.bad.slice(0, 5).join("; ") || `${lv.n} crowns, whole to ${lv.whole.toFixed(0)} m; the furthest draw ${(lv.least * 100).toFixed(0)}% of their leaves`);
             // each plant drawn as the model you see just before the switch and as its impostor, side by side under
             // the game's light: the same colour (each channel within 20%) and about the same size (the model 0.7–1.8
             // times the impostor's cover, so a palm can't go bare before its impostor takes over)

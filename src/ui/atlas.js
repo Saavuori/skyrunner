@@ -50,8 +50,8 @@ export const LAYERS = [
     { id: "ownership", label: "Your strips", on: true, note: "The airstrips you own, and your home base" },
     { id: "range", label: "Range", on: false, note: "How far a full tank takes you" },
 ];
-// (free flying has no deliveries, services or strips of your own)
-const shown = l => !FREE || !["missions", "services", "ownership"].includes(l.id);
+// (free flying has no deliveries, services or strips of your own, and its fuel never runs out)
+const shown = l => !FREE || !["missions", "services", "ownership", "range"].includes(l.id);
 const layer = id => { const l = LAYERS.find(l => l.id === id); return l.on && shown(l); };
 export const atlasOn = () => A.open;
 const KMIN = 0.0015, KMAX = 0.25;   // px a metre: the whole region to 4 m a pixel

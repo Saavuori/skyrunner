@@ -188,11 +188,11 @@ export const LEAF_THROUGH = 0.32;
 // to this power, down (0.3 to 1.23). Measured so that the crown covers as much of the sky as all its leaves do there: node tests/steady.js --leaves
 export const LEAF_WIDE = {
     other: 0.67,
-    tree_rainforest: 0.66, tree_broadleaf: 1.23, tree_flowering: 1.08, shrub_round: 0.99, shrub_flowering: 1.08, mangrove: 1.17, tree_giant: 0.6,
-    tree_umbrella: 0.63, tree_pole: 0.6, tree_spreading: 0.72, tree_forked: 0.72, tree_leaning: 0.84, tree_fig: 0.78, tree_vines: 1.08,
-    tree_stilt: 1.05, tree_tiered: 0.63, tree_young_a: 0.63, tree_young_b: 1.17, tree_oak: 0.99, shrub_hedge: 0.75, tree_spruce: 1.08,
-    tree_birch: 0.96, tree_acacia: 0.63, shrub_dry: 0.81, tree_oak_old: 1.05, tree_oak_tall: 0.99, tree_spruce_tall: 0.69, tree_spruce_broken: 0.9,
-    tree_pine_flat: 0.6, tree_pine_mast: 0.81, tree_birch_clump: 0.78, tree_birch_weeping: 0.93, tree_acacia_low: 0.81, tree_acacia_tall: 0.66,
+    tree_rainforest: 0.69, tree_broadleaf: 1.14, tree_flowering: 1.02, shrub_round: 0.72, shrub_flowering: 1.08, mangrove: 0.99, tree_giant: 0.57,
+    tree_umbrella: 0.6, tree_pole: 0.63, tree_spreading: 0.72, tree_forked: 0.69, tree_leaning: 0.75, tree_fig: 0.69, tree_vines: 1.11,
+    tree_stilt: 0.99, tree_tiered: 0.72, tree_young_a: 0.54, tree_young_b: 0.3, tree_oak: 0.93, shrub_hedge: 0.54, tree_spruce: 0.93,
+    tree_birch: 0.96, tree_acacia: 0.6, shrub_dry: 0.72, tree_oak_old: 0.96, tree_oak_tall: 0.93, tree_spruce_tall: 0.63, tree_spruce_broken: 0.75,
+    tree_pine_flat: 0.57, tree_pine_mast: 0.72, tree_birch_clump: 0.72, tree_birch_weeping: 0.93, tree_acacia_low: 0.75, tree_acacia_tall: 0.6,
 };
 
 // The sun through the leaves makes the plants' models brighter than their far pictures were matched to: what each picture's

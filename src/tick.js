@@ -134,7 +134,9 @@ function flightStep(h) {
     windV.set(-Math.sin(wdir) * ws + air.ox, (noise(st.t * 0.9, 5) - 0.5) * 1.2 * clamp((st.pos.y - 10) / 60, 0, 1) * (1 + air.turb) + (SP.sail ? risingAt(st.pos) : air.up), Math.cos(wdir) * ws + air.oz);
     st.turb = air.turb;
     if (air.cell && air.rain > 0.3 && !air.cell.warned) { air.cell.warned = true; flash("Rain shower", "Sinking air and bumps under the shower, and gusts blowing out of it near the ground. Keep your speed up and add power if you sink.", 5); }
-    if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
+    // (free flying: the tank never empties, so you fly for as long as you like)
+    if (FREE) st.fuel = SP.cap;
+    else if (st.fuel > 0) { st.fuel -= h * SP.burn * (0.12 * (1 - st.furl) + 0.88 * st.rpm); if (st.fuel <= 0) { st.fuel = 0; flash("Out of fuel", "The engine has stopped. Glide: keep the speed up and find the nearest runway.", 5); } }
     st.t += h;
     physics(h, ctl);
     if (state === "fly" && atHome()) { overIsle(); if (state === "fly" && SL.on) intoSights(); }
@@ -245,8 +247,6 @@ export function gameTick(dt) {
         }
     }
     if (V > 4) st.parked = false;
-    // free flying: the tank fills wherever the aircraft stops, on land or water, so an empty one never ends the flight
-    if (FREE && st.airT === 0 && (st.thr < 0.35 || st.fuel <= 0) && st.fuel < SP.cap * 0.98 && V < (st.afloat ? 3 : 1)) { const dry = st.fuel <= 0; st.fuel = SP.cap; if (st.afloat || dry) flash("Tank full", "Take off when you like.", 3); }
     // stopping after a landing is an arrival (ground operations open); stopping again while taxiing is not: the hub
     // opens from the pause menu then
     if (!st.parked && st.wheels >= 3 && V < 1.0) {
@@ -254,7 +254,7 @@ export function gameTick(dt) {
         const on = runwayUnder();
         if (meas.kind === "landing") {
             if (on) return arrive(on);
-            flash("Off the runway", FREE ? "Nice spot. The tank is full again: take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
+            flash("Off the runway", FREE ? "Nice spot. Take off when you like." : "You can only refuel when you stop on an airstrip. Taxi or take off again.", 4);
         }
     }
     const t = target(), td = dist2(t);

@@ -79,11 +79,16 @@ A tree used to be one model to 200 m and another, simpler one from there. Its le
 those left widen. The index is in that order too, so `render/culled.js` sends the graphics card only the first part of it: 60, 34, 20 or 12 %.
 The shadow maps never draw more than 34 %.
 
-- The same views with `?leaves=old` and without, two rounds in turn: at the strip 9.8 → 10.0 ms (no gain: the trees near by keep more leaves), low over
-  the forest 14.3 → 13.6, high over the lake 11.0 → 10.7. It is worth more for what no longer changes than for the time.
+- **It must not start near the eye.** At first the leaves began to go 52 m off, where a card is 20 pixels wide. Still pictures looked right, but flying low
+  past a wood its crowns lost clumps and got them back. Now every leaf is there to 200 m on Ultra (160 on High, 150 on Medium, 80 on Low), and they go
+  quickly beyond, when a card is a few pixels. What the thinning alone changes in a picture when the eye moves 15 m: low over the forest 5.0 → about 0.6 %
+  of the pixels, from the ground at the wood's edge 1.9 → 0.00 %, with as many triangles as before. **Measure a change with distance by moving the
+  distance, not only by comparing places** (the camera still, `uEye` moved).
+- The same views with `?leaves=old` and without, one after the other: at the strip 9.9 → 10.1 ms (no gain), low over the forest 15.2 → 14.2, high over the
+  lake 11.5 → 11.1.
 - How much the rest must widen differs a lot between kinds (one figure for all lost some crowns a fifth of their cover, and the vines more), so each has
   its own, `LEAF_WIDE` in `src/data/surfaces.js`. **A new tree, or new leaves on one, needs it measured:** `node tests/steady.js --leaves`. All
-  kinds are now within 6 % of what all their leaves cover, at 150, 300 and 700 m.
+  kinds are now within 9 % of what all their leaves cover, at 300, 500 and 780 m.
 - A crown keeps at least 100 cards. With 60, chance said which way they faced, and a dry shrub went dark at sunset.
 - A card grows about a point towards the crown's outside, not its own middle: about its middle the outline swells.
 - When the leaves you see and those that cast the shadow are the same cards, a crown shades itself more: it was 8 to 13 % darker. The casting ones stand
