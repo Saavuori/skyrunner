@@ -8,6 +8,7 @@ import { openFlightMap, pauseGame, play, resumeGame, state } from "../game.js";
 import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
+import { padNav } from "./padnav.js";
 import { tilt } from "./tilt.js";
 import { applyLayout, edit } from "./layout.js";
 import { auto, autoStep } from "./auto.js";
@@ -107,9 +108,12 @@ const relRud = e => { if (e.pointerId !== rudId) return; rudId = null; rudIn = 0
 rudEl.addEventListener("pointerup", relRud); rudEl.addEventListener("pointercancel", relRud);
 $("pause").addEventListener("click", () => pauseGame());
 $("bCam").addEventListener("click", () => { if (state === "fly" || state === "paused") cycleCam(1); });
+// (A also presses the marked button in a menu, ui/padnav.js: held on from there into the flight it is not the brake)
+let padA = false;
 // once a frame in every state: the gamepad's buttons (pause and resume work in the menu and paused too)
 export function pollInput() {
     const P = pollPad(), dz = v => Math.abs(v) < 0.18 ? 0 : v;
+    padA = P.brake && (padA || state !== "fly");
     lookPad(P.connected && state === "fly" ? dz(P.lookX) : 0, P.connected && state === "fly" ? dz(P.lookY) : 0);
     for (const a of P.pressed) {
         if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
@@ -119,6 +123,7 @@ export function pollInput() {
             else if (a === "cameraBack") cycleCam(-1);
         } else if (state === "replay" && a === "camera") directorNext();
     }
+    padNav();   // the menus and the map, while one is up
 }
 // the control surfaces follow the pilot's hands with a short lag (about 0.14 s), and the trim winds. Stepped with the
 // physics (tick.js), so both are the same at any frame rate and the surfaces move smoothly between frames. So do the
@@ -169,7 +174,7 @@ export function readControls(dt) {
         }
     }
     aim.e = te; aim.a = ta; aim.r = clamp(tr, -1, 1);
-    auto.pedal = state === "fly" && !editing && !!(k.Space || brakeId !== null || pad.brake);
+    auto.pedal = state === "fly" && !editing && !!(k.Space || brakeId !== null || pad.brake && !padA);
     // (no Ctrl: with W, S or D it is the browser's own shortcut, and Ctrl+W closes the page; a page cannot stop that)
     if (k.KeyR || k.ShiftLeft || k.ShiftRight || k.PageUp || k.Equal) st.thr = Math.min(1, st.thr + dt * 0.6);
     if (k.KeyF || k.PageDown || k.Minus) st.thr = Math.max(0, st.thr - dt * 0.6);

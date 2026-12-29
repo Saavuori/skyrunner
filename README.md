@@ -6,8 +6,8 @@ A flying game in the browser, built with [three.js](https://threejs.org/). Pick 
 
 ## How to play
 
-1. **Pick an aircraft.** All of them are yours from the start.
-2. **Pick where to start:** any island on the list, or tap *Map* and choose there. Or leave it as it is.
+1. **Pick where to start:** tap *Start from* for the list, the big islands first, each with its own sign, or tap *Map* and choose there. Or leave it as it is.
+2. **Pick an aircraft.** All of them are yours from the start; they open the same way, under the place.
 3. **Press Fly.** Full throttle, hold the runway's centre line, and ease the stick back at about 50 knots (55 in the Twin Runner).
 
 There is nothing you have to do. The arrow at the top points to the nearest strip you haven't landed on; follow it or don't. When you land and stop, a card says how the landing went, and you can fly on, take another aircraft or start somewhere else. The same choice is in the pause menu at any time, even in mid-air.
@@ -28,7 +28,9 @@ The fuel never runs out, so you can stay up for as long as you like, and land wh
 
 ## Places
 
-Fifteen islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. All of them are on the map from the start.
+Fifteen small islands lie in a chain, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, and beside each is a small practice island with a long, level runway. The first seven and their practice islands are on the map from the start, folded under *Small islands and practice strips* in the list. The chain goes on beyond them, with nothing near: it is left off free flying's map and list, and still there to fly to.
+
+**The map** is about the big islands. It opens on them and on where you are, each with its sign, its name and a line of what there is to see; where islands lie together the map says what the country is like. The small islands are quiet dots: point at one or tap it for its name, or zoom in.
 
 **The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 60 km east of Home Key, if you would rather fly there yourself.
 
@@ -50,7 +52,7 @@ The sea is lived in too. Schools of dolphins swim off Home Key; whichever way yo
 
 The map doesn't show everything. Land at a new strip and you may hear of a place no chart has: it appears as a dashed circle, and the rest is up to you. Some islands hide more than themselves. Whatever you find goes on your map, and any strip on it becomes a place to start from. Fly low along the shores: people lived here once and left houses, boats and camps behind, and crabs, small birds and turtles have the beaches to themselves.
 
-**On the map** (M, or the pause menu), tap a place and choose *Guide me there* to turn the arrow and the landing lights to it, or *Start from here*.
+**On the map** (M, or the pause menu), tap a place, on the map or in the list beside it, and choose *Guide me there* to turn the arrow and the landing lights to it, or *Start from here*.
 
 ## Landing
 
@@ -89,7 +91,7 @@ Settings has three control profiles. The flaps work themselves in all three, and
 
 Settings belong to the device and are shared by all three save slots.
 
-**Gamepad** (Xbox, PlayStation and most Bluetooth pads): left stick pitch and roll, right stick look around, RT and LT throttle up and down, LB and RB rudder, Y next camera (View: previous), d-pad up and down trim, d-pad left the Tide Runner's wheels, Start pause.
+**Gamepad** (Xbox, PlayStation and most Bluetooth pads): left stick pitch and roll, right stick look around, A (held) the wheel brakes, RT and LT throttle up and down, LB and RB rudder, Y next camera (View: previous), d-pad up and down trim, d-pad left the Tide Runner's wheels, Start pause. In the menus and on the map the d-pad moves from button to button, A presses it and B goes back.
 
 **Keyboard:**
 

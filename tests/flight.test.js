@@ -2143,14 +2143,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         // A: the wheel brakes for as long as it is held; in the pause menu it presses nothing, and leaves no brake behind
         s.auto.on = true; s.respawn(); run(30); s.st.thr = 0.5; press(0); run(10); out.brake = s.st.brake; press(0, false); run(10); out.off = !s.st.brake;
         press(0); run(2); press(9); run(2); press(9, false); run(2); out.menu = s.state; press(0, false); run(2); out.stillMenu = s.state; press(9); run(2); press(9, false); run(10); out.after = !s.st.brake && s.state === "fly";
+        // A on Resume, marked with the d-pad: it presses the button, and held on into the flight it is no brake until pressed again
+        s.auto.pedal = false; press(9); run(2); press(9, false); run(2); document.getElementById("bResume").focus(); press(0); run(20); out.byA = s.state === "fly" && !s.st.brake; press(0, false); run(2); press(0); run(10); out.again = s.st.brake; press(0, false); run(2);
         s.st.thr = 0; s.auto.on = false; s.autoReset();
         Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [] });
         run(2); out.gone = !s.pad.connected;
         s.save.profile = "arcade"; s.setCam("chase", true); s.respawn();
         return out;
     });
-    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.down === 0 && gp.brake && gp.off && gp.menu === "paused" && gp.stillMenu === "paused" && gp.after && gp.gone,
-        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT closes the throttle: ${gp.down}; A brakes ${gp.brake}, let go ${gp.off}, nothing left on after the menu ${gp.after}`);
+    check("gamepad controls", gp.connected && gp.a > 0.3 && gp.e < -0.2 && gp.thr > 0.5 && gp.cam === "cockpit" && gp.camBack === "chase" && gp.paused === "paused" && gp.resumed === "fly" && gp.down === 0 && gp.brake && gp.off && gp.menu === "paused" && gp.stillMenu === "paused" && gp.after && gp.byA && gp.again && gp.gone,
+        `left stick → aileron ${gp.a.toFixed(2)}, elevator ${gp.e.toFixed(2)}; RT → throttle ${Math.round(gp.thr * 100)}%; Y ${gp.cam}, View ${gp.camBack}; Start ${gp.paused}, again ${gp.resumed}; LT closes the throttle: ${gp.down}; A brakes ${gp.brake}, let go ${gp.off}, nothing left on after the menu ${gp.after}; A on Resume resumes without braking ${gp.byA}, then brakes ${gp.again}`);
     // Space is the brake in flight and nothing anywhere else: it presses no button that has the focus, in flight or in a menu,
     // and a text field keeps it
     await page.evaluate(() => { const s = window.__sky; s.auto.on = true; s.respawn(); s.setCam("chase", true); window.__spN = 0; window.__spT = performance.now(); window.__spRun = k => { for (let i = 0; i < k; i++) window.__raf(window.__spT + ++window.__spN * 1000 / 60); }; window.__spRun(30); s.st.thr = 0.5; window.__spRun(5); });
@@ -4195,7 +4197,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const addr = `http://localhost:${srv.address().port}/index.html`, no = await openGame(dp, addr);
         if (no) check("a game opened on the dinosaur island asks for its trees", false, no);
         else {
-            await dp.evaluate(async () => { await __sky.ready; const o = document.querySelector('#pMenu optgroup[label="Big islands"] option'), e = o.closest("select"); e.value = o.value; e.dispatchEvent(new Event("change", { bubbles: true })); });
+            await dp.evaluate(async () => { await __sky.ready; document.querySelector("#pMenu [data-unfold]").click(); document.querySelector("#pMenu .srow").click(); });
             await dp.goto("about:blank"); const again = await openGame(dp, addr);
             const da = again ? { again } : await dp.evaluate(async () => { const s = __sky; await s.ready; const t0 = performance.now(); for (let i = 0; i < 3; i++) window.__raf(t0 + i * 16); const c = s.sceneryState(); return { at: s.save.at, asked: c.pending + c.failed.length, far: s.epic.EL.views.has("blank") }; });
             check("a game opened on the dinosaur island asks for its trees", /^epic\.blank/.test(da.at) && da.far && da.asked > 20 && nerr.length === 0, `${JSON.stringify(da)}${nerr.length ? "; errors: " + nerr.join(" | ") : ""}`);
