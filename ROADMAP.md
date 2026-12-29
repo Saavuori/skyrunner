@@ -1721,7 +1721,7 @@ The flaps and the air brakes in the air work themselves as before, and the fligh
 - Silent glider, upside down, lowest loop and softest landing, each ending by skill rather than patience, with computer pilots flown by the tests.
 - Left out: time beside animals (with the dolphins it was fiddly and could not be flown the same way twice; beside a herd it is either frightening them or circling for as long as you like) and loops in a row (a good pilot never has to stop).
 
-## Veilcrown alive (version 102)
+## Veilcrown alive (version 103)
 
 The owner flew Veilcrown and asked where the animals were: 23 small deer stood like statues, mostly far from anywhere one flies.
 
