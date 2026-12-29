@@ -15,6 +15,7 @@ import { calibrateTilt, enableTilt, tilt } from "./tilt.js";
 import { PAD_MAP, PAD_NAMES, pad, pollPad } from "./gamepad.js";
 import { hapticsOn } from "./haptics.js";
 import { show, syncToggles } from "../game.js";
+import { board } from "../run.js";
 
 // ---------- the settings screen ----------
 // One screen, opened from the menu and the pause card, in tabs: Flying (the control profile, camera motion),
@@ -36,7 +37,7 @@ function render() {
     let body = "";
     if (tab === "flying") {
         body = `<p class="note">How much the game helps you fly. Change it any time${FREE ? "" : "; your progress doesn't depend on it"}.</p><div class="profiles">${Object.entries(PROFILES).map(([id, p]) => `<button class="prof${save.profile === id ? " sel" : ""}" data-profile="${id}"><b>${p.name}</b><i>${p.short}</i><span>${p.desc}</span></button>`).join("")}</div>
-            <div class="row">${btn("sMotion", `Camera motion: ${motionName(save.camera.motion)}`)}${btn("sInv", `Invert pitch: ${onOff(save.invert)}`)}</div>
+            <div class="row">${btn("sMotion", `Camera motion: ${motionName(save.camera.motion)}`)}${btn("sInv", `Invert pitch: ${onOff(save.invert)}`)}${FREE ? btn("sRec", `Record counter: ${onOff(!board.quiet)}`) : ""}</div>
             <p class="note">Camera motion: how much the views sway under g, shake in rough air and jolt on touchdown.</p>
             <h3 class="sec">Developer</h3><div class="row">${btn("sDev", `Developer mode: ${onOff(devMode())}`)}</div>
             <p class="note">${FREE ? "" : "Upgrades and aircraft cost nothing, to try them out; your coins stay as they are. "}The map shows every place, found or not, and you can teleport anywhere on it. Adding <b>?dev</b> to the address turns it on too.</p>`;
@@ -135,6 +136,7 @@ $("setCard").addEventListener("click", async e => {
         case "sBack": return close();
         case "sMotion": return set(() => { const m = save.camera.motion; save.camera.motion = m >= 1 ? 0.5 : m > 0 ? 0 : 1; });
         case "sInv": case "sInv2": return set(() => { save.invert = !save.invert; });
+        case "sRec": board.setQuiet(!board.quiet); return render();
         case "sHand": return set(() => { save.hand = save.hand === "left" ? "right" : "left"; applyLayout(); });
         case "sCurveReset": return set(() => Object.assign(I, { sens: 1, expo: 0.6, dead: 0, padDead: 0.12 }));
         case "sLayout": show(null); return startEdit(() => { show("pSettings"); render(); });

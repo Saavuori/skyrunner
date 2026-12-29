@@ -136,6 +136,7 @@ function pauseCard() {
 function openBoard(from) {
     view.face = "board"; view.from = from;
     const groups = el("div", "chtabs");
+    const note = view.group === "records" && !view.tab && el("p", "note", "Records count by themselves while you fly. Nothing to start.");
     for (const [id, label] of [["challenges", "Challenges"], ["records", "Records"]]) {
         const b = button("alt" + (id === view.group ? " sel" : ""), label, () => { view.group = id; view.tab = ""; openBoard(view.from); });
         b.setAttribute("aria-pressed", String(id === view.group)); groups.append(b);
@@ -173,10 +174,10 @@ function openBoard(from) {
             if (rows.childElementCount) body.append(el("h3", "", "Totals"), rows);
         }
     }
-    const row = el("div", "row"), up = button("main", "Back", () => view.tab ? (view.tab = "", openBoard(view.from)) : view.from === "result" && run.id ? showCard() : openList()); up.id = "chBack";
+    const row = el("div", "row"), up = button("main", "Back", () => view.tab && !(view.from === "result" && view.tab === run.id) ? (view.tab = "", openBoard(view.from)) : view.from === "result" && run.id ? showCard() : openList()); up.id = "chBack";
     row.append(up);
-    if (board.name) row.append(button("alt small", "Change name", e => { const f = nameField("Name", board.name, () => openBoard(view.from)); row.replaceWith(f, row); e.target.remove(); f.querySelector("input").focus(); }));
-    card(el("h2", "", view.tab ? table(view.tab).name : "Scoreboard"), view.tab ? null : groups, body, empty, row);
+    if (board.name || board.unnamed) row.append(button("alt small", board.name ? "Change name" : "Your name", e => { const f = nameField("Name", board.name, () => openBoard(view.from)); row.replaceWith(f, row); e.target.remove(); f.querySelector("input").focus(); }));
+    card(el("h2", "", view.tab ? table(view.tab).name : "Scoreboard"), view.tab ? el("p", "note", table(view.tab).tag || "") : groups, note, body, empty, row);
 }
 
 // the one line in flight: what counts now

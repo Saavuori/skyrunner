@@ -12,8 +12,8 @@ import { RIVALS } from "./data/rivals.js";
 export const BOARD_KEY = "skyrunner-v2-board", BOARD_VERSION = 1, TOP = 10, NAME_MAX = 12;
 // the tables there are now
 export const TABLES = [
-    ...CHALLENGES.map(c => ({ id: c.id, v: c.v, name: c.name, unit: "pt", low: false, craft: false, challenge: true })),
-    ...RECORDS.map(r => ({ id: r.id, v: r.v, name: r.name, unit: r.unit, low: r.low, craft: r.craft, challenge: false })),
+    ...CHALLENGES.map(c => ({ id: c.id, v: c.v, name: c.name, tag: c.tag, unit: "pt", low: false, craft: false, challenge: true })),
+    ...RECORDS.map(r => ({ id: r.id, v: r.v, name: r.name, tag: r.tag, unit: r.unit, low: r.low, craft: r.craft, challenge: false })),
 ];
 export const table = id => TABLES.find(t => t.id === id) || null;
 
@@ -22,7 +22,7 @@ export const cleanName = s => [...String(s ?? "").replace(/[\u0000-\u001f\u007f-
 
 // migrations of the board's own record: BOARD_MIGRATE[v] turns version v into v + 1
 export const BOARD_MIGRATE = {};
-const empty = () => ({ version: BOARD_VERSION, name: "", told: [], entries: [] });
+const empty = () => ({ version: BOARD_VERSION, name: "", told: [], quiet: false, entries: [] });
 const good = e => e && typeof e === "object" && typeof e.t === "string" && Number.isInteger(e.v) && Number.isFinite(e.score) && e.score >= 0;
 // an entry with only what it may hold
 function clean(e) {
@@ -31,7 +31,7 @@ function clean(e) {
     if (["bronze", "silver", "gold", ""].includes(e.medal)) o.medal = e.medal;
     return o;
 }
-const rivals = id => (RIVALS[id] || []).map(([name, score, measure]) => ({ t: id, v: table(id).v, name, score, measure, cpu: true, date: "", ac: "", help: "" }));
+const rivals = id => (RIVALS[id] || []).map(([name, score, measure]) => ({ t: id, v: table(id).v, name, score, measure, cpu: true, date: "", ac: "runner", help: "" }));
 const order = T => (a, b) => (T && T.low ? a.score - b.score : b.score - a.score) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 // The ten best of a table (kept by aircraft: of each aircraft), and each name's best, whatever its place, for the totals.
 // Tables and versions this game doesn't know are kept as they are.
@@ -54,17 +54,22 @@ export function parseBoard(text) {
         // (from a newer game: read what this one knows, and don't write over it)
         const newer = v > BOARD_VERSION;
         while (v < BOARD_VERSION) { o = BOARD_MIGRATE[v](o); v = o.version; }
-        return { version: BOARD_VERSION, name: cleanName(o.name), told: Array.isArray(o.told) ? o.told.filter(t => typeof t === "string").slice(0, 40) : [], entries: o.entries.filter(good).map(clean), newer };
+        return { version: BOARD_VERSION, name: cleanName(o.name), told: Array.isArray(o.told) ? o.told.filter(t => typeof t === "string").slice(0, 40) : [], quiet: o.quiet === true, entries: o.entries.filter(good).map(clean), newer };
     } catch (e) { return null; }
 }
 
 // store: localStorage, or anything with getItem and setItem
 export function makeBoard(store) {
     const load = () => { let t = null; try { t = store.getItem(BOARD_KEY); } catch (e) {} return (t != null && parseBoard(t)) || empty(); };
-    const save = b => { if (b.newer) return; try { const t = store.getItem(BOARD_KEY); if (t != null && !parseBoard(t)) store.setItem(BOARD_KEY + ".bad", t); store.setItem(BOARD_KEY, JSON.stringify({ version: b.version, name: b.name, told: b.told, entries: b.entries })); } catch (e) {} };
+    const save = b => { if (b.newer) return; try { const t = store.getItem(BOARD_KEY); if (t != null && !parseBoard(t)) store.setItem(BOARD_KEY + ".bad", t); store.setItem(BOARD_KEY, JSON.stringify({ version: b.version, name: b.name, told: b.told, quiet: b.quiet, entries: b.entries })); } catch (e) {} };
     const now = (b, id) => b.entries.filter(e => e.t === id && e.v === table(id).v);
     const api = {
         get name() { return load().name; },
+        // whether a result is still waiting for a name
+        get unnamed() { return load().entries.some(e => !e.name); },
+        // the line that counts along while a record is being flown: switched off in Settings
+        get quiet() { return load().quiet; },
+        setQuiet(q) { const b = load(); b.quiet = !!q; save(b); },
         // whether this is the first time challenge id is tried here (and from now on it is not)
         first(id) { const b = load(); if (b.told.includes(id)) return false; b.told.push(id); save(b); return true; },
         // the ten best of table id, the computer pilots (cpu: true) among them (kept by aircraft: of aircraft ac, or of all)
@@ -81,7 +86,7 @@ export function makeBoard(store) {
             const b = load(), T = table(rec.t), e = clean({ v: T.v, name: b.name, ...rec });
             if (!good(e)) return null;
             b.entries.push(e);
-            const mine = now(b, e.t).filter(o => !T.craft || o.ac === e.ac).sort(order(T)), list = [...mine, ...rivals(e.t)].sort(order(T)), at = list.indexOf(e);
+            const mine = now(b, e.t).filter(o => !T.craft || o.ac === e.ac).sort(order(T)), list = [...mine, ...rivals(e.t).filter(o => !T.craft || o.ac === e.ac)].sort(order(T)), at = list.indexOf(e);
             b.entries = trim(b.entries);
             save(b);
             // record: the best a person has flown; rank: its place among all that are shown (0: not among the ten)
