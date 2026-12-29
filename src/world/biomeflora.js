@@ -8,7 +8,7 @@ import { conform, kit, wantKit } from "./envkit.js";
 import { hasRelief } from "./scanground.js";
 import { PLAIN } from "../data/surfaces.js";
 import { FADE, LEAVES, ROW, fadeColor, fades, setFade } from "../render/fade.js";
-import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
+import { BITS, bandGeometry, freeBuffers, thinned, farShadows, impostorArray, impostorGeometry, impostorMaterial, impostorPictures, impostorShadowMesh, lookGain, uEye, uGain } from "./flora.js";
 import { getAsset, wantAsset } from "../assets.js";
 import { atHome } from "./origin.js";
 import { Patches, culled } from "../render/culled.js";
@@ -52,10 +52,9 @@ export const setBiomeImpostorNear = m => { uMesh.value = m; uWhole.value = m; };
 export function wantBiomeFlora() {
     if (BF.state !== "idle") return BF.loading;
     BF.state = "loading";
-    const ids = ["env.impostors", ...IMP_NAMES.map(p => "env.imp." + p), ...(normalsWanted() ? IMP_NAMES.map(p => "env.imp." + p + ".normal") : [])];
-    BF.loading = Promise.all([...KINDS.map(k => wantKit(k.model)), ...ids.map(wantAsset)]).then(got => {
+    BF.loading = Promise.all([impostorPictures(IMP_NAMES, gainOf, normalsWanted()), wantAsset("env.impostors"), ...KINDS.map(k => wantKit(k.model))]).then(got => {
         if (got.some(g => !g) || KINDS.some(k => !kit(k.model))) { BF.state = "failed"; console.warn("streamed plants: a model or picture is missing; the procedural shapes stay"); return false; }
-        try { start(); } catch (e) { BF.state = "failed"; console.warn("streamed plants couldn't start:", e); return false; }
+        try { start(got[0]); } catch (e) { BF.state = "failed"; console.warn("streamed plants couldn't start:", e); return false; }
         warmStart(); return true;
     }, e => { BF.state = "failed"; console.warn("streamed plants:", e); return false; });
     return BF.loading;
@@ -121,11 +120,10 @@ function pool(band, L) {
         frame(shadows, on) { for (const bm of meshes.values()) { bm.visible = on && bm.userData.live > 0; bm.castShadow = shadows; } },
     };
 }
-function start() {
+function start(P) {
     THIN = KINDS.map(k => thinned(kit(k.model)).length > 0);
     BF.pools = { near: pool("near", 0), mid: pool("mid", 1) };
-    const info = getAsset("env.impostors"), lit = normalsWanted() && IMP_NAMES.every(p => getAsset("env.imp." + p + ".normal"));
-    const arr = impostorArray("", lit ? "imp" : "impFlat", IMP_NAMES, gainOf), nArr = lit ? impostorArray(".normal", false, IMP_NAMES) : null;
+    const info = getAsset("env.impostors"), arr = impostorArray(P.col), nArr = P.nrm && impostorArray(P.nrm);
     const g = impostorGeometry(), m = impostorMaterial(arr, nArr, { mesh: uMesh, whole: uWhole, far: uFar, density: uDensity, gain: uGain, own: hasRelief() });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.name = "streamed plant impostors"; mesh.castShadow = false; mesh.receiveShadow = LOOK_NEW; mesh.visible = false;

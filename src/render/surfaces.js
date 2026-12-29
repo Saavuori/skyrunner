@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Fn, If, abs, clamp, dFdx, dFdy, float, floor, fract, int, luminance, max, mix, pow, select, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
-import { listedAsset, wantAsset } from "../assets.js";
+import { assetUrl, listedAsset } from "../assets.js";
+import { pix } from "./pixels.js";
 import { noiseTex } from "./sea.js";
 import { DEFAULT_LOOK, SURFACES, TIERS } from "../data/surfaces.js";
 import { tierOf } from "./tier.js";
@@ -29,34 +30,12 @@ export const LOOK_NEW = typeof location === "undefined" ? DEFAULT_LOOK === "new"
 export const SURF = { libs: new Map(), of: new Map(), files: new Set(), state: "none" };
 
 const myTier = () => tierOf(TIERS, "surfaces");
-const yieldFrame = () => new Promise(ok => setTimeout(ok, 0));
-let ctx = null;
-// the pixels of picture `img` drawn at w × h
-function pixels(img, w, h) {
-    if (!ctx) ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    ctx.canvas.width = w; ctx.canvas.height = h;
-    ctx.drawImage(img, 0, 0, w, h);
-    return ctx.getImageData(0, 0, w, h).data;
-}
 // a surface's pictures, unpacked: { color: RGB + height, data: normal x, y, roughness, occlusion (null on Balanced) }
 async function unpack(name, T) {
     const id = m => `env.surf.${name}_${m}`, small = T.size <= 512 && await listedAsset(id("a_512"));
-    const ids = [id(small ? "a_512" : "a"), id("h"), ...(T.data ? [id("m"), id("n")] : [])];
-    ids.forEach(i => SURF.files.add(i));
-    const [a, h, m, n] = await Promise.all(ids.map(wantAsset));
-    if (!a || !h || (T.data && !(m && n))) throw new Error(`${name} is missing`);
-    const S = SURFACES[name].big ? T.size * 2 : T.size, color = new Uint8Array(pixels(a.image, S, S)), H = pixels(h.image, S, S), k = S * S * 4;
-    for (let p = 0; p < k; p += 4) color[p + 3] = H[p];
-    let data = null;
-    if (T.data) {
-        const N = pixels(n.image, S, S * 2), M = pixels(m.image, S, S * 2);
-        data = new Uint8Array(k);
-        for (let p = 0; p < k; p += 4) { data[p] = N[p]; data[p + 1] = N[k + p]; data[p + 2] = M[p]; data[p + 3] = M[k + p]; }
-    }
-    // (the pictures are in the arrays now)
-    for (const t of [a, h, m, n]) if (t) { t.dispose(); }
-    await yieldFrame();
-    return { color, data };
+    const ids = { a: id(small ? "a_512" : "a"), h: id("h"), ...(T.data ? { m: id("m"), n: id("n") } : {}) }, U = {};
+    for (const k in ids) { SURF.files.add(ids[k]); U[k] = await assetUrl(ids[k]); if (!U[k]) throw new Error(`${name} is missing`); }
+    try { return await pix({ what: "scan", urls: U, S: SURFACES[name].big ? T.size * 2 : T.size }); } catch (e) { throw new Error(`${name} is missing (${e.message})`); }
 }
 function finish(t, srgb) {
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -86,7 +65,7 @@ export const surfaceSet = (base, names) => surfaceLibrary([...base, ...names]);
 async function build(names, T) {
     for (const n of names) if (!SURFACES[n]) throw new Error(`no surface called ${n}`);
     const S = SURFACES[names[0]].big ? T.size * 2 : T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;
-    for (let i = 0; i < names.length; i++) { const u = await unpack(names[i], T); col.set(u.color, i * k); if (dat) dat.set(u.data, i * k); }
+    await Promise.all(names.map(async (n, i) => { const u = await unpack(n, T); col.set(u.color, i * k); if (dat) dat.set(u.data, i * k); }));
     const color = finish(new THREE.DataArrayTexture(col, S, S, names.length), true), data = dat && finish(new THREE.DataArrayTexture(dat, S, S, names.length), false);
     return { names, color, data, tier: T, grads, layer: (name, o) => layer({ names, color, data, T }, name, o), dispose() { color.dispose(); if (data) data.dispose(); } };
 }

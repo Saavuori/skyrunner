@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
 import { GROUND_STATE, groundMaterial, splatWeights, wantGround, wantStrips } from "./ground.js";
-import { FL, bloomOf, impNormalIds, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, plantColour, setImpostorNear, modelAt, uEye } from "./flora.js";
+import { FL, bloomOf, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, plantColour, setImpostorNear, wantImpostors, modelAt, uEye } from "./flora.js";
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
 import { BF, biomeFloraHome, biomePlants, setBiomeImpostorNear } from "./biomeflora.js";
@@ -53,9 +53,10 @@ function start() {
     SC.pending++;
     wantStrips().then(() => { SC.pending--; if (SC.onStrips) SC.onStrips(); });
     // the plants and their impostors
-    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors"), ...PLANT_NAMES.map(p => askAsset("env.imp." + p)), ...impNormalIds().map(askAsset)]).then(() => {
+    SC.pending++; const far = wantImpostors().then(p => { SC.pending--; if (!p) SC.failed.add("env.imp"); return p; });
+    Promise.all([...PLANT_NAMES.map(p => ask(p)), askAsset("env.impostors")]).then(() => far).then(pictures => {
         for (const p of PLANT_NAMES) { const k = kit(p); if (k) for (const m of k.mats.values()) scanBark(m); }
-        if (floraStart()) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); } else FL.off = true;
+        if (floraStart(pictures)) { SC.applied.flora = true; FL.at.set(1e9, 0, 0); } else FL.off = true;
     });
     // the airfields
     Promise.all(AIRFIELD_MODELS.map(m => ask(m, m === "windsock" ? ["Sock"] : []))).then(() => {

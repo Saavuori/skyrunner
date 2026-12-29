@@ -22,7 +22,7 @@ const MANIFEST = asked && new URL(asked, location.href).origin === location.orig
 // what the loading screen shows: required files done (loaded or given up) out of required files
 export const loading = { done: 0, total: 0, failed: [], late: [], manifest: null };
 // got: what has arrived (null for a failure); want: a promise for every file in the manifest, kept when it settles
-const got = new Map(), want = new Map(), begin = new Map();
+const got = new Map(), want = new Map(), begin = new Map(), urls = new Map();
 let listed = null, starter = null, parsedOk;
 // settles once the manifest has been read (or couldn't be)
 const parsed = new Promise(ok => parsedOk = ok);
@@ -33,6 +33,8 @@ export const whenAsset = async id => { await parsed; return want.get(id) || null
 // the same, but a background file is fetched now rather than in its turn: for what the player needs next (the
 // aircraft just picked in the hangar)
 export const wantAsset = async id => { await parsed; if (starter) starter(id); return want.get(id) || null; };
+// a file's address, for what reads it by itself (render/pixels.js), or null if it isn't listed
+export const assetUrl = async id => { await parsed; return urls.get(id) || null; };
 // is id in the manifest at all (once it has been read)
 export const listedAsset = async id => { await parsed; return want.has(id); };
 
@@ -79,6 +81,7 @@ async function load(a, url) {
             const { TextureLoader, SRGBColorSpace } = await import("three");
             const t = await new TextureLoader().loadAsync(url);
             if (a.color !== false) t.colorSpace = SRGBColorSpace;
+            t.userData.url = url;
             return t;
         }
         case "json": return (await fetchOk(url)).json();
@@ -115,6 +118,7 @@ async function loadAll(onProgress) {
     loading.manifest = { url: MANIFEST, version: man.version, n: man.assets.length };
     const base = new URL(MANIFEST, location.href);
     const list = man.assets.filter(a => a && a.id && a.path);
+    for (const a of list) { const u = new URL(a.path, base); u.searchParams.set("v", a.version ?? man.version ?? 1); urls.set(a.id, u.href); }
     // every file gets its promise now (whenAsset can wait on a background one); start() sets it loading
     for (const a of list) if (!want.has(a.id)) want.set(a.id, new Promise(ok => begin.set(a.id, () => {
         const url = new URL(a.path, base);

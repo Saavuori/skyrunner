@@ -6,7 +6,8 @@ import { lin } from "../render/graphics.js";
 import { floor, noiseTex, seaU, texOrigin } from "../render/sea.js";
 import { EXPOSURE } from "../render/tone.js";
 export { splatWeights } from "./splat.js";
-import { getAsset, listedAsset, wantAsset } from "../assets.js";
+import { assetUrl, getAsset, listedAsset, wantAsset } from "../assets.js";
+import { pix } from "../render/pixels.js";
 import { tierOf } from "../render/tier.js";
 
 // ---------- the ground: the Blender texture sets (assets/env/textures) splatted by height, slope and moisture ----------
@@ -40,8 +41,6 @@ const wantTex = async (set, map) => wantAsset(await groundTexId(set, map));
 export const groundFiles = () => [...CHOSEN.values()];
 // the sets the ground uses, in array order
 function groundSets() { const s = new Set(); for (const t of Object.values(GROUND)) for (const k of SLOTS) s.add(t[k]); return [...s]; }
-const yieldFrame = () => new Promise(ok => setTimeout(ok, 0));
-function pixels(img, S, ctx) { ctx.clearRect(0, 0, S, S); ctx.drawImage(img, 0, 0, S, S); return ctx.getImageData(0, 0, S, S).data; }
 // loads the sets and builds the arrays; resolves true once the ground can be splatted, false if it can't
 let building = null;
 export function wantGround() {
@@ -50,21 +49,12 @@ export function wantGround() {
         try {
             ARR.state = "loading";
             const sets = groundSets(), tier = tierOf(TIERS, "scenery"), S = tier.ground.size, NS = Math.min(512, S);
-            // the normal maps only where the tier draws them (not on Balanced: a phone needn't fetch them)
-            const maps = await Promise.all(sets.map(s => Promise.all(["color", "orm", "normal"].map(m => m !== "normal" || tier.ground.normals ? wantTex(s, m) : null))));
-            const macro = await wantAsset("env.tex.ground_macro");
-            if (maps.some(m => !m[0] || !m[1]) || !macro) throw new Error("a ground texture is missing");
-            const c = document.createElement("canvas"); c.width = c.height = S;
-            const g = c.getContext("2d", { willReadFrequently: true });
-            const col = new Uint8Array(S * S * 4 * sets.length);
-            const nrm = maps.every(m => m[2]) ? new Uint8Array(NS * NS * 4 * sets.length) : null;
-            for (let i = 0; i < sets.length; i++) {
-                const a = pixels(maps[i][0].image, S, g), o = pixels(maps[i][1].image, S, g), base = i * S * S * 4;
-                // colour × occlusion in RGB, roughness in A
-                for (let p = 0; p < S * S * 4; p += 4) { const ao = 0.35 + 0.65 * o[p] / 255; col[base + p] = a[p] * ao; col[base + p + 1] = a[p + 1] * ao; col[base + p + 2] = a[p + 2] * ao; col[base + p + 3] = o[p + 1]; }
-                if (nrm) { c.width = c.height = NS; nrm.set(pixels(maps[i][2].image, NS, g), i * NS * NS * 4); c.width = c.height = S; }
-                await yieldFrame();
-            }
+            // (the normal maps only where the tier draws them, not on Balanced: a phone needn't fetch them). Unpacked in workers, render/pixelwork.js
+            const url = async (s, m) => { const u = await assetUrl(await groundTexId(s, m)); if (!u) throw new Error("a ground texture is missing"); return u; };
+            const [macro, ...done] = await Promise.all([wantAsset("env.tex.ground_macro"), ...sets.map(async s => pix({ what: "set", S, NS, urls: { color: await url(s, "color"), orm: await url(s, "orm"), normal: tier.ground.normals ? await url(s, "normal") : null } }))]);
+            if (!macro) throw new Error("a ground texture is missing");
+            const col = new Uint8Array(S * S * 4 * sets.length), nrm = done.every(d => d.nrm) ? new Uint8Array(NS * NS * 4 * sets.length) : null;
+            done.forEach((d, i) => { col.set(d.col, i * S * S * 4); if (nrm) nrm.set(d.nrm, i * NS * NS * 4); });
             const arr = (data, size, srgb) => {
                 const t = new THREE.DataArrayTexture(data, size, size, sets.length);
                 t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -173,4 +163,9 @@ export function stripMaps(kind) {
     for (const t of [c, n, o]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; t.needsUpdate = true; }
     return { map: c, normalMap: n, roughnessMap: o };
 }
-export const wantStrips = () => Promise.all(Object.values(STRIP_SETS).flatMap(s => ["color", "normal", "orm"].map(m => wantTex(s, m))));
+// (and the mean colour of each, which the strips' own is worked out by, world/airfield.js)
+export const wantStrips = () => Promise.all(Object.values(STRIP_SETS).flatMap(s => ["color", "normal", "orm"].map(async m => {
+    const t = await wantTex(s, m);
+    if (t && m === "color" && !t.userData.mean && t.userData.url) try { t.userData.mean = (await pix({ what: "mean", url: t.userData.url })).mean; } catch (e) { /* worked out there */ }
+    return t;
+})));
