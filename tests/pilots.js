@@ -3,6 +3,9 @@
 // flight is the same at any frame rate: PILOTS[challenge](skill) -> pilot(t, st, ctl), for window.__sky.challenges.run.pilot.
 // What they score is what the computer pilots on the board have (src/data/rivals.js): tests/challenges.test.js holds the two
 // together.
+// (the rudder is worked in the steps too, as Arcade's turn coordinator would: what a player's input does is read once a frame,
+// and the flight must come out the same at any frame rate)
+const RUDDER = (st, ctl) => { if (st.wheels === 0) ctl.r = Math.max(-0.8, Math.min(0.8, 8 * (st.beta || 0))); };
 window.PILOTS = {
     // spot landing: a glide path to an aim point, speed held with the throttle, a flare
     spot(skill) {
@@ -19,6 +22,7 @@ window.PILOTS = {
             const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q), r = new st.pos.constructor(1, 0, 0).applyQuaternion(st.q);
             const vx = -st.vel.x * G.dir.z + st.vel.z * G.dir.x, off = x - K.cross * Math.min(1, t / 8);
             const bank = c(-(off * 0.012 + vx * 0.09)) * 0.3, now = Math.asin(c(-r.y));
+            RUDDER(st, ctl);
             if (st.wheels === 0) ctl.a = c((bank - now) * 2.2);
             else { ctl.a = c(-(off * 0.08 + vx * 0.2)); ctl.e = K.flare ? 0.15 : 0; ctl.r = c(-(off * 0.06 + vx * 0.2)); }
             st.thr = st.wheels > 0 || (flaring && d > -40) ? 0 : Math.max(0, Math.min(1, 0.28 + (K.v - V) * 0.08 + (path - h) * 0.012));
@@ -34,13 +38,14 @@ const FLY = (M, st, ctl, x, y, z, v, o = {}) => {
     const bank = Math.max(-0.7, Math.min(0.7, Math.atan(V * V * 2 * Math.sin(err) / (D * 9.81)) * (o.turn || 2.2) / 2)), now = Math.asin(c(-r.y));
     const rate = (now - (M.b ?? now)) * 240; M.b = now;
     ctl.a = c((bank - now) * 3 - rate * 0.6);
+    RUDDER(st, ctl);
     const vy = Math.max(-10, Math.min(5, (y - st.pos.y) * (o.kh || 0.6) * Math.min(1, 60 / D * 1) + (y - st.pos.y) * (V / Math.max(D, 40))));
     const ay = (vy - st.vel.y) - (st.vel.y - (M.vy ?? st.vel.y)) * 240 * 0.5; M.vy = st.vel.y;
     ctl.e = Math.max(-0.5, Math.min(0.7, ay * (o.ke || 0.07) + (1 / Math.cos(now) - 1) * 0.8));
     st.thr = Math.max(0, Math.min(1, (o.thr || 0.35) + (v - V) * 0.08 + Math.max(0, vy) * 0.08 + Math.min(0, vy) * 0.02));
 };
 PILOTS.gates = skill => {
-    const K = { poor: { miss: 8, high: 5, v: 37, turn: 2.2, look: 90 }, clumsy: { miss: 13, high: 9, v: 34, turn: 1.8, look: 100 }, ordinary: { miss: 6, high: 4, v: 39, turn: 2.4, look: 95 }, good: { miss: 0.5, high: 0, v: 46, turn: 3, look: 90 } }[skill];
+    const K = { poor: { miss: 8, high: 5, v: 35.5, turn: 2.2, look: 90 }, clumsy: { miss: 13, high: 9, v: 34, turn: 1.8, look: 100 }, ordinary: { miss: 6, high: 4, v: 39, turn: 2.4, look: 95 }, good: { miss: 0.5, high: 0, v: 46, turn: 3, look: 90 } }[skill];
     const M = {};
     return (t, st, ctl) => {
         const R = window.__sky.challenges.run, G = R.G, P = [[G.start.x, G.start.z, G.start.y], ...G.gates.map(g => [g.x, g.z, (g.y[0] + g.y[1]) / 2])];
