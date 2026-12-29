@@ -25,7 +25,7 @@ import { tierOf } from "../render/tier.js";
 // as it rolls fast; of the colour of what it rolls on. A float or a hull meeting the water throws up white, and a ring spreads
 // from each. Only drawn: read from the flight's state once a frame, and nothing in the flight reads it.
 const off = [0, 0, 0], due = [0, 0, 0], _w = new V3(), _s = new V3(), _was = new V3(), B = {}, NEAR = { x: 1e9, z: 0, f: null, kind: "earth" };
-let sink = 0, dry = 9;
+let sink = 0, dry = 9, braking = false;
 export const TOUCH = { kind: null, bursts: 0, splashes: 0, wade: 0 };   // (for the tests)
 const wetWas = [0, 0, 0, 0], dropDue = [0, 0, 0, 0], DROP = [0.95, 0.98, 1], _d = new V3();
 let ringT = 0, soundT = 0, bodyWas = 0, bodyDue = 0;
@@ -186,10 +186,15 @@ export function touchFrame(dt, state, level) {
             TOUCH.kind = kind; TOUCH.bursts++;
         }
         const k = smooth(THROW.v[0], THROW.v[1], V);
-        due[i] += dt * K.roll * share * T.share * k;
+        // (a braked wheel tears up more of a loose surface)
+        due[i] += dt * K.roll * share * T.share * k * (st.brake && !WHEELS[i].nose && kind !== "paved" ? 2 : 1);
         // (set down along the way rolled this frame, so that the trail has no gaps at any speed or frame rate)
         for (const n = Math.floor(due[i]); due[i] >= 1; due[i]--) { const b = n > 1 ? Math.random() * dt : 0; dust(1, K, _w.x - st.vel.x * b, h + 0.08, _w.z - st.vel.z * b, { v, out: 0.9, wind, ground: h, thick: 0.45 + 0.55 * k, size: 0.7 + 0.4 * k }); }
     }
+    // the tyres' short chirp as the brakes bite on tarmac
+    const bite = st.brake && st.wheels > 0 && V > 8;
+    if (bite && !braking && dt > 0 && groundKind(st.pos.x, st.pos.z, groundAt(st.pos.x, st.pos.z)) === "paved") noiseBurst(0.18, 0.09, 3400);
+    braking = bite;
     if (dt > 0) wading(dt, few);
     // the floats, or the hull
     if (!st.afloat) dry += dt;

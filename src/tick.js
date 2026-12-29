@@ -25,6 +25,8 @@ import { WATER } from "./data/shallows.js";
 import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
+import { auto } from "./ui/auto.js";
+import { PAD_MAP, PAD_NAMES, pad } from "./ui/gamepad.js";
 import { DRIFT_OK, arrive, crash, dist2, flash, jolt, meas, msgT, pastThreshold, runwayUnder, setMeterT, state, target, tookOff, touchWord } from "./game.js";
 import { seaLifeAt } from "./life/opensea.js";
 import { active, challengeStep, run } from "./run.js";
@@ -208,6 +210,18 @@ function metAtSea(dt) {
     }
 }
 let waded = false, stuck = 0;
+// how to brake, said at a touchdown until the player has done it at a few landings (save.braked, a setting of the device)
+const LEARNT = 3;
+let braked = false;
+function brakeHint() {
+    if ((save.braked || 0) >= LEARNT) return "";
+    const what = pad.connected ? PAD_NAMES[PAD_MAP.buttons.brake] : document.body.classList.contains("mouse") ? "Space" : "Brake";
+    return ` Hold ${what} to brake.`;
+}
+function countBraking(V) {
+    if (st.airT > 1.5) braked = false;
+    else if (!braked && st.tdT <= 0 && auto.pedal && st.brake && V > 8 && meas.kind === "landing") { braked = true; if ((save.braked || 0) < LEARNT) { save.braked = (save.braked || 0) + 1; persist(); } }
+}
 export function gameTick(dt) {
     readControls(dt);
     // whole steps only; the tiny allowance stops 1/30 s × 240 = 7.999… from leaving a step behind
@@ -275,14 +289,15 @@ export function gameTick(dt) {
             const dr = st.lastDrift = st.drift, side = dr > sideLimit();
             st.lastHeavy = sk > sinkLimit() || side;
             if (st.lastHeavy) buzzGear();
-            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: ${FREE ? "hard on the gear" : "the gear took a side load and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.`, 5);
-            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out${FREE ? "" : " and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.`, 4);
-            else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.`, 4);
-            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}. Throttle all the way down and it brakes by itself.`, 3);
+            if (side) flash("Heavy landing", `Touched down sliding sideways at ${dr.toFixed(1)} m/s: ${FREE ? "hard on the gear" : "the gear took a side load and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Straighten the nose with the rudder just before touchdown, and hold the upwind wing down.${brakeHint()}`, 5);
+            else if (st.lastHeavy) flash("Heavy landing", `${sk.toFixed(1)} m/s: the gear bottomed out${FREE ? "" : " and needs repairs"}${st.cargo ? ", and some cargo broke" : ""}. Flare more: ease back just above the runway.${brakeHint()}`, 4);
+            else if (dr >= DRIFT_OK) flash("Sideways touchdown", `${dr.toFixed(1)} m/s of drift, ${sk.toFixed(1)} m/s sink${past}. Kick the nose straight with the rudder just before the wheels touch.${brakeHint()}`, 4);
+            else flash(touchWord(sk, dr), `${sk.toFixed(1)} m/s sink${past}.${brakeHint()}`, 3);
         }
     }
     // (the rest is the flight's own: the arrival, the cues, the words about where you are)
     if (active()) return;
+    countBraking(V);
     if (V > 4) st.parked = false;
     // dead in the water (drowned engine, or nothing under the wheels) and going nowhere: the way out is said, and said again
     stuck = st.inWater && V < 1 && (st.engineOut || !st.wheels) ? stuck + dt : 0;

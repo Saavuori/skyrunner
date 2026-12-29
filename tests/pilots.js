@@ -9,7 +9,7 @@ const RUDDER = (st, ctl) => { if (st.wheels === 0) ctl.r = Math.max(-0.8, Math.m
 window.PILOTS = {
     // spot landing: a glide path to an aim point, speed held with the throttle, a flare
     spot(skill) {
-        const K = { pip: { aim: 90, flare: 0.2, cross: 9, v: 33 }, tansy: { aim: 40, flare: 0, cross: 6, v: 33 }, bram: { aim: -48, flare: 0.6, cross: 2.5, v: 30 }, ottilie: { aim: -171, flare: 1, cross: 0, v: 27 } }[skill];
+        const K = { pip: { aim: 90, flare: 0.2, cross: 9, v: 33 }, tansy: { aim: 40, flare: 0, cross: 6, v: 33 }, bram: { aim: -60, flare: 0.6, cross: 2.5, v: 30 }, ottilie: { aim: -162, flare: 1, cross: 0, v: 27 } }[skill];
         const c = v => Math.max(-1, Math.min(1, v));
         return (t, st, ctl) => {
             const R = window.__sky.challenges.run, G = R.G, d = (st.pos.x - G.mark.x) * G.dir.x + (st.pos.z - G.mark.z) * G.dir.z, x = -(st.pos.x - G.mark.x) * G.dir.z + (st.pos.z - G.mark.z) * G.dir.x;
@@ -25,6 +25,8 @@ window.PILOTS = {
             RUDDER(st, ctl);
             if (st.wheels === 0) ctl.a = c((bank - now) * 2.2);
             else { ctl.a = c(-(off * 0.08 + vx * 0.2)); ctl.e = K.flare ? 0.15 : 0; ctl.r = c(-(off * 0.06 + vx * 0.2)); }
+            // (the brakes are the player's: the good ones use them as the wheels touch, through the game's own auto.foot)
+            window.__sky.auto.foot = st.wheels > 0 && K.flare > 0;
             st.thr = st.wheels > 0 || (flaring && d > -40) ? 0 : Math.max(0, Math.min(1, 0.28 + (K.v - V) * 0.08 + (path - h) * 0.012));
         };
     },

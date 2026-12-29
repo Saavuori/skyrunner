@@ -7,13 +7,13 @@ export const VERSION = 1;
 // table id: [name, score, the thing in words]
 export const RIVALS = {
     spot: [
-        ["Pip", 198, "128 m past the line"], ["Tansy", 500, "80 m past the line"], ["Bram", 849, "38 m past the line"], ["Ottilie", 903, "23 m past the line"],
+        ["Pip", 152, "105 m past the line"], ["Tansy", 447, "49 m past the line"], ["Bram", 823, "15 m past the line"], ["Ottilie", 907, "9.9 m past the line"],
     ],
     gates: [
         ["Pip", 106, "65.1 s"], ["Tansy", 459, "55.6 s"], ["Bram", 633, "50.9 s"], ["Ottilie", 920, "43.2 s"],
     ],
     skim: [
-        ["Pip", 66, "526 m under 8 m"], ["Tansy", 453, "1,386 m under 8 m"], ["Bram", 636, "1,445 m under 8 m"], ["Ottilie", 947, "1,493 m under 8 m"],
+        ["Pip", 54, "356 m under 8 m"], ["Tansy", 303, "786 m under 8 m"], ["Bram", 540, "798 m under 8 m"], ["Ottilie", 932, "850 m under 8 m"],
     ],
     low: [],
     landing: [],

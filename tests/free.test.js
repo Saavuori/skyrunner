@@ -37,14 +37,15 @@ function helpers() {
             }
             return out;
         },
-        // rolled to a stop on the strip `at` after a real touchdown: put a metre over it at landing speed, throttle closed: it brakes by itself
+        // rolled to a stop on the strip `at` after a real touchdown: put a metre over it at landing speed, throttle closed, Space held on the ground
         land(at) {
             const s = window.__sky, st = s.st;
             s.save.at = at; s.free.flyNow(); s.setWeather("calm"); s.setWind(0);
             const is = s.islandOf(at), f = { x: -2 * (st.q.x * st.q.z + st.q.w * st.q.y), z: -(1 - 2 * (st.q.x ** 2 + st.q.y ** 2)) }, v = s.stallV(s.AC[s.save.plane].mass, 0) * 1.1;
             st.pos.x += f.x * 60; st.pos.z += f.z * 60; st.pos.y += 1.2; st.vel.set(f.x * v, -0.5, f.z * v); st.airT = 5; st.wheels = 0; st.parked = false; st.fuel = 3;
             s.meas.kind = "air";
-            for (let i = 0; i < 60 * 60 && s.state === "fly"; i++) { if (st.wheels > 0) st.thr = 0; s.tick(1 / 60); }
+            for (let i = 0; i < 60 * 60 && s.state === "fly"; i++) { if (st.wheels > 0) { st.thr = 0; s.keys.Space = true; } s.tick(1 / 60); }
+            delete s.keys.Space;
             return { state: s.state, panel: this.on(), at: s.save.at, fuel: st.fuel, cap: s.SP.cap, roll: s.meas.td ? Math.round(Math.hypot(st.pos.x - s.meas.td.x, st.pos.z - s.meas.td.z)) : null, len: is.rw.len };
         },
         // full power from the start of the strip until it flies: the run, or null

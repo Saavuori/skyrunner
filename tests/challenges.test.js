@@ -68,7 +68,7 @@ async function pure(check) {
         check("the skimmer counts metres along the line, more the lower, whatever the speed, and a wheel in the water costs", low.points > high.points && high.points > 0 && over.points === 0 && dipped.points < low.points && dipped.parts.some(p => /splash/.test(p.label)) && Math.abs(slow.points - low.points) <= 3,
             `4 m ${low.points}, 6 m ${high.points}, 20 m ${over.points}, with a splash ${dipped.points}, slower ${slow.points}`);
         const n = r => +r.parts.find(p => /narrows/.test(p.label)).label.split(" ")[0];
-        check("a pair of buoys passed between and low doubles the points for a while; too high or beside them, nothing", n(threaded) === c.narrows.at.length && n(low) === 0 && n(beside) === 0 && threaded.points > beside.points * 1.2, `${n(threaded)} threaded ${threaded.points}, beside them ${beside.points}, at 4 m ${n(low)} narrows`);
+        check("a pair of buoys passed between and low doubles the points for a while; too high or beside them, nothing", n(threaded) === c.narrows.at.length && n(low) === 0 && n(beside) === 0 && threaded.points > beside.points + 100, `${n(threaded)} threaded ${threaded.points}, beside them ${beside.points}, at 4 m ${n(low)} narrows`);
     }
     // the board
     {
