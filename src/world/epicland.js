@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
-import { SHADOWS, hazeOf, hemi, sun } from "../render/sky.js";
+import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { floorPaint, underWater, sunkLight, washUp, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
 import { reefFrame, reefInfo } from "./reefheads.js";
@@ -29,7 +29,7 @@ import { landNodes, landScans } from "./epicground.js";
 import { LN } from "./land.js";
 import { hasRelief } from "./scanground.js";
 import { skin } from "./isleskin.js";
-import { VIEW } from "../data/isleview.js";
+import { FAR, VIEW } from "../data/isleview.js";
 import { caveFrame, dropCave, makeCaveView, redress } from "./caveview.js";
 import { dropIce, iceFrame, makeIce } from "../render/ice.js";
 import { tier, tierOf } from "../render/tier.js";
@@ -100,7 +100,9 @@ function pumpHere() {
 
 // ---------- the haze over something tall ----------
 // The haze lies low, so a mountain's top stands out of it: the haze between the eye and a point is thinned by how much of
-// the way is above it (the mean, up the line of sight, of the thinning the weather gives a camera that high)
+// the way is above it (the mean, up the line of sight, of the thinning the weather gives a camera that high). In clear
+// weather an island far off comes through less of it still (src/data/isleview.js FAR), so that its shape can be told
+const farWeight = d => smoothstep(FAR.from, FAR.to, d);
 const HZ0 = 120, HZ = 1100;
 export const tallHaze = (() => {
     const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
@@ -108,8 +110,16 @@ export const tallHaze = (() => {
     // (level with the eye the mean is the thinning at that height: 1 there drew a bright line across the mountains, 8 m tall)
     const level = float(1).div(max(hi.add(lo).mul(0.5).sub(HZ0), 0).div(HZ).add(1));
     const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), level).div(here).min(1);
-    return hazeOf(positionView.z.negate().mul(m));
+    const far = positionView.z.negate(), clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), share = mix(float(FAR.low), float(FAR.haze), smoothstep(0, FAR.foot, positionWorld.y));
+    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear))));
+    // (and wholly into the haze before the camera's reach ends, or it would be cut there in full view)
+    return mix(h, float(1), smoothstep(cameraFar.mul(FAR.fade[0]), cameraFar.mul(FAR.fade[1]), far));
 })();
+// far off, white sand and rock are no brighter than the air round them lets them be: a land's light, not paper's
+const farDim = c => {
+    const seen = positionWorld.sub(cameraPosition), sky = luminance(hazeColor(normalize(seen))).mul(FAR.white), lum = max(luminance(c), 0.0001);
+    return c.mul(mix(float(1), min(float(1), sky.div(lum)), farWeight(length(seen))));
+};
 
 // A rough surface seen against the light: three.js has any material mirror all of the light at a grazing angle, which put a
 // pale sheen over crowns and grass towards the sun. Leaves hide it among each other: only k of it is left
@@ -252,7 +262,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         const bent = normalize(N.add(lump).add(crags).add(fineN));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(F ? normalize(mix(bent, normalize(N.add(F.bump)), sunk)) : bent, 0)).xyz);
     }
-    m.afterLight = U.warm ? c => underWater(c, W, { caustics: !!lib }) : c => mix(c, abyss, smoothstep(0.5, 15, y.negate()));
+    m.afterLight = U.warm ? c => farDim(underWater(c, W, { caustics: !!lib })) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, y.negate())));
     if (U.warm) sunkLight(m, m.colorNode.rgb, W);
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
@@ -265,7 +275,7 @@ const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.s
 function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
-    m.afterLight = U.warm ? c => underWater(c, positionWorld) : c => mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate()));
+    m.afterLight = U.warm ? c => farDim(underWater(c, positionWorld)) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
     if (U.warm) sunkLight(m, n.color.rgb, positionWorld);
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
@@ -562,9 +572,9 @@ export function epicWooded(isle) {
     return true;
 }
 // Three.js puts a material's shader together when it is first drawn: 80 to 140 ms for an island's ground, as much again for its rock, a jerk in
-// flight. So at quiet moments (parked, paused, in a menu) islands further off than usual are made too, the nearest first and one at a time, and
-// each of their materials is drawn once: far off, a frame or so, a few pixels at most. In flight they are there.
-const QUIET = 62000, QUIET_DROP = 75000;   // m from its shore
+// flight. So at quiet moments (parked, paused, in a menu) islands that may be flown to are made ahead (choose, below), one at a time, and each
+// of their materials is drawn once: far off, a frame or so, a few pixels at most. In flight they are there.
+const QUIET = 62000;   // m from its shore: none is made ahead from further off
 const materialsOf = V => { const M = new Map(); V.group.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.geometry && (o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position || {}).count) && !(o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) && !M.has(o.material)) M.set(o.material, o); }); return M; };
 let shown = null;
 function unshow() { if (!shown) return; const { o, up, cull } = shown; shown = null; o.frustumCulled = cull; for (const [q, v] of up) q.visible = v; }
@@ -582,22 +592,52 @@ function warm() {
         }
     }
 }
-export function epicFrame(cam, t, dt, quiet = false) {
+// Which islands are built. Every one near (its strips and rock are needed, whatever the haze says), and every one that
+// the eye could make out: the haze lies low (tallHaze), so a mountain shows from further off than a plain of sand. Past
+// that only up to BUILD.ahead are held, made ready at quiet moments, the nearest and those ahead of the aircraft first.
+// (in the clearest weather, whatever the weather is now: an island is never dropped because a cloud went round you)
+const thin = y => Math.min(y, HZ0) + Math.log(Math.max(y - HZ0, 0) / HZ + 1) * HZ;
+function seenShare(isle, x, y, z) {
+    const d = Math.hypot(x - isle.X, z - isle.Z), yc = Math.max(y, 0), top = isle.D.top, lo = Math.min(yc, top), hi = Math.max(yc, top);
+    const here = 1 / (Math.max(yc - 300, 0) / 700 + 1), level = 1 / (Math.max((hi + lo) / 2 - HZ0, 0) / HZ + 1);
+    // (and the thinning of islands far off, src/data/isleview.js FAR, as for a point well up the island)
+    const w = Math.min(1, Math.max(0, (d - FAR.from) / (FAR.to - FAR.from))), share = 1 + (FAR.haze - 1) * w * w * (3 - 2 * w);
+    const q = d * BUILD.haze * share * Math.min(1, (hi - lo > 4 ? (thin(hi) - thin(lo)) / (hi - lo) : level) / here);
+    return Math.exp(-q * (q * 0.6 + 0.5));
+}
+const nearOf = isle => (VIEW[isle.key] || {}).near || BUILD.near;
+const ahead = new THREE.Vector3();
+// what there is to hold: [the islands that must be there, the others, the best first]
+function choose(cam, heading) {
+    const must = new Set(), rest = [];
+    for (const isle of epicIsles) {
+        const V = EL.views.get(isle.key), dx = isle.X - cam.x, dz = isle.Z - cam.z, c = Math.hypot(dx, dz), d = c - isle.D.R;
+        // (one held already is let go a little later than it was taken up)
+        if (EL.want.has(isle.key) || d < (V ? BUILD.always + 3000 : BUILD.always) || (d < (V ? BUILD.drop : nearOf(isle)) && seenShare(isle, cam.x, cam.y, cam.z) >= BUILD.least * (V ? 0.4 : 1))) must.add(isle);
+        else if (d < QUIET) rest.push([d - BUILD.lean * (heading ? (dx * heading.x + dz * heading.z) / Math.max(c, 1) : 0), isle]);
+    }
+    return [must, rest.sort((a, b) => a[0] - b[0]).map(r => r[1])];
+}
+export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     unshow();
-    const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
+    const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) { seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); return; }
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
+    const heading = nose ? ahead.set(0, 0, -1).applyQuaternion(nose).setY(0).normalize() : null;
+    const [must, rest] = choose(cam, heading);
+    // the ones held but not needed: as many as there is room for stay, the best first
+    let room = BUILD.ahead - must.size;
+    for (const isle of rest) { const V = EL.views.get(isle.key); if (V && room-- <= 0) dropView(V); }
+    for (const V of [...EL.views.values()]) if (!must.has(V.isle) && !rest.includes(V.isle)) dropView(V);
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
-        const held = EL.want.has(isle.key);
-        if (!V && (held || d < ((VIEW[isle.key] || {}).near || BUILD.near))) V = makeView(isle);
-        else if (V && !held && d > (V.early ? QUIET_DROP : BUILD.drop)) { dropView(V); continue; }
-        if (!V) { if (idle && d < QUIET && (!next || d < next[0])) next = [d, isle]; continue; }
+        if (!V && must.has(isle)) V = makeView(isle);
+        if (!V) continue;
         V.near = d; V.at.copy(cam); V.tick = tick;
-        V.within = d < (V.within ? BUILD.drop : (VIEW[isle.key] || {}).near || BUILD.near);   // (near enough for its strips: main.js)
+        V.within = d < (V.within ? BUILD.drop : nearOf(isle));   // (near enough for its strips: main.js)
         if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
         V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
@@ -616,7 +656,7 @@ export function epicFrame(cam, t, dt, quiet = false) {
     const wet = [...EL.views.values()].filter(V => V.U.warm && V.drawn.size && V.group.visible).sort((a, b) => a.near - b.near);
     seaGlass(wet.map(V => V.isle)); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null); seaReef(wet.length ? wet[0].isle : null);
     reefFrame(wet.length && wet[0].near < 500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
-    if (next && ![...EL.views.values()].some(V => V.wait || !V.far)) makeView(next[1]).early = true;
+    if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }
     if (quiet) warm();
     pumpHere(); pump();
     for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();

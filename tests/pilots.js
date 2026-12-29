@@ -59,7 +59,7 @@ PILOTS.gates = skill => {
 };
 PILOTS.skim = skill => {
     const M = {};
-    const K = { pip: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, tansy: { h: 6, off: 10, v: 33, amp: 2.5 }, bram: { h: 3, off: 3, v: 33, amp: 1.2 }, ottilie: { h: 2.2, off: 1, v: 31, amp: 0.1 } }[skill];
+    const K = { pip: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, tansy: { h: 6, off: 10, v: 33, amp: 2.5 }, bram: { h: 3, off: 3, v: 33, amp: 1.2 }, ottilie: { h: 2.2, off: 1, v: 30, amp: 0.1 } }[skill];
     return (t, st, ctl) => {
         const R = window.__sky.challenges.run, G = R.G, L = G.line;
         let best = 1e18, k = 0; for (let i = 0; i < L.length; i++) { const d = (L[i].x - st.pos.x) ** 2 + (L[i].z - st.pos.z) ** 2; if (d < best) { best = d; k = i; } }
