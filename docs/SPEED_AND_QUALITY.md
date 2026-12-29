@@ -126,7 +126,7 @@ flight to an island not seen before. Low over the forest on Ultra, the script's 
 ## The start, and shaders put together beside the game
 
 On Ultra it took 14 to 17 s from opening the page to the menu, the main thread busy for 11 to 15 of them, and the pictures then went to the graphics card in blocks of up to 5 s. Now the menu is there in
-4 to 7 s (Low: 5) and the longest block after it was 0.5 s in most runs. From this computer's own disk: a slow line adds its time.
+3.6 to 5.5 s (Low: 4) and the longest block after it is 0.3 to 0.7 s. From this computer's own disk: a slow line adds its time.
 
 - **Never go through a picture's pixels on the main thread.** Reading, unpacking and summing up are jobs in `render/pixelwork.js`, done in workers (`render/pixels.js pix`). A picture is unpacked from its file
   (`createImageBitmap` of the blob); from an `<img>` it is unpacked on the main thread, whoever asks.
@@ -135,6 +135,7 @@ On Ultra it took 14 to 17 s from opening the page to the menu, the main thread b
 - **The driver's own work on a shader is the longest wait there is,** and does not show in any timing of the script: 0.2 to 0.3 s for a tree's, **1.4 s for an island's ground**. `createRenderPipeline` makes everything
   else that goes to the card wait for it. `inBackground` (`render/engine.js`) asks for it beside the game, in the view and its shadow maps; a thing not drawn before is drawn when its shader is there.
   - What is on screen must not vanish for a new look: `built(material, like)` before it is swapped, `remade(material, change)` for one that is changed. **Never `needsUpdate` on a big material in view.**
+  - Three.js's own part, writing the shader, comes for a few new materials a frame (`PIPES.ms`): dozens at once held the game for two seconds after the menu.
   - What is drawn once into a picture (the lagoons, the shore) waits as before: it would be empty.
   - A crown's shape and light come together (`partner`), and a trunk not before its leaves (`after`).
 - **Islands ahead of time.** Parked, paused or in a menu, islands up to 62 km off are made and each of their materials is drawn once (`warm` in `world/epicland.js`). On the way to one, no frame over 50 ms; before, five of 90 to 107.

@@ -14,6 +14,7 @@ Sky Runner is a bush-flying game in the browser: three.js r188 (`vendor/`), draw
 - Every change that is merged raises `BUILD` in `src/version.js` by one (with its date and a few words on what is new: players see them) and `CACHE` in `sw.js` to the same number; the tests check both. Tell the user the number.
 - When you add a module or an asset the game needs offline, add it to `sw.js` (CORE for modules; assets may be cached at runtime). The tests check that every module is listed.
 - Write the README for players (what the game does and how to play it), and the ROADMAP for what changed.
+- Nothing slow on the main thread: pictures are gone through in workers (`pix`, `src/render/pixels.js`), big ones sent with `toCard`, and a material already in view gets a new look through `built` or `remade` (`src/render/engine.js`), never by `needsUpdate` alone.
 - Other modules can read a module's `export let` variables but not assign them: give them setters.
 
 ## Checking your work
