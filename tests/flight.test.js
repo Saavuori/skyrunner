@@ -4261,6 +4261,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
+            // the drawing resolution is lowered and raised as the game does (render/quality.js): the effects' pictures are made anew, and what shows the
+            // last of them must take the new one (render/still.js), or that frame is lost: "Destroyed texture used in a submit"
+            const lost = await gp.evaluate(async () => {
+                const { renderer } = await import("/src/render/graphics.js"), { STILL } = await import("/src/render/still.js"), d = renderer.backend.device, errs = [], on = e => errs.push(e.error.message.split("\n")[0]);
+                const was = renderer.getPixelRatio(), before = STILL.anew; let now = performance.now(); d.addEventListener("uncapturederror", on);
+                for (const pr of [was * 0.8, was]) { renderer.setPixelRatio(pr); for (let i = 0; i < 3; i++) window.__raf(now += 16); await d.queue.onSubmittedWorkDone(); }
+                await new Promise(ok => setTimeout(ok, 100)); d.removeEventListener("uncapturederror", on);
+                return { errs, anew: STILL.anew - before };
+            });
+            check("a new drawing resolution loses no frame", lost.errs.length === 0 && lost.anew > 0, lost.errs.length ? `${lost.errs.length} errors: ${lost.errs[0]}` : `${lost.anew} draws took the new picture`);
             // the deterministic maths in this browser too (installed Chrome when there is one)
             const gpuProbe = await gp.evaluate(async () => (await import("/tests/determinism-probe.js")).probe());
             check("the world's maths is the same in the WebGPU page", sameAs(gpuProbe, goldenObj), differ(J(gpuProbe), goldenObj) || `every number the same as the stored values (${via})`);

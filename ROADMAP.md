@@ -21,6 +21,11 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## A lost frame, and tests that fail on GitHub (29 December 2026)
+
+- **No more lost frames** when the window changes size, the game lowers its drawing resolution or a graphics setting is changed. The last step of the picture still showed the one before it, already thrown away (`render/still.js`): the screen held the old frame and the console said *Destroyed texture*.
+- **On a slow computer the aircraft still comes first:** its eight seconds start when it can be asked for, not before the loaders are in.
+
 ## Crashes that look real (29 December 2026)
 
 - **No more freeze.** The game stood still for seconds at a crash and again at *Try again*; both now go on without a stop (the cause is in `docs/SPEED_AND_QUALITY.md`).
