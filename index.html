@@ -12,11 +12,71 @@
 <meta name="apple-mobile-web-app-title" content="Farwing">
 <title>Farwing: Lost Islands</title>
 <meta name="claude:search" content="A mobile flight simulator game in 3D: pick a small propeller plane, a short-field bush plane, a flying boat or a twin, pick an island, and fly free over a tropical sea. Real lift, drag, stall and landing-gear physics; land on airstrips, or on the water in the flying boat; find hidden islands and the secrets on them. Two gold beams, flashing lead-in lights and a heading-up approach map show each runway and the end to land on. Engine spool-up, P-factor, adverse yaw, ground effect, gusty wind, a wing that drops in a stall; flaps that work themselves and brakes you work yourself. On phones two controls fly it, a floating stick on the right and a throttle on the left; keyboard on desktop, and gamepads. Realistic look with a physically lit sky, reflective sea, surf on the beaches, islands with palms and forest, volcanic, rocky and coral-atoll islands, detailed airstrips, soft clouds with drifting shadows, a day-night cycle with sunsets, stars and lit runways, weather that changes between flights, a working cockpit panel, and instant replays.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<style>
+/* The loading screen and its bar, whole, before the style sheet, the fonts and every script (docs/ARCHITECTURE.md, "Loading"). What moves is moved by
+   transform alone, so it goes on while the game keeps the page's own thread busy. */
+html,body{margin:0;height:100%;background:#0b2236;color:#fff;font:15px/1.35 Barlow,system-ui,sans-serif}
+#pLoad{position:fixed;inset:0;display:grid;place-items:center;padding:14px;box-sizing:border-box;background:#3d6b86;text-align:center}
+#pLoad .card{box-sizing:border-box;width:100%;max-width:420px;background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px}
+#pLoad h1{font:clamp(40px,8vw,72px)/1 "Russo One",system-ui,sans-serif;margin:0;text-shadow:0 4px 0 #d7322b}
+#pLoad h1 span{display:block;margin-top:.25em;font-size:.4em;letter-spacing:.06em;color:#ffc935;text-shadow:none}
+#pLoad p{margin:8px 0}
+.bar{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.16);overflow:hidden;margin:18px 0 10px}
+.bar i{position:absolute;inset:0;border-radius:6px;background:#ffc935;transform-origin:0 50%;transform:scaleX(.02)}
+.bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:barsheen 1.3s linear infinite;will-change:transform}
+@keyframes barsheen{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+.stopped .bar::after{display:none}
+.step{min-height:1.35em}
+.slow{margin-top:12px}.slow[hidden]{display:none}
+.slow button{font:14px "Russo One",system-ui,sans-serif;color:#fff;border:0;border-radius:12px;min-height:44px;padding:8px 16px;margin:4px;background:rgba(255,255,255,.14);cursor:pointer;pointer-events:auto}
+.slow button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.bar::after{width:100%;background:rgba(255,255,255,.3);animation:barpulse 2s ease-in-out infinite}}
+@keyframes barpulse{0%,100%{opacity:0}50%{opacity:1}}
+</style>
 </head>
 <body>
+<div class="panel on" id="pLoad"><div class="card">
+  <h1>Farwing<span>Lost Islands</span></h1>
+  <div class="bar" id="loadbar" role="progressbar" aria-label="Loading the game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i id="loadfill"></i></div>
+  <p class="step" id="loadTxt" role="status">Fetching the game…</p>
+  <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button></div>
+  <p class="note ver"></p>
+</div></div>
+<script>
+// The one loading bar, of this screen and of the cover before a flight (src/ui/loading.js). at(v, next, words): v (0 to 1) is
+// reached; it creeps on towards next by itself. Never backwards. With no step for a while (slow ms) it says so and offers a way out.
+window.__bar = function (root, slow) {
+    const bar = root.querySelector(".bar"), fill = bar.firstElementChild, step = root.querySelector(".step"), out = root.querySelector(".slow");
+    let done = 0, moved = 0, said = "", run = null;
+    const at = (v, next, words) => {
+        const now = performance.now();
+        if (words && words !== said) { step.textContent = said = words; bar.setAttribute("aria-valuenow", Math.round(100 * Math.max(v, done))); }
+        if (!(v > done + 0.004) && run) return;
+        const m = run ? new DOMMatrix(getComputedStyle(fill).transform).a : 0.02;
+        done = Math.max(done, v); moved = now;
+        const a = Math.max(m, done), b = Math.max(a, a + ((next ?? done) - a) * 0.9), f = x => ({ transform: `scaleX(${x})` });
+        if (run) run.cancel();
+        run = fill.animate([f(m), { ...f(a), offset: 0.01 }, { ...f(a + (b - a) * 0.45), offset: 0.12 }, { ...f(a + (b - a) * 0.75), offset: 0.35 }, f(b)], { duration: 30000, fill: "forwards" });
+    };
+    const reset = () => { done = 0; said = ""; if (run) run.cancel(); run = null; moved = performance.now(); if (out) out.hidden = true; root.classList.remove("stopped"); };
+    const tell = why => { if (!out) return; out.hidden = false; out.querySelector("p").textContent = why; };
+    const stop = why => { root.classList.add("stopped"); step.textContent = why; said = why; tell(""); clearInterval(watch); };
+    const watch = setInterval(() => { if (moved && out && out.hidden && root.getClientRects().length && performance.now() - moved > slow) tell("This is taking longer than usual. Slow connection?"); }, 1000);
+    if (out) {
+        out.querySelector("[data-again]").onclick = () => location.reload();
+        const low = out.querySelector("[data-lower]");
+        let prefs = null; try { prefs = JSON.parse(localStorage.getItem("skyrunner-v2")); } catch (e) {}
+        low.hidden = !!prefs && prefs.gfx === "low";
+        low.onclick = () => { try { localStorage.setItem("skyrunner-v2", JSON.stringify(Object.assign(prefs || { version: 13, slot: 0 }, { gfx: "low" }))); } catch (e) {} location.reload(); };
+    }
+    moved = performance.now();
+    return { at, reset, stop, tell, get value() { return done; } };
+};
+window.__boot = __bar(document.getElementById("pLoad"), 20000);
+__boot.at(0.02, 0.12);
+</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <div id="stats"></div>
 <div id="hud">
   <div id="top">
@@ -57,13 +117,13 @@
   </div>
 </div>
 
-<div id="veil" role="status"><p id="veilTxt"></p></div>
-
-<div class="panel on" id="pLoad"><div class="card">
-  <h1>Farwing<span>Lost Islands</span></h1>
-  <div id="loadbar"><i id="loadfill"></i></div>
-  <p class="note" id="loadTxt">Loading…</p>
-  <p class="note ver"></p>
+<div id="veil"><div class="vcard">
+  <div id="veilSign" aria-hidden="true"></div>
+  <h2 id="veilName"></h2>
+  <p id="veilSay"></p>
+  <div class="bar" role="progressbar" aria-label="Getting the place ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2"><i></i></div>
+  <p class="step" id="veilTxt" role="status"></p>
+  <div class="slow" hidden><p></p><button type="button" data-again>Try again</button><button type="button" data-lower>Lower graphics</button><button type="button" id="veilGo">Fly anyway</button></div>
 </div></div>
 
 <div class="panel" id="pNoGpu"><div class="card">
@@ -85,6 +145,7 @@
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
   <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
+  <div id="menuBusy" aria-hidden="true" hidden><span class="step">Still unpacking the islands…</span><div class="bar"><i></i></div></div>
   <p class="note" id="progress"></p>
   <details class="how saved"><summary>Saved games</summary>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
@@ -150,15 +211,20 @@
 // All of the code at once: a file names the next ones only when it is here itself, and 230 of them came some 25 rounds one after another.
 // (sw.js has the whole list, kept complete by the tests; not the loaders, which come when a file needs them)
 if (navigator.gpu) fetch("sw.js").then(r => r.text()).then(t => {
-    const all = document.createDocumentFragment();
-    for (const m of t.matchAll(/"((?:src|vendor)\/[^"]+\.js)"/g)) if (!/loaders|\/libs\/|geomap|worker\.js/.test(m[1])) all.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: "./" + m[1] }));
-    document.head.append(all);
+    const all = document.createDocumentFragment(), L = [];
+    let n = 0;
+    // (each file that is in moves the bar)
+    const in_ = () => { n++; __boot.at(0.1 + 0.35 * n / L.length, 0.1 + 0.35 * Math.min(1, (n + 12) / L.length)); };
+    for (const m of t.matchAll(/"((?:src|vendor)\/[^"]+\.js)"/g)) if (!/loaders|\/libs\/|geomap|worker\.js/.test(m[1])) L.push(Object.assign(document.createElement("link"), { rel: "modulepreload", href: "./" + m[1], onload: in_, onerror: in_ }));
+    __boot.at(0.1, 0.2);
+    all.append(...L); document.head.append(all);
 }).catch(() => {});
 </script>
 <script>
 // if the game can't start at all (a script that fails to load), say so instead of loading for ever;
 // other files failing (the fonts, offline) don't stop it
-addEventListener("error", e => { const t = document.getElementById("loadTxt"); if (e.target !== window && e.target.tagName !== "SCRIPT") return; if (t && document.getElementById("pLoad").classList.contains("on")) t.textContent = "Farwing couldn't start here: " + (e.message || "a file failed to load") + ". Try reloading, or another browser."; }, true);
+const cantStart = why => { if (document.getElementById("pLoad").classList.contains("on")) __boot.stop("Farwing couldn't start here: " + why + ". Try reloading, or another browser."); };
+addEventListener("error", e => { if (e.target !== window && e.target.tagName !== "SCRIPT") return; cantStart(e.message || "a file failed to load"); }, true);
 </script>
 <script type="module">
 // The game draws with WebGPU only. Looked for here, before any of the game loads: without it this page says what to do.
@@ -181,6 +247,7 @@ if (!navigator.gpu) show(window.isSecureContext ? "This browser doesn't have Web
 else if (!await navigator.gpu.requestAdapter({ featureLevel: "compatibility" }).catch(() => null)) show("This browser has WebGPU, but it can't use the graphics card here.");
 else import("./src/main.js").catch(e => {
     if (e && e.code === "webgpu") show("This browser has WebGPU, but it couldn't start on the graphics card here.");
+    else cantStart((e && e.message) || "a file failed to load");
     setTimeout(() => { throw e; });
 });
 </script>

@@ -11,6 +11,7 @@ import { REC, startReplay } from "../replay.js";
 import { arrival, play, show, spawnOn, state, taxiOn } from "../game.js";
 import { openAtlas } from "./atlas.js";
 import { listHtml, signSvg, starts, words } from "./startlist.js";
+import { makeReady, press } from "./loading.js";
 import { target } from "../game.js";
 import { FREE } from "../mode.js";
 export { starts };
@@ -63,11 +64,13 @@ function apply() {
 }
 function choose(what) {
     Object.assign(pick, what);
+    // (an island picked in the card is begun on at once, not at Fly; in the menu it is stood on anyway)
+    if (what.at) makeReady(islandOf(what.at));
     // in the menu the aircraft stands there at once
     if (state === "menu") { apply(); spawnOn(islandOf(save.at)); dressPlane(); }
     syncPicker();
 }
-export function flyNow() { apply(); play(); }
+export function flyNow() { apply(); play(); makeReady(null); }
 
 // ---------- the card ----------
 const TITLES = { change: "Change aircraft or place", crash: "Change aircraft or place" };
@@ -99,7 +102,7 @@ function report(is) {
     if (A.leads.length) out.push([`Word at the strip: ${A.leads.length > 1 ? "there are places" : "there is a place"} out there no chart shows. Look for the dashed circle on the map.`, "found"]);
     return out;
 }
-$("flyGo").onclick = flyNow;
+press($("flyGo"), flyNow);
 $("flyTaxi").onclick = () => taxiOn();
 $("flyBack").onclick = () => show(back);
 $("flyReplay").onclick = () => startReplay("landed");

@@ -117,11 +117,15 @@ body.manual #trim{display:flex}
 #rud::before{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1.5px;margin-left:-.75px;background:rgba(255,255,255,.3)}
 #rud::after{content:"";position:absolute;inset:0;pointer-events:none;background:no-repeat 9px 50%/9px 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M7 2L2 7l5 5' fill='none' stroke='white' stroke-opacity='.8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),no-repeat calc(100% - 9px) 50%/9px 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M2 2l5 5-5 5' fill='none' stroke='white' stroke-opacity='.8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #rudknob{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:1}
-/* over the view, under the panels, while the ground of the place picked is made (main.js groundWait) */
+/* over the view, under the panels, while what is seen from the strip is made (src/ui/loading.js) */
 #veil{position:fixed;inset:0;height:100%;display:flex;align-items:center;justify-content:center;background:#0d3350;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;pointer-events:none}
 #veil.wait{opacity:1;visibility:visible;transition:none}
-#veil p{margin:0;padding:0 16px;font:var(--t2) "Russo One",sans-serif;color:var(--gold);text-align:center}
-@media (min-width:900px){body:has(#pMenu.on) #veil p{margin-left:42vw}}
+.vcard{width:min(420px,calc(100vw - 32px));text-align:center}
+#veilSign .sign{width:76px;height:76px}
+#veil h2{margin:10px 0 0;font-size:28px}
+#veilSay{margin:6px 0 0;color:var(--dim)}
+#veil .step{font:var(--t2) "Russo One",sans-serif;color:var(--gold);margin:0}
+@media (min-width:900px){body:has(#pMenu.on) .vcard{margin-left:42vw}}
 .panel{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:rgba(5,22,38,.45);touch-action:pan-y}
 .panel.on{display:grid}
 .card{background:rgba(11,34,54,.93);border-radius:20px;padding:18px 20px;width:100%;max-width:680px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
@@ -160,11 +164,10 @@ h2{font:26px/1.1 "Russo One",sans-serif;margin:0 0 4px;color:var(--gold)}
 .slot.sel{background:var(--gold);color:var(--navy)}
 #saveNote{margin:8px 0 0}
 #saveNote:empty{display:none}
+/* (the loading screen and its bar are in index.html, to be there before this file is) */
 #pLoad .card{max-width:420px;text-align:center}
-#loadbar{position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden;margin:18px 0 10px}
-#loadfill{position:absolute;left:0;top:0;bottom:0;width:30%;border-radius:5px;background:var(--gold);animation:loadslide 1.1s ease-in-out infinite alternate}
-#loadbar.known #loadfill{animation:none;transition:width .2s}
-@keyframes loadslide{from{left:0}to{left:70%}}
+#menuBusy{margin:10px 0 0;font-size:var(--t3);color:var(--dim)}#menuBusy .bar{height:4px;margin:4px 0 0}#menuBusy[hidden]{display:none}
+button.going{animation:blink .5s steps(2) infinite}
 .tabs i{font-style:normal;display:inline-block;min-width:20px;margin-left:4px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:20px}
 #hbody{flex:1 1 auto;overflow:auto;padding:4px max(16px,env(safe-area-inset-right)) 14px 16px;touch-action:pan-y;overscroll-behavior:contain}
 /* the ground operations hub: a navigation rail beside the area (a bottom bar on a phone held upright) */
