@@ -63,6 +63,8 @@ full power with full flaps never carries the nose to the stall
 replays play back and return
 slow frames lower the resolution
 the service worker caches every module
+the game has its own version number, the same as the site's
+the version can be read on the loading screen, the menu, the pause card and in flight
 no buffer is sent to the graphics card in every frame
 the shaders' shared values are sent once a pass
 far forests are thinned, near ones are not

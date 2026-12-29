@@ -38,6 +38,7 @@
     <button id="pause" class="ibtn" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   </div>
   <div id="camlab"></div>
+  <div id="verFly" aria-hidden="true"></div>
   <div id="ledit"><b>Touch layout</b><span id="leditKey"></span><span class="note">Drag a control to move it, its corner to resize it.</span><button class="alt small" id="leditReset">Reset</button><button class="main small" id="leditDone">Done</button></div>
   <div id="amapw"><canvas id="amap" width="192" height="192"></canvas><div id="amaplab"></div></div>
   <div id="sinkm"><div id="sinkbar"><i id="sinkmark"></i></div><span id="sinklab"></span></div>
@@ -59,6 +60,7 @@
   <h1>Farwing<span>Lost Islands</span></h1>
   <div id="loadbar"><i id="loadfill"></i></div>
   <p class="note" id="loadTxt">Loading…</p>
+  <p class="note ver"></p>
 </div></div>
 
 <div class="panel" id="pNoGpu"><div class="card">
@@ -74,6 +76,8 @@
 
 <div class="panel" id="pMenu"><div class="card">
   <h1>Farwing<span>Lost Islands</span></h1>
+  <p class="note ver"></p>
+  <button class="alt small newer" hidden></button>
   <p class="free-only">Pick an aircraft, pick a place, and fly.</p>
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
@@ -114,6 +118,8 @@
   <button class="main" id="bResume">Resume</button>
   <div class="list"><button class="alt full-only" id="bHub">Ground operations</button><button class="alt free-only" id="bChange">Change aircraft or place</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
   <button class="quiet" id="bReset">Reset progress</button>
+  <p class="note ver"></p>
+  <button class="alt small newer" hidden></button>
 </div></div>
 
 <div class="panel" id="pFly"><div class="card">
