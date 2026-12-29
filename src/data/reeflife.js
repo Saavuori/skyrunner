@@ -17,7 +17,7 @@ export const KINDS = {
     turtle: { name: "Green turtle", long: 1, speed: 0.45, turn: 0.8, size: [1.4, 1.9], need: 1.0, see: 200, far: 1100 },
     shark: { name: "Reef shark", long: 2, speed: 1.5, turn: 0.7, size: [1.7, 2.2], need: 1.6, see: 240, far: 1300 },
     fish: { name: "Shoal of fish", long: 1, speed: 0.8, turn: 1.6, size: [0.55, 0.8], need: 1.6, see: 320, far: 1200 },
-    hammerhead: { name: "Hammerhead shark", long: 2, speed: 1.6, turn: 0.6, size: [2.2, 3.1], need: 2.3, see: 420, far: 2600 },
+    hammerhead: { name: "Hammerhead shark", long: 2, speed: 1.6, turn: 0.6, size: [2.7, 3.7], need: 2.4, see: 420, far: 2600 },
     booby: { name: "Booby", long: 2, speed: 11, turn: 1.6, size: [1.6, 1.9], need: 0, see: 800, far: 3800 },
     whaleshark: { name: "Whale shark", long: 2, speed: 1.2, turn: 0.2, size: [8, 8], need: 4, see: 420, far: 2600 },
 };
