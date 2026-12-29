@@ -14,6 +14,10 @@ There is nothing you have to do. The arrow at the top points to the nearest stri
 
 The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, how hard you hit decides whether the aircraft stays whole or comes apart and burns, and one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. **Shallow water is another matter, even on wheels:** where the sand shows through clear water close off a beach, a few centimetres only splash and slow you, and in ankle- to knee-deep water the wheels grab. Arrive as slowly as it will fly, nose high, on the main wheels with a little power, and you stand upright in the sea and can taxi out; faster, deeper or nose first and you go over onto your back. In deep water the aeroplane floats a moment, then sinks. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
 
+While the game loads, and before a flight whose place is not all there yet, a bar shows what is being made ready: the
+place's name and sign, and what there is to see. The flight begins when the ground, the trees and the animals near the
+runway are there. If it takes long, the game says so.
+
 ## Challenges
 
 The **Challenges** button, on the menu and on the pause card, has three things to try, each twenty seconds to a minute long. Every one starts in the air, with the same aircraft, wind, weather and hour for everybody.

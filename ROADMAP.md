@@ -21,6 +21,18 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Nothing stands still (29 December 2026)
+
+Version 102.
+
+- **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
+- **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
+  for *Back to last airstrip*, a change of place and the challenges. The flight begins when the ground, the trees, the
+  scenery and the animals near by are there.
+- **Honest when it is slow**: after 20 s it says it is still working; if nothing comes, it offers *Try again* and *Lower
+  graphics*. A file that fails never leaves the bar standing.
+- Fewer shaders hold the graphics driver while a flight is made ready.
+
 ## Four neighbourhoods (29 December 2026)
 
 Version 100.
