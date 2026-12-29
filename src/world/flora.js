@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform, uniformArray } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
+import { shaped } from "../render/shapes.js";
 import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
 import { conform, kit, leafGlow } from "./envkit.js";
@@ -67,7 +68,7 @@ function batchPool(band, L) {
         for (const [pi, g] of list) { const id = bm.addGeometry(g); ids.set(pi, id); parts[id] = cuts(g); }
         culled(bm, patches, thin ? parts : null);
         meshes.set(mk, bm); geo.set(mk, ids);
-        scene.add(bm);
+        scene.add(bm); shaped(bm);
     }
     return {
         meshes: [...meshes.values()],

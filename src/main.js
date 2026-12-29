@@ -89,6 +89,7 @@ import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuil
 import * as sites from "./world/sites.js";
 import { SCAN, scanFrame, sunPast } from "./world/scanground.js";
 import { SURF as SCANS } from "./render/surfaces.js";
+import { shapesFrame } from "./render/shapes.js";
 import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCover } from "./world/groundcover.js";
 import { BF, biomeFloraHomeItems } from "./world/biomeflora.js";
 import { ST as STREAM, drawStreamShore, drawnTiles, resetStream, setStreamDebug, setStreamOn, setStreamWorkers, streamFrame, streamIdle, streamInfo, tileArrays } from "./world/stream.js";
@@ -355,6 +356,7 @@ function frame0(now) {
         shoreT = tt; const hid = hideAuthored(); drawShore(camera.position.x, camera.position.z, tt); showAuthored(hid); }
     // the shadow box follows the plane, shifted towards what the camera sees
     placeSunShadow(_sv.copy(pos).addScaledVector(camF, state === "menu" ? 0 : 14), LIGHT);
+    shapesFrame();
     cascadeFrame(camera, pos.y - Math.max(0, groundAt(pos.x, pos.z)) < 260);
     for (const c of clouds) {
         if (c.userData.cell) continue;

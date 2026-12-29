@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { V3, rng } from "../util.js";
-import { layerMips, skipHidden } from "./engine.js";
+import { layerMips, sameDepth, skipHidden } from "./engine.js";
 import { precise } from "./precise.js";
 import { skipStill } from "./still.js";
 import { PAINT } from "../data/light.js";
@@ -89,7 +89,7 @@ document.body.prepend(renderer.domElement);
 // (an adapter that then gives no device: index.html shows the same page)
 try { await renderer.init(); } catch (e) { throw Object.assign(new Error("WebGPU didn't start: " + (e && e.message || e)), { code: "webgpu" }); }
 export const scene = new THREE.Scene();
-skipHidden(scene); layerMips(renderer); skipStill(renderer);
+skipHidden(scene); layerMips(renderer); sameDepth(renderer); skipStill(renderer);
 scene.background = SKY.horizon.clone();
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 1, 30000);
 // layers beyond the default: the streamed terrain is on its own (the camera sees it; the sun's far shadow cascades

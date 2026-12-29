@@ -3719,7 +3719,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `plants ${d.flora} draws (one per material and band, and the impostors), props ${d.props} (one per material of each model in sight); the whole frame ${sc.drawn} draws${sc.state.full ? "; a plant pool filled up" : ""}`);
             // our changes to three.js (docs/SPEED_AND_QUALITY.md): in place, and the picture is the same with and without them
             const en = await sp.evaluate(async () => {
-                const s = window.__sky, m = f => import("/src/" + f), T = await import("three"), GR = await m("render/graphics.js"), { ENGINE } = await m("render/engine.js"), { STILL } = await m("render/still.js"), { CULL } = await m("render/culled.js"), { SHADOWS } = await m("render/sky.js"), R = GR.renderer;
+                const s = window.__sky, m = f => import("/src/" + f), T = await import("three"), GR = await m("render/graphics.js"), { ENGINE } = await m("render/engine.js"), { STILL } = await m("render/still.js"), { CULL } = await m("render/culled.js"), { KEEP } = await m("render/shadowkeep.js"), { SHAPES, shapesFrame } = await m("render/shapes.js"), { SHADOWS } = await m("render/sky.js"), R = GR.renderer;
                 const step = async n => { for (let i = 0; i < n; i++) { window.__raf(performance.now()); await new Promise(r => setTimeout(r, 4)); } }, out = { rev: T.REVISION, mips: ENGINE.layerMips, precise: !!R.contextNode.value.modelViewMatrix && !R.highPrecision };
                 await step(8);
                 STILL.check = true; await step(4); STILL.missed.clear(); await step(20); STILL.check = false; out.missed = [...STILL.missed].slice(0, 6);
@@ -3731,15 +3731,21 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 delete R.render; if (R.render !== own) R.render = own;
                 Object.assign(out, { maps: L.length, kept, moved });
                 // only what each view sees, against all of it in every pass
-                const W = 480, H = 270, rt = new T.RenderTarget(W, H), shot = async (o, v) => { CULL.on = o === "cull" ? v : true; ENGINE.hidden = o === "hidden" ? v : true; STILL.on = o === "still" ? v : true; L.forEach(q => { q.needsUpdate = true; }); for (let i = 0; i < 2; i++) { R.setRenderTarget(rt); R.render(GR.scene, GR.camera); R.setRenderTarget(null); } return R.readRenderTargetPixelsAsync(rt, 0, 0, W, H); };
+                const W = 480, H = 270, rt = new T.RenderTarget(W, H), shot = async (o, v) => { KEEP.on = o === "keep" ? v : true; SHAPES.on = o === "shapes" ? v : true; shapesFrame(); CULL.on = o === "cull" ? v : true; ENGINE.hidden = o === "hidden" ? v : true; STILL.on = o === "still" ? v : true; L.forEach(q => { q.needsUpdate = true; }); for (let i = 0; i < 2; i++) { R.setRenderTarget(rt); R.render(GR.scene, GR.camera); R.setRenderTarget(null); } return R.readRenderTargetPixelsAsync(rt, 0, 0, W, H); };
                 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1) n++; return n; };
-                out.pic = {}; for (const o of ["cull", "hidden", "still"]) { const a = await shot(o, true), b = await shot(o, false), c = await shot(o, true); out.pic[o] = [differ(a, b), differ(a, c), a.length]; }
-                CULL.on = ENGINE.hidden = STILL.on = true; rt.dispose();
+                out.pic = {}; for (const o of ["cull", "hidden", "still", "keep", "shapes"]) { const a = await shot(o, true), b = await shot(o, false), c = await shot(o, true); out.pic[o] = [differ(a, b), differ(a, c), a.length]; }
+                CULL.on = ENGINE.hidden = STILL.on = KEEP.on = SHAPES.on = true; rt.dispose();
+                // the view has its own list of trees in every frame, also where a shadow map is drawn in the middle of it
+                { const B = R.backend, draw = B.draw, lists = new Map(), s0 = KEEP.still, c0 = KEEP.copies; B.draw = function (ro) { const o = ro.object; if (o.isBatchedMesh && o._indirectTexture && !ro.camera.isOrthographicCamera && ro.camera === GR.camera) { const k = o.name; if (!lists.has(k)) lists.set(k, new Set()); lists.get(k).add(o._indirectTexture.id); } return draw.apply(this, arguments); };
+                  await step(40); B.draw = draw; out.lists = [...lists].map(([k, v]) => [k, v.size]); out.keep = [KEEP.still - s0, KEEP.copies - c0]; out.shapes = SHAPES.list.filter(q => q.bm.visible).map(q => [q.bm.name, q.bm.material === q.light, q.o.visible]); }
                 return out;
             });
             check("our changes to three.js are in place", en.rev === "188" && en.mips && en.precise, `three.js r${en.rev}; the pictures' levels ${en.mips ? "sent" : "NOT sent"}, exact positions ${en.precise ? "on" : "OFF"}`);
             check("what stands still goes straight to its draw, and nothing is missed by it", en.missed.length === 0 && en.still > 5, `${en.still.toFixed(0)} draws a frame with nothing to work out, ${en.full.toFixed(0)} in full; missed: ${en.missed.map(([k, n]) => `${k} ×${n}`).join("; ") || "nothing"}`);
             check("a shadow map kept a while is read where it was drawn", en.maps === 4 && en.kept > 10 && en.moved === 0, `${en.maps} maps; ${en.kept} times one was kept for a frame, ${en.moved} times its matrix moved all the same`);
+            check("the view draws its own trees, whatever shadow map is drawn meanwhile", en.lists.length > 2 && en.lists.every(([, n]) => n === 1), en.lists.map(([k, n]) => `${k}: ${n}`).join("; "));
+            check("what stands still in a shadow map is drawn now and then, what moves every frame", en.keep[0] > 2 && en.keep[0] < 24 && en.keep[1] >= 78, `in 40 frames ${en.keep[0]} drawings of what stands still, ${en.keep[1]} copies with what moves on top`);
+            check("leaves are drawn as shapes, then lit", en.shapes.length > 0 && en.shapes.every(q => q[1] && q[2]), en.shapes.map(q => q[0]).join(", "));
             check("drawing only what is seen changes nothing in the picture", Object.values(en.pic).every(([d, again, n]) => d <= again + n * 0.0002), Object.entries(en.pic).map(([k, [d, again, n]]) => `${k}: ${d} of ${n} values differ (${again} between two the same)`).join("; "));
             // a still mesh given new buffers in the old ones' place, as the far trees are when a tile of ground comes or goes: they must be sent
             const nb = await sp.evaluate(async () => {
