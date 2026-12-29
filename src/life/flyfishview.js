@@ -76,7 +76,7 @@ export function flyfishFrame(cam, dt) {
     const events = W.step(dt, off || dt <= 0 ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, vx: st.vel.x, vy: st.vel.y, vz: st.vel.z });
     for (const e of events) {
         if (Math.hypot(e.x - cam.x, e.z - cam.z) > 500) continue;
-        if (e.kind === "tip") { if (!low()) seaRing(e.x, e.z, 0.2, 0.3, 0.15, 0.6); puff(1, e.x, 0.05, e.z, { v: [0, 1.1, 0], out: 0.2, wide: 0.1, size: 0.09, grow: 0.22, life: 0.55, hold: 0.4, thick: 0.85, sea: 0 }); continue; }
+        if (e.kind === "tip") { if (!low()) seaRing(e.x, e.z, 0.4, 0.5, 0.3, 0.5); puff(2, e.x, 0.08, e.z, { v: [0, 1.5, 0], out: 0.35, wide: 0.25, size: 0.2, grow: 0.4, life: 0.75, hold: 0.4, thick: 0.85, sea: 0 }); continue; }
         seaRing(e.x, e.z, e.kind === "skip" ? 0.25 : 0.4, 0.8, 0.3, 0.35);
         if (e.kind !== "skip") puff(low() ? 2 : 4, e.x, 0.1, e.z, { v: [0, 2.8, 0], out: 1, wide: 0.45, size: 0.1, grow: 0.16, life: 0.65, hold: 0.4, thick: 0.7, sea: 0 });
     }
