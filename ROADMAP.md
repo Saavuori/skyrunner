@@ -1592,6 +1592,10 @@ trees no longer pile up in the graphics card's memory as you fly (67 MB in 40 se
 the eye. Every leaf is there now to 200 m on *Ultra* (160 m on *High*, 150 m on *Medium*, 80 m on *Low*), at no cost. In free flying the fuel never
 runs out, and the screen and the map no longer speak of it; the full game's tank is as it was.
 
+**Every setting sees far** (29 December 2026). The long draw distances were only on *Ultra*. On *Low* trees are now real models to 320 m (before 150), on
+*Medium* to 600 (320) and on *High* to 800 (550); forests on the big islands reach 4.2 to 5.2 km, and the grass goes on half as far again. *Low*'s far
+trees are lit by the sun like the near ones, where they were flat bright cards.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.

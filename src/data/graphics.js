@@ -30,20 +30,29 @@ export const DRAW = {
 };
 
 export const OVER = {
-    low: {},
+    // (a phone sees as far as the others: fewer trees and less grass, but models, grass and forests out to where they are small)
+    low: {
+        scenery: { lod0: 60, mesh: 320, whole: 240, far: 8000, impostorNormals: true, rocks: { lod0: 90, far: 2200 }, houses: { lod0: 120, far: 3000 }, props: { lod0: 160, far: 6000, atlas: 512, animate: 700 } },
+        biomes: { lod0: 45, mesh: 280, rocks: 500, under: 110 },
+        groundcover: { radius: 100, fade: 0.5, near: 12, share: 0.18, widen: 1.8, ceiling: 112, max: 12000 },
+        terrain: { propsFar: 3500 },
+        epic: { trees: { imp: 4200, full: 600, mesh: 320 } },
+    },
     high: {
-        scenery: { lod0: 160, mesh: 550, whole: 350 },
-        biomes: { lod0: 120, mesh: 450, under: 140 },
-        groundcover: { radius: 180, fade: 0.45, near: 24, share: 0.16, widen: 2.2, ceiling: 195, max: 48000, lod0: 14 },
-        epic: { trees: { mesh: 550, density: 0.9 } },
+        scenery: { lod0: 160, mesh: 800, whole: 500, far: 10000, rocks: { lod0: 180, far: 3000 }, houses: { lod0: 240, far: 5000 } },
+        biomes: { lod0: 120, mesh: 650, rocks: 800, under: 170 },
+        groundcover: { radius: 230, fade: 0.45, near: 26, share: 0.15, widen: 2.4, ceiling: 245, max: 76000, lod0: 14 },
+        creatures: { far: 4200 },
+        epic: { trees: { full: 900, mesh: 800, density: 0.85 } },
+        sights: 2000,
     },
     medium: {
-        scenery: { lod0: 80, mesh: 320, whole: 200, far: 6500, density: 0.8 },
-        biomes: { lod0: 60, mesh: 260, rocks: 500, under: 150 },
-        groundcover: { radius: 120, fade: 0.45, near: 16, share: 0.16, widen: 2.2, ceiling: 135, max: 22000, lod0: 0 },
+        scenery: { lod0: 90, mesh: 600, whole: 400, far: 9000, density: 0.85, rocks: { lod0: 150, far: 2600 }, houses: { lod0: 200, far: 4500 } },
+        biomes: { lod0: 75, mesh: 500, rocks: 700, under: 160 },
+        groundcover: { radius: 190, fade: 0.45, near: 20, share: 0.15, widen: 2.4, ceiling: 205, max: 48000, lod0: 0 },
         surfaces: { relief: 0 },
-        creatures: { skinned: 2, far: 2600 },
-        epic: { trees: { imp: 3800, full: 520, mesh: 320, density: 0.8 } },
+        creatures: { skinned: 2, far: 3600 },
+        epic: { trees: { imp: 5200, full: 800, mesh: 600, density: 0.85 } },
     },
     ultra: {
         scenery: { lod0: 200, mesh: 800, whole: 500, far: 10000, rocks: { lod0: 220, far: 3000 }, houses: { lod0: 300, far: 5000 } },
