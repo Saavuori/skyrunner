@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, cos, float, normalize, sin, varying, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, cos, float, length, normalize, sin, varying, vec2, vec3, vec4 } from "three/tsl";
 import { KINDS, REEFS } from "../data/reeflife.js";
 import { makeReef } from "./reef.js";
 import { SHAPES } from "./reefshapes.js";
 import { puff } from "./seaspray.js";
-import { seaRing } from "../render/sea.js";
+import { seaRing, sunDir } from "../render/sea.js";
+import { noiseBurst } from "../audio.js";
 import { st } from "../flight/physics.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { tierOf } from "../render/tier.js";
@@ -18,7 +19,9 @@ const low = () => tierOf({ high: false, balanced: true }, "reef");
 const viewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 
 // aI: where (from the island's middle) and heading; aJ: its beat's phase, how hard, its size, its pitch; aK: roll, fold
-function material(V) {
+// flat: its shadow on the sand (aI then lies on the ground)
+const SHADOWED = { manta: 1, ray: 1, shark: 1, whaleshark: 1 };
+function material(V, flat = false) {
     const I = attribute("aI", "vec4"), J = attribute("aJ", "vec4"), Kk = attribute("aK", "vec2"), F = attribute("aFlex", "vec3"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3");
     const wave = sin(J.x.sub(F.z)).mul(J.y), fold = Kk.y;
     let p = p0.add(vec3(F.y.mul(wave), F.x.mul(wave), 0));
@@ -28,6 +31,12 @@ function material(V) {
     let n = n0.add(vec3(F.x.mul(cos(J.x.sub(F.z))).mul(J.y).mul(p0.x.sign()).mul(-0.9), 0, 0));
     const rz = (v, a) => vec3(v.x.mul(cos(a)).sub(v.y.mul(sin(a))), v.x.mul(sin(a)).add(v.y.mul(cos(a))), v.z), rx = (v, a) => vec3(v.x, v.y.mul(cos(a)).sub(v.z.mul(sin(a))), v.y.mul(sin(a)).add(v.z.mul(cos(a)))), ry = (v, a) => vec3(v.x.mul(cos(a)).add(v.z.mul(sin(a))), v.y, v.z.mul(cos(a)).sub(v.x.mul(sin(a))));
     const turn = v => ry(rx(rz(v, Kk.x), J.w.negate()), I.w);
+    if (flat) {
+        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+        const q = turn(p.mul(J.z)); m.positionNode = vec3(q.x, q.y.mul(0.03), q.z).add(I.xyz);
+        m.colorNode = vec4(0.0, 0.03, 0.05, 0.32);
+        return m;
+    }
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
     m.positionNode = turn(p.mul(J.z)).add(I.xyz);
     m.normalNode = varying(viewDir(turn(normalize(n))));
@@ -44,9 +53,46 @@ function build(V, Q) {
         const I = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4), J = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4), K = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 2), 2);
         g.setAttribute("aI", I); g.setAttribute("aJ", J); g.setAttribute("aK", K); g.userData.shared = false;
         const me = new THREE.Mesh(g, material(V)); me.frustumCulled = false; me.visible = false; me.name = "reef " + kind; me.position.set(V.isle.X, 0, V.isle.Z);
-        V.group.add(me); Q.meshes.push({ kind, me, list, I, J, K, tris: src.index.count / 3 });
+        V.group.add(me); const q = { kind, me, list, I, J, K, tris: src.index.count / 3 }; Q.meshes.push(q);
+        // the big ones throw their shape on the sand, a little to one side: seen from above it doubles them
+        if (SHADOWED[kind]) {
+            const h = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) h.setAttribute(k, src.attributes[k]); h.setIndex(src.index); h.instanceCount = 0;
+            const S = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 4), 4); h.setAttribute("aI", S); h.setAttribute("aJ", J); h.setAttribute("aK", K); h.userData.shared = false;
+            const sh = new THREE.Mesh(h, material(V, true)); sh.frustumCulled = false; sh.visible = false; sh.renderOrder = -1; sh.name = "reef shade " + kind; sh.position.copy(me.position); V.group.add(sh); q.shade = { me: sh, S };
+        }
     }
     const t = tracks(V, R.D.tracks); if (t) { V.group.add(t); Q.still.push(t); }
+    Q.sand = sandTrail(V); V.group.add(Q.sand.me);
+}
+
+// the pale sand the ray squadrons stir up behind them: soft rounds on the floor, spreading and settling over SAND.life s
+const SAND = { n: 160, every: 0.45, life: 14 };
+function sandTrail(V) {
+    const g = new THREE.InstancedBufferGeometry(), ring = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2);
+    g.setAttribute("position", ring.attributes.position); g.setIndex(ring.index); g.instanceCount = 0;
+    const I = new THREE.InstancedBufferAttribute(new Float32Array(SAND.n * 4), 4); g.setAttribute("aS", I); g.userData.shared = false;
+    const A = attribute("aS", "vec4"), p = attribute("position", "vec3"), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    // aS: where, and its age as a share of its life
+    m.positionNode = vec3(p.x, float(0), p.z).mul(A.w.mul(3.2).add(1.3)).add(A.xyz);
+    m.colorNode = vec4(0.82, 0.76, 0.6, length(vec2(p.x, p.z)).oneMinus().clamp(0, 1).mul(A.w.oneMinus()).mul(0.75));
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = -2; me.name = "reef sand"; me.position.set(V.isle.X, 0, V.isle.Z); me.visible = false;
+    return { me, I, list: [], next: 0, wait: 0, k: 0 };
+}
+function sandFrame(V, Q, dt, cx, cz) {
+    const S = Q.sand, rays = Q.reef.kinds.ray; if (!rays) return;
+    for (const s of S.list) s.age += dt / SAND.life;
+    S.wait -= dt;
+    if (S.wait <= 0) {
+        S.wait = SAND.every;
+        for (const g of Q.reef.groups) {
+            if (g.kind !== "ray" || Math.hypot(g.x - cx, g.z - cz) > 900) continue;
+            const a = g.all[S.k++ % g.all.length]; if (a.state) continue;
+            S.list[S.next] = { x: a.x, y: V.isle.C.ground(a.x, a.z) + 0.2, z: a.z, age: 0 }; S.next = (S.next + 1) % SAND.n;
+        }
+    }
+    const A = S.I.array; let n = 0;
+    for (const s of S.list) { if (s.age >= 1) continue; A[n * 4] = s.x; A[n * 4 + 1] = s.y; A[n * 4 + 2] = s.z; A[n * 4 + 3] = s.age; n++; }
+    S.me.visible = n > 0; S.me.geometry.instanceCount = n; S.I.needsUpdate = true;
 }
 
 // where turtles have hauled out: two rows of flipper marks from the water up to a scraped hollow, and the turtle in it
@@ -76,7 +122,7 @@ function tracks(V, T) {
 }
 
 export function makeReefView(V) { return REEFS[V.isle.key] ? { reef: null, meshes: [], still: [], low: low() } : null; }
-export function dropReefView(Q) { for (const q of Q.meshes) { q.me.material.dispose(); q.me.geometry.dispose(); } for (const m of Q.still) { m.material.dispose(); m.geometry.dispose(); } REEFVIEW.met = REEFVIEW.R = null; }
+export function dropReefView(Q) { for (const q of Q.meshes) { q.me.material.dispose(); q.me.geometry.dispose(); } for (const q of Q.meshes) if (q.shade) { q.shade.me.material.dispose(); q.shade.me.geometry.dispose(); } if (Q.sand) { Q.sand.me.material.dispose(); Q.sand.me.geometry.dispose(); } for (const m of Q.still) { m.material.dispose(); m.geometry.dispose(); } REEFVIEW.met = REEFVIEW.R = null; }
 
 // spray and rings for what one of them did, at x, z (from the island's middle)
 function show(V, e, cx, cz) {
@@ -85,8 +131,11 @@ function show(V, e, cx, cz) {
     seaRing(x, z, Math.min(1, 0.4 + s * 0.3), 0.8 + s * 0.5, 0.4 + s * 0.6, 0.25);
     if (e.kind === "ring") return;
     if (e.kind === "slap") seaRing(x, z, 1, 2.6, 2, 0.14);
-    const up = e.kind === "plunge" ? 5.5 : 2.5 + s * 1.3;
-    puff(Math.round((e.kind === "plunge" ? 9 : 14) * s * (low() ? 0.5 : 1)), x, 0.1, z, { v: [0, up, 0], out: 0.9 * s, wide: 0.5 * s, size: 0.16 + 0.12 * s, grow: 0.45 * s, life: 0.8 + 0.2 * s, hold: 0.5, thick: 0.75, sea: 0 });
+    // (a manta coming down is heard near by and seen from far)
+    const big = e.who === "manta" ? 1.8 : 1;
+    if (e.kind !== "plunge" && d < 220) noiseBurst(0.5, 0.1 * big * (1 - d / 220), 700);
+    const up = e.kind === "plunge" ? 5.5 : (2.5 + s * 1.3) * big;
+    puff(Math.round((e.kind === "plunge" ? 9 : 14) * s * big * (low() ? 0.5 : 1)), x, 0.1, z, { v: [0, up, 0], out: 0.9 * s * big, wide: 0.5 * s * big, size: (0.16 + 0.12 * s) * big, grow: 0.45 * s * big, life: (0.8 + 0.2 * s) * big, hold: 0.5, thick: 0.75, sea: 0 });
 }
 
 export function reefFrame(V, cam, dt) {
@@ -98,6 +147,7 @@ export function reefFrame(V, cam, dt) {
     const R = Q.reef, craft = { x: st.pos.x - I.X, y: st.pos.y, z: st.pos.z - I.Z };
     R.step(dt, craft, { x: cx, z: cz });
     for (const e of R.events) show(V, e, cx, cz);
+    sandFrame(V, Q, dt, cx, cz);
     let drawn = 0, draws = 0, triangles = 0;
     for (const q of Q.meshes) {
         const far = KINDS[q.kind].far * (Q.low ? 0.7 : 1), from = far * (5 / 6), A = q.I.array, B = q.J.array, C = q.K.array;
@@ -109,9 +159,16 @@ export function reefFrame(V, cam, dt) {
             const s = d > from ? (far - d) / (far - from) : 1;
             A[n * 4] = a.x; A[n * 4 + 1] = a.y; A[n * 4 + 2] = a.z; A[n * 4 + 3] = a.hd;
             B[n * 4] = a.ph % (Math.PI * 200); B[n * 4 + 1] = a.amp; B[n * 4 + 2] = a.size * s; B[n * 4 + 3] = a.pitch;
-            C[n * 2] = a.roll; C[n * 2 + 1] = a.fold; n++;
+            C[n * 2] = a.roll; C[n * 2 + 1] = a.fold;
+            if (q.shade) {
+                // where the sun throws it, and a couple of metres more to one side so that it shows beside its owner
+                const sun = sunDir(), S = q.shade.S.array, under = Math.max(0.5, a.y - V.isle.C.ground(a.x, a.z)), up = Math.max(0.35, sun.y), sx = a.x - sun.x / up * under + a.size * 0.5, sz = a.z - sun.z / up * under + a.size * 0.35;
+                S[n * 4] = sx; S[n * 4 + 1] = V.isle.C.ground(sx, sz) + 0.25; S[n * 4 + 2] = sz; S[n * 4 + 3] = a.hd;
+            }
+            n++;
         }
         q.me.visible = n > 0; q.me.geometry.instanceCount = n;
+        if (q.shade) { q.shade.me.visible = n > 0; q.shade.me.geometry.instanceCount = n; if (n) { q.shade.S.needsUpdate = true; draws++; triangles += n * q.tris; } }
         if (n) { q.I.needsUpdate = q.J.needsUpdate = q.K.needsUpdate = true; drawn += n; draws++; triangles += n * q.tris; }
     }
     for (const m of Q.still) m.visible = Math.hypot(cx - R.D.tracks.at[0], cz - R.D.tracks.at[1]) < 900;

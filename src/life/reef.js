@@ -46,7 +46,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
     function* populate() {
     for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark"]) for (const G of D[kind] || []) {
         const count = G.n[col]; if (!count) { if (kind === "fish") R.shoals.push(null); continue; }
-        const g = group(kind, G), r = g.r, K = KINDS[kind]; g.ring = ringAt(G.at, G.r, K.need);
+        const g = group(kind, G), r = g.r, K = KINDS[kind]; g.ring = G.oval ? { x: G.at[0], z: G.at[1], r: G.r, oval: G.oval } : ringAt(G.at, G.r, K.need);
         g.x = g.ring.x + dcos(g.a) * g.ring.r; g.z = g.ring.z + dsin(g.a) * g.ring.r; g.leap = 8 + r() * 25; g.act = 4 + r() * 10;
         if (kind === "fish") { g.x = g.ring.x; g.z = g.ring.z; R.shoals.push(g); }
         for (let i = 0; i < count; i++) {
@@ -57,6 +57,7 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
             else if (kind === "turtle") { const q = a.b * TAU, d = Math.sqrt(a.c) * G.r; a.hx = g.ring.x + dcos(q) * d; a.hz = g.ring.z + dsin(q) * d; if (!deep(a.hx, a.hz, K.need)) { a.hx = g.ring.x; a.hz = g.ring.z; } a.tx = a.hx; a.tz = a.hz; }
             else if (kind === "fish") { const q = a.b * TAU, d = Math.sqrt(a.c) * 9 * Math.cbrt(count / 110); a.q = q; a.d = d; a.px = 0; a.pz = 0; }
             a.x = kind === "turtle" ? a.hx : kind === "fish" ? g.x + dcos(a.q) * a.d : g.x + (a.ox || 0); a.z = kind === "turtle" ? a.hz : kind === "fish" ? g.z + dsin(a.q) * a.d : g.z + (a.oz || 0);
+            if (kind === "manta") { const o = g.ring.oval, size = o ? hypot(o[2], o[3]) * 0.72 : Math.max(30, g.ring.r), Q = round(g, g.a - g.way * i * Math.min(15, size * 5.2 / count) / size); a.x = Q[0]; a.z = Q[1]; a.hd = datan2(Q[2], Q[3]); }
             if (!deep(a.x, a.z, K.need)) { a.x = g.x; a.z = g.z; }
             if (kind === "turtle") { a.state = a.a < 0.45 ? "up" : "down"; a.t = a.r() * (a.state === "up" ? 14 : 30); a.y = a.state === "up" ? -0.12 : ground(a.x, a.z) + 0.5; }
             else if (kind === "whaleshark") { a.state = "up"; a.t = a.r() * G.up * 0.5; a.y = -1.4; }
@@ -77,16 +78,23 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
         yield;
     }
     for (const G of D.booby || []) {
-        const count = G.n[col], s = R.shoals[G.shoal]; if (!count || !s) continue;
+        const count = G.n[col], s = G.manta !== undefined ? R.groups.find(g => g.kind === "manta" && g.G === D.manta[G.manta]) : R.shoals[G.shoal]; if (!count || !s) continue;
         const g = group("booby", G); g.shoal = s;
         for (let i = 0; i < count; i++) {
             const a = animal("booby", g, rng(seed + 9000 + n * 977 + i * 7919)); g.all.push(a); a.i = i;
-            a.rad = 16 + a.b * 45; a.alt = 14 + a.c * 26; a.q = a.a * TAU; a.state = "wheel"; a.t = 1 + a.r() * 14;
+            a.rad = 12 + a.b * 34; a.alt = 14 + a.c * 26 + (G.high || 0); a.q = a.a * TAU; a.state = "wheel"; a.t = 1 + a.r() * 14;
             a.x = s.x + dcos(a.q) * a.rad; a.z = s.z + dsin(a.q) * a.rad; a.y = a.alt;
         }
     }
     }
 
+    // where a train's ring is at angle a (rad): [x, z, the way it runs x, z]
+    function round(g, a) {
+        const q = g.ring, o = q.oval, c = dcos(a), s = dsin(a);
+        if (!o) return [q.x + c * q.r, q.z + s * q.r, -s * g.way, c * g.way];
+        const [ux, uz, A, B] = o, dx = (-ux * A * s - uz * B * c) * g.way, dz = (-uz * A * s + ux * B * c) * g.way, l = hypot(dx, dz) || 1;
+        return [q.x + ux * A * c - uz * B * s, q.z + uz * A * c + ux * B * s, dx / l, dz / l];
+    }
     function along(path, k) { const i = clamp(Math.floor(k), 0, path.length - 2), u = clamp(k - i, 0, 1), p = path[i], q = path[i + 1]; return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }
     const splash = (a, size, kind = "splash") => R.events.push({ kind, x: a.x, z: a.z, size, who: a.kind });
     // towards (tx, tz) at v m/s, turning no faster than its kind, and never into water too shallow for it
@@ -107,10 +115,11 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
 
     const MOVE = {
         manta(g, dt, c) {
-            const K = KINDS.manta, ring = g.ring;
-            g.a += g.way * K.speed / Math.max(30, ring.r) * dt;
-            g.x = ring.x + dcos(g.a) * ring.r; g.z = ring.z + dsin(g.a) * ring.r;
-            const hd = datan2(-dsin(g.a) * g.way, dcos(g.a) * g.way), s = dsin(hd), co = dcos(hd);
+            const K = KINDS.manta, ring = g.ring, o = ring.oval;
+            // (the train's length along its ring, and how far round that is)
+            const size = o ? hypot(o[2], o[3]) * 0.72 : Math.max(30, ring.r);
+            g.a += g.way * K.speed / size * dt;
+            const L = round(g, g.a); g.x = L[0]; g.z = L[1];
             // now and then one of them does something; often when an aircraft comes by low
             g.leap -= dt;
             if (g.leap <= 0) {
@@ -119,12 +128,16 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
                 g.leap = (near ? 4 : 7) + g.r() * (near ? 6 : 12);
             }
             for (const a of g.all) {
-                const shy = press(c, a.x, a.z, 9, 40), w = 0.35 + a.b * 0.25, swayX = dsin(R.t * w * 0.6 + a.ph) * 7, swayZ = dcos(R.t * w * 0.5 + a.c * 9) * 7;
-                let tx = g.x + co * a.ox + s * a.oz + swayX + s * 14, tz = g.z - s * a.ox + co * a.oz + swayZ + co * 14;
+                const shy = press(c, a.x, a.z, 9, 40);
+                // each at its place behind the leader, weaving a little to one side and the other: a train in slow curves
+                const gap = Math.min(15, size * 5.2 / g.all.length), back = a.i * gap / size, Q = round(g, g.a - g.way * back), weave = dsin(R.t * 0.21 - a.i * 0.55) * 9 + (a.b - 0.5) * 7;
+                let tx = Q[0] - Q[3] * weave + Q[2] * 16, tz = Q[1] + Q[2] * weave + Q[3] * 16;
                 if (shy > 0) { tx += (a.x - c.x) * 2; tz += (a.z - c.z) * 2; }
-                const behind = hypot(tx - a.x - s * 14, tz - a.z - co * 14), turning = swim(a, tx, tz, K.speed * clamp(0.6 + behind / 30, 0.6, 1.7) * (1 + shy), dt);
+                const behind = hypot(tx - a.x - Q[2] * 16, tz - a.z - Q[3] * 16), turning = swim(a, tx, tz, K.speed * clamp(0.6 + behind / 25, 0.6, 2) * (1 + shy), dt);
                 const floor = ground(a.x, a.z) + 0.9;
-                let y = -0.45 - a.a * 0.5 - 0.2 * dsin(R.t * 0.21 + a.ph) - shy * 1.2, pitch = 0, roll = clamp(turning * 0.7, -0.45, 0.45), beat = 1.7 + a.b * 0.5, amp = 0.75;
+                // (it banks into its turns, and every so often right up on one wing: the white belly flashes)
+                const flash = Math.max(0, dsin(R.t * 0.33 + a.a * 40) - 0.86) * 7;
+                let y = -0.55 - a.a * 0.4 - 0.15 * dsin(R.t * 0.21 + a.ph) - shy * 1.2, pitch = 0, roll = clamp(turning * 1.4, -0.6, 0.6) + flash * (a.c < 0.5 ? -1 : 1), beat = 1.7 + a.b * 0.5, amp = 0.75;
                 if (a.state === "leap") {
                     // down a little, up and clear of the water, and in again flat
                     const T = 2.8; a.k += dt / T; const k = a.k;
