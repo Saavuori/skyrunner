@@ -14,6 +14,7 @@ import { atHome } from "../world/origin.js";
 import { EL, epicDrawn, epicWooded } from "../world/epicland.js";
 import { sceneryState } from "../world/scenery.js";
 import { PIPES } from "../render/engine.js";
+import { renderer } from "../render/graphics.js";
 import { loading } from "../assets.js";
 import { st } from "../flight/physics.js";
 import { active, run as run_ } from "../run.js";
@@ -137,8 +138,9 @@ export function coverFrame(now) {
 }
 
 // A flight the player starts is answered at once: the cover goes up over everything with the place it starts from
-// (to), nothing more of the view is drawn (main.js, COVER.pressed: the graphics card is free to show the cover), and only
-// when two frames have been shown does the flight's heavy work (go) begin.
+// (to), nothing more of the view is drawn (main.js, COVER.pressed: the graphics card is free to show the cover), and the
+// flight's heavy work (go) begins only when the cover is on the screen: two frames have gone by with it, and the card has
+// done what it was given.
 export function starting(to, go) {
     if (COVER.pressed) return;
     forced = false; shown = ""; dress(to); bar.at(0.03, 0.15, "Getting ready…");
@@ -150,10 +152,11 @@ export function starting(to, go) {
         COVER.pressed = false;
         go();
     };
-    // (not by requestAnimationFrame, which the tests hold for the game's own; the long timer is for a page nobody sees)
+    // (a frame is waited for by an animation's end, not by requestAnimationFrame, which the tests hold for the game's
+    // own. The long timer is only for a page whose frames don't come: one nobody sees)
     const frame = () => veil.animate(null, 1).finished;
-    frame().then(frame).then(() => setTimeout(run, 0), run);
-    setTimeout(run, 1500);
+    frame().then(frame).then(() => renderer.backend.device.queue.onSubmittedWorkDone()).then(() => setTimeout(run, 0), run);
+    setTimeout(run, 4000);
 }
 // a button that starts one (to(): where it starts). A script's click, as in the tests, starts it at once.
 export function press(button, go, to) {
