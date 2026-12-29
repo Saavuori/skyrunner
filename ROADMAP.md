@@ -29,6 +29,14 @@ Version VERSION_TBD.
 - **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
 - **The hot spring** has the colours of a real one, from blue over the vent to rust at the rim, a rim of sinter, and a winding stream of its own in place of the pale stripe.
 
+## Skiing only at speed (29 December 2026)
+
+Version 103.
+
+- **The water carries only a fast tyre,** by each aircraft's own clean stall speed: wholly from 1.15 x, nothing below 0.93 x (the Island Runner about 55 and 45 kt; `ski.stall`). Too slow she sinks with the nose about level and goes under in a few seconds; power back by about 1.15 x stall gets her away. Shallow water where the wheels reach the bottom is as before.
+- **Not banked over:** no carrying past about 40 degrees (`ski.level`), nor just after a wing tip has been 0.3 m in (`ski.tip`), so a wing deep in the water ends the flight again.
+- A wheeled aircraft in deep water fills and sinks in 3 s (it floated for 18).
+
 ## Water skiing on the wheels (29 December 2026)
 
 Version 102.
