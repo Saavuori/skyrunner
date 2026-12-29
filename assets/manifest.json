@@ -4889,8 +4889,8 @@
       "path": "creatures/penguins_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 33284
+      "version": 3,
+      "size": 27536
     },
     {
       "id": "creature.tex.penguins_normal",
@@ -4898,8 +4898,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 151754
+      "version": 2,
+      "size": 117610
     },
     {
       "id": "creature.tex.penguins_orm",
@@ -4907,16 +4907,16 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 7034
+      "version": 2,
+      "size": 7470
     },
     {
       "id": "creature.tex.orcas_color",
       "path": "creatures/orcas_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 44498
+      "version": 2,
+      "size": 44754
     },
     {
       "id": "creature.tex.orcas_normal",
@@ -5013,8 +5013,8 @@
       "path": "creatures/penguin.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 103684
+      "version": 2,
+      "size": 103604
     },
     {
       "id": "creature.penguin.herd",

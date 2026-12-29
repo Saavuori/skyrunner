@@ -79,11 +79,11 @@ def paint(X):
     # the white underside: the chin and throat to half way up the head, narrowing between the flippers to a belly stripe
     lim = np.interp(f, [-3.2, -2.6, -1.9, -1.0, 0.0, 1.0, 1.7, 2.3, 2.9, 3.4, 3.8], [-.6, -.24, -.30, -.50, -.62, -.60, -.42, -.24, -.16, -.13, -.12]) + .025 * (X.noise(.3, 2) - .5)
     wide = np.interp(f, [-3.2, -2.4, -1.0, 0.0, 1.0, 2.0, 2.8, 3.8], [0, .5, .55, .40, .45, 1, 1, 1])
-    col = mix(col, white[None], soft(lim - z) * body * np.clip((wide - x) * 6 + 1, 0, 1) * (f > -2.9))
+    col = mix(col, white[None], soft(lim - z) * body * np.clip((wide - x) * 6 + 1, 0, 1) * smooth(-3.1, -2.7, f))
     # the lobe of white up each flank behind the fin
     a = np.radians(20); u = (f + 1.45) * np.cos(a) - (z + .10) * np.sin(a); v = (f + 1.45) * np.sin(a) + (z + .10) * np.cos(a)
     q = np.sqrt((u / .74) ** 2 + (v / (.20 * np.clip(.7 + .5 * u, .35, 1.1))) ** 2); col = mix(col, white[None], soft(1 - q, .05) * body)
-    col = mix(col, white[None], soft(-z - .16 - .30 * np.clip((f + 1.0) / .8, 0, 1), .03) * body * (f < -.6) * (f > -2.3))
+    col = mix(col, white[None], soft(-z - .16 - .30 * np.clip((f + 1.0) / .8, 0, 1), .03) * body * (1 - smooth(-1.05, -.55, f)) * smooth(-2.6, -2.0, f))
     # the eye patch
     u = (f - 2.56) + .35 * (z - .20); v = (z - .185) - .12 * (f - 2.56); q = np.sqrt((u / .40) ** 2 + (v / .135) ** 2); col = mix(col, white[None], soft(1 - q, .06) * body * (x > .15))
     # the saddle

@@ -24,7 +24,7 @@ def hard(lod): return eyeball(EYE, lod, PARTS)
 
 
 TRIS = (3200, 1000, 340, 110); REGION = (1024, 1024); TURNS = (0, 30, 60, 90, 120, 150); DENSITY = {'head': 1.6, 'eye+': 3.0, 'eye-': .5, 'in_ffl': .9}
-RELAX = 3
+RELAX = 3; MARGIN = .022
 
 
 def importance(V):
@@ -69,7 +69,7 @@ def paint(X):
     black, back, white, warm, gold = hexc('111316'), hexc('252b33'), hexc('f2f1ea'), hexc('f6c64a'), hexc('e8862a')
     col = mix(black * one, back[None], smooth(.80, .55, z) * (.4 + .6 * X.noise(.035, 3)))
     # the white front: a hard edge from the throat down, widest at the belly
-    ang = np.degrees(np.arctan2(x, f - .005)); wide = np.interp(z, [.06, .14, .35, .60, .72, .80, .86], [20, 74, 92, 80, 66, 52, 18]) + 5 * (X.noise(.08, 2) - .5)
+    ang = np.degrees(np.arctan2(np.abs(x), f - .005)); wide = np.interp(z, [.06, .14, .35, .60, .72, .80, .86], [20, 74, 92, 80, 66, 52, 18]) + 5 * (X.noise(.08, 2) - .5)
     front = (1 - smooth(wide - 4, wide + 4, ang)) * smooth(.08, .12, z) * (1 - smooth(.855, .885, z)) * ~fl * ~ft
     col = mix(col, white[None], front); col = mix(col, hexc('f7df8c')[None], front * smooth(.62, .84, z) * .85)
     # the patch at the side of the neck
