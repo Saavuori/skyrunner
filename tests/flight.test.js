@@ -4049,17 +4049,16 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         await bp.addInitScript(() => { localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: "low" })); });
         await bp.addInitScript(holdFrames);
         const why = await openGame(bp, `http://localhost:${srv.address().port}/index.html?noepic`);
-        if (!why) await bp.evaluate(drawWhenFree);
         if (why) ["a phone's frame stays within its object budget", "Balanced fetches the small ground textures", "Balanced draws the test area with the small scans", "the generated land gets its scans too", "on Balanced too the impostors look like their models, morning and evening", "a phone's ground settles over the mainland, and leaves nothing behind"].forEach(n => check(n, false, why));
         else {
             const b = await bp.evaluate(async () => {
                 const s = window.__sky; await s.ready;
-                const t0 = performance.now(); let n = 0; const run = (k, show) => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60, show); };
-                run(2); s.respawn(); run(2); await s.sceneryReady(240000); run(27); run(3, true);
+                const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+                run(2); s.respawn(); run(2); await s.sceneryReady(240000); run(30);
                 // (counted in a frame with the blinking wing lights dark, always the same moment of their blink (main.js: every 1.3 and 1.1 s,
                 // together every 14.3 s): lit, they are one or two sprites more, so 90 is not the most a frame may show)
                 const dark = (Math.ceil((t0 + (n + 1) * 1000 / 60) / 14300) * 14300) + 500;
-                const o = s.objectsIn(() => window.__raf(dark, true));
+                const o = s.objectsIn(() => window.__raf(dark));
                 const files = s.groundFiles(), want = (await (await fetch("/assets/manifest.json")).json()).assets.filter(a => /^env\.tex\..*_512$/.test(a.id)).length;
                 // (unpacked in workers: the files themselves are looked at)
                 const { assetUrl } = await import("/src/assets.js"), loaded = await Promise.all(files.map(async id => { const u = await assetUrl(id), b = u && await createImageBitmap(await (await fetch(u)).blob()); return b ? b.width : 0; }));
@@ -4067,6 +4066,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let i = 0; i < 600 && s.world.info().scans === "loading"; i++) await new Promise(ok => setTimeout(ok, 100));
                 return { land: s.world.info().scans, gfx: s.save.gfx, o, scans: [...s.SCANS.files], scanned: s.island(0).ground.material.userData.ground, files, loaded, want, atlas: s.propsAtlas(), st: s.sceneryState() };
             });
+            // (frames are drawn only when looked at from here on: the frame counted above has every one before it drawn, or without a
+            // graphics card it showed three meshes more)
+            await bp.evaluate(drawWhenFree);
             const BUDGET = 90;   // (80 until Low saw further, on 29 December 2026: three draws more; and since the leaves are drawn in two passes, which halves the graphics card's time there, two to four more)
             check("a phone's frame stays within its object budget", b.gfx === "low" && b.o.n > 20 && b.o.n <= BUDGET && b.st.flora && b.atlas.layers > 0 && berr.length === 0,
                 `${b.o.n} objects drawn at the strip on Balanced (budget ${BUDGET}: ${Object.entries(b.o.by).map(([k, v]) => `${v} ${k}`).join(", ")}); the props' maps in ${b.atlas.layers} atlas layers of ${b.atlas.size}² shared by ${b.atlas.batches} batches${berr.length ? "; errors: " + berr.join(" | ") : ""}`);
