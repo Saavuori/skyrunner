@@ -376,8 +376,9 @@ function buildAgain(is) {
     dropRunway(is);
     is.mesh.remove(old);
     old.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose(); if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
-    // (built again as it was asked for the first time: an authored island's strip has its own colour, edges and props)
-    is.mesh.add(buildRunway(is, is.rwOpts));
+    // (an island that lays its own strip (data/isleview.js stripEdge) keeps it when the models arrive. The others are built plain
+    // as they have been: their ground-coloured look came out washed out when it was kept)
+    is.mesh.add(buildRunway(is, is.rwOpts && is.rwOpts.stripEdge ? is.rwOpts : undefined));
 }
 onAirfieldModels(() => {
     if (setGenRebuild.f) setGenRebuild.f();

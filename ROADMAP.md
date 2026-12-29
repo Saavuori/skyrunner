@@ -28,7 +28,7 @@ Version 111.
 - **A school of 64 hammerheads** (half as many on Low) mills round over pale sand 900 m from Stillwater's strip, larger than life, readable from 60 m and above.
 - **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
 - **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
-- **Fixed:** the authored islands' strips lost their own colour when the airfield models arrived, and turned brown.
+- Stillwater's strip keeps its own colour when the airfield models arrive (it turned brown).
 
 ## Stillwater's reef comes alive (December 2026)
 
