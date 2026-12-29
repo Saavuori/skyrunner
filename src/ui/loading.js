@@ -29,7 +29,7 @@ const TIPS = [
     "The two gold beams mark your runway, the bright one nearer.",
     "Fly low over a new place to put it on your map.",
 ];
-const LIMIT = 45000, AFTER_GROUND = 20000, SMALL = 20000;   // ms: the longest a cover stands (an island; an island once its ground is there; elsewhere)
+const LIMIT = 45000, AFTER_GROUND = 8000, SMALL = 6000;   // ms: the longest a cover stands (an island; an island once its ground is there; elsewhere)
 const IDLE = 8000;   // ms: nothing at all on the way and still not there (a file failed for good): no use waiting
 const SHOW_AFTER = 150;                                     // ms: a wait shorter than this needs no cover
 

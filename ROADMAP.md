@@ -23,7 +23,7 @@ Much of the "next level" list is already in the game:
 
 ## Nothing stands still (29 December 2026)
 
-Version 102.
+Version 104.
 
 - **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
 - **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
