@@ -106,7 +106,7 @@ async function inGame(browser, at, check, openGame) {
                 // the camera at a point of an island (from its middle, over the ground), nobody flying
                 look(key, x, z, up) { const S = s.world.sights, I = S.sightIsle(key), C = s.st.pos.constructor, y = Math.max(0, I.ground(x, z)) + up; s.freeCam = { pos: new C(I.X + x, y, I.Z + z), at: new C(I.X + x + 1, y - 0.2, I.Z + z), fov: 60 }; s.st.pos.set(I.X + x, y + 900, I.Z + z); s.st.vel.set(0, 0, 0); s.state = "pinned"; this.frames(4); return S.info(); },
                 // the aircraft flown level at 40 m/s through a point of the bungalow's wall, over the low sand on both sides of it (dunes stand 28 m off)
-                into() { const S = s.world.sights, T = S.placesOf(0)[0], q = T.pieces[0], C = s.st.pos.constructor; s.freeCam = null; s.respawn(); s.setWeather("fair"); s.setWind(0, 0); const st = s.st; st.parked = false; st.airT = 10; st.wheels = 0; st.pos.set(T.I.X + q.x + 22, q.y + 2.2, T.I.Z + q.z); st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); st.vel.set(-40, 0, 0); st.w.set(0, 0, 0); s.state = "fly"; let n = 0; while (s.state === "fly" && n++ < 80 && st.pos.x - T.I.X - q.x > -7) { st.pos.y = q.y + 2.2; st.vel.y = 0; st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); s.tick(1 / 60); } return { state: s.state, x: st.pos.x - T.I.X - q.x, text: document.body.innerText.includes("bungalow") }; } };
+                into() { const S = s.world.sights, T = S.placesOf(0)[0], q = T.pieces[0], C = s.st.pos.constructor; s.freeCam = null; s.respawn(); s.setWeather("fair"); s.setWind(0, 0); const st = s.st; st.parked = false; st.airT = 10; st.wheels = 0; st.pos.set(T.I.X + q.x + 22, q.y + 2.2, T.I.Z + q.z); st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); st.vel.set(-40, 0, 0); st.w.set(0, 0, 0); s.state = "fly"; let n = 0; while (s.state === "fly" && n++ < 80 && st.pos.x - T.I.X - q.x > -7) { st.pos.y = q.y + 2.2; st.vel.y = 0; st.q.setFromAxisAngle(new C(0, 1, 0), Math.PI / 2); s.tick(1 / 60); } return { state: s.state, why: s.state === "crashed" ? document.getElementById("crashWhy").textContent : "", x: st.pos.x - T.I.X - q.x, text: document.body.innerText.includes("bungalow") }; } };
             window.SI.frames(2); s.respawn(); window.SI.frames(2);
         });
         return { ctx, p, errs, why };
@@ -125,7 +125,8 @@ async function inGame(browser, at, check, openGame) {
     }
     {
         const G = await open("?noepic", /\/assets\/sights\//), r = G.why ? null : await G.p.evaluate(async () => { const S = window.__sky.world.sights, on = await S.ready(60000), i = SI.look(0, 78, -446, 1.7); return { on, failed: i.failed, places: i.places, life: i.life, into: SI.into() }; });
-        check("without their file the places are neither seen nor solid", r && !r.on && r.failed && !r.places && !r.life && r.into.state === "fly" && r.into.x < -5 && !G.errs.length, G.why || JSON.stringify(r) + (G.errs.length ? " " + G.errs.join(" | ") : ""));
+        // (through where the house would stand and out behind it, where a palm may stop it: that is solid whether or not the house is)
+        check("without their file the places are neither seen nor solid", r && !r.on && r.failed && !r.places && !r.life && (r.into.state === "fly" || /^Flew into a (palm|tree)$/.test(r.into.why)) && r.into.x < -5 && !G.errs.length, G.why || JSON.stringify(r) + (G.errs.length ? " " + G.errs.join(" | ") : ""));
         await G.ctx.close();
     }
 }

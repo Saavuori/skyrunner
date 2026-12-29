@@ -34,9 +34,10 @@ import * as sightshapes from "./sightshapes.js";
 import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
 import * as light from "./light.js";
+import * as crash from "./crash.js";
 import * as touch from "./touch.js";
 
-export const CONTENT = { lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1010,6 +1011,17 @@ export function validateContent(C = CONTENT) {
         if (!(G.DRAW.lod[0] < G.DRAW.lod[1] && G.DRAW.lod[1] < G.DRAW.far.balanced && G.DRAW.far.balanced <= G.DRAW.far.high)) bad("sights.DRAW", "distances must rise");
     }
 
+    // how a crash looks: shares between 0 and 1, seconds and metres in their order, a number of puffs for both tables
+    {
+        const K = C.crash, two = (w, a, lo, hi) => { if (!Array.isArray(a) || a.length !== 2 || !(a[0] < a[1])) return bad(w, "two numbers, the smaller first"); a.forEach((v, i) => num(`${w}.${i}`, v, lo, hi)); };
+        two("crash.HARD.speed", K.HARD.speed, 1, 200); two("crash.HARD.sink", K.HARD.sink, 1, 60); num("crash.HARD.breaks", K.HARD.breaks, 0.01, 0.99);
+        for (const k of ["nose", "tail", "wing"]) num(`crash.CUTS.${k}`, K.CUTS[k], 0.05, 0.6); num("crash.CUTS.ragged", K.CUTS.ragged, 0, 1);
+        for (const [k, hi] of Object.entries({ keep: 1, skids: 1, scatter: 1, grip: 2, plough: 5, bounce: 0.9, still: 3 })) num(`crash.PIECES.${k}`, K.PIECES[k], 0, hi);
+        for (const [k, hi] of Object.entries({ hold: 10, sinks: 5, floats: 300 })) num(`crash.WET.${k}`, K.WET[k], 0, hi);
+        for (const [k, hi] of Object.entries({ ball: 3, burns: 600, card: 10 })) num(`crash.TIMES.${k}`, K.TIMES[k], 0.1, hi);
+        for (const t of ["high", "balanced"]) { const p = K.PUFFS[t]; if (!p) { bad(`crash.PUFFS.${t}`, "missing"); continue; } int(`crash.PUFFS.${t}.most`, p.most, 40, 2000); num(`crash.PUFFS.${t}.share`, p.share, 0.1, 2); }
+        two("crash.VIEW.far", K.VIEW.far, 8, 100); two("crash.VIEW.high", K.VIEW.high, 1, 60);
+    }
     // the graphics tiers: each complete, none lighter than the one below it, and what a tier changes is in the table it changes
     {
         const G = C.graphics, D = G.DRAW, tables = { scenery: C.scenery.TIERS, biomes: C.biomes.TIERS, groundcover: C.groundcover.TIERS, creatures: C.creatures.TIERS, epic: C.epic.TIERS, surfaces: C.surfaces.TIERS, terrain: C.terrain.TIERS, sights: C.sights.DRAW.far };

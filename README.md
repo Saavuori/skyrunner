@@ -12,7 +12,7 @@ A flying game in the browser, built with [three.js](https://threejs.org/). Pick 
 
 There is nothing you have to do. The arrow at the top points to the nearest strip you haven't landed on; follow it or don't. When you land and stop, a card says how the landing went, and you can fly on, take another aircraft or start somewhere else. The same choice is in the pause menu at any time, even in mid-air.
 
-The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
+The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, how hard you hit decides whether the aircraft stays whole or comes apart and burns, and one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
 
 ## The aircraft
 

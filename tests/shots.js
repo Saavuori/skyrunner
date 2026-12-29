@@ -45,6 +45,15 @@ function helpers() {
             Object.assign(s.meas, { kind: "landing", strip: is, past: 60, td: st.pos.clone() }); st.pos.x += rw.dx * 60; st.pos.z += rw.dz * 60; st.lastSink = 0.8; st.lastDrift = 0;
             this.frames(5); if (s.state === "fly") s.arrive(); this.frames(3);
         },
+        // flown into the ground (or the sea) at v m/s, sinking `sink` m/s, `ahead` m down the strip and `off` m beside it; the picture `secs` after
+        async crash(secs, v, sink, ahead, off, hr) {
+            const s = window.__sky, st = s.st; s.clock = hr; s.respawn(); s.setWeather("fair", 5); s.setWind(3, 60); s.setCam("chase", true);
+            for (let i = 0; i < 80; i++) { this.frames(1); await new Promise(ok => setTimeout(ok, 15)); }
+            const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); f.y = 0; f.normalize(); st.pos.addScaledVector(f, ahead); st.pos.x -= f.z * off; st.pos.z += f.x * off;
+            st.pos.y = Math.max(0, s.groundAt(st.pos.x, st.pos.z)) + 5; st.airT = 5; st.wheels = 0; st.parked = false;
+            for (let i = 0; i < 200 && s.state === "fly"; i++) { st.vel.copy(f).multiplyScalar(v); st.vel.y = -sink; this.frames(1); }
+            this.frames(Math.round(secs * 60));
+        },
         // fly the real simulation for secs of game time, with keys held
         // the exploration map's scenes (Release 2): a new game's discoveries, or a game some way in: three islands
         // visited along flown tracks (one ending in a crash), one charted, a few sighted, and the leads they gave
@@ -493,6 +502,12 @@ const SCENES = [
     { name: "14-landing-cam", run: () => { const s = __sky; s.clock = 13; s.respawn(); s.setWeather("fair"); SH.final(900, 55); s.setCam("landing", true); SH.fly(3); } },
     // a replay of 16 s along the coast, cut by the director: the frame shows whichever angle it has reached
     { name: "15-replay", run: () => { const s = __sky; s.clock = 16.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 900, alt: 90, kt: 85, yaw: 0.4 }); SH.fly(16); s.startReplay("crash"); SH.frames(60 * 4); } },
+    // a crash beside the strip (plane/wreck.js): the ball of fire, and the wreck burning; a gentle one on the runway; into the sea; after dark
+    { name: "15-crash-fire", run: () => SH.crash(0.7, 42, 9, 240, 60, 10.5) },
+    { name: "15-crash-wreck", run: () => SH.crash(7, 42, 9, 240, 60, 10.5) },
+    { name: "15-crash-gentle", run: () => SH.crash(4, 24, 5.2, 330, 0, 10.5) },
+    { name: "15-crash-sea", run: () => SH.crash(0.8, 42, 12, 2600, 0, 10.5) },
+    { name: "15-crash-night", run: () => SH.crash(1.2, 42, 9, 240, 60, 21.5) },
     // the settings screen (Controls tab, with the curve) and the touch-layout editor
     { name: "16-settings", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.state = "menu"; s.openSettings("pMenu"); s.settingsTab("controls"); SH.frames(30); } },
     { name: "17-touch-layout", run: () => { const s = __sky; s.clock = 11; s.respawn(); s.startEdit(null); SH.frames(4); } },
@@ -999,7 +1014,7 @@ const SCENES = [
         { name: "free-change" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.click("#bChange"); SH.frames(2); } },
         { name: "free-pause" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.frames(1); } },
         { name: "free-fly" + s, free: true, vp, run: () => { SH.free("fly"); SH.frames(4); } },
-        { name: "free-crash" + s, free: true, vp, run: async () => { SH.free("fly"); __sky.st.pos.y = 0.3; __sky.st.vel.set(0, -30, -40); for (let i = 0; i < 40 && __sky.state === "fly"; i++) SH.frames(1); await new Promise(ok => setTimeout(ok, 1600)); SH.frames(2); } },
+        { name: "free-crash" + s, free: true, vp, run: async () => { SH.free("fly"); __sky.st.pos.y = 0.3; __sky.st.vel.set(0, -30, -40); for (let i = 0; i < 40 && __sky.state === "fly"; i++) SH.frames(1); await new Promise(ok => setTimeout(ok, 2800)); SH.frames(120); } },
         { name: "free-map" + s, free: true, vp, run: () => { SH.free("fly"); __sky.map.flight(); __sky.map.select("home.easy.01", { center: true }); } },
     ]),
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },

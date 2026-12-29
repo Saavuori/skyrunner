@@ -24,7 +24,8 @@ import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
 import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, deck, forecast, placeCloud, rain, setCloudGround, setWeather, shafts, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, risingAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
-import { cockpit, discMat, landLight, plane } from "./plane/model.js";
+import { LAMP, carryLamp, cockpit, discMat, landLight, plane } from "./plane/model.js";
+import { CRASH, crashFrame, crashInfo, endCrash, readyFrame, shiftCrash } from "./plane/wreck.js";
 import { cockpitFrame, readings } from "./plane/cockpit.js";
 import { dressPlane } from "./plane/upgrades.js";
 import { AIR, REST, lodFor, modelId, modelRoot, poseAircraft, rigFor, showCockpit, wantModels } from "./plane/aircraft.js";
@@ -134,7 +135,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftRec(mp, _turn);
+    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -155,9 +156,9 @@ function followOrigin() { const F = frameFor(st.pos.x, st.pos.z, nearAuthored); 
 const KEEP = new Set();
 function hideAuthored() {
     if (atHome()) return null;
-    if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, deck, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
+    if (!KEEP.size) [sky, sea, floor, plane, sun, sun.target, landLight.target, deck, ...clouds, ...shafts, rain].forEach(o => KEEP.add(o));
     const hid = [];
-    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.air && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
+    for (const o of scene.children) if (o.visible && !o.isLight && !o.isSprite && !KEEP.has(o) && !o.userData.stream && !o.userData.air && !o.userData.everywhere && !o.userData.groundCover && o !== rp.ghost) { o.visible = false; hid.push(o); }
     return hid;
 }
 let shoreT = -1, seaT = 0;
@@ -305,9 +306,11 @@ function frame0(now) {
     if (state === "menu" && !land.length) { refreshLand(); spawnOn(islandOf(save.at)); dressPlane(); }
     if (!cloudsPlaced) { clouds.forEach(c => placeCloud(c, st.pos.x, st.pos.z, false)); cloudsPlaced = true; }
 
-    // the plane, the cameras and the shadow box follow the drawn pose (between physics steps), not the physics itself
-    const P = drawnPose(state === "fly" || state === "paused"), pos = P.pos, q = P.q;
-    plane.position.copy(pos); plane.quaternion.copy(q);
+    // the plane, the cameras and the shadow box follow the drawn pose (between physics steps), not the physics itself; after a crash the wreck
+    crashFrame(dt, state !== "replay", seaT);
+    const P = drawnPose(state === "fly" || state === "paused"), pos = CRASH.on && state === "crashed" ? CRASH.focus : P.pos, q = P.q;
+    plane.position.copy(pos); plane.quaternion.copy(q); carryLamp();
+    if (!CRASH.on && (state === "fly" || state === "menu" || state === "paused")) readyFrame();
     // the blades fade into a blurred disc as the propeller speeds up
     const ps = st.furl > 0.02 ? 0 : state === "fly" && st.fuel > 0 ? 8 + st.rpm * 40 : st.ias * 0.3, blur = smooth(9, 22, ps);
     discMat.opacity = blur * 0.85; discMat.visible = blur > 0;   // (a clear disc would still cost its draws)
@@ -321,7 +324,7 @@ function frame0(now) {
     _f.set(0, 0, -1).applyQuaternion(q); S.roll = st.vel.dot(_f);
     S.spin = ps; S.blur = blur; S.furl = st.furl;
     S.strobe = tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19); S.beacon = tt % 1.1 < 0.16;
-    S.lamps = clamp(landLight.intensity / (3 * LIGHT_UNIT), 0, 1);
+    S.lamps = clamp(LAMP.level / (3 * LIGHT_UNIT), 0, 1);
     poseAircraft(S, state === "paused" ? 0 : dt);
     const wl = Math.hypot(windV.x, windV.z) || 0.01;
     for (const k of socks) { k.p.rotation.y = Math.atan2(-windV.z / wl, windV.x / wl) - k.gr; k.p.rotation.z = -(1 - Math.min(1, wl / 7)) * 0.9; }
@@ -340,7 +343,7 @@ function frame0(now) {
     // (a camera of the tests' own: tests/shots.js)
     const free = window.__sky.freeCam;
     if (free) { camera.position.copy(free.pos); camera.up.set(0, 1, 0); camera.lookAt(free.at); if (free.fov && camera.fov !== free.fov) { camera.fov = free.fov; camera.updateProjectionMatrix(); } camera.getWorldDirection(camF); }
-    plane.visible = state !== "crashed";
+    plane.visible = state !== "crashed" && !CRASH.on;
     const seated = cam.mode === "cockpit" && state !== "crashed" && state !== "menu" && state !== "replay";
     showCockpit(seated);
     if (seated) _r.set(1, 0, 0).applyQuaternion(q);
@@ -405,7 +408,7 @@ function frame0(now) {
     if (EPIC.views.size) wantScenery();
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
-    epicFrame(camera.position, tt, state === "paused" ? 0 : dt, state !== "fly" || st.parked);
+    epicFrame(camera.position, tt, state === "paused" ? 0 : dt, state !== "crashed" && (state !== "fly" || st.parked));   // (not while a wreck is burning in view)
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
@@ -479,7 +482,7 @@ window.__sky = {
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, line: lineNow, lineStep: () => waterFrame(0), frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
     // free flying (src/mode.js): whether it is on, and its chooser
     FREE, free: { starts, flyNow, open: openFly, sync: syncPicker },
-    AQ, AT, GPU, tier, tierOf, pickTier, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+    crash: { info: crashInfo, frame: crashFrame, CRASH }, AQ, AT, GPU, tier, tierOf, pickTier, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),
@@ -557,7 +560,7 @@ window.__sky.world = {
     teleport(p, y = 500, hd = 0, v = 50) {
         const h = homeFrame.fromUnit(p), home = p[0] * homeFrame.anchor[0] + p[1] * homeFrame.anchor[1] + p[2] * homeFrame.anchor[2] > 0.5 && Math.hypot(h.x, h.z) < 450e3;
         setFrame(home ? homeFrame : localFrame(p));
-        st.pos.set(home ? h.x : 0, y, home ? h.z : 0);
+        endCrash(); st.pos.set(home ? h.x : 0, y, home ? h.z : 0);   // (a wreck, if there was one, stays behind with its camera)
         st.q.setFromAxisAngle(_upv, -hd); st.vel.set(Math.sin(hd) * v, 0, -Math.cos(hd) * v); st.w.set(0, 0, 0);
         snapPose(); SHORE.dirty = true;
         for (const c of clouds) placeCloud(c, st.pos.x, st.pos.z, false);

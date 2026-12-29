@@ -11,7 +11,7 @@ import { attribute, max, positionView, screenDPR, texture, uv } from "three/tsl"
 import { uniform } from "../render/uniforms.js";
 import { seaU } from "../render/sea.js";
 import { GREY, RAIN_N, SKY0, cloudFrame, clouds, rain, rainMat, setCloudLight, shaftMat, shafts, wx } from "./weather.js";
-import { landLight } from "../plane/model.js";
+import { LAMP } from "../plane/model.js";
 import { ac, rainGain } from "../audio.js";
 import { st, wind, windV } from "../flight/physics.js";
 import { cloudLift, slopeLift } from "../flight/lift.js";
@@ -99,7 +99,7 @@ export function applySky(force) {
     skyUniforms.uCirrusShade.value.copy(litOf(SKY.horizon)).multiplyScalar(0.62);
     shaftMat.uniforms.uLight.value = rainMat.uniforms.uLight.value = 0.2 + 0.8 * L;
     rwGlowMat.uniforms.uK.value = smooth(4, -2, e);
-    landLight.intensity = 3 * smooth(3, -3, e) * LIGHT_UNIT;
+    LAMP.set(3 * smooth(3, -3, e) * LIGHT_UNIT);
     // the image-based light is a baked sky: bake it again when the sky has changed enough to see
     if (force || Math.abs(e - bakedAt) > 1.5) { bakedAt = e; bakeEnv(); }
 }

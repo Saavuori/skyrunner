@@ -62,6 +62,9 @@ every aeroplane climbs hard at full power, slow with a notch of flap too, and st
 an old save's engine upgrades add to the climb without doubling it
 full power with full flaps never carries the nose to the stall
 replays play back and return
+a hard crash breaks every aircraft into pieces that come to rest on the ground
+a gentle one leaves it whole, and the sea puts no fire on it
+a crash and a new start change no light in the scene
 slow frames lower the resolution
 the service worker caches every module
 the game has its own version number, the same as the site's

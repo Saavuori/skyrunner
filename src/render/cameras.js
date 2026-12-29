@@ -11,6 +11,8 @@ import { live as liveOf } from "../world/fields.js";
 import { AIR } from "../plane/aircraft.js";
 import { EYE } from "../plane/rig.js";
 import { frameOf } from "../plane/frame.js";
+import { CRASH } from "../plane/wreck.js";
+import { TIMES, VIEW } from "../data/crash.js";
 
 // ---------- cameras ----------
 // Every view of the plane: the chase camera behind it, the cockpit, cameras fixed to the airframe (wing, tail,
@@ -207,6 +209,8 @@ export function flightCamera(dt, now, pos, q) {
     if (jolt.a > 0.003 && live) { jolt.t += dt; if (jolt.t > 1) jolt.a = 0; }
     let mode = state === "crashed" && cam.mode !== "orbit" && cam.mode !== "landing" ? "chase" : cam.mode;
     cam.landing = false;
+    if (CRASH.on && state === "crashed" && mode === "chase") { crashCamera(dt, t); return; }
+    crashAt.on = false;
     if (mode === "landing") {
         const tg = liveOf(target()), rw = tg.rw;
         besideStrip(rw, appr.s, _v);
@@ -223,6 +227,28 @@ export function flightCamera(dt, now, pos, q) {
     } else if (mode === "orbit") { orbit(pos, q); setLens(cam.base, 0.5); }
     else { chase(dt, pos, q); setLens(cam.base, 1); }
     applyShake(shakeAmp(), t, inside);
+}
+// after a crash: from where the camera was (or behind, when it was in the aircraft) it comes to rest on the side the aircraft came from, where nothing
+// stood in its way, draws back and goes slowly round, the ground never between it and the wreck
+const crashAt = { on: false, p: new V3(), look: new V3(), v: new V3() };
+function crashCamera(dt, t) {
+    const S = CRASH, T = S.t, k = clamp(S.hard * 1.3, 0, 1), F = S.focus, far = (frameOf(save.plane).far || 1) * (VIEW.far[0] + (VIEW.far[1] - VIEW.far[0]) * k) * (1 + 0.12 * smooth(1, 9, T)) * (camera.aspect < 1 ? 1.25 : 1), a = 0.3 + Math.min(VIEW.most, VIEW.round * T);
+    _v.copy(S.dir).applyAxisAngle(UP, a);
+    _c.copy(F).addScaledVector(_v, -far); _c.y += VIEW.high[0] + (VIEW.high[1] - VIEW.high[0]) * k;
+    for (const s of [1, 0.75, 0.5, 0.25]) { const x = F.x - _v.x * far * s, z = F.z - _v.z * far * s, h = Math.max(0, groundAt(x, z)) + 2.2 * s; _c.y = Math.max(_c.y, F.y + (h - F.y) / s); }
+    _l.copy(F); _l.y += 1.2 + 2.2 * k * smooth(0.2, 2.5, T);
+    // (beside the card with "Try again" when it comes; over it on a phone held upright)
+    const card = smooth(TIMES.card - 0.9, TIMES.card + 0.6, T); if (camera.aspect > 1.2) _l.addScaledVector(_r.set(-_v.z, 0, _v.x), card * far * 0.42); else _l.y -= card * far * 0.3;
+    if (!crashAt.on) {
+        crashAt.on = true;
+        if (camera.position.distanceTo(F) > 60 || camera.position.distanceTo(F) < 9) camera.position.copy(F).addScaledVector(S.dir, -17 * (frameOf(save.plane).far || 1)).add(_b.set(0, 5, 0));
+        crashAt.p.copy(camera.position); crashAt.look.copy(_l);
+    }
+    crashAt.p.lerp(_c, 1 - Math.exp(-dt * 1.5)); crashAt.look.lerp(_l, 1 - Math.exp(-dt * 9));
+    crashAt.p.y = Math.max(crashAt.p.y, Math.max(0, groundAt(crashAt.p.x, crashAt.p.z)) + 1.4);
+    camera.position.copy(crashAt.p); camera.up.set(0, 1, 0); camera.lookAt(crashAt.look); setLens(cam.base, 1);
+    const s = VIEW.shake * (0.35 + 0.65 * k) * Math.exp(-T * 3.2) * motion();
+    if (s > 1e-4) { camera.rotateY(s * (noise(t * 21, 3.1) - 0.5) * 2); camera.rotateX(s * (noise(t * 25, 7.7) - 0.5) * 2); camera.rotateZ(s * 0.5 * (noise(t * 17, 1.3) - 0.5) * 2); }
 }
 // the menu: a slow circle round the plane on its strip
 export function menuCamera(now) {
