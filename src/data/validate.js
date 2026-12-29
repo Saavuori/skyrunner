@@ -838,7 +838,7 @@ export function validateContent(C = CONTENT) {
     // the authored islands
     {
         const { ISLES, TIERS: ET, BUILD } = C.epic, OPS = ["coast", "crown", "horn", "flutes", "rough", "rolls", "bands", "hollow", "stack", "pillars", "fin", "table", "ridge", "cut", "plate", "crack", "tilt", "dome", "crest", "edge", "bench", "cone", "cinder", "flow", "atoll", "isles", "dunes", "flat", "trough", "glacier", "gully", "gorge", "wadis"];
-        num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000);
+        num("epic.BUILD.near", BUILD.near, 5000, 60000); num("epic.BUILD.drop", BUILD.drop, BUILD.near + 1000, 90000); num("epic.BUILD.always", BUILD.always, 3000, BUILD.near); num("epic.BUILD.haze", BUILD.haze, 0.00003, 0.0003); num("epic.BUILD.least", BUILD.least, 0.001, 0.2); num("epic.BUILD.ahead", BUILD.ahead, 1, 11); num("epic.BUILD.lean", BUILD.lean, 0, 20000);
         unique("epic.ISLES", ISLES.map(i => i.key)); unique("epic.ISLES.n", ISLES.map(i => i.n));
         for (const [k, L] of Object.entries(C.surfaces.LANDS)) for (const s of [...L.rocks, L.scree, L.earth, L.floor, L.grass]) if (!C.surfaces.SURFACES[s.scan]) bad(`surfaces.LANDS.${k}`, `${s.scan} is not a surface`);
         for (const I of ISLES) {

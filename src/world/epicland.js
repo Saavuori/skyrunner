@@ -549,9 +549,9 @@ export function epicWooded(isle) {
     return true;
 }
 // Three.js puts a material's shader together when it is first drawn: 80 to 140 ms for an island's ground, as much again for its rock, a jerk in
-// flight. So at quiet moments (parked, paused, in a menu) islands further off than usual are made too, the nearest first and one at a time, and
-// each of their materials is drawn once: far off, a frame or so, a few pixels at most. In flight they are there.
-const QUIET = 62000, QUIET_DROP = 75000;   // m from its shore
+// flight. So at quiet moments (parked, paused, in a menu) islands that may be flown to are made ahead (choose, below), one at a time, and each
+// of their materials is drawn once: far off, a frame or so, a few pixels at most. In flight they are there.
+const QUIET = 62000;   // m from its shore: none is made ahead from further off
 const materialsOf = V => { const M = new Map(); V.group.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material) && o.geometry && (o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position || {}).count) && !(o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) && !M.has(o.material)) M.set(o.material, o); }); return M; };
 let shown = null;
 function unshow() { if (!shown) return; const { o, up, cull } = shown; shown = null; o.frustumCulled = cull; for (const [q, v] of up) q.visible = v; }
@@ -569,21 +569,50 @@ function warm() {
         }
     }
 }
-export function epicFrame(cam, t, dt, quiet = false) {
+// Which islands are built. Every one near (its strips and rock are needed, whatever the haze says), and every one that
+// the eye could make out: the haze lies low (tallHaze), so a mountain shows from further off than a plain of sand. Past
+// that only up to BUILD.ahead are held, made ready at quiet moments, the nearest and those ahead of the aircraft first.
+// (in the clearest weather, whatever the weather is now: an island is never dropped because a cloud went round you)
+const thin = y => Math.min(y, HZ0) + Math.log(Math.max(y - HZ0, 0) / HZ + 1) * HZ;
+function seenShare(isle, x, y, z) {
+    const d = Math.hypot(x - isle.X, z - isle.Z), yc = Math.max(y, 0), top = isle.D.top, lo = Math.min(yc, top), hi = Math.max(yc, top);
+    const here = 1 / (Math.max(yc - 300, 0) / 700 + 1), level = 1 / (Math.max((hi + lo) / 2 - HZ0, 0) / HZ + 1);
+    const q = d * BUILD.haze * Math.min(1, (hi - lo > 4 ? (thin(hi) - thin(lo)) / (hi - lo) : level) / here);
+    return Math.exp(-q * (q * 0.6 + 0.5));
+}
+const nearOf = isle => (VIEW[isle.key] || {}).near || BUILD.near;
+const ahead = new THREE.Vector3();
+// what there is to hold: [the islands that must be there, the others, the best first]
+function choose(cam, heading) {
+    const must = new Set(), rest = [];
+    for (const isle of epicIsles) {
+        const V = EL.views.get(isle.key), dx = isle.X - cam.x, dz = isle.Z - cam.z, c = Math.hypot(dx, dz), d = c - isle.D.R;
+        // (one held already is let go a little later than it was taken up)
+        if (d < (V ? BUILD.always + 3000 : BUILD.always) || (d < (V ? BUILD.drop : nearOf(isle)) && seenShare(isle, cam.x, cam.y, cam.z) >= BUILD.least * (V ? 0.4 : 1))) must.add(isle);
+        else if (d < QUIET) rest.push([d - BUILD.lean * (heading ? (dx * heading.x + dz * heading.z) / Math.max(c, 1) : 0), isle]);
+    }
+    return [must, rest.sort((a, b) => a[0] - b[0]).map(r => r[1])];
+}
+export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     unshow();
-    const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length; let next = null;
+    const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) return;
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
+    const heading = nose ? ahead.set(0, 0, -1).applyQuaternion(nose).setY(0).normalize() : null;
+    const [must, rest] = choose(cam, heading);
+    // the ones held but not needed: as many as there is room for stay, the best first
+    let room = BUILD.ahead - must.size;
+    for (const isle of rest) { const V = EL.views.get(isle.key); if (V && room-- <= 0) dropView(V); }
+    for (const V of [...EL.views.values()]) if (!must.has(V.isle) && !rest.includes(V.isle)) dropView(V);
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
-        if (!V && d < ((VIEW[isle.key] || {}).near || BUILD.near)) V = makeView(isle);
-        else if (V && d > (V.early ? QUIET_DROP : BUILD.drop)) { dropView(V); continue; }
-        if (!V) { if (idle && d < QUIET && (!next || d < next[0])) next = [d, isle]; continue; }
+        if (!V && must.has(isle)) V = makeView(isle);
+        if (!V) continue;
         V.near = d; V.at.copy(cam); V.tick = tick;
-        V.within = d < (V.within ? BUILD.drop : (VIEW[isle.key] || {}).near || BUILD.near);   // (near enough for its strips: main.js)
+        V.within = d < (V.within ? BUILD.drop : nearOf(isle));   // (near enough for its strips: main.js)
         if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
         V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
@@ -598,7 +627,7 @@ export function epicFrame(cam, t, dt, quiet = false) {
         watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
-    if (next && ![...EL.views.values()].some(V => V.wait || !V.far)) makeView(next[1]).early = true;
+    if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }
     if (quiet) warm();
     pumpHere(); pump();
     for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();

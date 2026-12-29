@@ -81,8 +81,11 @@ import highshade from "./isles/highshade.js";
 
 export const VERSION = 5;
 
-// how near the aircraft must be (m) before an island is built, and how far off it is let go
-export const BUILD = { near: 34000, drop: 42000 };
+// Which islands are built (world/epicland.js): near, m from its shore: how near the aircraft must be before an island is built
+// at all, and drop: how far off it is let go. Within `always` m it is built whatever can be seen; further off only if the haze
+// of a clear day (haze: its density) would let `least` of it through, a mountain further than a plain of sand. Above that,
+// up to `ahead` are held, made ready at quiet moments, the nearest first and `lean` m ahead of the nose for those in front
+export const BUILD = { near: 34000, drop: 42000, always: 16000, haze: 0.000085, least: 0.02, ahead: 10, lean: 6000 };
 
 // What the ground is made of (world/land.js), for every island; an island's own `land` changes some of it:
 //   hill        how far apart hills of another nature are (m): craggy or smooth, wooded or open
