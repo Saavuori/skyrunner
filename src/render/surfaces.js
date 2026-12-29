@@ -26,7 +26,7 @@ import { tierOf } from "./tier.js";
 // High has colour + height and normal + roughness + occlusion; Balanced colour + height alone (the rest is the
 // surface's average, shaped by the height), 512² pictures.
 export const LOOK_NEW = typeof location === "undefined" ? DEFAULT_LOOK === "new" : (new URLSearchParams(location.search).get("surfaces") || DEFAULT_LOOK) !== "old";
-export const SURF = { libs: new Map(), files: new Set(), state: "none" };
+export const SURF = { libs: new Map(), of: new Map(), files: new Set(), state: "none" };
 
 const myTier = () => tierOf(TIERS, "surfaces");
 const yieldFrame = () => new Promise(ok => setTimeout(ok, 0));
@@ -68,19 +68,21 @@ function finish(t, srgb) {
 // the library for these surfaces, at the graphics setting in use; the same names give the same library. Resolves to
 // null (once, with a warning) if anything is missing: the caller keeps what it drew before.
 export function surfaceLibrary(names) {
-    // (the big scans, twice the size, are a library of their own)
-    const big = names.filter(n => SURFACES[n] && SURFACES[n].big);
-    if (big.length && big.length < names.length) return surfaceSet(names.filter(n => !big.includes(n)), big);
-    const T = myTier(), key = names.join() + "|" + T.size + T.data;
-    if (!SURF.libs.has(key)) SURF.libs.set(key, build(names, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }));
-    return SURF.libs.get(key);
+    // Each scan is on the graphics card once, whoever asks: those there (or on their way) are used where they are, and only the others make a new
+    // stack. (A stack for each set of names had the six big scans there fourteen times, 600 MB.) The big ones, twice the size, are asked for by nearly
+    // every island, now these, now those: all of them at once
+    const T = myTier(), at = T.size + "|" + T.data, own = n => SURF.of.get(n + "|" + at), need = [...new Set(names)], parts = new Set();
+    for (const n of need) if (!SURFACES[n]) return Promise.reject(new Error(`no surface called ${n}`));
+    const make = list => { if (!list.length) return; const p = build(list, T).catch(e => { console.warn(`surfaces: ${e.message}: the painted ground stays`); return null; }); SURF.libs.set(list.join() + "|" + at, p); for (const n of list) SURF.of.set(n + "|" + at, p); };
+    if (need.some(n => LAND_BIG.includes(n) && !own(n))) make(LAND_BIG.filter(n => !own(n)));
+    make(need.filter(n => SURFACES[n].big && !own(n))); make(need.filter(n => !own(n)));
+    for (const n of need) parts.add(own(n));
+    if (parts.size === 1) return own(need[0]);
+    return Promise.all(need.map(own)).then(L => L.every(Boolean) ? { ...L[0], names: need, data: L.every(l => l.data) ? L[0].data : null, layer: (name, o) => L[need.indexOf(name)].layer(name, o) } : null);
 }
-// one library out of two: the base set, which its users share, and what only this one needs besides
-export async function surfaceSet(base, names) {
-    const rest = [...new Set(names)].filter(n => !base.includes(n)).sort(), [a, b] = await Promise.all([surfaceLibrary(base), rest.length ? surfaceLibrary(rest) : null]);
-    if (!a || (rest.length && !b)) return null;
-    return b ? { ...a, names: [...base, ...rest], layer: (name, o) => (base.includes(name) ? a : b).layer(name, o) } : a;
-}
+const LAND_BIG = ["bluff", "crag", "hillside", "ledge", "stony_turf", "worn_soil"];
+// the scans of two lists in one library
+export const surfaceSet = (base, names) => surfaceLibrary([...base, ...names]);
 async function build(names, T) {
     for (const n of names) if (!SURFACES[n]) throw new Error(`no surface called ${n}`);
     const S = SURFACES[names[0]].big ? T.size * 2 : T.size, k = S * S * 4, col = new Uint8Array(k * names.length), dat = T.data ? new Uint8Array(k * names.length) : null;
