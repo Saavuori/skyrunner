@@ -2,7 +2,7 @@
 // Plain data, no logic. SHELF: the wading shelf off the home islands' beaches (world/shelf.js), where the drawn lagoon shows
 // pale sand: the physics stands the wheels on it and render/sea.js draws it from the same numbers. WATER: what water does to a
 // wheeled aircraft (flight/ditch.js). Bump VERSION when a number changes in a way a test or the VR build's port should notice.
-export const VERSION = 1;
+export const VERSION = 2;
 
 //   bearings   how many directions round an island its shoreline and shelf are measured in
 //   end        the depth (m) at the shelf's outer end, more than any aeroplane can stand in
@@ -25,10 +25,19 @@ export const WATER = {
     sand: { roll: 0.085, brake: 0.3 },
     // a tyre: radius and width (m, × the aircraft's `tyre`), its drag coefficient, and the leg's width above it
     tyre: { r: 0.22, b: 0.17, cd: 0.3, lift: 0.1 }, leg: { b: 0.07, cd: 0.8 },
-    // skimming: a tyre in no more than `film` m (× tyre), faster than v[0] (all of it at v[1]) m/s, rides on the water: it
-    // is held up with lift · v² · depth and keeps `drag` of its drag. At twice the film it has grabbed; and much faster than that
-    // (all of it gone between over[0] and over[1] m/s) the water no longer lets a wheel ride: it strikes and grabs
-    skim: { film: 0.07, v: [22, 28], over: [33, 39], lift: 55, drag: 0.55 },
+    // Skiing: from v[0] m/s (all of it at v[1]) a tyre planes on the water (flight/ditch.js), is pushed up by it and is not let
+    // through: touching flat at flying speed never ends a flight. Depths are the tyre's below the surface, in m × the aircraft's
+    // tyre size. lift: N for each m of depth, (m/s)² of speed and tonne of aircraft, one wheel, × the aircraft's `ski`
+    // (data/aircraft.js), the speed counted up to \`most\`; it grows faster the deeper (× 1 + depth / curve), to \`deepest\`. damp:
+    // N for each m/s the wheel sinks or rises, m/s of speed and tonne, in full from \`bite\` m deep: it takes a hard touch and
+    // settles the ride. drag: of the lift, held back; deep: more of it × (depth / warn)², at most \`worst\` of that. warn: the
+    // depth said to be too deep. nose: the nosewheel's share of a main wheel's; lead: between these (m deeper than the mains)
+    // it stops carrying and digs, as in a steep dive; push: with the stick held this far
+    // forward (0 to 1) the nose is pushed in: by so much the water no longer carries the tyres, and
+    // drags and pitches them whole. pitch: the share of the water's pitching moment felt while carried, open:
+    // the share of its nose-down moment over water too deep to stand in (she settles and stops instead of going over).
+    // shake: the camera's (rad) at the warning depth
+    ski: { v: [12, 21], lift: 62, curve: 0.15, deepest: 0.3, most: 36, damp: 260, bite: 0.03, drag: 0.17, deep: 0.12, worst: 3, warn: 0.11, nose: 0.6, lead: [0.08, 0.22], push: [0.14, 0.32], pitch: 0.1, open: 0.2, shake: 0.004 },
     // a nosewheel's leg folds back when the water and the ground push on it with more than this × the aircraft's weight
     fold: 0.9,
     // the nose digs in only in water no deeper than this (m): there it has a bottom to dig into

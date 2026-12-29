@@ -1,6 +1,6 @@
 // ---------- content: what the wheels and the floats throw up (plane/touch.js, render/dust.js) ----------
 // Plain data. Drawn only: nothing here changes how an aircraft rolls or floats.
-export const VERSION = 2;
+export const VERSION = 3;
 // What lies under a wheel. colour: the dust's own (linear, 0 to 1); thick: how much one puff hides, close by; burst: puffs from
 // one wheel as it meets the ground gently (more, the harder it comes down); roll: puffs a second behind a wheel rolling fast;
 // up: how fast they rise (m/s); fall: how soon they sink back (m/s²); size: how wide a puff begins and how much it grows (m);
@@ -30,12 +30,25 @@ export const KINDS = {
 // aircraft's own speed a puff leaves with; beach: ground lower than this is sand (m); rain: this much of a shower is wet;
 // dry: how long the floats must have been clear of the water for a splash (s)
 export const THROW = { v: [5, 24], nose: 0.5, sink: 0.55, most: 3, off: 0.25, carry: 0.16, beach: 2.6, rain: 0.2, dry: 0.6 };
-// How a wheel in the water throws it (plane/touch.js). film, sheet: the depths (m) by which it is all fan, and all sheet; v: the
-// speeds (m/s) between which spray begins and is whole; wide: how fast it flies out sideways, × the speed; ring: a ring on the
-// water every this many seconds; drops: at most this many drops a second from a wheel (no puffs: water flies and falls); wake: how wide the foam behind (m); sound: a splash every this many seconds
-export const WADE = { film: 0.05, sheet: 0.22, v: [2, 18], wide: 0.16, ring: 0.14, wake: 1.3, sound: 0.11, drops: 1100 };
+// How a wheel in the water throws it (plane/touch.js, render/spray.js). v: the speeds (m/s) between which spray begins and is
+// whole; ring: a ring on the water every this many seconds; wake: how wide the foam behind a wading wheel (m); sound: a splash
+// every this many seconds
+export const WADE = { v: [2, 18], ring: 0.14, wake: 1.3, sound: 0.11 };
+// The spray of one wheel. drops, sheets: the most a second. How deep the tyre is counts as a share of the depth the water takes
+// hold at (data/shallows.js WATER.ski.warn): kiss, the share of it all thrown by a tyre only touching. fan: the drops to either
+// side: out, their speed sideways (m/s, and as much again × the wheel's speed and the depth), up (m/s, and × the depth), keep,
+// the share of the aircraft's way they leave with. tail: the rooster tail behind: up, and keep. drop, sheet: half widths (m,
+// small and large); life (s); hold: the air's (1/s). wall: from this share of the depth on, a wall of water. foam: the two lines
+// left on the water behind (as LINES below), and the churn between them
+export const SPRAY = {
+    drops: 2200, sheets: 200, kiss: 0.16,
+    fan: { out: [1.2, 0.09], up: [4, 8], keep: [0.72, 0.93] }, tail: { up: [3, 12], keep: [0.6, 0.82] },
+    drop: [0.012, 0.028], sheet: [0.07, 0.34], life: [0.35, 0.85], hold: 0.5, wall: 0.8,
+    foam: { wide: 0.12, grow: 0.05, fade: 0.1, strength: 0.5, churn: [0.3, 0.15] },
+    hiss: { gain: [0.03, 0.26], freq: [3200, 750] },
+};
 // The lines the floats (or the hull's keel) draw on the water. wide: a line's half-width as it is drawn, and how fast it widens
 // (m/s); fade: how fast it goes (1/s); v: the speeds (m/s) between which it begins and is whole
 export const LINES = { wide: [0.34, 0.07], hull: 0.55, fade: 0.085, v: [0.8, 5] };
-// cap: the most puffs in the air; share: of the numbers above
-export const TIERS = { high: { cap: 420, share: 1 }, balanced: { cap: 150, share: 0.45 } };
+// cap: the most puffs in the air; share: of the numbers above; spray: the most drops and sheets of water in the air
+export const TIERS = { high: { cap: 420, share: 1, spray: 3600 }, balanced: { cap: 150, share: 0.45, spray: 800 } };
