@@ -69,13 +69,23 @@ export function skipHidden(scene) {
 // beside the game, and is drawn once it is there. What has been drawn never goes away for it: with a new material that isn't ready it waits as three.js does
 // (so give it one that is: built).
 //   PIPES.pending   how many are on their way
-export const PIPES = { on: true, pending: 0, late: 0, made: 0 };
+export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0 };   // (put: how often something new was put off to the next frame)
 let world = null; const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
 export function inBackground(renderer, scene) {
     const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
     // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
     const again = ro => { const t = ro.context.renderTarget; return !t || t.isSceneOut === true || (t.depthTexture && /^Shadow/.test(t.depthTexture.name)); };
     const mayWait = ro => PIPES.on && ro.object.isMesh && !drawn.has(ro.object) && again(ro) && top(ro.object) === scene;
+    // Three.js's own part, writing the shader, is 5 to 100 ms of script for each new material, and at the start dozens came in one frame, two seconds of it. So
+    // once a frame has spent PIPES.ms on them, what else is new waits for the next one
+    const direct = renderer._renderObjectDirect, met = [new WeakSet(), new WeakSet()]; let at = -1, spent = 0;
+    renderer._renderObjectDirect = function (o, m, sc, cam) {
+        const know = met[cam.isOrthographicCamera ? 1 : 0], t = this.getRenderTarget();
+        if (!PIPES.on || !o.isMesh || drawn.has(o) || !o.material || know.has(o.material) || !again({ context: { renderTarget: t } }) || top(o) !== scene) return direct.apply(this, arguments);
+        const f = this._nodes.nodeFrame.frameId; if (f !== at) { at = f; spent = 0; }
+        if (spent > PIPES.ms) { PIPES.put++; if (!cam.isOrthographicCamera) o.viewReady = false; return; }
+        const t0 = performance.now(); direct.apply(this, arguments); spent += performance.now() - t0; know.add(o.material);
+    };
     B.createRenderPipeline = function (ro, promises) {
         if (promises || !mayWait(ro)) return make.call(this, ro, promises || null);
         const L = []; make.call(this, ro, L); PIPES.pending++; PIPES.made++; Promise.all(L).finally(() => { PIPES.pending--; });

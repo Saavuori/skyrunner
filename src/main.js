@@ -89,7 +89,6 @@ import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuil
 import * as sites from "./world/sites.js";
 import { SCAN, scanFrame, sunPast } from "./world/scanground.js";
 import { SURF as SCANS } from "./render/surfaces.js";
-import { BUILD } from "./data/epic.js";
 import { shapesFrame } from "./render/shapes.js";
 import { GC, groundCoverClumps, groundCoverFrame, groundCoverInfo, setGroundCover } from "./world/groundcover.js";
 import { BF, biomeFloraHomeItems } from "./world/biomeflora.js";
@@ -406,7 +405,7 @@ function frame0(now) {
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
     nearbyFrame(camera.position, state === "paused" ? 0 : dt);
     // (not of those only made ready from afar)
-    { let n = 0, same = true; for (const [k, V] of EPIC.views) if (V.near < (epicNear.has(k) ? BUILD.drop : BUILD.near)) { n++; if (!epicNear.has(k)) same = false; } if (!same || n !== epicNear.size) { const was = [...epicNear]; epicNear.clear(); for (const [k, V] of EPIC.views) if (V.near < (was.includes(k) ? BUILD.drop : BUILD.near)) epicNear.add(k); refreshLand(); } }
+    { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     // the streamed terrain for this view, then the view, bent by the planet's curve

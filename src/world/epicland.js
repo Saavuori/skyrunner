@@ -583,6 +583,7 @@ export function epicFrame(cam, t, dt, quiet = false) {
         else if (V && d > (V.early ? QUIET_DROP : BUILD.drop)) { dropView(V); continue; }
         if (!V) { if (idle && d < QUIET && (!next || d < next[0])) next = [d, isle]; continue; }
         V.near = d; V.at.copy(cam); V.tick = tick;
+        V.within = d < (V.within ? BUILD.drop : (VIEW[isle.key] || {}).near || BUILD.near);   // (near enough for its strips: main.js)
         if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
         V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
