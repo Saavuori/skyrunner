@@ -43,7 +43,8 @@ import { tier, tierOf } from "../render/tier.js";
 // impostors, near the camera as models with every other island's (world/flora.js).
 // Everything is made in Web Workers (world/epicgen.js) and put into the scene a piece or a few a frame.
 // The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
-export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null };
+export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null, want: new Set() };
+// (want: islands held ready however far off they are: a challenge's, src/run.js)
 // a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
 const TOP = 2816, CHUNK = 1056;
 // (the trees can have a tier of their own: Settings, Graphics)
@@ -579,8 +580,9 @@ export function epicFrame(cam, t, dt, quiet = false) {
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
-        if (!V && d < ((VIEW[isle.key] || {}).near || BUILD.near)) V = makeView(isle);
-        else if (V && d > (V.early ? QUIET_DROP : BUILD.drop)) { dropView(V); continue; }
+        const held = EL.want.has(isle.key);
+        if (!V && (held || d < ((VIEW[isle.key] || {}).near || BUILD.near))) V = makeView(isle);
+        else if (V && !held && d > (V.early ? QUIET_DROP : BUILD.drop)) { dropView(V); continue; }
         if (!V) { if (idle && d < QUIET && (!next || d < next[0])) next = [d, isle]; continue; }
         V.near = d; V.at.copy(cam); V.tick = tick;
         V.within = d < (V.within ? BUILD.drop : (VIEW[isle.key] || {}).near || BUILD.near);   // (near enough for its strips: main.js)

@@ -14,6 +14,16 @@ There is nothing you have to do. The arrow at the top points to the nearest stri
 
 The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, how hard you hit decides whether the aircraft stays whole or comes apart and burns, and one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. **Shallow water is another matter, even on wheels:** where the sand shows through clear water close off a beach, a few centimetres only splash and slow you, and in ankle- to knee-deep water the wheels grab. Arrive as slowly as it will fly, nose high, on the main wheels with a little power, and you stand upright in the sea and can taxi out; faster, deeper or nose first and you go over onto your back. In deep water the aeroplane floats a moment, then sinks. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
 
+## Challenges
+
+The **Challenges** button, on the menu and on the pause card, has three things to try, each twenty seconds to a minute long. Every one starts in the air, with the same aircraft, wind, weather and hour for everybody.
+
+- **Spot landing.** Land on the striped line across Stillwater's sandbank strip. Points for how near the line the wheels first touch, how softly and how straight; running off the runway halves them. No medal comes without coming near the line.
+- **Gate run.** Down Hacklestone's canyon to the sea through gold gates, against the clock. A missed gate costs four seconds; it does not end the run.
+- **Sea skimmer.** Follow the floats along Stillwater's reef, as low as you dare: points count the metres you fly below 8 m, more the lower, up to four times over for staying there. Three pairs of buoys stand on the way: pass between a pair below 3 m and the points double for a while. A wheel in the water costs; digging it in ends the run and you keep what you had.
+
+Each gives up to 1000 points, with bronze, silver and gold. **Try again** takes a second, and **Done** puts you back where you were: nothing done in a challenge counts towards anything else. The **scoreboard** keeps the ten best of each on this device, with your name (asked once) and the computer pilots to beat, and the totals add each name's best of the three. An exported save carries it.
+
 ## The aircraft
 
 - **Island Runner:** the all-rounder. Easy to fly and happy almost anywhere.

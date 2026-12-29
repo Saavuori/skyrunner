@@ -60,6 +60,9 @@ export function endTrack(s, out, to = null) {
     while (s.tracks.length > TRACKS.max) s.tracks.shift();
     return rec;
 }
+// set the flight being recorded aside (a challenge is flown meanwhile: src/run.js), and take it up again
+export function holdTrack() { const L = live; live = null; return L; }
+export function resumeTrack(L) { live = L; }
 // forget the flight being recorded without keeping it (a new game loaded mid-flight)
 export function dropTrack() { live = null; }
 // the points of a track (or the live one) as [{ x, z, y, t }]

@@ -6,9 +6,9 @@ import { $ } from "../util.js";
 // ui/input.js; no other part of the game reads these.
 const B = { ok: 0, back: 1, up: 12, down: 13, left: 14, right: 15 };
 const was = {};
-const PANELS = ["pFly", "pMenu", "pPause", "pCrash"];
+const PANELS = ["pChal", "pFly", "pMenu", "pPause", "pCrash"];
 // what back means on each, where it means anything
-const BACK = { pMap: "mapClose", pFly: "flyBack", pPause: "bResume" };
+const BACK = { pMap: "mapClose", pFly: "flyBack", pPause: "bResume", pChal: "chBack" };
 
 export function padNav() {
     let g = null;

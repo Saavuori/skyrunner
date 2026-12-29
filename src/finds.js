@@ -37,18 +37,20 @@ function through(isle, f, p, q, runs, t) {
     }
     return false;
 }
+// where the flight from p to q crossed the plane of a gate at (x, z), square to its heading hdg: how far off its middle (side)
+// and how high (y), and how far along from p to q (t); null if it did not. The challenges' gates use it too (src/challenges.js)
+export function crossed(x, z, hdg, p, q) {
+    const nx = dsin(hdg * RAD), nz = -dcos(hdg * RAD), a = (p.x - x) * nx + (p.z - z) * nz, b = (q.x - x) * nx + (q.z - z) * nz;
+    if (a === b || a > 0 === b > 0) return null;
+    const t = a / (a - b), cx = p.x + (q.x - p.x) * t - x, cz = p.z + (q.z - p.z) * t - z;
+    return { t, side: cx * -nz + cz * nx, y: p.y + (q.y - p.y) * t, forward: b > a };
+}
 // whether the flight from p to q (home frame, y over the sea) went through a gate, or passed near enough to a thing.
 // clock: the hour of the day; runs, t: see through()
 export function passes(isle, f, p, q, { night = false, seen = null, clock = 12, runs = null, t = 0 } = {}) {
     const x = isle.X + f.at[0], z = isle.Z + f.at[1];
     if (f.how === "run") return !!runs && through(isle, f, p, q, runs, t);
-    if (f.how === "gate") {
-        // its plane is square to its heading: the crossing point must lie in the opening
-        const nx = dsin(f.hdg * RAD), nz = -dcos(f.hdg * RAD), a = (p.x - x) * nx + (p.z - z) * nz, b = (q.x - x) * nx + (q.z - z) * nz;
-        if (a === b || a > 0 === b > 0) return false;
-        const t = a / (a - b), cx = p.x + (q.x - p.x) * t - x, cz = p.z + (q.z - p.z) * t - z, y = p.y + (q.y - p.y) * t, side = cx * -nz + cz * nx;
-        return side >= -f.w && side <= f.w && y >= f.y[0] && y <= f.y[1];
-    }
+    if (f.how === "gate") { const c = crossed(x, z, f.hdg, p, q); return !!c && c.side >= -f.w && c.side <= f.w && c.y >= f.y[0] && c.y <= f.y[1]; }
     // seen by the pilot: the animals of that species near enough lately (src/life/creatures.js says which)
     if (f.how === "see") return !!seen && seen.has(f.species);
     if (f.how !== "near" || (f.night && !night) || (f.hours && (clock < f.hours[0] || clock > f.hours[1]))) return false;

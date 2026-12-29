@@ -324,7 +324,7 @@ export function planFlight(t) { const fc = forecast(t); t.wind = fc.wind; return
 export const visKm = d => 1.73 / d / 1000;
 export function setWeather(kind, seed = 1, a = st.pos, b = a) {
     const W = WEATHER[kind];
-    Object.assign(wx, W, { kind, cells: [] });
+    Object.assign(wx, W, { kind, seed, cells: [] });
     placeR = rng(seed * 7 + 3);
     deck.visible = W.deck > 0; DK.uCover.value = W.deck; DK.uH.value = W.deckH;
     applySky(true);

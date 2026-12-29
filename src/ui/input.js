@@ -29,7 +29,8 @@ addEventListener("keydown", e => {
     if (e.code === "Space" && typing(e.target)) return;
     if (e.repeat) { keys[e.code] = true; if (e.code === "Space") e.preventDefault(); return; }
     keys[e.code] = true;
-    if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+    // (but not from a name being typed: ui/challenges.js)
+    if ((e.code.startsWith("Arrow") || e.code === "Space") && !(e.target.matches && e.target.matches("input[type=text],input:not([type])"))) e.preventDefault();
     if (state === "fly") {
         if (e.code === "KeyG") cycleGear();
         if (e.code === "KeyC" || e.code === "KeyV") cycleCam(e.shiftKey ? -1 : 1);
