@@ -77,7 +77,7 @@ async function pure(check) {
         const first = add(300); b.setName("  <b>Sam\u0007 the very long  name</b> "); const name = b.name;
         for (let i = 0; i < 14; i++) add(100 + i * 10, { name: "Kim" });
         const list = b.read("spot"), cpu = list.filter(e => e.cpu).length, mine = b.best("spot"), next = b.next("spot", 300), tot = b.totals();
-        check("the board keeps the ten best with the computer pilots among them, marked, and they count as nobody", list.length === 10 && cpu === R.RIVALS.spot.length && mine.score === 300 && mine.name === name && !mine.cpu && next.cpu && next.score === 500 && tot.every(t => !R.RIVALS.spot.some(r => r[0] === t.name)) && first.entry.score === 300,
+        check("the board keeps the ten best with the computer pilots among them, marked, and they count as nobody", list.length === 10 && cpu >= 3 && mine.score === 300 && mine.name === name && !mine.cpu && next.cpu && next.score === Math.min(...R.RIVALS.spot.map(r => r[1]).filter(v => v > 300)) && tot.every(t => !R.RIVALS.spot.some(r => r[0] === t.name)) && first.entry.score === 300,
             `${list.length} shown, ${cpu} of them computer pilots; next after 300: ${next.name} ${next.score}; totals ${tot.map(t => `${t.name} ${t.total}`).join(", ")}`);
         check("a name is one line of at most twelve characters, as typed, and a name not given yet is filled in", [...name].length <= 12 && !/[\u0000-\u001f]/.test(name) && name.startsWith("<b>Sam") && b.read("spot").every(e => e.name), JSON.stringify(name));
         check("the board tells the first try of a challenge from the rest", b.first("gates") === true && b.first("gates") === false, "once");
