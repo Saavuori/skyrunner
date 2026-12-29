@@ -1095,7 +1095,7 @@ export function validateContent(C = CONTENT) {
         if (S.warm[0] !== warm[0] || S.warm[1] !== warm[1]) bad("shallows.SHELF.warm", "must be the lagoons' own (graphics.js SEALOOK.lagoon.warm)");
         n("WATER.rho", W.rho, 990, 1040); n("WATER.sand.roll", W.sand.roll, 0.01, 0.5); n("WATER.sand.brake", W.sand.brake, 0.05, 1);
         n("WATER.tyre.r", W.tyre.r, 0.1, 0.6); n("WATER.tyre.b", W.tyre.b, 0.05, 0.5); n("WATER.tyre.cd", W.tyre.cd, 0.05, 2); n("WATER.tyre.lift", W.tyre.lift, 0, 1); n("WATER.leg.b", W.leg.b, 0.02, 0.4); n("WATER.leg.cd", W.leg.cd, 0.1, 2);
-        n("WATER.skim.film", W.skim.film, 0.01, 0.2); n("WATER.skim.v[0]", W.skim.v[0], 5, 60); n("WATER.skim.v[1]", W.skim.v[1], W.skim.v[0] + 0.5, 70); n("WATER.skim.lift", W.skim.lift, 0, 500); n("WATER.skim.drag", W.skim.drag, 0.05, 1);
+        n("WATER.skim.film", W.skim.film, 0.01, 0.2); n("WATER.skim.v[0]", W.skim.v[0], 5, 60); n("WATER.skim.v[1]", W.skim.v[1], W.skim.v[0] + 0.5, 70); n("WATER.skim.over[0]", W.skim.over[0], W.skim.v[1], 60); n("WATER.skim.over[1]", W.skim.over[1], W.skim.over[0] + 1, 80); n("WATER.skim.lift", W.skim.lift, 0, 500); n("WATER.skim.drag", W.skim.drag, 0.05, 1);
         n("WATER.fold", W.fold, 0.3, 5); n("WATER.impact", W.impact, 0, 1); n("WATER.noseDrag", W.noseDrag, 1, 3); n("WATER.dig", W.dig, 0.2, 3); n("WATER.deep", W.deep, 0.2, 2);
         let float = 0; for (const [k, B] of Object.entries(W.body)) { n(`WATER.body.${k}.float`, B.float, 0.02, 1.5); n(`WATER.body.${k}.area`, B.area, 0.01, 2); float += B.float * (k === "wing" || k === "root" ? 2 : 1); }
         if (float < 1.3) bad("shallows.WATER.body", "together they must hold up more than the aeroplane weighs, or it never floats");

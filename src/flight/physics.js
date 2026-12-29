@@ -165,7 +165,7 @@ function airframe(dt, M, sinkMax) {
         _rp.copy(_wp).sub(st.pos);
         if (wet) {
             anyBed = true;
-            if (part === "top") { crash("Nosed over", OVER); return false; }
+            if (part === "top") { crashOver(); return false; }
             if (part === "wing" && V > WATER.tip.v) { crash("Caught a wing tip", "A wing tip dug into the sand under the water. Keep the wings level until you have stopped."); return false; }
             if (part === "nose" && !st.dug && V > WATER.over.v && st.gear >= 0.5 && level - bed < WATER.dig) st.dug = true;
             pointBed(st, _ww, _rp, bed - _wp.y, M, st.dug && part === "nose" && V > WATER.over.v, _F, _T);
@@ -176,7 +176,7 @@ function airframe(dt, M, sinkMax) {
     // gone over: the nose far down, or on its back, while in the water
     _up.set(0, 1, 0).applyQuaternion(st.q);
     // (a leg folded and the nose in: there is no coming back from that once it stands on it or stops)
-    if (st.dug && (_f.y < -WATER.over.dug || V < 1.5) || (st.wade > 0 || belly > 0) && (_f.y < -WATER.over.sin || _up.y < 0.3) && V > WATER.over.v) { crash("Nosed over", OVER); return false; }
+    if (st.dug && (_f.y < -WATER.over.dug || V < 1.5) || (st.wade > 0 || belly > 0) && (_f.y < -WATER.over.sin || _up.y < 0.3) && V > WATER.over.v) { crashOver(); return false; }
     // afloat: nothing under the wheels, the hull in the water. It floats a while, fills and goes
     const afloatNow = belly > 0.33 && V < 6;
     if (afloatNow || st.flood > 0) {
@@ -189,6 +189,12 @@ function airframe(dt, M, sinkMax) {
         if (lv !== null && _wp.y < lv || st.floatT > WATER.flood.hold + WATER.flood.sink) { crash("Ditched in the water", DITCH); return false; }
     }
     return true;
+}
+// gone over: and where the water is too deep to have stood in at all, that is a ditching
+function crashOver() {
+    const { x, z } = st.pos, g = groundAt(x, z), level = levelOver(x, st.pos.y - 3, z, shelfBottom(land, x, z, g), g);
+    if (level !== null && level - shelfBottom(land, x, z, g) > WATER.dig) crash(g < 0 ? "Ditched in the sea" : "Ditched in the water", DITCH);
+    else crash("Nosed over", OVER);
 }
 const OVER = "The wheels dug in and the aircraft went over. In water, touch down as slowly as it will fly, nose high and with some power, on the mains: and only where it is shallow.";
 export function physics(dt, c) {

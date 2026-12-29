@@ -28,7 +28,7 @@ export function wheelWater(i, st, ww, rp, wp, h, level, k, leg, dig, M, F, T) {
     _p.copy(rp); _p.y += deep / 2;
     pointV(st, ww, _p);
     const v = Math.hypot(_v.x, _v.z), film = S.film * k;
-    const skim = smooth(S.v[0], S.v[1], v) * (1 - smooth(film, 2 * film, h));
+    const skim = smooth(S.v[0], S.v[1], v) * (1 - smooth(S.over[0], S.over[1], v)) * (1 - smooth(film, 2 * film, h));
     let area = Y.b * k * deep * Y.cd;
     area += WATER.leg.b * k * clamp(h - 2 * r, 0, leg) * WATER.leg.cd;
     const q = 0.5 * WATER.rho * area * dig * (1 - (1 - S.drag) * skim), drag = q * v * v;

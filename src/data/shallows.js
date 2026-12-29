@@ -22,8 +22,9 @@ export const WATER = {
     // a tyre: radius and width (m, × the aircraft's `tyre`), its drag coefficient, and the leg's width above it
     tyre: { r: 0.22, b: 0.17, cd: 0.3, lift: 0.1 }, leg: { b: 0.07, cd: 0.8 },
     // skimming: a tyre in no more than `film` m (× tyre), faster than v[0] (all of it at v[1]) m/s, rides on the water: it
-    // is held up with lift · v² · depth and keeps `drag` of its drag. At twice the film it has grabbed
-    skim: { film: 0.07, v: [22, 28], lift: 55, drag: 0.55 },
+    // is held up with lift · v² · depth and keeps `drag` of its drag. At twice the film it has grabbed; and much faster than that
+    // (all of it gone between over[0] and over[1] m/s) the water no longer lets a wheel ride: it strikes and grabs
+    skim: { film: 0.07, v: [22, 28], over: [33, 39], lift: 55, drag: 0.55 },
     // a nosewheel's leg folds back when the water and the ground push on it with more than this × the aircraft's weight
     fold: 0.9,
     // the nose digs in only in water no deeper than this (m): there it has a bottom to dig into
