@@ -11,7 +11,7 @@ const made = new Map();
 let shown = null;
 // (the gates are unlit and the eye's bloom takes what is brighter than white: kept below it, so their edges stay clear. The next
 // one in full gold, those after it pale)
-const GOLD = lin("#ffc935"), WHITE = lin("#ffffff"), NEXT = lin("#ffc935").multiplyScalar(0.55), LATER = lin("#e8d8a8").multiplyScalar(0.22), RED = lin("#e0392f"), GREEN = lin("#38c46a"), ORANGE = lin("#ff7a1a"), DIM = lin("#9aa4ad");
+const GOLD = lin("#ffc935"), WHITE = lin("#ffffff"), NEXT = lin("#ffc935").multiplyScalar(0.55), LATER = lin("#e8d8a8").multiplyScalar(0.22), RED = lin("#e0392f"), GREEN = lin("#38c46a"), ORANGE = lin("#ff7a1a");
 // (vertex colours, so a course's parts go into one draw)
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); g.deleteAttribute("uv"); return g; };
 const flat = o => new THREE.MeshBasicNodeMaterial({ toneMapped: false, ...o });
@@ -52,17 +52,19 @@ function gateCourse(G) {
     for (let i = 0; i < n * 4; i++) bars.setColorAt(i, i < 4 ? NEXT : LATER);
     for (let i = 0; i < n * 2; i++) balls.setColorAt(i, i < 2 ? RED : RED.clone().multiplyScalar(0.45));
     bars.computeBoundingSphere(); balls.computeBoundingSphere();
+    const kept = (m, count) => Array.from({ length: count }, (_, i) => { const x = new THREE.Matrix4(); m.getMatrixAt(i, x); return x; });
+    const set = { bars: kept(bars, n * 4), balls: kept(balls, n * 2) }, NONE = new THREE.Matrix4().makeScale(0, 0, 0);
     let at = "";
     const state = (next, got) => {
         const key = next + ":" + got.join("");
         if (key === at) return;
         at = key;
+        // (a gate flown is taken away at once: the camera follows the aircraft through it)
         for (let i = 0; i < n; i++) {
-            const c = i < next ? got[i] ? GREEN.clone().multiplyScalar(0.5) : DIM.clone().multiplyScalar(0.35) : i === next ? NEXT : LATER;
-            for (let k = 0; k < 4; k++) bars.setColorAt(i * 4 + k, c);
-            for (let k = 0; k < 2; k++) balls.setColorAt(i * 2 + k, i < next ? got[i] ? GREEN : DIM : i === next ? RED : RED.clone().multiplyScalar(0.45));
+            for (let k = 0; k < 4; k++) { bars.setColorAt(i * 4 + k, i === next ? NEXT : LATER); bars.setMatrixAt(i * 4 + k, i < next ? NONE : set.bars[i * 4 + k]); }
+            for (let k = 0; k < 2; k++) { balls.setColorAt(i * 2 + k, i === next ? RED : RED.clone().multiplyScalar(0.45)); balls.setMatrixAt(i * 2 + k, i < next ? NONE : set.balls[i * 2 + k]); }
         }
-        bars.instanceColor.needsUpdate = balls.instanceColor.needsUpdate = true;
+        bars.instanceColor.needsUpdate = balls.instanceColor.needsUpdate = bars.instanceMatrix.needsUpdate = balls.instanceMatrix.needsUpdate = true;
     };
     return { objects: [bars, balls], frame: R => state(R.next, R.got) };
 }
