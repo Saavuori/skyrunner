@@ -32,9 +32,9 @@ function make() {
     const A = attribute("sP", "vec4"), born = varying(A.x), row = varying(A.y), age = varying(A.z), much = varying(A.w);
     const fm = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     const x = row.sub(0.5).abs().mul(2), lace = texture(noiseTex, vec2(born.mul(0.09), row.mul(0.45).add(born.mul(0.013)))).r.mul(0.55).add(texture(noiseTex, vec2(born.mul(0.31), row.mul(1.3))).g.mul(0.45));
-    const gate = age.sqrt().mul(0.42).add(0.3).add(x.mul(x).mul(0.24));
-    fm.colorNode = white().mul(1.12);
-    fm.opacityNode = much.mul(smoothstep(gate, gate.add(0.22), lace)).mul(smoothstep(1, 0.6, x)).mul(age.oneMinus().pow(1.3)).mul(mix(float(1), float(0.5), skyUniforms.uNight)).clamp(0, 0.9);
+    const gate = age.sqrt().mul(0.4).add(0.36).add(x.mul(x).mul(0.2));
+    fm.colorNode = white().mul(1.2);
+    fm.opacityNode = much.mul(smoothstep(gate.sub(0.06), gate.add(0.26), lace)).mul(smoothstep(1, 0.1, x)).mul(age.oneMinus().pow(1.6)).mul(mix(float(1), float(0.5), skyUniforms.uNight)).clamp(0, 0.75);
     const wake = strip(FOAM, 3, 6);
     return { wake, fm: mesh(wake, fm, 2, "ski wake"), at: new THREE.Vector3(), warm: 3 };
 }
@@ -72,7 +72,7 @@ export function slalomFrame(dt, W, level) {
                     const x = p ? p.x + px * (mid + (r - 1) * wide / 2) : 0, z = p ? p.z + pz * (mid + (r - 1) * wide / 2) : 0;
                     pos[o * 3] = x - S.at.x; pos[o * 3 + 1] = p ? level(x, z) + 0.025 : 0; pos[o * 3 + 2] = z - S.at.z;
                     a[o * 4] = (p ? p.d : 0) + part * 11.3; a[o * 4 + 1] = r / 2; a[o * 4 + 2] = age;
-                    a[o * 4 + 3] = p && c < F.length - 1 ? p.on * (kind === 0 ? 1 : kind === 1 ? 0.07 : 0) * Math.min(1, tau * 12 + 0.3) : 0;
+                    a[o * 4 + 3] = p && c < F.length - 1 ? p.on * (kind === 0 ? 1 : 0) * Math.min(1, tau * 12 + 0.3) : 0;
                 }
             }
         }

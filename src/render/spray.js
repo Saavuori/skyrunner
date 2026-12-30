@@ -25,19 +25,25 @@ function make(cap) {
     const vel = B.xyz.mul(held).sub(vec3(0, fall.div(k), 0).mul(held.oneMinus()));
     // drawn out along its way as an eye going with the aeroplane sees it
     const go = cameraViewMatrix.mul(vec4(vel.sub(CARRY), 0)).xy, sp = length(go).max(0.001), way = go.div(sp);
-    const long = sp.mul(mix(float(0.012), float(0.028), C.w)).min(mix(float(0.16), float(0.75), C.w));
+    // (a torn clump is drawn out more and more as it flies)
+    const long = sp.mul(mix(float(0.012), float(0.028), C.w)).min(mix(float(0.16), float(0.75), C.w)).mul(u.mul(u).mul(C.w).mul(2.4).add(1));
     const R = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz, U = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz;
     const along = p.x.mul(size.add(live.select(long, float(0)))), across = p.y.mul(size);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
     m.positionNode = at.add(R.mul(way.x.mul(along).sub(way.y.mul(across)))).add(U.mul(way.y.mul(along).add(way.x.mul(across))));
     const f = varying(p.xy), age = varying(u), kind = varying(C.w), own = varying(vec2(D.z.mul(7.31).fract(), D.z.mul(3.77).fract())), sheet = varying(D.y), level = varying(D.x);
-    const r2 = dot(f, f).oneMinus().clamp(0, 1), n = texture(noiseTex, f.mul(0.31).add(own).add(vec2(0, age.mul(0.12)))).r.mul(0.6).add(texture(noiseTex, f.mul(0.83).add(own.yx)).g.mul(0.4));
-    const drop = smoothstep(0, 0.75, r2).mul(own.x.mul(0.45).add(0.5)), torn = smoothstep(age.mul(0.25).add(0.4), age.mul(0.25).add(0.66), n.add(r2.mul(0.22))).mul(smoothstep(0, 0.7, r2));
+    const r2 = dot(f, f).oneMinus().clamp(0, 1), thin = mix(float(0.31), float(1.5), age.mul(age));
+    // (x is along its way: the noise is stretched that way, and more so as it ages, so a clump goes to fine streaks)
+    const n = texture(noiseTex, vec2(f.x.mul(mix(float(0.31), float(0.09), age)), f.y.mul(thin)).add(own)).r.mul(0.6).add(texture(noiseTex, vec2(f.x.mul(0.45), f.y.mul(thin.mul(2.1))).add(own.yx)).g.mul(0.4));
+    const drop = smoothstep(0, 0.75, r2).mul(own.x.mul(0.45).add(0.5)), torn = smoothstep(age.mul(0.34).add(0.36), age.mul(0.34).add(0.66), n.add(r2.mul(0.22))).mul(smoothstep(0, 0.7, r2)).mul(age.mul(0.5).oneMinus());
     const eye = smoothstep(1, 6, length(cameraPosition.sub(positionWorld))), over = smoothstep(-0.02, 0.06, positionWorld.y.sub(level));
-    // white water: by the sky all round, and by the sun most where it is looked at through (the drops light up against it)
+    // white water: its sunward side white (warm when the sun is low), the other blue-grey with the sky's light, and its thin
+    // edges alight where the sun is looked at through them
     const to = normalize(positionWorld.sub(cameraPosition)), through = dot(to, skyUniforms.uSun).max(0).pow(5);
-    const haze = varying(D.w.greaterThan(1).select(float(1), float(0)));
-    m.colorNode = mix(lightU.uShade.mul(1.7), lightU.uFlat, float(0.66).add(through.mul(0.34)).add(own.x.mul(0.12))).mul(vec3(0.4, 0.43, 0.46)).mul(float(1).add(through.mul(drop).mul(1.2)).add(haze.mul(0.45))).max(mix(vec3(1.05, 0.9, 0.7), vec3(0.5, 0.52, 0.54), smoothstep(0.1, 0.6, skyUniforms.uSun.y)).mul(skyUniforms.uNight.oneMinus()));
+    const face = normalize(R.mul(f.x).add(U.mul(f.y)).add(R.cross(U).mul(r2.sqrt().add(0.2)))), sunny = dot(face, skyUniforms.uSun).mul(0.55).add(0.55).add(own.x.sub(0.5).mul(0.2)).clamp(0, 1);
+    const warm = mix(vec3(1.12, 1.04, 0.92), vec3(1.02, 1.04, 1.06), smoothstep(0.1, 0.6, skyUniforms.uSun.y));
+    const lit = mix(vec3(0.5, 0.63, 0.82), warm, sunny).add(warm.mul(through.mul(r2.oneMinus().add(0.25)).mul(0.9)));
+    m.colorNode = lit.mul(mix(float(1), float(0.16), skyUniforms.uNight));
     m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.mul(age).oneMinus()).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0, warm: 3, from: -1, n: 0 };
