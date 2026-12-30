@@ -2,8 +2,8 @@
 // Plain data, no logic.
 export const VERSION = 1;
 
-// The server, as "wss://host". Empty: there is none, and the game shows nothing of it.
-export const SERVER = "";
+// The server, as "wss://host" (server/README.md). Empty: there is none, and the game shows nothing of it.
+export const SERVER = "wss://farwing.saavuori.live";
 
 // how far behind the others are drawn (s), how often we tell where we are (a second), and how often while we stand still
 // or are put away

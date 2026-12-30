@@ -58,9 +58,9 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - Flocks over woods flew 14 m over the ground, inside the trees. Each now flies as high as its whole way round asks.
 - White birds keep their light on their shaded side.
 
-## Fly together, step 1: see each other (30 December 2026)
+## Fly together, step 1: see each other (30 December 2026, version 154)
 
-- Up to 100 players in one sky through a small server of our own (`server/`, `docs/MULTIPLAYER.md`): aircraft, names, distances, dots on the maps, *Start beside*. No collisions, chat or accounts. Off until joined, and hidden where no server address is set.
+- Up to 100 players in one sky through a small server of our own (`server/`, `docs/MULTIPLAYER.md`): aircraft, names, distances, dots on the maps, *Start beside*. No collisions, chat or accounts. Off until joined; without it the game plays as before, offline too.
 - For the headset game: nothing now; `src/data/net.js` and the message format if it should join later.
 
 

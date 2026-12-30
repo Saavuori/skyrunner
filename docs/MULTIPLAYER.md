@@ -2,7 +2,7 @@
 
 Step 1 of the multiplayer direction (`MASTER_PLAN.md` section 10, stage 1): up to 100 players see each other in one world. Nothing
 is shared but where the aircraft are; there are no collisions, no chat, no accounts, and nothing on the server is kept.
-Off until a player joins; without a server's address (`SERVER` in `src/data/net.js`, empty as it stands) the game shows nothing of it.
+Off until a player joins. The server's address is `SERVER` in `src/data/net.js`; were it empty, the game would show nothing of it.
 
 ## The pieces
 

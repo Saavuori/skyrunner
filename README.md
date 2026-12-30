@@ -167,9 +167,9 @@ Settings belong to the device and are shared by all three save slots.
 
 ## Fly together
 
-Where a server is set up, **Fly together** on the menu (and on the pause card) puts you in one sky with other players, up to a hundred. You see their aircraft, their pilot names and how far away they are, and they show on the map. **Start beside** takes you into the air just behind one of them. You pass through each other: nobody can knock you out of the sky.
+**Fly together** on the menu (and on the pause card) puts you in one sky with other players, up to a hundred. You see their aircraft, their pilot names and how far away they are, and they show on the map. **Start beside** takes you into the air just behind one of them. You pass through each other: nobody can knock you out of the sky.
 
-There is nothing to sign up for and no chat. Your pilot name is drawn from a list ("Amber Osprey 42"; press *Another name* for a new one), and others see only that name and where your aircraft is. You can fly by the same time of day and weather as the others, or keep your own.
+Nothing happens until you press **Join**, and **Leave** (or closing the page) takes you out again. There is nothing to sign up for and no chat. Your pilot name is drawn from a list ("Amber Osprey 42"; press *Another name* for a new one), and others see only that name and where your aircraft is. You can fly by the same time of day and weather as the others, or keep your own.
 
 ## Saved games
 
