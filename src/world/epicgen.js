@@ -81,6 +81,8 @@ function trailsOf(C) {
 }
 const tp = {};
 function trail(C, x, z) { let w = 0; for (const { P, B } of trailsOf(C)) { if (x < B[0] - 14 || x > B[2] + 14 || z < B[1] - 14 || z > B[3] + 14) continue; const d = pathAt(P, x, z, tp).d + 3 * gnoise(x / 19, z / 19, 78); w = Math.max(w, 0.75 * smooth(8, 2.5, d)); } return w; }
+// round the great herds' meadows (a haunt that says plain) no bush is in flower: at a distance a tawny animal is taken for one
+const meadow = (C, x, z) => Object.values(C.D.haunts || {}).some(q => q.plain && hypot(x - q.at[0], z - q.at[1]) < q.r + 60);
 export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
 
 // ---------- the relief map ----------
@@ -231,7 +233,7 @@ export function buildWoods(key, x0, z0, size, under) {
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
             if ((herd && (lone || a > 0.3)) || held(x, z, 1.6)) continue;
-            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
+            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 || meadow(C, x, z) ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
         }
@@ -244,7 +246,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const h = at(x, z), l = C.land.at(x, z, LA); if (D.ice || h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
         if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
-        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
+        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 || meadow(C, x, z) ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc) || !clearOfLanes(C, x, z, h, PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 67)) * TAU, u01(hash2(I, J, S + 68)), u01(hash2(I, J, S + 69)), 0, 0]);
     }

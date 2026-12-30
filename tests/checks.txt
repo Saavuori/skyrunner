@@ -277,10 +277,10 @@ the ferry carries the aircraft to the mainland and back
 the aircraft stands and lands on a generated strip
 discovery's four states work at generated places
 a delivery to a generated airfield pays by distance and difficulty
-a version-8 save loads with the settlements' version (save version 14)
+a version-8 save loads with the settlements' version (save version 15)
 repositioning reaches a generated airfield you own, across the frames, and back
-a version-9 save loads with Home Key owned (save version 14)
-a version-10 save loads with its upgrades and no floats (save version 14)
+a version-9 save loads with Home Key owned (save version 15)
+a version-10 save loads with its upgrades and no floats (save version 15)
 the waves lose their height at a rock's foot, and only near it (the floats ride what is drawn)
 the sea state follows the wind and the weather
 physics rides the surface the shader is sent
@@ -429,6 +429,14 @@ the animals' solid shapes lie on the animals as drawn
 flown into, a longneck ends the flight; flown over, it does not
 finding what is solid near the aircraft takes well under a millisecond
 no page errors with the trees and animals solid
+the egrets rise as the aircraft comes, settle when it has gone and rise again
+every herd of Veilcrown is placed, on land or in the shallows, at share 1
+every herd of Veilcrown is placed, on land or in the shallows, at share 0.55
+Landfall, southwards: a herd in sight within a minute, and three kinds within five
+climbing out of Landfall a herd runs and the egrets go up within twenty seconds or so
+Landfall, northwards: a herd in sight within a minute, and three kinds within five
+Mere Strip, over the lake: a herd in sight within a minute, and three kinds within five
+a herd chased off is back at its meadows within four minutes
 every challenge's course is given in its island's own frame and moves with it
 the skimmer's line runs over water all the way, along the reef
 a spot landing is judged by the line, the softness and the straightness, and no medal comes without the line
@@ -491,10 +499,11 @@ through 5 cm of water at 45 knots: upright, and slowed clearly more than on wet 
 30 cm of water, slow, nose high, held off with a little power: stops upright standing in it
 the same with the nose let down: over it goes, soon after the wheels grab
 every wheeled aeroplane can do it
-touching flat at 25 to 45 m/s with a sink of up to 3 m/s never ends the flight, hands off
-a steady hand skims for 20 s, at 55 and at 45 knots, and a second with the stick let go, or a nudge forward on it, is saved
+touching flat at skiing speed, up to 45 m/s, with a sink of up to 3 m/s never ends the flight, hands off
+a steady hand skims for 20 s, at 55 knots and at a quarter over the stall, and a second with the stick let go, or a nudge forward on it, is saved
 a steep dive into it still ends the flight
 skimming comes out the same at 30, 60 and 144 frames a second
+too slow for the water to carry, she settles nose level and goes under within seconds
 in 1.5 m it is a ditching: it comes to rest floating, then fills and sinks, without a bounce off the bottom
 at 60 knots the tyres just in the water skim, at a price; pushed down deeper they are pushed back up
 the same landing in water at 30, 60 and 144 frames a second

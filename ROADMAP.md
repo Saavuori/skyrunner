@@ -45,6 +45,14 @@ murky, with nothing to see and rocks the waves went through.
   drawn. The golden flights are unchanged (none go near). **The headset game** has to take over `ROCK` of
   `data/reef.js` and the damping in `world/waves.js` `localSea` (the rest is drawn only).
 
+## Skiing only at speed (29 December 2026)
+
+Version 103.
+
+- **The water carries only a fast tyre,** by each aircraft's own clean stall speed: wholly from 1.15 x, nothing below 0.93 x (the Island Runner about 55 and 45 kt; `ski.stall`). Too slow she sinks with the nose about level and goes under in a few seconds; power back by about 1.15 x stall gets her away. Shallow water where the wheels reach the bottom is as before.
+- **Not banked over:** no carrying past about 40 degrees (`ski.level`), nor just after a wing tip has been 0.3 m in (`ski.tip`), so a wing deep in the water ends the flight again.
+- A wheeled aircraft in deep water fills and sinks in 3 s (it floated for 18).
+
 ## Water skiing on the wheels (29 December 2026)
 
 Version 102.
@@ -1753,6 +1761,16 @@ The flaps and the air brakes in the air work themselves as before, and the fligh
 
 - Silent glider, upside down, lowest loop and softest landing, each ending by skill rather than patience, with computer pilots flown by the tests.
 - Left out: time beside animals (with the dolphins it was fiddly and could not be flown the same way twice; beside a herd it is either frightening them or circling for as long as you like) and loops in a row (a good pilot never has to stop).
+
+## Veilcrown alive (version 104)
+
+The owner flew Veilcrown and asked where the animals were: 23 small deer stood like statues, mostly far from anywhere one flies.
+
+- About 350 animals in 15 herds and two lone giants (9 m, pale): **crown stags** (4.5 m, red-brown with a cream rump and pale antlers) and **mere buffalo** (6 m, blue-black with pale crescent horns), our own, made in Blender by the creature scripts. They graze, walk, run from a low aircraft, keep to their meadow or bank and come back; dust and spray show them from far off. Solid to the aircraft.
+- They are where one flies: beside both ends of Landfall strip, on the gorge floor, in the shallows and on the meadows of the lake under Mere Strip. No bush is in flower near their meadows (a tawny animal was taken for one).
+- **Flocks that rise** (`src/life/flocks.js`): hundreds of egrets in the trees and herons in the shallows go up as the aircraft comes and settle again after.
+- Eagles low over the rising air; the herons that were placed nowhere are now there.
+- The arrow leads to the nearest herd from either strip.
 
 ## Next
 

@@ -933,7 +933,7 @@ export function validateContent(C = CONTENT) {
             for (const [i, b] of (I.bare || []).entries()) { pt(`${w}.bare[${i}]`, b); num(`${w}.bare[${i}].r`, b[2], 2, 300); }
             // the great animals: their haunts, the trails between them, and the herds
             const haunts = I.haunts || {}, K = C.creatures;
-            for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
+            for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim", "wallow"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
             for (const [i, t] of (I.trails || []).entries()) { if (typeof t[0] !== "string" || typeof t[t.length - 1] !== "string") bad(`${w}.trails[${i}]`, "runs from a haunt to a haunt"); t.forEach((p, j) => { if (typeof p === "string") { if (!haunts[p]) bad(`${w}.trails[${i}][${j}]`, `${p} is not a haunt`); } else pt(`${w}.trails[${i}][${j}]`, p); }); }
             for (const [i, h] of (I.herds || []).entries()) {
                 const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);
@@ -1140,7 +1140,7 @@ export function validateContent(C = CONTENT) {
         n("WATER.rho", W.rho, 990, 1040); n("WATER.sand.roll", W.sand.roll, 0.01, 0.5); n("WATER.sand.brake", W.sand.brake, 0.05, 1);
         n("WATER.tyre.r", W.tyre.r, 0.1, 0.6); n("WATER.tyre.b", W.tyre.b, 0.05, 0.5); n("WATER.tyre.cd", W.tyre.cd, 0.05, 2); n("WATER.tyre.lift", W.tyre.lift, 0, 1); n("WATER.leg.b", W.leg.b, 0.02, 0.4); n("WATER.leg.cd", W.leg.cd, 0.1, 2);
         const K = W.ski;
-        n("WATER.ski.v[0]", K.v[0], 8, 30); n("WATER.ski.v[1]", K.v[1], K.v[0] + 0.5, 40); n("WATER.ski.lift", K.lift, 5, 300); n("WATER.ski.curve", K.curve, 0.02, 2); n("WATER.ski.deepest", K.deepest, 0.1, 1); n("WATER.ski.most", K.most, K.v[1], 80); n("WATER.ski.damp", K.damp, 0, 1000); n("WATER.ski.bite", K.bite, 0.005, 0.2);
+        n("WATER.ski.stall[0]", K.stall[0], 0.5, 1.5); n("WATER.ski.stall[1]", K.stall[1], K.stall[0] + 0.05, 2); n("WATER.ski.level[0]", K.level[0], 0.3, 0.98); n("WATER.ski.level[1]", K.level[1], K.level[0] + 0.01, 1); n("WATER.ski.tip", K.tip, 0.05, 0.6); n("WATER.ski.lift", K.lift, 5, 300); n("WATER.ski.curve", K.curve, 0.02, 2); n("WATER.ski.deepest", K.deepest, 0.1, 1); n("WATER.ski.most", K.most, 25, 80); n("WATER.ski.damp", K.damp, 0, 1000); n("WATER.ski.bite", K.bite, 0.005, 0.2);
         n("WATER.ski.drag", K.drag, 0.02, 1); n("WATER.ski.deep", K.deep, 0, 2); n("WATER.ski.worst", K.worst, 0, 20); n("WATER.ski.warn", K.warn, 0.02, 0.5); n("WATER.ski.nose", K.nose, 0, 1); n("WATER.ski.lead[0]", K.lead[0], 0.02, 1); n("WATER.ski.lead[1]", K.lead[1], K.lead[0] + 0.01, 1.5);
         n("WATER.ski.push[0]", K.push[0], 0, 1); n("WATER.ski.push[1]", K.push[1], K.push[0] + 0.01, 1); n("WATER.ski.pitch", K.pitch, 0, 1); n("WATER.ski.open", K.open, 0, 1); n("WATER.ski.shake", K.shake, 0, 0.012);
         n("WATER.fold", W.fold, 0.3, 5); n("WATER.impact", W.impact, 0, 1); n("WATER.noseDrag", W.noseDrag, 1, 3); n("WATER.dig", W.dig, 0.2, 3); n("WATER.deep", W.deep, 0.2, 2);
@@ -1181,7 +1181,7 @@ export function validateContent(C = CONTENT) {
         if (!C.mode.OPEN_ISLES[k] || !D) bad(w, "is not an island free flying starts from");
         else if (!M.species.length || M.species.some(s => !(D.herds || []).some(h => h.species === s))) bad(`${w}.species`, "has an animal that isn't on the island");
         if (![M.x, M.z].every(Number.isFinite) || !(M.near > 0)) bad(w, "needs a place and a distance");
-        const o = M.hosts; str(`${w}.hosts.say`, o.say); if (!C.creatures.SPECIES[o.herd.species] || !(o.herd.n > 0) || o.haunt.at.length !== 2 || !(o.haunt.r >= 20)) bad(`${w}.hosts`, "needs a kind, a number and a place");
+        const o = M.hosts; if (o) { str(`${w}.hosts.say`, o.say); if (!C.creatures.SPECIES[o.herd.species] || !(o.herd.n > 0) || o.haunt.at.length !== 2 || !(o.haunt.r >= 20)) bad(`${w}.hosts`, "needs a kind, a number and a place"); }
     }
     for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
     for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
