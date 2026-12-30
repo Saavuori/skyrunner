@@ -1,8 +1,8 @@
 // Home Key's plan (data/homekey.js), the part of it that decides where anything stands: what the island's own scattered
 // plants and rocks keep out of (world/scatter.js), and what is planted there by hand. Pure: no three.js, so the tests
 // hold it to the rules (tests/homekey.test.js).
-import { APRON, FIELD, GARDENS, GROVES, HOUSES, PATHS } from "../data/homekey.js";
-import { dcos, dsin, hypot, rng } from "./dmath.js";
+import { APRON, BUILDINGS, FIELD, GARDENS, GROVES, HOUSES, PATHS, POLE } from "../data/homekey.js";
+import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
 import { PLANT_NAMES, PLANT_TOPS, inApproach } from "./scatter.js";
 
@@ -21,7 +21,7 @@ export function walk(P, step) {
 
 export const homeKeep = is => [
     ...[APRON.terminal, APRON.shed, ...APRON.parked].map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 8 }; }),
-    ...Array.from({ length: 16 }, (_, i) => [APRON.lawn.along[0] + (i >> 1) * 28, i % 2 ? 31 : -31]).map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 19 }; }),
+    ...Array.from({ length: 16 }, (_, i) => [APRON.lawn.along[0] + (i >> 1) * 28, i % 2 ? 36 : -36]).map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 23 }; }),
     ...HOUSES.map(([, x, z]) => ({ x, z, r: 9 })), ...GARDENS.map(([x, z, l, w]) => ({ x, z, r: Math.max(l, w) * 0.65 })),
     { x: FIELD.at[0], z: FIELD.at[1], r: FIELD.long * 0.62 },
     ...PATHS.flatMap(P => walk(P, 5).map(([x, z]) => ({ x, z, r: 2.6 }))),
@@ -60,4 +60,20 @@ export function homePlants(is, low) {
         plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(r() * 0.3); plants.tint.push(r());
     }
     return plants;
+}
+
+// the strip's heading as a turn about the upright (a model's front is its +z)
+export const heading = is => datan2(is.rw.dx, is.rw.dz);
+// what is solid by the start, as capsules in the world's frame: { ax … bz, r, who } (src/solids.js). craft: an aircraft's
+// own capsules (flight/hit.js craftShape("runner")), for the two parked ones, which the lowest tier does without
+export function homeSolids(is, low, craft) {
+    const out = [], y = (x, z) => landH(is, x, z), h = heading(is);
+    const put = ([a, c], turn, size, lift, caps, who) => {
+        const [x, z] = strip(is, a, c), yy = y(x, z) + lift, cs = dcos(h + turn), sn = dsin(h + turn);
+        for (const [ax, ay, az, bx, by, bz, r] of caps) out.push({ ax: x + (ax * cs + az * sn) * size, ay: yy + ay * size, az: z + (az * cs - ax * sn) * size, bx: x + (bx * cs + bz * sn) * size, by: yy + by * size, bz: z + (bz * cs - bx * sn) * size, r: r * size, who });
+    };
+    for (const [key, B] of Object.entries(BUILDINGS)) put(APRON[key], B.turn, B.size, 0, B.caps, { said: B.said });
+    put(APRON.flag, 0, 1, 0, [[0, 0, 0, 0, POLE.high, 0, POLE.r]], { said: "the flagpole" });
+    if (!low) for (const [a, c, turn] of APRON.parked) put([a, c], 3.141592653589793 + turn, 1, 1.05, craft, { said: "a parked aircraft" });
+    return out;
 }

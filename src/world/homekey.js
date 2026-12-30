@@ -7,9 +7,10 @@ import * as THREE from "three";
 import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, vec3 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { floraAdd, floraDrop } from "./flora.js";
-import { homePlants, strip, walk } from "./homeplan.js";
+import { homePlants, homeSolids, strip, walk } from "./homeplan.js";
+import { craftShape } from "../flight/hit.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { APRON, BAR, BEACHED, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
+import { APRON, BAR, BEACHED, BUILDINGS, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
 import { landLift } from "./scanground.js";
@@ -60,7 +61,7 @@ export function homeDress(is, add, boat) {
     // the terminal and the shed by the start, and drums: the islands' own buildings
     {
         const h = yawTo(is.rw.dx, is.rw.dz);
-        for (const [model, [a, c], turn, size] of [["shop", APRON.terminal, -Math.PI / 2, 1.25], ["house_tin_cottage_b", APRON.shed, Math.PI / 2, 1]]) { const [x, z] = strip(is, a, c); add(model, x, groundY(is, x, z) - 0.08, z, h + turn, size); }
+        for (const [key, B] of Object.entries(BUILDINGS)) { const [x, z] = strip(is, ...APRON[key]); add(B.model, x, groundY(is, x, z) - 0.08, z, h + B.turn, B.size); }
         APRON.drums.forEach(([a, c], i) => { const [x, z] = strip(is, a, c); add("drums_cluster", x, groundY(is, x, z) - 0.03, z, h + i * 1.9); });
     }
     const r = rng(0x40e5);
@@ -80,6 +81,7 @@ export function homeDress(is, add, boat) {
     return plants;
 }
 export function homeDrop() {
+    H.solids = [];
     floraDrop(H.planted);
     if (!H.group) return;
     scene.remove(H.group);
@@ -90,8 +92,11 @@ export function homeDrop() {
 }
 
 
+// the buildings, the flagpole and the parked aircraft by the start, as the aircraft meets them
+export const homeSolidList = () => H.solids;
+
 // ---------- the small things, made here ----------
-const H = { planted: { name: "home key planting" }, group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
+const H = { solids: [], planted: { name: "home key planting" }, group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // a coloured copy of geometry g placed by matrix m; flex: how much each vertex moves in the wind
 function part(g, colour, m, flex = null) {
@@ -229,6 +234,8 @@ function build(is) {
         H.gulls = { me, near: low ? 250 : 900, list: Array.from({ length: n }, () => ({ back: 4 + r() * r() * 55, off: (r() - 0.5) * 18, high: 3 + r() * 13, ph: r() * TAU, w: 0.5 + r() * 0.9, s: 1.3 + r() * 0.7 })) };
     }
     apron(is, low);
+    // (solid as it is drawn: src/solids.js asks)
+    H.solids = homeSolids(is, low, craftShape("runner").parts);
     if (!low) lanterns(is);
     // wakes: a widening trail of foam behind the two under way
     H.wakes = (low ? [] : [TRAWLER, SLOOP]).map(W => {

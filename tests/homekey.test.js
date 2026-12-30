@@ -39,6 +39,17 @@ const { pathToFileURL } = require("url");
         check(`no tree planted by hand stands within ${clear.toFixed(0)} m of the strip's middle line${low ? " (lowest tier)" : ""}`, near.slice(0, 5), `${solid} solid ones; the widest aircraft reaches ${wide.toFixed(1)} m to each side`);
         check(`none stands up into the approach or the climb-out${low ? " (lowest tier)" : ""}`, appr.slice(0, 5));
     }
+    // the buildings, the flagpole and the parked aircraft: solid, and no nearer the middle line than the trees; and they
+    // do stop an aircraft that goes for them
+    const Q = P.homeSolids(is, false, Hit.craftShape("runner").parts);
+    const lateral = (x, z) => Math.abs(I.rwLocal(is.rw, x, z)[1]);
+    check(`nothing solid by the start comes within ${clear.toFixed(0)} m of the strip's middle line`, Q.filter(q => Math.min(lateral(q.ax, q.az), lateral(q.bx, q.bz)) - q.r < clear).map(q => `${q.who.said}: ${(Math.min(lateral(q.ax, q.az), lateral(q.bx, q.bz)) - q.r).toFixed(1)} m`).slice(0, 5), `${Q.length} capsules`);
+    const hit = Hit.makeHitter(Hit.craftShape("runner"), { plants: [], np: 0, parts: Q, na: Q.length }), level = { x: 0, y: 0, z: 0, w: 1 }, still = { x: 0, y: 0, z: 0 };
+    const missed = ["the terminal", "the shed", "the flagpole", "a parked aircraft"].filter(said => {
+        const q = Q.find(o => o.who.said === said), x = (q.ax + q.bx) / 2, z = (q.az + q.bz) / 2, y = is.rw.elev + 1.3, to = { x, y, z };
+        hit.clear(); return hit.step(0.5, x - 14, y, z, to, { x: 28, y: 0, z: 0 }, level, still, 0) && !hit.touched;
+    });
+    check("each of them stops an aircraft that goes for it", missed);
     const round = W => Array.from({ length: 36 }, (_, i) => [W.at[0] + Math.cos(i / 36 * 6.2832) * W.r, W.at[1] + Math.sin(i / 36 * 6.2832) * W.r]);
     check("the boats under way keep to the water", [D.TRAWLER, D.SLOOP].flatMap(W => round(W).filter(([x, z]) => H(x, z) > -1.5).map(([x, z]) => `${x.toFixed(0)},${z.toFixed(0)}: ${H(x, z).toFixed(1)} m`)));
     check("the field and the gardens are on dry, level ground", [["field", D.FIELD.at], ...D.GARDENS.map((s, i) => ["garden " + i, s])]

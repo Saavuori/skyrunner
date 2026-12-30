@@ -14,6 +14,7 @@ import { atHome } from "./world/origin.js";
 import { EL } from "./world/epicland.js";
 import { views } from "./life/nearby.js";
 import { creaturesNear } from "./life/creatures.js";
+import { homeSolidList } from "./world/homekey.js";
 
 // (the lists keep their records from frame to frame: nothing is made anew in flight)
 export const NEAR = { plants: [], np: 0, parts: [], na: 0, on: true };
@@ -41,6 +42,8 @@ export function solidsNear(secs) {
     floraNear(px, pz, far + FAR, plant); biomeFloraNear(px, pz, far + FAR, plant);
     for (const V of EL.views.values()) creaturesNear(V, px, py, pz, far + RULES.animals, part);
     for (const V of views.values()) creaturesNear(V, px, py, pz, far + RULES.animals, part);
+    // (Home Key's buildings, flagpole and parked aircraft)
+    for (const q of homeSolidList()) if ((q.ax - px) ** 2 + (q.az - pz) ** 2 < (far + 20) ** 2) part(q.who, q.ax, q.ay, q.az, q.bx, q.by, q.bz, q.r);
 }
 // points all along the aircraft flown, at most a metre apart, in its own axes: for what is met point by point (the sea's animals, src/tick.js)
 let points = null, pointsOf = null;
@@ -50,6 +53,7 @@ export function craftPoints() {
 }
 // what was hit, in a sentence: "a tree", "a palm", "a longneck"
 export function solidName(w) {
+    if (w.said) return w.said;
     if (w.k3) { const [n, how] = w.k3.c.name.toLowerCase().replace("komodo", "Komodo").split(", "); return `a ${how ? how + " " : ""}${n}`; }
     return /^palm/.test(w.k.name) ? "a palm" : /^cactus/.test(w.k.name) ? "a cactus" : "a tree";
 }
