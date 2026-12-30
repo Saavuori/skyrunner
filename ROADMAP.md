@@ -9,12 +9,29 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The sky (version 137, 30 December 2026)
+## The sky (version 139, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
 - **Low sun**: bases and rims lit warm, shafts of light (High, Ultra), and no bright column on a mountain that hides the sun.
 - Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
 - For the headset game: nothing to port (only drawn).
+
+## The pillar of fire at sunset (version 138, 30 December 2026)
+
+- With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
+- For the headset game: nothing to port (only drawn).
+
+## Herds that differ (30 December 2026, version 137)
+
+- The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and
+  doings that differ between neighbours, grown ones and young of different sizes, a few colours of each kind, and a fright that takes the nearest first.
+- The great gatherings stand in the open near the usual ways; zebras are larger, stand close and raise dust; deer share Lanternwell with the boar,
+  goats Emberhorn, horses Highshade.
+
+## Animals seen from the air (30 December 2026, version 136)
+
+- From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.
+- For the headset game: the same rules, if it draws the animals.
 
 ## Home Key's little reef (30 December 2026)
 
