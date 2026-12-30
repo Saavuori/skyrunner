@@ -73,6 +73,8 @@ export function skipHidden(scene) {
 //   PIPES.pending   how many are on their way
 export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0, covered: false };   // (put: how often something new was put off to the next frame)
 let world = null; const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
+// whether a mesh has been on screen (or in a shadow map) yet: until then its shader may still be on its way
+export const seenOnce = o => !PIPES.on || drawn.has(o);
 export function inBackground(renderer, scene) {
     const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
     // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
