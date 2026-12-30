@@ -12,7 +12,7 @@ Rules for every step:
 ## The Blank's dinosaurs (30 December 2026, version 137)
 
 - The great animals are at the largest of their kinds, and walk the slower for it (`SPECIES` in `src/data/creatures.js`): long-necks `scale` 1.45 (33 m long, 15 m high), their young 1.6 (13 m), duckbills 1.55 (13 m), three-horns 1.37 (10 m), armoured 1.45 (9 m), hunter 1.3 (14 m); runners are drawn 3.6 times as far (`far`). Every kind has two `coats` and each herd a colour of its own (`hue`).
-- No two herds alike along the ways a pilot takes (`herds` in `src/data/epic.js`): a family, sixty duckbills at the ford, a lone old bull, a pair, packs of runners, and empty stretches between; herds may give `spread`, `rest`, `calves` and `size`.
+- Six meetings along the way from the runway, each on open ground 60 to 140 m beside it, with quiet stretches between: a long-neck family, duckbills, three-horns, a lone old giant, a pack with a hunter, a great gathering (`meet0` to `meet5` in `src/data/epic.js`); herds may give `spread`, `calves`, `hue` and `size`.
 - Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them, and lines of sight kept free of trees from the way to the herds (`vistas`, `inVista` in `src/world/epic.js`); the dinosaurs are paler, so they stand out.
 - For the headset game: all of the above; it copies these numbers.
 ## Animals seen from the air (30 December 2026, version 136)

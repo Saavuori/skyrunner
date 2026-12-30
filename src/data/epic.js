@@ -273,9 +273,9 @@ export const ISLES = [
             { id: "searock", at: [-3735.5, 797], hd: 0.3 }, { id: "searock", at: [-3738, 805.5], hd: 1.9 }, { id: "searock", at: [-3734.5, 788], hd: 1.7 },
         ],
         // short pale grass where the herds stand, with trampled pieces in it, ragged (no shape to it): [x, z, r]
-        grazed: [[1422, -354, 120], [2230, 120, 120], [730, -638, 120], [501, -449, 120], [447, -371, 120], [-245, 614, 120], [414, 1415, 120], [-397, 844, 120], [726, 2180, 120], [2390, 265, 120]],
+        grazed: [[1969, -375, 90], [1349, -514, 90], [401, -436, 90], [-104, -53, 90], [23, 1018, 90], [566, 1818, 90]],
         // lines of sight from the way to the herds, kept free of trees: [from x, z, to x, z, half width]
-        vistas: [[2661, 189, 2230, 120, 50], [1868, -319, 1422, -354, 50], [1175, -685, 730, -638, 50], [585, -878, 501, -449, 50], [-150, 197, -245, 614, 50], [-350, 500, -397, 844, 50], [57, 1195, 414, 1415, 50], [596, 1712, 726, 2180, 50], [2672, 196, 2390, 265, 45]],
+        vistas: [[1969, -375, 1970, -375, 100], [1349, -514, 1350, -514, 100], [401, -436, 402, -436, 100], [-104, -53, -103, -53, 100], [23, 1018, 24, 1018, 100], [566, 1818, 567, 1818, 100], [2209, -101, 1969, -375, 50], [1701, -420, 1349, -514, 50], [518, -781, 401, -436, 50], [172, -290, -104, -53, 50], [-275, 813, 23, 1018, 50], [361, 1516, 566, 1818, 50]],
         // ground trodden bare: [x, z, r]
         bare: [[760, 700, 17], [60, -330, 19], [-3586, 759, 25]],   // (the last: where the dragons lie, or the grass would hide them)
         // the lights of the grove: plants that glow after dark
@@ -468,6 +468,7 @@ export const ISLES = [
             saddle: { at: [-245, 614], r: 100, do: "graze" }, southwood: { at: [414, 1415], r: 120, do: "graze" }, westrun: { at: [726, 2180], r: 110, do: "graze" },
             barwalk: { at: [2230, 120], r: 90, do: "graze" }, midwalk: { at: [447, -371], r: 90, do: "graze" }, southwalk: { at: [-397, 844], r: 90, do: "graze" },
             stripside: { at: [2390, 265], r: 70, do: "graze" },
+            meet0: { at: [1969, -375], r: 60, do: "graze" }, meet1: { at: [1349, -514], r: 60, do: "graze" }, meet2: { at: [401, -436], r: 60, do: "graze" }, meet3: { at: [-104, -53], r: 60, do: "graze" }, meet4: { at: [23, 1018], r: 60, do: "graze" }, meet5: { at: [566, 1818], r: 60, do: "graze" },
             barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouthsand: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4064, -752], r: 20, do: "rest" },
         },
         trails: [
@@ -496,14 +497,13 @@ export const ISLES = [
             { species: "dragon", n: 2, least: 2, haunts: ["barslope"], stay: true }, { species: "iguana", n: 6, haunts: ["barbank"], stay: true },
             { species: "dragon", n: 1, haunts: ["mouthsand"], stay: true }, { species: "iguana_shore", n: 8, haunts: ["mouthrocks"], stay: true },
             // (those that stay where they are flown over. Last in the list: the herds above stand where they always have)
-            // (no two alike along the ways a pilot takes: a family, a great gathering at the ford, a lone old bull, a pair, and
-            // stretches between with nothing. hue: the herd's own colour; calves: how many are half grown)
-            { species: "sauropod", n: 4, young: 2, haunts: ["barwalk"], stay: true, spread: 1.3, hue: 0.85, size: 1.45 }, { species: "sauropod", n: 3, young: 2, haunts: ["stripside"], stay: true, spread: 1, hue: 0.6, size: 1.45 }, { species: "sauropod", n: 3, haunts: ["southwalk"], stay: true, spread: 1.3, hue: 0.4, size: 1.45 },
-            { species: "duckbill", n: 60, calves: 14, haunts: ["fordplain"], stay: true, spread: 1.7, hue: 0.75, size: 1.55 },
-            { species: "sauropod", n: 1, haunts: ["midwood", "midwalk"], rest: [30, 90], size: 1.74, hue: 0.05 },
-            { species: "horned", n: 2, haunts: ["saddle"], stay: true, spread: 1.2, hue: 0.1, size: 1.37 },
-            { species: "horned", n: 15, calves: 4, haunts: ["southwood"], stay: true, spread: 2, hue: 0.8, size: 1.37 },
-            { species: "runner", n: 18, haunts: ["westrun", "meadow"], rest: [3, 12], hue: 0.95, size: 1 },
+            // (the meetings along the ways a pilot takes: each on open ground beside the way, quiet stretches between)
+            { species: "sauropod", n: 3, young: 2, haunts: ["meet0"], spread: 1.1, hue: 0.2, size: 1.45 },
+            { species: "duckbill", n: 18, calves: 5, haunts: ["meet1"], spread: 1.4, hue: 0.7, size: 1.55 },
+            { species: "horned", n: 11, calves: 3, haunts: ["meet2"], spread: 1.4, hue: 0.15, size: 1.37 },
+            { species: "sauropod", n: 1, haunts: ["meet3"], hue: 0.05, size: 1.74 },
+            { species: "runner", n: 16, haunts: ["meet4"], spread: 1.5, hue: 0.95, size: 1 }, { species: "hunter", n: 1, haunts: ["meet4"], size: 1.3 },
+            { species: "duckbill", n: 30, calves: 8, haunts: ["meet5"], spread: 1.5, hue: 0.4, size: 1.55 },
             { species: "duckbill", n: 8, haunts: ["nests"], stay: true, size: 1.55 }, { species: "runner", n: 14, haunts: ["nests"], stay: true, size: 1 },
         ],
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
