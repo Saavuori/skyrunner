@@ -12,7 +12,7 @@
 //   wx       { kind (data/weather.js), seed }; wind: { from (degrees), spd (m/s) }; clock: the hour
 //   limit    the run ends after this many seconds
 //   start    speed (m/s), throttle and flaps (notches) the run begins with, flying, trimmed to hold that speed
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const MEDALS = { bronze: 400, silver: 700, gold: 900 };
 export const MAX = 1000;
@@ -35,24 +35,31 @@ export const CHALLENGES = [
         off: 0.5,
     },
     {
-        id: "gates", v: 1, kind: "gates", name: "Gate run", brief: "Follow the canyon, fly through the gold gates.", tag: "Down the canyon to the sea, against the clock.", place: "The stone blades",
-        isle: "hacklestone", ac: "runner", wx: { kind: "calm", seed: 23 }, wind: { from: 250, spd: 2 }, clock: 17.2, limit: 75,
-        start: { at: [-800, -536], y: 168, hdg: 90, speed: 40, throttle: 0.35 },
-        // the gates, in order: middle, heading flown through, half width, and the opening's bottom and top
+        id: "gates", v: 2, kind: "gates", name: "Gate run", brief: "Through the needle's eye, round the great tooth, down the gorge and out to sea.", tag: "Through the stone and out to sea, against the clock.", place: "The stone blades",
+        isle: "hacklestone", ac: "runner", wx: { kind: "calm", seed: 23 }, wind: { from: 250, spd: 2 }, clock: 17.2, limit: 130,
+        start: { at: [-540, -198], y: 158, hdg: 101, speed: 36, throttle: 0.35 },
+        // the gates, in order: middle, heading flown through, half width, and the opening's bottom and top. Out of the sunken garden along its
+        // lane, through the needle's eye into the court, round the great tooth, down into the gorge and out to sea along the southern lane
         gates: [
-            { at: [-520, -535], hdg: 90, w: 14, y: [143, 167] },
-            { at: [-340, -548], hdg: 92, w: 14, y: [133, 157] },
-            { at: [-150, -515], hdg: 90, w: 14, y: [123, 147] },
-            { at: [40, -520], hdg: 88, w: 14, y: [103, 127] },
-            { at: [230, -530], hdg: 90, w: 13, y: [82, 106] },
-            { at: [420, -485], hdg: 94, w: 13, y: [60, 84] },
-            { at: [610, -498], hdg: 92, w: 13, y: [42, 66] },
-            { at: [800, -548], hdg: 100, w: 13, y: [28, 52] },
-            { at: [1000, -556], hdg: 92, w: 12, y: [12, 36] },
-            { at: [1180, -562], hdg: 90, w: 16, y: [5, 30] },
+            { at: [-370, -164], hdg: 101, w: 16, y: [146, 170] },
+            { at: [-230, -136], hdg: 97, w: 16, y: [146, 170] },
+            { at: [-100, -133], hdg: 91, w: 15, y: [148, 172] },
+            { at: [20, -133], hdg: 90, w: 15, y: [146, 170] },
+            { at: [110, -133], hdg: 90, w: 14, y: [144, 168] },
+            { at: [170, -133], hdg: 76, w: 10, y: [140, 164] },
+            { at: [330, -188], hdg: 81, w: 18, y: [134, 158] },
+            { at: [508, -186], hdg: 113, w: 18, y: [130, 154] },
+            { at: [620, -65], hdg: 144, w: 13, y: [122, 146] },
+            { at: [726, 118], hdg: 154, w: 16, y: [104, 128] },
+            { at: [818, 340], hdg: 142, w: 18, y: [82, 106] },
+            { at: [965, 427], hdg: 109, w: 18, y: [46, 70] },
+            { at: [1110, 443], hdg: 102, w: 12, y: [20, 44] },
+            { at: [1280, 496], hdg: 95, w: 16, y: [8, 32] },
+            { at: [1460, 474], hdg: 85, w: 16, y: [4, 28] },
+            { at: [1640, 465], hdg: 87, w: 22, y: [3, 27] },
         ],
         // seconds for full points and for none; seconds a missed gate costs; points a passed gate is worth if the run ends early
-        time: [41, 68], miss: 4, each: 40,
+        time: [60, 104], miss: 4, each: 25,
     },
     {
         id: "skim", v: 1, kind: "skim", name: "Sea skimmer", brief: "Stay below 8 m. Through the buoy pairs below 3 m doubles it.", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",

@@ -58,7 +58,7 @@ async function pure(check) {
             }
             return r.done;
         };
-        const fast = fly(0, 50), slow = fly(0, 38), missed = fly(2, 50);
+        const fast = fly(0, 50), slow = fly(0, 38), missed = fly(2, 46);
         check("the gate run is against the clock, and a missed gate costs seconds but does not end it", fast.points > slow.points && missed.points < fast.points && missed.points > 0 && /2 missed/.test(missed.parts[1].label), `${fast.measure} ${fast.points}, ${slow.measure} ${slow.points}, two missed ${missed.measure} ${missed.points}`);
     }
     {

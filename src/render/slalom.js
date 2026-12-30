@@ -16,7 +16,7 @@ const foam = [[], []];   // per main wheel, newest first
 function strip(cols, rows, sheets) {
     const n = cols * rows * sheets, g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3), a = new THREE.BufferAttribute(new Float32Array(n * 4), 4), ix = [];
     for (let s = 0; s < sheets; s++) for (let c = 0; c < cols - 1; c++) for (let r = 0; r < rows - 1; r++) { const i = s * cols * rows + c * rows + r; ix.push(i, i + rows, i + 1, i + 1, i + rows, i + rows + 1); }
-    pos.setUsage(THREE.DynamicDrawUsage); a.setUsage(THREE.DynamicDrawUsage);
+   
     g.setAttribute("position", pos); g.setAttribute("sP", a); g.setIndex(ix); g.setDrawRange(0, 0);
     return g;
 }
@@ -36,7 +36,7 @@ function make() {
     fm.colorNode = white().mul(1.2);
     fm.opacityNode = much.mul(smoothstep(gate.sub(0.06), gate.add(0.26), lace)).mul(smoothstep(1, 0.1, x)).mul(age.oneMinus().pow(1.6)).mul(mix(float(1), float(0.5), skyUniforms.uNight)).clamp(0, 0.6);
     const wake = strip(FOAM, 3, 6);
-    return { wake, fm: mesh(wake, fm, 2, "ski wake"), at: new THREE.Vector3(), warm: 3 };
+    return { wake, fm: mesh(wake, fm, 2, "ski wake"), at: new THREE.Vector3(), warm: 4 };
 }
 // once a frame. W: the two main wheels' water, [{ on: it is skiing and how strongly (0 to 1), x, z, h: the tyre's depth (m),
 // vx, vz: the way it goes }]; level(x, z): the water's height
@@ -52,7 +52,7 @@ export function slalomFrame(dt, W, level) {
         while (F.length > FOAM || F.length && clock - F[F.length - 1].t > P.life) F.pop();
     }
     const any = foam.some(F => F.some(p => p.on > 0));
-    S.warm = Math.max(0, S.warm - dt);
+    S.warm = Math.max(0, S.warm - 1);   // (frames: drawn empty for the first few, so that its shader is ready)
     S.fm.visible = any || S.warm > 0;
     if (!any) { S.wake.setDrawRange(0, S.warm > 0 ? 3 : 0); return; }
     S.at.set(Math.round(W[0].x), 0, Math.round(W[0].z)); S.fm.position.copy(S.at);

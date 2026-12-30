@@ -43,6 +43,24 @@ export function skin(m, V, solid = false) {
     };
 
     if (K.kind === "dry") recolour(K.grass, K.rock);
+    if (K.kind === "dry" && K.tones) {
+        // stone in cool and warm by height, pale to cream above; dark varnish running down it, gold on the tips where the sun finds them;
+        // moss and hanging green in the depths
+        const steep = solid ? float(1) : smoothstep(0.85, 0.66, up), own = luminance(m.colorNode.rgb).div(shade.max(0.05)), light = clamp(own.div(0.26), 0.55, 1.35);
+        const along = mix(P.x, P.y, smoothstep(0.3, 0.7, G.x.abs().div(G.x.abs().add(G.z.abs()).max(0.01))));
+        const h = y.add(n(310, "g").sub(0.5).mul(60)).add(n(41).sub(0.5).mul(14));
+        let stone = mix(C(K.tones[0]), C(K.tones[1]), smoothstep(60, 140, h));
+        stone = mix(stone, C(K.tones[2]), smoothstep(150, 230, h));
+        stone = mix(stone, C(K.tones[3]), smoothstep(0.5, 0.68, n(120, "r", 0.6).mul(0.6).add(n(33, "g").mul(0.4))).mul(0.65)).mul(light).mul(n(2.3, "g").mul(0.2).add(n(17).mul(0.14)).add(0.83));
+        const streak = texture(noiseTex, vec2(along.div(23), y.div(330))).r.mul(0.6).add(texture(noiseTex, vec2(along.div(7.1), y.div(120).add(0.4))).g.mul(0.4));
+        stone = mix(stone, stone.mul(vec3(0.42, 0.4, 0.42)), smoothstep(0.54, 0.68, streak).mul(0.75));
+        stone = mix(stone, C(K.gold).mul(light), smoothstep(195, 290, h).mul(smoothstep(-0.1, 0.6, dot(G, U.sun))).mul(0.6));
+        put(stone, steep.mul(dry).mul(smoothstep(3, 9, y)), float(0.9));
+        const deep = smoothstep(150, 70, y).mul(smoothstep(4, 14, y));
+        const moss = smoothstep(0.5, 0.64, n(67, "g", 0.2).mul(0.55).add(n(19).mul(0.3)).add(up.mul(0.2))).mul(deep);
+        const hang = smoothstep(0.56, 0.66, texture(noiseTex, vec2(along.div(11), y.div(95))).g.mul(0.65).add(n(53, "r", 0.9).mul(0.35))).mul(smoothstep(190, 110, y)).mul(steep);
+        put(mix(C("#35531f"), C("#6d8a32"), n(3.7, "g").mul(0.6).add(n(1.3).mul(0.4))), max(moss, hang).mul(dry), float(0.95));
+    }
     if (K.kind === "dry" && K.beds) {
         // The beds of the rock, as a canyon has them (K.beds: [thickness in m, colour], from the sea up, over and over): a few thick cliff
         // makers and packets of thin ones, colours near one another; broken by small faults where a bed jumps; dark varnish and pale streaks
@@ -85,9 +103,9 @@ export function skin(m, V, solid = false) {
         const bare = max(max(marked, palish), smoothstep(0.62, 0.45, up)).mul(dry).mul(smoothstep(2.6, 4.6, y));
         const Q = P.add(vec2(y.mul(0.83), y.mul(-0.61))), q = (k, ch = "r", o = 0) => texture(noiseTex, Q.div(k).add(o))[ch];
         const big = q(170, "g", 0.13), mid = q(41, "r", 0.57), fine = q(6.3, "g", 0.21), grain = q(1.7, "r", 0.71);
-        let stone = mix(vec3(0.1, 0.098, 0.092), vec3(0.235, 0.228, 0.208), smoothstep(0.32, 0.68, mid.mul(0.5).add(fine.mul(0.3)).add(grain.mul(0.2))));
-        stone = mix(stone, vec3(0.2, 0.135, 0.075), smoothstep(0.56, 0.72, big.mul(0.6).add(q(23, "g", 0.4).mul(0.4))).mul(0.8));
-        stone = mix(stone, vec3(0.038, 0.04, 0.038), smoothstep(0.55, 0.7, q(97, "r", 0.83).mul(0.55).add(q(14, "g", 0.3).mul(0.45))).mul(0.75));
+        let stone = mix(vec3(0.17, 0.166, 0.155), vec3(0.37, 0.355, 0.32), smoothstep(0.32, 0.68, mid.mul(0.5).add(fine.mul(0.3)).add(grain.mul(0.2))));
+        stone = mix(stone, vec3(0.3, 0.205, 0.115), smoothstep(0.56, 0.72, big.mul(0.6).add(q(23, "g", 0.4).mul(0.4))).mul(0.8));
+        stone = mix(stone, vec3(0.065, 0.068, 0.064), smoothstep(0.55, 0.7, q(97, "r", 0.83).mul(0.55).add(q(14, "g", 0.3).mul(0.45))).mul(0.75));
         // the grooves between the blocks (clints): near by a few metres across, further off the larger ones only
         const warp = vec2(q(19, "r"), q(23, "g", 0.5)).sub(0.5), nearC = near(520);
         const small = smoothstep(0.11, 0.02, border(Q.div(4.2).add(warp.mul(1.6)))).mul(nearC), wide = smoothstep(0.085, 0.015, border(Q.div(19).add(warp.mul(1.1)))).mul(near(2600).mul(0.8).add(0.2));
@@ -114,7 +132,15 @@ export function skin(m, V, solid = false) {
         stone = mix(stone, mix(vec3(0.03, 0.028, 0.022), green.mul(0.75), smoothstep(0.35, 0.8, bowl).mul(smoothstep(0.3, 0.55, fine))), bowl.mul(0.85));
         // fresh breaks: the only white
         const broke = smoothstep(0.64, 0.72, q(37, "r", 0.05).mul(0.65).add(q(7.7, "g", 0.95).mul(0.35))).mul(smoothstep(0.82, 0.55, up)).add(lip.mul(smoothstep(0.45, 0.6, fine)).mul(0.6)).clamp(0, 1);
-        stone = mix(stone, vec3(0.5, 0.48, 0.42), broke);
+        stone = mix(stone, vec3(0.62, 0.59, 0.51), broke);
+        // the great faces, which one reads from kilometres off: pale scars where a slab has lately come away, long dark tongues where water
+        // runs, and beds that stand out one over another (without them the sea cliffs were one smooth grey)
+        const face = smoothstep(0.7, 0.45, up), along = P.x.add(P.y.mul(0.73)), far = (k, ky, ch, o) => texture(noiseTex, vec2(along.div(k).add(o), y.div(ky)))[ch];
+        const scar = smoothstep(0.55, 0.66, far(330, 190, "r", 0.11).mul(0.65).add(far(97, 70, "g", 0.63).mul(0.35))), tongue = smoothstep(0.53, 0.64, far(150, 1400, "g", 0.27).mul(0.6).add(far(47, 900, "r", 0.88).mul(0.4)));
+        const ledge = texture(noiseTex, vec2(y.add(far(400, 900, "g", 0.5).mul(90)).div(260), along.div(3100))).g;
+        stone = mix(stone, stone.mul(ledge.mul(1.5).add(0.25)), face.mul(0.8));
+        stone = mix(stone, vec3(0.56, 0.52, 0.43), scar.mul(face).mul(0.85));
+        stone = mix(stone, vec3(0.06, 0.063, 0.058), tongue.mul(face).mul(0.7));
         // the relief of it: blocks rounded at their edges, the grooves and the bowls sunk
         const tilt = vec2(q(2.6, "r", 0.33).sub(0.5), q(2.6, "g", 0.66).sub(0.5)).mul(groove.mul(1.6).add(0.55)).mul(near(380));
         const into = fract(cell).sub(at).normalize().mul(bowl).mul(smoothstep(0, r, d)).mul(0.9);
@@ -178,6 +204,8 @@ export function skin(m, V, solid = false) {
             m.aoNode = null; m.normalNode = bump(n(1.3).sub(0.5).mul(0.5), n(0.9, "g").sub(0.5).mul(0.5));
             const wood = mix(C("#8d7a66"), C("#5f5043"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))), stone = mix(C("#d8b48c"), C("#a9785a"), n(3.1).mul(0.6).add(texture(noiseTex, vec2(P.x.add(P.y).div(9), y.div(2.1))).g.mul(0.6)).sub(0.1));
             m.colorNode = vec4(mix(stone, wood, smoothstep(190, 150, length(P.sub(vec2(K.ship[0], K.ship[1]))))).mul(shade.max(0.45)), 1);
+            // (the sand all round throws light up into what stands on it: without it the ship was a black cut-out against the dunes)
+            m.emissiveNode = m.colorNode.rgb.mul(vec3(0.34, 0.26, 0.17)).mul(U.night.oneMinus());
         }
     }
 
@@ -239,7 +267,7 @@ export function skin(m, V, solid = false) {
         // their gullies well below the line where it lies everywhere
         if (!solid) {
             const along = P.x.add(P.y.mul(0.71)), across = (k, ky, ch, o) => texture(noiseTex, vec2(along.div(k).add(o), y.div(ky)))[ch];
-            const wob = n(230, "g", 0.3).sub(0.5), rock = dry.mul(smoothstep(0.86, 0.66, up)).mul(smoothstep(7, 14, y));
+            const wob = n(230, "g", 0.3).sub(0.5), rock = dry.mul(smoothstep(0.7, 0.52, up)).mul(smoothstep(7, 14, y));
             const rib = across(260, 1500, "r", 0.2).mul(0.65).add(across(83, 900, "g", 0.55).mul(0.35)), crest = smoothstep(0.5, 0.66, rib), cleft = smoothstep(0.46, 0.32, rib);
             const stratum = texture(noiseTex, vec2(y.add(wob.mul(70)).div(330), along.div(2600))).g, wet = smoothstep(0.54, 0.64, stratum).mul(smoothstep(0.42, 0.62, across(140, 700, "r", 0.8).add(n(61, "g").sub(0.5))));
             const was = m.colorNode.rgb, tone = crest.mul(0.3).add(cleft.mul(-0.34)).add(1).mul(wet.mul(0.55).oneMinus()).mul(smoothstep(0.35, 0.65, stratum).mul(0.3).add(0.85));
@@ -250,7 +278,8 @@ export function skin(m, V, solid = false) {
             // scree: pale loose stone in fans, spreading downwards from where the gullies come out
             const fan = smoothstep(0.52, 0.66, texture(noiseTex, vec2(along.div(190).add(y.sub(150).mul(along.div(190).fract().sub(0.5)).div(700)), 0.37)).r).mul(smoothstep(0.55, 0.68, up)).mul(smoothstep(0.93, 0.83, up)).mul(smoothstep(240, 90, y.add(wob.mul(140))));
             put(mix(vec3(0.13, 0.125, 0.115), vec3(0.3, 0.29, 0.27), n(3.3, "g").mul(0.6).add(n(1.3).mul(0.4))), fan.mul(dry), float(0.95));
-            const gully = smoothstep(0.43, 0.3, rib.add(n(19, "g").sub(0.5).mul(0.14))).mul(smoothstep(60, 190, y.add(wob.mul(200)))).mul(smoothstep(0.3, 0.5, up));
+            // (only in the walls' own clefts, high enough, and broken into tongues)
+            const gully = smoothstep(0.38, 0.27, rib.add(n(19, "g").sub(0.5).mul(0.2))).mul(smoothstep(140, 320, y.add(wob.mul(220)))).mul(smoothstep(0.3, 0.45, up)).mul(smoothstep(0.66, 0.5, up)).mul(smoothstep(0.4, 0.62, n(67, "r", 0.19).mul(0.6).add(across(31, 110, "g", 0.44).mul(0.4))));
             put(vec3(0.82, 0.86, 0.92), gully.mul(dry), float(0.7));
         }
         // snow where it can lie, in the gullies lower down
