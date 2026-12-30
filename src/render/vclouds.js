@@ -96,7 +96,7 @@ class CloudsNode extends THREE.Node {
         // the half-resolution depth: the nearest of the four pixels each texel covers (so the clouds stop at the aircraft
         // and the hills rather than run over their edges), which the march and the upsampling both use
         const depthDown = Fn(() => {
-            const p = uv(), e = vec2(0.5).div(U.full);
+            const p = uv(), e = vec2(0.25).div(U.res);
             const a = min(sceneAt(p.add(e.mul(vec2(-1, -1)))), sceneAt(p.add(e.mul(vec2(1, -1))))), b = min(sceneAt(p.add(e.mul(vec2(-1, 1)))), sceneAt(p.add(e)));
             return vec4(min(a, b), 0, 0, 1);
         });
