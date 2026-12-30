@@ -179,6 +179,18 @@ function label(i, p, x, y) {
 }
 
 const here = [];
+// fewer real models while frames run long, back up (to the tier's number) when they are short again
+const PACE = { avg: 1 / 60, at: 0, last: 0, less: 0 };
+function paced(most, tt) {
+    const dt = tt - PACE.last; PACE.last = tt;
+    if (dt > 0 && dt < 0.25) PACE.avg += (dt - PACE.avg) * 0.05;
+    if (tt - PACE.at > 3) {
+        if (PACE.avg > 0.02 && PACE.less < most) { PACE.less++; PACE.at = tt; }
+        else if (PACE.avg < 0.0175 && PACE.less > 0) { PACE.less--; PACE.at = tt; }
+    }
+    return Math.max(0, most - PACE.less);
+}
+
 // one frame: peers put where they are at server time T, then drawn. me: our own aircraft's place; show: names on
 export function viewFrame(peers, T, me, tt, show) {
     here.length = 0; DOTS.length = 0;
@@ -195,7 +207,7 @@ export function viewFrame(peers, T, me, tt, show) {
 
     // which of them get a model: the nearest, as many as the tier allows; who has one keeps it until another is
     // clearly nearer
-    const allowed = VIEW_LIMIT.models ?? MODELS[tier()] ?? MODELS.high;
+    const allowed = VIEW_LIMIT.models ?? paced(MODELS[tier()] ?? MODELS.high, tt);
     const held = new Map();
     for (const m of models) if (m.peer) held.set(m.peer.id, m);
     for (const p of here) {
