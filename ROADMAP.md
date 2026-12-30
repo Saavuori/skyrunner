@@ -21,6 +21,13 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## A mend: the other islands as they were (30 December 2026)
+
+Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left
+cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water, the floor, the rocks' foam and the calm
+round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
+colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
+
 ## Stillwater's reef comes alive (December 2026)
 
 - **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.

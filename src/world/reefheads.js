@@ -120,7 +120,7 @@ function make() {
         // (the light on their tops)
         const skin = attribute("aTint", "vec3").mul(attribute("aShade", "float")).mul(P.y.clamp(0, 1).mul(0.7).add(0.75));
         m.colorNode = vec4(skin, 1);
-        sunkLight(m, skin, positionWorld);
+        sunkLight(m, positionWorld);
         m.afterLight = lit => underWater(lit, positionWorld);
         m.side = K.colours ? THREE.FrontSide : THREE.DoubleSide;
         const me = new THREE.Mesh(g, m); me.name = "reef heads " + k; me.frustumCulled = false; me.receiveShadow = true; me.visible = false;
