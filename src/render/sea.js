@@ -12,6 +12,8 @@ import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon
 import { shelfAt } from "./shelf.js";
 import { SHELF } from "../data/shallows.js";
 import { SEALOOK } from "../data/graphics.js";
+import { clearColour, glassAt, reefEdge, rockAt } from "./clearwater.js";
+import { FLOOR, ROCK } from "../data/reef.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
 // ---------- sea: the simulated waves (world/waves.js) drawn: their shape, their light, their foam, the shore ----------
@@ -118,6 +120,7 @@ export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uni
     WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
     uCenter: uniform(new THREE.Vector2()), trail: V4(NT), lines: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
 const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uLines = uniformArray(seaU.lines), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
+const V3 = a => vec3(a[0], a[1], a[2]);
 // GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
 // The waves `list` (their numbers) at rest point p (relative to the texture origin), each weighted by wOf(its wavelength) and by what
@@ -225,9 +228,10 @@ const seaMaterial = ({ displace, waves }) => {
         // 2.5 cells a wavelength apart (wholly from 5), so the coarse far rings stay still under the short waves
         const rest = positionGeometry.xz.add(S.uCenter).sub(S.uOrigin), cell = max(length(positionGeometry.xz), 3).mul(CELL);
         const { su, on } = mapAt(rest), L = localOf(texture(SHORE.map.texture, su).level(0), on);
-        const wv = waveNodes(rest, ALL_WAVES, len => sstep(cell.mul(2.5), cell.mul(5), len), L.kw, L.ks, true);
+        const calm = mix(float(ROCK.least), float(1), smoothstep(0, ROCK.calm, rockAt(rest.add(S.uOrigin)).d));
+        const wv = waveNodes(rest, ALL_WAVES, len => sstep(cell.mul(2.5), cell.mul(5), len), L.kw.mul(calm), L.ks.mul(calm), true);
         const sf = surfOf(rest.add(S.uOrigin), L.depth, L.expo);
-        positionNode = positionGeometry.add(vec3(wv.d.x, wv.h.add(sf.h.mul(on).mul(sstep(cell.mul(1.5), cell.mul(4), 8))), wv.d.y));
+        positionNode = positionGeometry.add(vec3(wv.d.x, wv.h.add(sf.h.mul(on).mul(calm).mul(sstep(cell.mul(1.5), cell.mul(4), 8))), wv.d.y));
         p = varying(rest);
     } else p = W.xz.sub(S.uOrigin);
     const dist = length(cameraPosition.sub(W));
@@ -250,7 +254,12 @@ const seaMaterial = ({ displace, waves }) => {
     // the simulated waves: each shades the surface until it is about a third of a wavelength to the pixel
     const fw = max(length(dFdx(p)), length(dFdy(p))), wOf = len => sstep(0.2, 0.5, fw.div(len)).oneMinus();
     const seen = displace ? mix(float(1), float(SEALOOK.swell[0]), smoothstep(SEALOOK.swell[1], SEALOOK.swell[2], dist)).toVar() : null;
-    const wv = waveNodes(p, waves, displace ? len => wOf(len).mul(seen) : wOf, L.kw, L.ks);
+    // the rocks standing in it (render/clearwater.js): how far off the nearest, and which way is out from it
+    const pAbs = p.add(S.uOrigin), rk = rockAt(pAbs), calm = mix(float(ROCK.least), float(1), smoothstep(0, ROCK.calm, rk.d)).toVar();
+    const lee = clamp(dot(rk.out, S.uWind), 0, 1), still = mix(float(0.3), float(1), max(smoothstep(0, 9, rk.d), sstep(34, 8, rk.d).mul(lee).oneMinus())).toVar();
+    // (and over a warm island's floor the sea is glass: nothing of its own colour, only what it mirrors, glints and breaks into)
+    const GL = glassAt(pAbs), glass = GL.g.mul(sstep(6, 7.9, depth).mul(GL.deep).mul(onMap).oneMinus()).toVar();
+    const wv = waveNodes(p, waves, displace ? len => wOf(len).mul(seen) : wOf, L.kw.mul(calm), L.ks.mul(calm));
     // the breakers: their face's slope, down the bottom's
     const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
     const sfSl = gd.mul(brk(fract(sf.v.add(dv))).sub(brk(fract(sf.v.add(1 - dv)))).mul(sf.amp).mul(SEA.surf.k / (2 * dv))).mul(inside).mul(sstep(1500, 500, dist));
@@ -293,7 +302,8 @@ const seaMaterial = ({ displace, waves }) => {
         .mul(rough).mul(L.lee.mul(0.6).add(0.4))
         .sub(wv.sl).sub(sfSl).add(fx.xy);
     // crests sharpen: where the waves crowd the surface together, its normal leans further
-    const N = normalize(vec3(g.x, max((displace ? wv.pin.add(crowd) : wv.pin).oneMinus(), 0.3), g.y)), V = normalize(cameraPosition.sub(W));
+    const gs = g.mul(still).mul(glass.mul(-0.3).add(1));
+    const N = normalize(vec3(gs.x, max((displace ? wv.pin.add(crowd) : wv.pin).oneMinus(), 0.3), gs.y)), V = normalize(cameraPosition.sub(W));
     // the sky in the water: by Fresnel, over all the slopes within the pixel (Bruneton's fit), so a rough sea stays dark
     // where a flat one would turn to a mirror towards the horizon, and shows the sky from higher up
     const nv = max(dot(N, V), 0.001), sg = displace ? rough2.sqrt() : null;
@@ -324,13 +334,17 @@ const seaMaterial = ({ displace, waves }) => {
         const coral = smoothstep(0.6, 0.7, spots.add(thick)).mul(sstep(0.12, 0.35, t)).mul(sstep(1.02, 0.85, t));
         const sand = max(sstep(0.46, 0.03, t), smoothstep(0.47, 0.34, spots).mul(0.6));
         const flat = sstep(0.7, 0.88, t).mul(sstep(1.08, 0.98, t)).mul(G.reef);
-        const c = mix(mix(mix(vec3(0.06, 0.38, 0.45), vec3(0.42, 0.74, 0.68), sand), vec3(0.07, 0.27, 0.29), coral.mul(0.75)), vec3(0.3, 0.45, 0.38), flat.mul(mix(0.45, 0.8, n3)));
-        body = mix(deep, paintedLight(c).mul(dayHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(0.94));
+        // (the painted floor, and as deep as it is meant to be: pale sand by the shore and on the reef flat, the lagoon between;
+        // its colour is what clear water makes of it, by the same rule as over a floor that is really there)
+        const bed = mix(mix(mix(V3(FLOOR.patch), V3(FLOOR.sand), sand), V3(FLOOR.coral[1]), coral.mul(0.85)), V3(FLOOR.rubble), flat.mul(mix(0.45, 0.8, n3)));
+        const sunk = mix(mix(float(6.5), float(1.6), sand), float(1.3), flat).sub(coral.mul(1.5));
+        // (none of it round an island whose floor is really there: off a black beach no pale sand is painted)
+        body = mix(deep, clearColour(bed, sunk, lightHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(GL.g.oneMinus()).mul(0.94));
         // the swell on the reef: broken lines of white that run in over the edge, and lace behind them; none in the passes nor in the lee
         const out = t.sub(1).mul(G.width).add(n3.sub(0.5).mul(14)), wideAt = dist.mul(0.0012), ph = fract(out.div(30).add(S.uFxT.mul(0.13)).add(n1.mul(3)));
         const line1 = max(sstep(0.72, 0.96, ph), sstep(0.55, 0, ph).mul(0.5)).mul(sstep(wideAt.add(26), 8, out)).mul(sstep(-34, -8, out.add(wideAt)));
         const lace1 = sstep(wideAt.add(13), 0, abs(out.add(4))).mul(0.55);
-        reefFoam = max(line1, lace1).mul(smoothstep(0.32, 0.6, n3.mul(0.45).add(n2.mul(0.35)).add(texture(noiseTex, p.div(9.7)).g.mul(0.2)))).mul(G.reef).mul(G.expo).mul(G.on).mul(clamp(S.uHs.mul(0.9).add(0.25), 0, 1));
+        reefFoam = max(line1, lace1).mul(smoothstep(0.32, 0.6, n3.mul(0.45).add(n2.mul(0.35)).add(texture(noiseTex, p.div(9.7)).g.mul(0.2)))).mul(G.reef).mul(G.expo).mul(G.on).mul(clamp(S.uHs.mul(0.9).add(0.25), 0, 1)).mul(GL.g.oneMinus());
     }
     // The wading strip: the sand seen through clear water, only where an aeroplane could stand on it. Round a home island by
     // the wading shelf (world/shelf.js, the numbers the wheels stand on; it thins out along the coast where the shelf
@@ -363,8 +377,10 @@ const seaMaterial = ({ displace, waves }) => {
     // (from the air a breaker is a thin torn line with lace behind it, not a band)
     const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
     const surf = displace ? max(sstep(0.9, 0.985, sf.v), max(sstep(0.16, 0.0, sf.v), sstep(0.55, 0.05, sf.v).mul(0.5))).mul(torn).mul(smoothstep(0.25, 0.55, brk3.mul(0.7).add(brk1.mul(0.3)))) : crest;
-    const wash = sstep(0.9, 0.2, depth).mul(brk(sf.v).mul(0.6).add(0.4));
-    const foam = clamp(zone.mul(surf.add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
+    // (in a warm island's lagoon the swell breaks on its reef, not round every head of coral inside it)
+    const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus());
+    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(brk(sf.v).mul(0.6).add(0.4));
+    const foam = clamp(zone.mul(surf.mul(inner.oneMinus()).add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
     const pn = wv.pinW.div(max(S.uPinch, 1e-4)), th = mix(float(1.2), float(0.27), S.uCap);
@@ -383,7 +399,7 @@ const seaMaterial = ({ displace, waves }) => {
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
-    const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
+    const turq = clearColour(V3(FLOOR.sand), clamp(depth, 0.2, 7), lightHere);
     // (the flat sea has no body to carry the strip: laid on here)
     const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.oneMinus()));
     const colS = displace ? colS0 : mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85));
@@ -405,14 +421,39 @@ const seaMaterial = ({ displace, waves }) => {
         .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : float(1));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
-    const foamAll = max(lace(clamp(max(max(displace ? max(foam, reefFoam) : foam, line), wake), 0, 1)), displace ? caps.mul(within.mul(-0.85).add(1)).mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps);
-    const col2 = mix(colD, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aS, foamAll);
+    // round a rock: a skirt of foam that swells and falls with the waves, broken water coming in on the weather side, and
+    // threads of foam drawn off to leeward
+    const rn = texture(noiseTex, p.div(23)).r, heave = sin(S.uTime.mul(1.25).add(rn.mul(9)).add(dot(p, S.uWind).mul(0.11)));
+    const weather = clamp(dot(rk.out, S.uWind).negate(), 0, 1), reach = heave.mul(1.6).add(5.2).add(weather.mul(2.6));
+    // (torn, not a band: thick against the rock and on its weather side, holes and threads further out)
+    const torn1 = texture(noiseTex, p.div(19).add(vec2(S.uTime.mul(0.011), S.uTime.mul(-0.007)))).g.mul(0.55).add(texture(noiseTex, p.div(5.3).sub(S.uTime.mul(0.019))).r.mul(0.45));
+    const foot = sstep(reach, 2, rk.d).mul(sstep(-12, -3, rk.d)).mul(sstep(0.62, 0.3, torn1.add(sstep(2.2, reach, rk.d).mul(0.3)))).mul(weather.mul(0.3).add(0.5));
+    let rockFoam = foot;
+    if (displace) {
+        const run = sstep(0.74, 0.96, fract(rk.d.div(8).add(S.uTime.mul(0.2)).add(rn.mul(2)))).mul(sstep(13, 4, rk.d)).mul(sstep(0.3, 2, rk.d)).mul(weather).mul(0.75);
+        const drawn = texture(noiseTex, vec2(dot(p, vec2(S.uWind.y.negate(), S.uWind.x)).div(19), dot(p, S.uWind).div(130).sub(S.uTime.mul(0.012)))).g;
+        rockFoam = max(max(foot, run.mul(smoothstep(0.35, 0.6, texture(noiseTex, p.div(5.7)).g))), sstep(0.56, 0.72, drawn).mul(sstep(46, 6, rk.d)).mul(sstep(-1, 1, rk.d)).mul(lee).mul(0.55));
+    }
+    // the outer reef: the swell breaking along it, a white line that comes and goes, and its wash running in behind; strongest
+    // where the wind sends it, seen from far across the lagoon (never thinner than the eye can keep)
+    const E = reefEdge(pAbs), facing = clamp(dot(E.out, S.uWind).negate().mul(0.5).add(0.5), 0, 1), fat = dist.mul(0.007);
+    const roll = texture(noiseTex, vec2(E.b.mul(23), S.uTime.mul(0.004))).r, sE = E.s.add(sin(S.uTime.mul(0.55).add(roll.mul(19))).mul(7)).add(brk2.sub(0.5).mul(14));
+    const broken = smoothstep(0.3, 0.55, texture(noiseTex, vec2(E.b.mul(61), E.s.div(160).add(S.uTime.mul(0.006)))).g.add(brk1.sub(0.5).mul(0.35)));
+    const crestE = sstep(fat.add(16), 2, abs(sE.add(4))), washE = sstep(34, 8, abs(sE.add(34))).mul(sstep(0.5, 0.72, brk1.add(brk2).mul(0.5))).mul(0.7);
+    const reefSurf = max(crestE.mul(mix(broken, float(0.85), sstep(500, 2500, dist))), washE).mul(facing.mul(0.6).add(0.4)).mul(E.on);
+    const foamAll = max(max(max(reefSurf.mul(0.95), lace(clamp(max(max(displace ? max(foam, reefFoam) : foam, line), wake), 0, 1))), displace ? caps.mul(within.mul(-0.85).add(1)).mul(glass.mul(-0.6).add(1)).mul(mix(float(1), sstep(0.3, 0.62, laceN.add(caps.mul(0.22))), near.mul(0.85))) : caps), lace(clamp(rockFoam, 0, 1)).mul(0.8));
+    // over a warm floor: the sky mirrored (nearly none looking down, nearly all along the water) and the sun's glitter, the
+    // rest let through; under a rock's overhang, dark and still
+    const under = sstep(13, -1, rk.d.add(brk1.sub(0.5).mul(9)).add(brk2.sub(0.5).mul(7))), sunOn = spec.mul(0.7), mirror = fres.mul(mix(float(1), float(0.65), smoothstep(0.12, 0.55, V.y))), aG = clamp(mirror.add(sunOn).add(0.015), 0.001, 1);
+    const colG = skyHere.mul(mirror).mul(under.mul(-0.75).add(1)).add(S.uSunC.mul(sunOn).mul(under.oneMinus())).div(aG);
+    const colB = mix(colD, colG, glass), aB = mix(aS, aG, glass);
+    const col2 = mix(colB, lightHere.mul(displace ? vec3(0.7, 0.73, 0.74) : vec3(0.62, 0.65, 0.66)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)), foamAll), a2 = max(aB, foamAll);
     // round a floating hull: darker water, and a broken line of foam
     const hull = hullWater(noiseTex, dist), col3 = mix(mix(col2, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), lightHere.mul(vec3(0.62, 0.65, 0.67)), hull.x), a3 = max(a2, max(hull.x, hull.y));
     // round wheels standing in it, and the shadow of the aeroplane over them (render/waterline.js wadeWater). The shadow
     // only where the water is the bed one sees: where it is see-through, the sun's own shadow already falls on the ground
     const wade = wadeWater(noiseTex).toVar();
-    let colW = col3.mul(wade.w.mul(displace ? clear.mul(0.8).oneMinus() : float(1)).mul(0.5).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
+    let colW = col3.mul(wade.w.mul(displace ? clear.mul(0.8).oneMinus() : float(1)).mul(glass.oneMinus()).mul(0.5).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
     colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(wade.w.mul(0.45).oneMinus()), wade.z.mul(0.8));
     colW = mix(colW, lightHere.mul(vec3(0.7, 0.73, 0.74)), wade.x);
     const aW = max(mix(a3, 0.5, wade.z), wade.x);

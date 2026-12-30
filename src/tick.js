@@ -17,6 +17,7 @@ import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
 import { seenOn } from "./life/creatures.js";
+import { REEFVIEW } from "./life/reefview.js";
 import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
@@ -84,7 +85,7 @@ const CHARTED_SECS = 5;
 let chartedTill = -1, final = null;
 // where the aircraft was at the last look for hidden things (src/finds.js)
 let lookFrom = null, runs = {};
-const seenHere = p => { const e = epicAt(p.x, p.z); return e ? seenOn(EL.views.get(e.key)) : null; };
+const seenHere = p => { const e = epicAt(p.x, p.z), seen = e ? seenOn(EL.views.get(e.key)) : null, reef = e && e.key === REEFVIEW.key ? REEFVIEW.met : null; return reef ? new Set([...(seen || []), ...reef]) : seen; };
 // the aircraft in the home frame, where the places, the tracks and the map are (world/origin.js); null too far round
 const homeP = new V3();
 function homePos() { const h = toHome(st.pos.x, st.pos.z); return h && homeP.set(h.x, st.pos.y, h.z); }

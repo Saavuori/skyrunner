@@ -8,6 +8,7 @@ import * as isleview from "./isleview.js";
 import * as upgrades from "./upgrades.js";
 import * as sea from "./sea.js";
 import * as shallows from "./shallows.js";
+import * as reef from "./reef.js";
 import * as hull from "./hull.js";
 import * as missions from "./missions.js";
 import * as islands from "./islands.js";
@@ -31,6 +32,7 @@ import * as creatures from "./creatures.js";
 import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
+import * as reeflife from "./reeflife.js";
 import * as sightshapes from "./sightshapes.js";
 import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
@@ -41,7 +43,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, challenges, records, rivals };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, reeflife };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -884,7 +886,7 @@ export function validateContent(C = CONTENT) {
                 if (f.how === "gate") { num(`${k}.hdg`, f.hdg, 0, 360); num(`${k}.w`, f.w, 8, 300); num(`${k}.y[1]`, f.y[1], f.y[0] + 15, 2500); }
                 else if (f.how === "near") { num(`${k}.r`, f.r, 25, 3000); if (f.agl === undefined && f.below === undefined) bad(k, "needs a height: agl or below"); }
                 else if (f.how === "land") { if (![...I.places, ...(I.cave ? I.cave.under.places : [])].some(p => p.key === f.place && p.hidden)) bad(`${k}.place`, `${f.place} is not a hidden strip here`); }
-                else if (f.how === "see") { if (!I.herds || !I.herds.some(h => h.species === f.species)) bad(`${k}.species`, `no ${f.species} lives here`); }
+                else if (f.how === "see") { if (!(I.herds && I.herds.some(h => h.species === f.species)) && !(C.reeflife.REEFS[I.key] && C.reeflife.REEFS[I.key][f.species])) bad(`${k}.species`, `no ${f.species} lives here`); }
                 else if (f.how === "run") { num(`${k}.within`, f.within, 5, 600); if (!Array.isArray(f.gates) || f.gates.length < 2) bad(`${k}.gates`, "a row of two gates or more"); else f.gates.forEach((g, i) => { pt(`${k}.gates[${i}]`, g.at); num(`${k}.gates[${i}].hdg`, g.hdg, 0, 360); num(`${k}.gates[${i}].w`, g.w, 8, 300); num(`${k}.gates[${i}].y[1]`, g.y[1], g.y[0] + 15, 2500); }); }
                 else bad(`${k}.how`, "gate, run, near, land or see");
                 if (f.hours) { num(`${k}.hours[0]`, f.hours[0], 0, 24); num(`${k}.hours[1]`, f.hours[1], f.hours[0] + 0.5, 24); }
@@ -1017,6 +1019,22 @@ export function validateContent(C = CONTENT) {
         if (!(G.DRAW.lod[0] < G.DRAW.lod[1] && G.DRAW.lod[1] < G.DRAW.far.balanced && G.DRAW.far.balanced <= G.DRAW.far.high)) bad("sights.DRAW", "distances must rise");
     }
 
+    // a reef's animals (src/life/reef.js): the kinds' numbers, and each island's groups, rows and arcs
+    {
+        const G = C.reeflife;
+        for (const [k, K] of Object.entries(G.KINDS)) { const w = `reeflife.${k}`; str(`${w}.name`, K.name); num(`${w}.long`, K.long, 0.5, 3); num(`${w}.speed`, K.speed, 0.05, 30); num(`${w}.turn`, K.turn, 0.05, 6); num(`${w}.need`, K.need, 0, 10); num(`${w}.see`, K.see, 50, 2000); num(`${w}.far`, K.far, K.see, 6000); if (!(K.size[0] > 0 && K.size[1] >= K.size[0])) bad(`${w}.size`, "must rise from above 0"); }
+        for (const [key, R] of Object.entries(G.REEFS)) {
+            const I = C.epic.ISLES.find(e => e.key === key), w = `reeflife.${key}`; if (!I) { bad(w, "is not an island"); continue; }
+            const at = (q, v) => { if (!(Array.isArray(v) && v.length === 2 && Math.hypot(v[0], v[1]) < I.R)) bad(q, "must be a place on the island, [x, z]"); };
+            const counts = (q, n) => { if (!(Array.isArray(n) && n.length === 2 && n.every(Number.isInteger) && n[0] >= 1 && n[1] >= 0 && n[1] <= n[0] && n[0] <= 400)) bad(`${q}.n`, "two whole numbers, the lower tier's no more"); };
+            for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hauled"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
+            (R.shark || []).forEach((g, i) => { const q = `${w}.shark[${i}]`; counts(q, g.n); num(`${q}.r`, g.r, 1500, I.R); if (!(g.to > g.from)) bad(q, "an arc from one bearing to a greater"); });
+            (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : R.fish[g.shoal])) bad(q, "flies over a train or a shoal of the island's"); });
+            const T = R.tracks; if (T) { at(`${w}.tracks`, T.at); num(`${w}.tracks.r`, T.r, 10, 300); int(`${w}.tracks.n`, T.n, 1, 20); }
+            str(`${w}.lead.name`, R.lead.name); str(`${w}.lead.say`, R.lead.say); num(`${w}.lead.near`, R.lead.near, 50, 600);
+        }
+    }
+
     // how a crash looks: shares between 0 and 1, seconds and metres in their order, a number of puffs for both tables
     {
         const K = C.crash, two = (w, a, lo, hi) => { if (!Array.isArray(a) || a.length !== 2 || !(a[0] < a[1])) return bad(w, "two numbers, the smaller first"); a.forEach((v, i) => num(`${w}.${i}`, v, lo, hi)); };
@@ -1098,6 +1116,24 @@ export function validateContent(C = CONTENT) {
         for (const t of ["high", "balanced"]) { int(`touch.TIERS.${t}.cap`, C.touch.TIERS[t].cap, 20, 2000); num(`touch.TIERS.${t}.share`, C.touch.TIERS[t].share, 0.05, 1); int(`touch.TIERS.${t}.spray`, C.touch.TIERS[t].spray, 100); }
     }
     // shallow water: the wading shelf off the home beaches and what water does to a wheeled aeroplane (world/shelf.js, flight/ditch.js)
+    // clear water, the floor under it, the rocks in it
+    if (C.reef) {
+        const { CLEAR, FLOOR, HEADS, ROCK } = C.reef, light = (k, a) => { if (!Array.isArray(a) || a.length !== 3) return bad(k, "red, green, blue"); a.forEach((v, i) => num(`${k}[${i}]`, v, 0, 1)); };
+        for (const k of ["absorb", "scatter"]) light(`reef.CLEAR.${k}`, CLEAR[k]);
+        num("reef.CLEAR.build", CLEAR.build, 0.001, 1); num("reef.CLEAR.caustics.k", CLEAR.caustics.k, 0, 2); num("reef.CLEAR.caustics.size", CLEAR.caustics.size, 0.3, 20); num("reef.CLEAR.caustics.to", CLEAR.caustics.to, 1.5, 30); num("reef.CLEAR.wobble", CLEAR.wobble, 0, 1);
+        for (const k of ["sand", "wet", "patch", "rubble", "grass"]) light(`reef.FLOOR.${k}`, FLOOR[k]);
+        FLOOR.coral.forEach((c, i) => light(`reef.FLOOR.coral[${i}]`, c)); if (FLOOR.coral.length !== 6) bad("reef.FLOOR.coral", "six colours");
+        for (const [k, G] of [["heads", FLOOR.heads], ["grassAt", FLOOR.grassAt]]) { num(`reef.FLOOR.${k}.from`, G.from, 0, 1); num(`reef.FLOOR.${k}.to`, G.to, G.from + 0.01, 1); G.band.forEach((v, i) => num(`reef.FLOOR.${k}.band[${i}]`, v, i ? G.band[i - 1] : 0.2, 12)); }
+        for (const [t, v] of Object.entries(HEADS.far)) num(`reef.HEADS.far.${t}`, v, 0, 600);
+        num("reef.HEADS.every", HEADS.every, 1.5, 12); num("reef.HEADS.tall", HEADS.tall, 0.2, 1); num("reef.HEADS.under", HEADS.under, 0.1, 1); num("reef.HEADS.cell", HEADS.cell, 16, 128);
+        num("reef.ROCK.calm", ROCK.calm, 2, 40); num("reef.ROCK.least", ROCK.least, 0, 1); num("reef.ROCK.reach", ROCK.reach, ROCK.calm, 60);
+        for (const I of (C.epic && C.epic.ISLES) || []) if (I.seabed) for (const k of ["sand", "wet", "patch"]) light(`epic.${I.key}.seabed.${k}`, I.seabed[k]);
+        for (const I of (C.epic && C.epic.ISLES) || []) if (I.reef) {
+            const w = `epic.${I.key}.reef`;
+            (I.reef.bare || []).forEach((b, i) => { num(`${w}.bare[${i}].x`, b[0], -I.R, I.R); num(`${w}.bare[${i}].z`, b[1], -I.R, I.R); num(`${w}.bare[${i}].r`, b[2], 10, 600); if (b[3] !== undefined) num(`${w}.bare[${i}].k`, b[3], 0, 1); });
+            if (I.reef.hole) num(`${w}.hole.r`, I.reef.hole[2], 20, 600);
+        }
+    }
     if (C.shallows) {
         const { SHELF: S, WATER: W } = C.shallows, n = (k, v, lo, hi) => num(`shallows.${k}`, v, lo, hi), warm = C.graphics.SEALOOK.lagoon.warm;
         int("shallows.SHELF.bearings", S.bearings, 64); n("SHELF.end", S.end, 1.5, 6); n("SHELF.wide[0]", S.wide[0], 10, 300); n("SHELF.wide[1]", S.wide[1], S.wide[0], 400); n("SHELF.vary", S.vary, 20, 5000);
