@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Light on the water (31 December 2026, version 163)
+
+- **Your shadow on the water:** open water takes none from the sun's shadow map, so there was nothing to judge height by when skimming or landing on it. The water now draws the aeroplane's shadow itself, laid along the sun's rays, sharp at the surface, softer and paler with height, gone by 150 m; the nearest three other players' too. Where the bed is seen through the water, the bed's own shadow stands alone.
+- **Clouds in calm water** (*High* and *Ultra*): the sea and the lakes mirror the cumulus, fading where the water is rough or far.
+- **Mountains before the sun:** no glitter or glow of it on the sea at their foot.
+- For the headset game: nothing to port (only drawn).
+
 ## Water that stays true (30 December 2026)
 
 - **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.
