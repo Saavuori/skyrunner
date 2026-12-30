@@ -17,6 +17,9 @@ Rules for every step:
 
 - A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: from 4 to 15 km dark ground keeps about two thirds to five sixths of it (more at its foot, so an island sits in the air), pale sand and snow half, and sand is warmed a little; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
 - For the headset game: the same two numbers, if it draws its far islands with this haze.
+## Shorter jolts in flight (30 December 2026, version 150)
+
+- Shaders of the islands, their animals and the ground cover are put together under the cover before a flight (`src/render/warm.js`; what can be met later registers in `warmList`), not at their first look in the air, and every island's lakes, rivers, mists and cloud banks share one material, so the second island needs none written (`src/render/inland.js`). Measured over three take-offs from Veilcrown: the ten worst frames about 15 % shorter. Foam, splashes, fountains and cave spray of islands past 6 km are no longer worked out. The record line no longer re-reads the stored records five times a second, and the browser's number formats are loaded at the start.
 ## The sky (version 149, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
