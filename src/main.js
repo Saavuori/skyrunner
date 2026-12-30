@@ -122,7 +122,7 @@ import { courseFrame } from "./render/course.js";
 import { COVER, coverFrame } from "./ui/loading.js";
 import { titleCovers, titleFrame, titleGone } from "./ui/title.js";
 import { netFrame, netInfo } from "./net/ui.js";
-import { viewInfo } from "./net/view.js";
+import { VIEW_LIMIT, viewInfo } from "./net/view.js";
 
 // ---------- render loop ----------
 export { camF };
@@ -500,7 +500,7 @@ window.__sky = {
     sea: { SEAS, SEA, FLOATS, waves: wavesMod, sync: () => syncSea(wind, wx.kind, wx.gust), height: (x, z, t = seaT) => seaHeight(groundAt, x, z, t), get t() { return seaT; }, detail: seaDetail, line: lineNow, lineStep: () => waterFrame(0), frame: (t = seaT) => seaFrame(SEAS, t), fx: seaFx, trail: seaTrail, ring: seaRing, forget: forgetNear, SHORE, seaU, sunDir },
     // free flying (src/mode.js): whether it is on, and its chooser
     FREE, free: { starts, flyNow, open: openFly, sync: syncPicker },
-    net: { info: netInfo, view: viewInfo }, crash: { info: crashInfo, frame: crashFrame, CRASH }, AQ, AT, GPU, tier, tierOf, pickTier, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
+    net: { info: netInfo, view: viewInfo, limit: VIEW_LIMIT }, crash: { info: crashInfo, frame: crashFrame, CRASH }, AQ, AT, GPU, tier, tierOf, pickTier, hud, objectsIn, groundFiles, propsAtlas, adaptQuality, startReplay, endReplay, REC, recTick, set state(v) { setState(v); }, get rp() { return rp; }, mis, AC, spec, sideLimit, stallV, get SP() { return SP; }, EASY, landH, rwElevAt, refreshLand, get clock() { return clock; }, set clock(h) { setClock(h); applySky(true); }, sunAt, SKY, sun, landLight, rwGlowMat, isNight, applySky, st, WHEELS, chtTarget, CHT, wx, WEATHER, setWeather, forecast, airAt, rainAt, visKm, clouds, deck, CF, VC, SC, SHADOWS, SKYLIGHT, skyLUT, SUN, surfaceAt, SURF, get land() { return land; }, keys, stick, ctl, tick: dt => gameTick(dt), setWind(spd, from = 0) { setWind({ from, spd }); }, physics, get save() { return save; }, island, groundAt, runEstimate, rotateKt, approachKt, meas, flight, get pick() { return pick; },
     // deliveries (world/delivery.js): the module's functions as they are (difficulty, payFor, destinations on a given
     // save), and here/go/load/clear/suggest/max: the hub's actions (ops.js) on the live save at the strip the plane is on
     delivery: Object.assign({}, delivery, { here: () => delivery.destinations(save, islandOf(save.at)), go: id => setDest(islandOf(save.at), id), load: n => setLoad(islandOf(save.at), n), clear: () => clearDest(), suggest: () => suggestLoad(islandOf(save.at)), max: () => maxLoad() }),

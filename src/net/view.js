@@ -53,14 +53,19 @@ export function viewStart() {
 }
 export function viewStop() {
     for (const m of models.splice(0)) drop(m);
-    DOTS.length = 0;
+    DOTS.length = 0; here.length = 0;
     if (!shapes) return;
     shapes.visible = lights.visible = false; shapes.count = lights.count = 0;
     tags.hidden = true; tags.textContent = ""; labels.length = 0;
 }
 
-// ---- the models: a few, made once each and lent to whoever is near ----
-const models = [];   // { key, full, rig, group, peer }
+// ---- the models: a few, lent to whoever is near ----
+// Each new one costs three.js the writing of its shaders, many ms a frame while they come, so one is made rarely, kept
+// for the whole visit and lent again; and who has one changes only when somebody is clearly nearer.
+const models = [];   // { key, full, rig, group, peer, used }
+const POOL = 24, EVERY = 1.5;   // (the most kept, and the seconds between two made)
+let madeAt = -1e9;
+export const VIEW_LIMIT = { models: null, made: 0 };   // (for the tests: a number of models in place of the tier's)
 const keyOf = (p, full) => `${p.plane}|${full ? 1 : 0}|${Object.values(p.up).join("")}`;
 function drop(m) {
     scene.remove(m.group); movers.delete(m.group); unbake(m.rig.root);
@@ -88,7 +93,7 @@ function make(p, full) {
     bakeSkinned(rig.root);
     scene.add(group);
     if (full) movers.set(group, 1);
-    return { key: keyOf(p, full), full, rig, group, peer: null };
+    return { key: keyOf(p, full), full, rig, group, peer: null, used: 0 };
 }
 const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0, thr: 0, brk: 0 };
 const blades = new Map();
@@ -132,35 +137,42 @@ export function viewFrame(peers, T, me, dt, tt, show) {
     }
     here.sort((a, b) => a.view - b.view);
 
-    // which of them get a model: the nearest, as many as the tier allows
-    const allowed = MODELS[tier()] ?? MODELS.high;
-    let used = 0, made = false;
-    for (const m of models) m.peer = null;
+    // which of them get a model: the nearest, as many as the tier allows; who has one keeps it until another is
+    // clearly nearer
+    const allowed = VIEW_LIMIT.models ?? MODELS[tier()] ?? MODELS.high;
+    const held = new Map();
+    for (const m of models) if (m.peer) held.set(m.peer.id, m);
     for (const p of here) {
         p.drawn = false;
-        if (p.view < FAR.fetch && AC[p.plane] && !p.asked) { p.asked = p.plane; wantAsset(modelId(p.plane, 1)); }
-        if (p.asked && p.asked !== p.plane) p.asked = null;
-        if (used >= allowed || p.view > FAR.model || p.alpha < 1) continue;
-        const full = p.view < FAR.full;
+        if (p.view < FAR.fetch && AC[p.plane] && p.asked !== p.plane) { p.asked = p.plane; wantAsset(modelId(p.plane, 1)); }
+        p.rank = p.view * (held.has(p.id) ? 0.7 : 1);
+    }
+    const chosen = here.filter(p => p.view < FAR.model && p.alpha === 1).sort((a, b) => a.rank - b.rank).slice(0, allowed);
+    const ids = new Set(chosen.map(p => p.id));
+    for (const m of models) if (m.peer && (!ids.has(m.peer.id) || !chosen.includes(m.peer))) m.peer = null;
+    for (const p of chosen) {
+        let m = models.find(x => x.peer === p);
+        // (full close by, the far copy beyond; half as far again before it changes back)
+        const full = p.view < FAR.full * (m && m.full ? 1.5 : 1);
         if (full && !rigFor(p.plane)) wantAsset(modelId(p.plane));
-        let m = null;
-        for (const want of full ? [true, false] : [false]) {
-            const key = keyOf(p, want);
-            m = models.find(x => !x.peer && x.key === key);
-            // (one new one a frame at most: making one takes a few ms)
-            if (!m && !made) { m = make(p, want); if (m) { models.push(m); made = true; } }
-            if (m) break;
+        const key = keyOf(p, full);
+        if (!m || m.key !== key) {
+            let next = models.find(x => !x.peer && x.key === key);
+            if (!next && tt - madeAt > EVERY) { next = make(p, full); if (next) { models.push(next); madeAt = tt; VIEW_LIMIT.made++; } }
+            // (until the right one is there: the one it has, or a free far copy, or the simple shape)
+            if (!next && !m) next = models.find(x => !x.peer && x.key === keyOf(p, false));
+            if (next) { if (m) m.peer = null; m = next; m.peer = p; }
         }
         if (!m) continue;
-        m.peer = p; used++; p.drawn = true;
+        p.drawn = true; m.used = tt;
         m.group.position.fromArray(p.pos); m.group.quaternion.fromArray(p.q);
         pose(m, p, dt, tt);
     }
-    for (let i = models.length - 1; i >= 0; i--) {
-        const m = models[i];
-        m.group.visible = !!m.peer;
-        // (kept for the next who comes near; only so many are kept)
-        if (!m.peer && models.length > allowed * 2 + 2) { drop(m); models.splice(i, 1); }
+    for (const m of models) m.group.visible = !!m.peer;
+    if (models.length > POOL) {
+        let old = -1;
+        for (let i = 0; i < models.length; i++) if (!models[i].peer && (old < 0 || models[i].used < models[old].used)) old = i;
+        if (old >= 0) { drop(models[old]); models.splice(old, 1); }
     }
 
     let ns = 0, nl = 0;
@@ -194,4 +206,4 @@ export function viewFrame(peers, T, me, dt, tt, show) {
     for (let i = n; i < labels.length; i++) labels[i].el.hidden = true;
 }
 // for tests and ?stats
-export const viewInfo = () => ({ here: here.length, models: models.filter(m => m.peer).length, shapes: shapes ? shapes.count : 0, lights: lights ? lights.count : 0 });
+export const viewInfo = () => ({ here: here.length, models: models.filter(m => m.peer).length, shapes: shapes ? shapes.count : 0, lights: lights ? lights.count : 0, made: VIEW_LIMIT.made, pool: models.length });
