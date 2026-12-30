@@ -59,14 +59,14 @@ export const CHALLENGES = [
         isle: "stillwater", ac: "runner", wx: { kind: "calm", seed: 37 }, wind: { from: 300, spd: 1.2 }, clock: 12, limit: 80,
         // the line to follow: smoothed through these points; wide: how far off it still counts (m); under: how low the
         // wheels must be to count at all (m above the water)
-        line: [[-2650, -1420], [-2500, -1760], [-2220, -1970], [-2010, -2220]], wide: 25, under: 8,
-        start: { back: 200, y: 18, speed: 34, throttle: 0.55 },
+        line: [[-2650, -1420], [-2437, -1686], [-2223, -1953], [-2010, -2220]], wide: 35, under: 8,
+        start: { back: 150, y: 5, speed: 34, throttle: 0.6 },
         // points per metre along the line with the wheels on the water: base, × a multiplier that grows from 1 to `mult` over
         // `grow` metres skied without leaving it (off it for longer than `gap` s it starts again); flown low without touching,
         // only `low` of the base
-        rate: { base: 0.24, mult: 3, grow: 350, gap: 0.6, low: 0.25 },
+        rate: { base: 0.42, mult: 2, grow: 300, gap: 0.6, low: 0.5 },
         // the bold: the tyres at least `from` m deep for `for` m without a break earns a star and `bonus` points
-        deep: { from: 0.075, for: 80, bonus: 100 },
+        deep: { from: 0.045, for: 40, bonus: 80 },
         // the narrows: pairs of buoys `at` m along the line, `w` m to each side of it. Between them with the wheels below `under`
         // doubles what is scored for the next `for` m
         narrows: { at: [300, 580, 860], w: 8, under: 3, for: 160 },

@@ -161,7 +161,7 @@ function gates(G) {
 // ---------- sea skimmer ----------
 function skim(G) {
     const C = G.C, L = G.line, R = C.rate, D = C.deep;
-    let pts = 0, far = 0, run = 0, longest = 0, skied = 0, off = 0, deepRun = 0, star = false, i = 1, done = null, mult = 1, scoring = false, boost = 0, passed = 0;
+    let pts = 0, far = 0, run = 0, longest = 0, skied = 0, off = 0, deepRun = 0, depth = 0, star = false, i = 1, done = null, mult = 1, scoring = false, boost = 0, passed = 0;
     const N = C.narrows, through = [];
     const finish = note => done = result(pts, `${metres(skied)} on the water`, [
         { label: `${metres(skied)} skied, ${metres(longest)} unbroken`, points: Math.round(pts) - (star ? D.bonus : 0), of: MAX },
@@ -188,6 +188,8 @@ function skim(G) {
             const n = through.length;
             if (n < N.at.length && was < N.at[n] && far >= N.at[n]) { const ok = q.off <= N.w && s.h < N.under; through.push(ok); if (ok) { passed++; boost = N.at[n] + N.for; } }
             const near = q.off <= C.wide && q.s > 0, deep = s.wade || 0, on = near && deep > 0;
+            // (the depth as it is felt, over about a third of a second: waves do not break it)
+            depth += (deep - depth) * Math.min(1, s.dt * 3);
             // (a skip off the top of a wave does not break the run)
             if (on) off = 0; else { off += s.dt; deepRun = 0; if (off > R.gap) { run = 0; mult = 1; } }
             scoring = on || near && s.h < C.under;
@@ -195,7 +197,7 @@ function skim(G) {
                 run += ds; skied += ds; longest = Math.max(longest, run);
                 mult = 1 + (R.mult - 1) * Math.min(1, run / R.grow);
                 pts = Math.min(MAX, pts + ds * R.base * mult * (far < boost ? 2 : 1));
-                deepRun = deep >= D.from ? deepRun + ds : 0;
+                deepRun = depth >= D.from ? deepRun + ds : 0;
                 if (!star && deepRun >= D.for) { star = true; pts = Math.min(MAX, pts + D.bonus); }
             } else if (scoring) pts = Math.min(MAX, pts + ds * R.base * R.low);
             if (far >= G.len - 1) finish("");
