@@ -7,9 +7,12 @@ export const ENCOUNTERS = {
     ahead: [8, 19],                    // s along the pilot's way
     // a group is looked at from so many times its height above the ground, and so far off the nose (degrees): it comes into the
     // picture at half its width and leaves at the lower corner. That sets how far from the way it is set down (within `side` m)
-    reach: [1.8, 2.5], angle: [18, 35], side: [28, 150],
+    reach: [1.8, 2.5], angle: [18, 35], side: [20, 140], most_side: 2.2,   // (never further than so many times the height)
+    lone: 90,                          // m: one by itself is set no further from the way
     crowds: 150, crowd: 40,            // over `crowds` m up only groups of `crowd` and more, or nothing
     overdue: 8, wide: 250,             // s past due with no place on the way: any open one within `wide` m, and they run into view
+    looks: 2,                          // places looked at closely in one step (the rays are what costs)
+    tall: ["giraffe", "elephant"],     // set where no hillside stands behind them: against the sky or water
     startle: 330,                      // m from the aircraft they break into a run, along its way
     under: 200,                        // the animals are at most this far below the aircraft
     hidden: 600,                       // nothing is set down nearer than this unless it cannot be seen there

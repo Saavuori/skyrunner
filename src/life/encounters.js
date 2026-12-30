@@ -24,13 +24,20 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     const pool = [];
     for (const [species, k] of Object.entries(kinds)) for (const n of k.pool) { const H = W.pool({ species, n: Math.max(1, Math.round(n * (tier === "high" ? 1 : 0.5))) }); if (H) pool.push(H); }
     if (!pool.length) return null;
-    const M = { list: [], log: [], t: 0, next: between(...E.first), due: null, job: null, great: -1e9, last: {}, tick: 0, hd: null, rate: 0, pool };
+    const M = { list: [], log: [], t: 0, next: between(...E.first), due: null, job: null, looked: 0, great: -1e9, last: {}, tick: 0, hd: null, rate: 0, pool };
 
     // is (x, y, z) seen from (ex, ey, ez), past the ground and the woods' crowns?
     function sees(ex, ey, ez, x, y, z) {
         const d = Math.hypot(x - ex, z - ez), n = Math.ceil(d / 20);
         for (let i = 1; i < n; i++) { const q = i / n, px = ex + (x - ex) * q, pz = ez + (z - ez) * q, ly = ey + (y - ey) * q, g = ground(px, pz); if (g > ly || (ly - g < 16 && q * d < d - 25 && woods(px, pz) > 0.4)) return false; }
         return true;
+    }
+    // the places by squares, so that only those within reach are gone through (the list grows as the worker finds them)
+    const SQ = 250, squares = new Map(); let sorted = 0;
+    function near(x, z, r) {
+        for (let n = Math.min(places.length, sorted + 1500); sorted < n; sorted++) { const p = places[sorted], id = Math.floor(p[0] / SQ) * 4096 + Math.floor(p[1] / SQ); let L = squares.get(id); if (!L) squares.set(id, L = []); L.push(p); }
+        const out = []; for (let i = Math.floor((x - r) / SQ); i <= Math.floor((x + r) / SQ); i++) for (let j = Math.floor((z - r) / SQ); j <= Math.floor((z + r) / SQ); j++) { const L = squares.get(i * 4096 + j); if (L) out.push(L); }
+        return out;
     }
     // where the aircraft will be in t seconds, if it goes on as it is (a turn dies away)
     function ahead(P, t) {
@@ -57,23 +64,32 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     // the height over the ground there. late: nothing fitted for a while, so any open one near the way, to run into view from
     function place(P, C, late) {
         const path = []; for (let t = E.ahead[0]; t <= E.ahead[1]; t++) { const a = ahead(P, t); path.push({ t, agl: Math.max(20, a.y - ground(a.x, a.z)), ...a }); }
-        const v = Math.hypot(P.vx, P.vz), far = late ? E.wide : E.side[1], reach = E.ahead[1] * v + far, k = between(...E.reach), turn = between(...E.angle) * Math.PI / 180, found = [];
-        for (const [x, z, type] of places) {
-            if (!C.types.includes(type) || Math.abs(x - P.x) > reach || Math.abs(z - P.z) > reach) continue;
-            let a = null, d = 1e9; for (const p of path) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; a = p; } }
-            const want = clamp(a.agl * k * Math.sin(turn), ...E.side);
-            if (d < Math.max(E.side[0], want * 0.6) || d > (late ? far : want * 1.4 + 20)) continue;
+        const v = Math.hypot(P.vx, P.vz), far = late ? E.wide : E.side[1], k = between(...E.reach), turn = between(...E.angle) * Math.PI / 180, found = [];
+        const mid = path[path.length >> 1], half = (E.ahead[1] - E.ahead[0]) / 2 * v + far;
+        for (const L of near(mid.x, mid.z, half)) for (const [x, z, type] of L) {
+            if (!C.types.includes(type) || Math.abs(x - mid.x) > half || Math.abs(z - mid.z) > half) continue;
+            let a = null, d = 1e18; for (const p of path) { const q = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (q < d) { d = q; a = p; } }
+            if (d > far * far) continue; d = Math.sqrt(d);
+            const most = Math.min(E.side[1], Math.max(E.side[0] + 10, a.agl * E.most_side), C.n === 1 ? E.lone : 1e9), want = clamp(Math.min(a.agl * k * Math.sin(turn), most), E.side[0], most);
+            if (d < Math.max(E.side[0], want * 0.6) || d > (late ? far : Math.min(most, want * 1.4 + 20))) continue;
             // (its own side first, and nearer to where it should be)
             const side = (x - a.x) * Math.cos(a.hd) - (z - a.z) * Math.sin(a.hd) > 0 ? 1 : -1;
-            found.push({ x, z, a, side, off: d, want, rank: R() * 0.6 + (side === C.side ? 0 : 0.5) + Math.abs(d - want) / 100 });
+            found.push({ x, z, a, side, off: d, want, most, rank: R() * 0.6 + (side === C.side ? 0 : 0.5) + Math.abs(d - want) / 100 });
         }
         found.sort((p, q) => p.rank - q.rank);
         // (the rays are the costly part: a few at a step, the best first; the rest another time)
-        for (const { x, z, a, side, off, want } of found.slice(0, 8)) {
+        M.looked = found.length ? (M.looked + E.looks) % Math.min(found.length, 8 * E.looks) : 0;
+        for (const { x, z, a, side, off, want, most } of found.slice(M.looked, M.looked + E.looks)) {
             const y = ground(x, z); if (a.y - y > E.under || a.y - y < 8) continue;
             // (where they will be looked at: at the spot, or for those that come running, beside the way)
-            const come = off > want * 1.4 + 20, at = come ? { x: a.x + Math.cos(a.hd) * want * side, z: a.z - Math.sin(a.hd) * want * side } : { x, z }, ay = ground(at.x, at.z);
-            const q = ahead(P, Math.max(1, a.t - Math.hypot(want / Math.tan(turn), 0) / v)); if (!sees(q.x, q.y + 3, q.z, at.x, ay + 1.5, at.z)) continue;
+            const come = off > Math.min(most, want * 1.4 + 20), at = come ? { x: a.x + Math.cos(a.hd) * want * side, z: a.z - Math.sin(a.hd) * want * side } : { x, z }, ay = ground(at.x, at.z);
+            const q = ahead(P, Math.max(1, a.t - want / Math.tan(turn) / v));
+            // (on level ground or a slope that falls gently to the pilot's way, never up a wall; a crowd wants it flat)
+            const off_ = Math.hypot(at.x - a.x, at.z - a.z); if (ay - ground(a.x, a.z) > Math.max(10, off_ * 0.15)) continue;
+            if (C.n >= 20 && [[30, 0], [-30, 0], [0, 30], [0, -30]].some(([dx, dz]) => Math.abs(ground(at.x + dx, at.z + dz) - ay) > 6)) continue;
+            // (a tall one against the sky or water: nothing higher behind it)
+            if (E.tall.includes(C.species)) { const ux = (at.x - q.x), uz = (at.z - q.z), l = Math.hypot(ux, uz) || 1; if ([60, 130, 220].some(r => ground(at.x + ux / l * r, at.z + uz / l * r) > ay + 4 + r * 0.02)) continue; }
+            if (!sees(q.x, q.y + 3, q.z, at.x, ay + 1.5, at.z)) continue;
             // (never set down where its coming could be seen, nor on the way itself)
             if (inView(P, x, y, z)) continue;
             if ([1, 3, 5, 7, 9].some(s => { const p = ahead(P, s); return Math.hypot(p.x - x, p.z - z) < 30 && Math.abs(p.y - y) < 30; })) continue;

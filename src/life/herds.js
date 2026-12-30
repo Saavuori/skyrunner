@@ -551,10 +551,16 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
     function firstDry() { const k = Object.values(D.haunts)[0]; return k ? k.at : [0, 0]; }
     // set n of them down round (x, z), doing: graze, clump, line, crescent, front, dust (shapes), walk, run. A few a step (a
     // great herd at once would hold up a frame): call next() until done; they are in the world only when all are placed
+    function room(H, a) {
+        const h = H.here, S = shaped(H, a); if (S) return S;
+        for (let i = 0; i < 14; i++) { const t = R() * TAU, r = Math.sqrt((i + R()) / 14) * h.r * 1.8, x = h.x + Math.cos(t) * r, z = h.z + Math.sin(t) * r; if (standable(x, z) && clear(H, a, x, z, 0.3)) return { x, z, hd: null }; }
+        return null;
+    }
     function* summon(H, { x, z, n, doing = "graze", face = 0 }) {
-        const id = H.id2, wet = !!SPECIES[H.id].wallow, k = H.pool[0].k;
+        const id = H.id2, k = H.pool[0].k;
         for (const a of H.pool) a.gone = true;
-        D.haunts[id] = { at: [x, z], r: Math.round(16 + 2.4 * Math.sqrt(n) * Math.max(1, k.length_m * (k.ways.scale || 1) / 2)), do: wet ? "wallow" : "graze", plain: true }; shores.delete(id);
+        // (no shore looked for, even for those that wallow: that search is too much for one frame)
+        D.haunts[id] = { at: [x, z], r: Math.round(16 + 2.4 * Math.sqrt(n) * Math.max(1, k.length_m * (k.ways.scale || 1) / 2)), do: "graze", plain: true };
         const shape = ["clump", "line", "crescent", "front", "dust", "pairs"].includes(doing) ? doing : undefined;
         H.all = H.pool.slice(0, n); H.q = { ...H.q, n, doing: shape, face, as: n === 1 ? "one" : undefined };
         Object.assign(H, { face, at: id, here: place(id), state: "rest", t: 0, rest: 1e9, route: null, next: null, alarm: 0, looked: -99, hurry: 0, x, z, out: true });
@@ -562,15 +568,21 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         const young = n > 4 ? Math.round(n * 0.2) : 0;
         H.all.forEach((a, i) => { Object.assign(a, { mother: null, young: i >= n - young, goal: null, v: 0, startle: undefined, watch: 0, pause: 0, delay: 0, dread: 0, gaze: 0, last: null, fade: 1, veer: 0, px: 0, pz: 0 }); a.size = n === 1 ? a.size0 * 1.2 : a.young ? a.size0 * 0.58 : a.size0; a.x = x; a.z = z; });
         H.all.forEach(a => { a.goal = { x: 1e9, z: 1e9 }; });
-        // (one of them a step: nothing of this may hold up a frame)
+        // (one of them a step: nothing of this may hold up a frame. A few tries for a place each, never the wide search of
+        // spot(): one with no ground is left out)
+        const left = new Set();
         for (let i = 0; i < H.all.length; i++) {
             yield; tune(H);
-            const a = H.all[i], s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = null; a.lead = i === 0; a.hd = s.hd !== null && s.hd !== undefined ? s.hd : face + (R() - 0.5) * 1.2; footing(a, true); a.y = a.foot.h; a.pitch = a.roll = 0; stand(a, 1); setClip(a, R() < 0.55 ? "graze" : R() < 0.5 ? "look" : "idle"); a.fade = 1; a.last = null;
+            const a = H.all[i], s = room(H, a); if (!s) { left.add(a); a.goal = null; continue; }
+            a.x = s.x; a.z = s.z; a.goal = null; a.lead = i === 0; a.hd = s.hd !== null && s.hd !== undefined ? s.hd : face + (R() - 0.5) * 1.2; footing(a, true); a.y = a.foot.h; a.pitch = a.roll = 0; stand(a, 1); setClip(a, R() < 0.55 ? "graze" : R() < 0.5 ? "look" : "idle"); a.fade = 1; a.last = null;
         }
+        if (left.size === H.all.length) { H.all = []; return; }
+        H.all = H.all.filter(a => !left.has(a));
         for (const a of H.all) a.gone = false;
         yield; tune(H);
         const grown = H.all.filter(a => !a.young); if (grown.length) H.all.filter(a => a.young).forEach((a, i) => { a.mother = grown[i % grown.length]; a.side = i % 2 ? 1 : -1; });
         const wide = SPECIES[H.id].file ? 1 : 3; H.all.filter(a => !a.mother).forEach((a, i) => { const gap = Math.max(a.k.herd.spacing_m * 0.85, a.k.length_m * 0.8) * (a.k.ways.scale || 1), row = Math.floor(i / wide); a.slot = { row, x: (wide === 1 ? 0 : ((i % 3) - 1) * gap * 0.9) + (R() - 0.5) * gap * 0.3, z: -row * gap + (R() - 0.5) * gap * 0.4 }; });
+        if (!H.all.length) return;
         W.herds.push(H);
         // (walking: on across the ground it stands on)
         if (doing === "walk") {
