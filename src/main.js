@@ -237,7 +237,7 @@ function waterFrame(dt) {
             const s = Math.random() < 0.5 ? -1 : 1, a = Y.plough, b = Y.plane, r = Math.random();
             _sp.set(s * (a[0] + (b[0] - a[0]) * k + 0.4), 0, a[2] + (b[2] - a[2]) * k + 0.8 + r).applyQuaternion(q).add(pos); _sp.y = h + 0.2;
             _sv2.copy(_sr).multiplyScalar(s * (0.8 + 0.2 * V) * (0.6 + 0.6 * r)); _sv2.x += vel.x * 0.3; _sv2.z += vel.z * 0.3; _sv2.y = 0.8 + 0.06 * V;
-            throwSpray(_sp, _sv2, 0.12 + 0.2 * k, 0.9 + 0.9 * k, 0.4, 0.35, 0.2, 0, 0.5, h);
+            throwSpray(_sp, _sv2, 0.12 + 0.2 * k, 0.9 + 0.9 * k, 0.4, 0.3, 0.2, 0, 0.5, h);
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
@@ -249,7 +249,7 @@ function waterFrame(dt) {
             sprayAcc -= 1;
             const s = Math.random() < 0.5 ? -1 : 1;
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
-            throwSpray(_sp, null, 0.3 + 0.4 * k, 1.1 + 1.2 * k, 0.3 + 0.3 * k, 0.7 + 0.3 * k, 0.4, 0.8 + 2.2 * k, 1.2 + 0.08 * V, h);
+            throwSpray(_sp, null, 0.3 + 0.4 * k, 1.1 + 1.2 * k, 0.3 + 0.3 * k, 0.6 + 0.4 * k, 0.4, 0.8 + 2.2 * k, 1.2 + 0.08 * V, h);
         }
     } else if (lake === null && pos.y < 18 && V > 12 && !st.inWater) {
         // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
@@ -265,7 +265,7 @@ function waterFrame(dt) {
             while (sprayAcc >= 1) {
                 sprayAcc -= 1; const r = Math.random();
                 _sv2.set(vel.x * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6, 2 + 0.09 * V * (0.5 + r), vel.z * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6); _sf.copy(t); _sf.y = sea + 0.15;
-                throwSpray(_sf, _sv2, 0.25 + 0.3 * r, 1.6, 0.7, 0.8, 0.3, 0, 0.8, sea);
+                throwSpray(_sf, _sv2, 0.25 + 0.3 * r, 1.6, 0.7, 0.65, 0.3, 0, 0.8, sea);
             }
         } else {
             const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
@@ -275,15 +275,17 @@ function waterFrame(dt) {
     }
 }
 // water thrown up by the floats, a wing tip or a chine, drawn with the wheels' (render/spray.js): from p, going at vel (or up
-// by `up` m/s), size m across and growing by `grow`, thick: how much it hides; spread m and speed m/s of chance; level: the water
+// by `up` m/s), size m across and growing by `grow`, thick: how much it hides; spread m and speed m/s of chance; level: the water.
+// Each throw is a soft body of mist, torn sheets through it and drops flung past it
 function throwSpray(p, vel, size, grow, life, thick, spread, up, speed, level) {
     const r = () => Math.random() - 0.5;
-    for (let i = 0; i < 2; i++) {
-        const x = p.x + r() * spread, y = p.y + r() * spread * 0.5, z = p.z + r() * spread;
-        const vx = r() * speed + (vel ? vel.x : 0), vy = up * (0.5 + Math.random()) + (vel ? vel.y : 0), vz = r() * speed + (vel ? vel.z : 0);
-        // (a torn sheet, and a drop or two thrown past it)
-        if (i) sprayOne(x, y, z, vx * 1.2, vy * 1.3, vz * 1.2, size * 0.12, 0.01, life * 1.2, 0.8, thick, false, level);
-        else sprayOne(x, y, z, vx, vy, vz, size / 2, grow / 2, life, 1.6, thick, true, level);
+    for (let i = 0; i < 7; i++) {
+        const x = p.x + r() * (spread + size * 0.5), y = p.y + Math.random() * size * 0.4, z = p.z + r() * (spread + size * 0.5);
+        const vx = r() * speed + (vel ? vel.x : 0), vy = up * (0.5 + Math.random()) + (vel ? vel.y : 0), vz = r() * speed + (vel ? vel.z : 0), ago = Math.random() * 0.04;
+        // (the mist is borne up and hangs; the sheets and drops fall back)
+        if (i === 0) sprayOne(x, y + size * 0.2, z, vx, vy * 0.6, vz, size / 2, grow / 2, life, 1.6, thick, false, level, ago, 8);
+        else if (i < 4) sprayOne(x, y, z, vx, vy, vz, size * 0.6, grow * 0.45, life * (0.8 + Math.random() * 0.5), 1.4, 0.95, true, level, ago, 4);
+        else sprayOne(x, y, z, vx * 1.3, vy * 1.6, vz * 1.3, 0.03 + Math.random() * 0.06, 0.01, life * 1.3, 0.8, 0.9, false, level, ago);
     }
 }
 function frame(now) {
