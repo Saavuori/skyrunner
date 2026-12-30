@@ -35,7 +35,7 @@ import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
 import { EYE_T } from "./render/eye.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
-import { sprayOne } from "./render/spray.js";
+import { emit, shiftFx, tickFx } from "./render/effects.js";
 import { drawPanel } from "./ui/panel.js";
 import { cycleGear, gearStep, gearWanted, gearWrong, hullReset } from "./flight/hull.js";
 import { HULLS } from "./data/hull.js";
@@ -148,7 +148,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -237,7 +237,7 @@ function waterFrame(dt) {
             const s = Math.random() < 0.5 ? -1 : 1, a = Y.plough, b = Y.plane, r = Math.random();
             _sp.set(s * (a[0] + (b[0] - a[0]) * k + 0.4), 0, a[2] + (b[2] - a[2]) * k + 0.8 + r).applyQuaternion(q).add(pos); _sp.y = h + 0.2;
             _sv2.copy(_sr).multiplyScalar(s * (0.8 + 0.2 * V) * (0.6 + 0.6 * r)); _sv2.x += vel.x * 0.3; _sv2.z += vel.z * 0.3; _sv2.y = 0.8 + 0.06 * V;
-            throwSpray(_sp, _sv2, 0.12 + 0.2 * k, 0.9 + 0.9 * k, 0.4, 0.3, 0.2, 0, 0.5, h);
+            emit(_sp, { n: 1, color: "#ffffff", vel: _sv2, size: 0.12 + 0.2 * k, grow: 0.9 + 0.9 * k, life: 0.4, spread: 0.2, up: 0, speed: 0.5, opacity: 0.22 });
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
@@ -249,7 +249,7 @@ function waterFrame(dt) {
             sprayAcc -= 1;
             const s = Math.random() < 0.5 ? -1 : 1;
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
-            throwSpray(_sp, null, 0.3 + 0.4 * k, 1.1 + 1.2 * k, 0.3 + 0.3 * k, 0.6 + 0.4 * k, 0.4, 0.8 + 2.2 * k, 1.2 + 0.08 * V, h);
+            emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
         }
     } else if (lake === null && pos.y < 18 && V > 12 && !st.inWater) {
         // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
@@ -265,27 +265,13 @@ function waterFrame(dt) {
             while (sprayAcc >= 1) {
                 sprayAcc -= 1; const r = Math.random();
                 _sv2.set(vel.x * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6, 2 + 0.09 * V * (0.5 + r), vel.z * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6); _sf.copy(t); _sf.y = sea + 0.15;
-                throwSpray(_sf, _sv2, 0.25 + 0.3 * r, 1.6, 0.7, 0.65, 0.3, 0, 0.8, sea);
+                emit(_sf, { n: 1, color: "#ffffff", vel: _sv2, size: 0.25 + 0.3 * r, grow: 1.6, life: 0.7, spread: 0.3, up: 0, speed: 0.8, opacity: 0.5 });
             }
         } else {
             const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
             if (was) seaTrailBreak(x, z);
             if (s > 0.1) seaTrail("wash", x, z, 3.2, 1.3, Math.min(1, s), { v: V });
         }
-    }
-}
-// water thrown up by the floats, a wing tip or a chine, drawn with the wheels' (render/spray.js): from p, going at vel (or up
-// by `up` m/s), size m across and growing by `grow`, thick: how much it hides; spread m and speed m/s of chance; level: the water.
-// Each throw is a soft body of mist, torn sheets through it and drops flung past it
-function throwSpray(p, vel, size, grow, life, thick, spread, up, speed, level) {
-    const r = () => Math.random() - 0.5;
-    for (let i = 0; i < 12; i++) {
-        const x = p.x + r() * (spread + size * 0.9), y = p.y + Math.random() * size * 0.5, z = p.z + r() * (spread + size * 0.9);
-        const vx = r() * (speed + size) + (vel ? vel.x : 0), vy = up * (0.4 + Math.random() * 1.2) + (vel ? vel.y : 0), vz = r() * (speed + size) + (vel ? vel.z : 0), ago = Math.random() * 0.04;
-        // (the mist is thin, borne up and hangs; many small torn sheets, so it keeps its grain, and the drops fall back)
-        if (i === 0) sprayOne(x, y + size * 0.2, z, vx, vy * 0.6, vz, size * 0.4, grow * 0.35, life, 1.6, thick * 0.22, false, level, ago, 8);
-        else if (i < 7) sprayOne(x, y, z, vx * (0.7 + Math.random() * 0.6), vy * (0.6 + Math.random() * 0.8), vz * (0.7 + Math.random() * 0.6), size * (0.16 + Math.random() * 0.14), grow * 0.2, life * (0.7 + Math.random() * 0.7), 1.4, thick * 0.85, true, level, ago, 3);
-        else sprayOne(x, y, z, vx * 1.3, vy * 1.7, vz * 1.3, 0.04 + Math.random() * 0.07, 0.01, life * 1.4, 0.8, 0.9, false, level, ago);
     }
 }
 function frame(now) {
@@ -419,6 +405,7 @@ function frame0(now) {
     }
     waterFrame(state === "paused" ? 0 : dt); seaSoundFrame(dt);
     touchFrame(state === "paused" ? 0 : dt, state, (x, z) => freshLevel(x, z) ?? seaHeight(groundAt, x, z, seaT));
+    tickFx(state === "paused" ? 0 : dt);
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
     scanFrame(dt, rainAt(camera.position.x, camera.position.y, camera.position.z).k, wx.grey > 0.4 ? 0.5 : 0);

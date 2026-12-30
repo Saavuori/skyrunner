@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, dot, exp, float, length, luminance, max, mix, normalize, positionWorld, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, dot, exp, float, length, max, mix, normalize, positionWorld, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { scene } from "./graphics.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
@@ -43,8 +43,7 @@ function make(cap) {
     const face = normalize(R.mul(f.x).add(U.mul(f.y)).add(R.cross(U).mul(r2.sqrt().add(0.2)))), sunny = dot(face, skyUniforms.uSun).mul(0.55).add(0.55).add(own.x.sub(0.5).mul(0.2)).clamp(0, 1);
     const warm = mix(vec3(1.12, 1.04, 0.92), vec3(1.02, 1.04, 1.06), smoothstep(0.1, 0.6, skyUniforms.uSun.y));
     const lit = mix(vec3(0.5, 0.63, 0.82), warm, sunny).add(warm.mul(through.mul(r2.oneMinus().add(0.25)).mul(0.9)));
-    // (and as bright as the day that falls on it, as the sea's spray is: at dusk it stood out like a lamp)
-    m.colorNode = lit.mul(mix(float(1), float(0.16), skyUniforms.uNight)).mul(luminance(lightU.uFlat).div(2.4).clamp(0.16, 1));
+    m.colorNode = lit.mul(mix(float(1), float(0.16), skyUniforms.uNight));
     m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.mul(age).oneMinus()).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0, warm: 10, from: -1, n: 0 };

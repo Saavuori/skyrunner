@@ -11,11 +11,9 @@ Rules for every step:
 
 ## Water that stays true (30 December 2026)
 
-- **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands or a flat grey. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.
-- **Floats:** their spray is the wheels' own (lit, torn, streaked), no longer flat white puffs; `src/render/effects.js` is gone.
-- **Pause:** rivers, falls, lava, mist and smoke stop with the game.
-- **Dusk:** the wheels' spray is as bright as the light, not only dimmed at night.
-- For the headset game: the travel time for rivers, and the spray's light.
+- **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.
+- **Pause:** rivers, falls, lava, mist, smoke and the floats' spray stop with the game.
+- For the headset game: the travel time for rivers.
 
 ## No lattice on the green slopes (30 December 2026, version 159)
 
