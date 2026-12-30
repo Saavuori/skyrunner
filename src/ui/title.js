@@ -6,7 +6,7 @@
 import { $ } from "../util.js";
 import { FREE } from "../mode.js";
 import { AC, save } from "../progress.js";
-import { OPEN_ISLES } from "../data/mode.js";
+import { FLY_WORDS, OPEN_ISLES } from "../data/mode.js";
 import { RECORDS } from "../data/records.js";
 import { CHALLENGES } from "../data/challenges.js";
 import { medal } from "../challenges.js";
@@ -14,7 +14,7 @@ import { byId, islandOf } from "../world/islands.js";
 import { epicPlaceId } from "../world/ids.js";
 import { bearing, compass } from "../discovery.js";
 import { board } from "../run.js";
-import { openName } from "./startlist.js";
+import { markOf, openName } from "./startlist.js";
 import { picture, picKey } from "./loading.js";
 
 // the moments, in their order: the still's name and what it is called
@@ -81,8 +81,14 @@ function refresh() {
     $("bPlay").dataset.to = `${openName(is) || is.name} · ${AC[save.plane].name}`;
     const G = $("goals"), seen = Object.keys(OPEN_ISLES).filter(k => { const p = byId(epicPlaceId(k)); return p && p.rw && save.visited.includes(p.rw.id); }).length, r = records();
     G.replaceChildren(line("Next", nextGoal(is)), ...(r ? [line("Records", r)] : []), ...(seen ? [line("Explored", `${seen} of ${Object.keys(OPEN_ISLES).length} big islands, ${save.visited.length} airstrips`)] : []));
-    const E = is.epic, found = E ? E.D.finds.filter(f => save.finds.includes(`epic.${E.key}.find.${f.id}`)).length : 0;
-    $("isleNote").textContent = E && E.D.finds.length ? found ? `${found} of ${E.D.finds.length} secrets found here` : `${E.D.finds.length} secrets to find here` : "";
+    // (the two cards' own lines: what is there and what to do, and the aircraft's character. In the style sheet's hands, so
+    // that the buttons' words stay as they are)
+    const E = is.epic, all = E ? E.D.finds.length : 0, found = E ? E.D.finds.filter(f => save.finds.includes(`epic.${E.key}.find.${f.id}`)).length : 0, M = markOf(is);
+    const there = M ? M.say[0].toUpperCase() + M.say.slice(1) : "Palms, beaches and short strips";
+    const todo = all ? found === all ? "Every secret here is found" : found ? `To do: ${all - found} of ${all} secrets left to find` : `To do: ${all} secrets to find` : "To do: pick an island on the horizon and go";
+    const css = t => JSON.stringify(t).replace(/\\n/g, "\\a ");
+    menu.style.setProperty("--isle-more", css(`${there}\n${todo}`));
+    menu.style.setProperty("--plane-more", css(FLY_WORDS[save.plane] || ""));
     menu.style.setProperty("--isle-pic", "none");
     const key = picKey(is);
     picture(key).then(url => { if (url && picKey(islandOf(save.at)) === key) menu.style.setProperty("--isle-pic", `url("${url}")`); });
