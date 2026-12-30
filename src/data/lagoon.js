@@ -9,9 +9,9 @@ export const VERSION = 1;
 // (a single fish does not show from the air: a shoal does, as a body. So each is many, long and dense, dark over pale
 // sand; r: half the body's length (m); ball: round, breathing and now and then bursting open)
 export const SHOALS = {
-    dark: { share: 0.45, n: [300, 650], size: [1.4, 2.0], r: [7, 14], colours: ["#14242f", "#1b2a3a", "#10222a"], spin: 0.35, flash: 0.6 },
-    great: { share: 0.15, n: [700, 900], size: [1.4, 2.0], r: [14, 20], colours: ["#182636", "#232038"], spin: 0.2, flash: 0.8 },
-    olive: { share: 0.2, n: [200, 450], size: [1.3, 1.9], r: [6, 11], colours: ["#2c3318", "#3a2c14"], spin: 0.3, flash: 0.4 },
+    dark: { share: 0.45, n: [300, 650], size: [1.1, 1.6], r: [7, 14], colours: ["#14242f", "#1b2a3a", "#10222a"], spin: 0.35, flash: 0.6 },
+    great: { share: 0.15, n: [700, 900], size: [1.1, 1.6], r: [14, 20], colours: ["#182636", "#232038"], spin: 0.2, flash: 0.8 },
+    olive: { share: 0.2, n: [200, 450], size: [1.0, 1.5], r: [6, 11], colours: ["#2c3318", "#3a2c14"], spin: 0.3, flash: 0.4 },
     bright: { share: 0.14, n: [200, 380], size: [1.0, 1.5], r: [6, 10], colours: ["#d9a100", "#1560c8", "#c4470c"], spin: 0.4 },
     ball: { share: 0.06, n: [500, 700], size: [0.8, 1.1], r: [6, 9], colours: ["#101c28"], spin: 0.7, ball: 1, flash: 0.7 },
 };
@@ -20,15 +20,15 @@ export const SHOALS = {
 // water between. at: in the island's own frame; size: as life/reefshapes.js takes it; form: how they keep together
 export const MEETINGS = {
     stillwater: [
-        { at: [1976, 1443], groups: [{ kind: "manta", n: 7, size: 5, form: "line", path: 45, speed: 2.2 }] },
-        { at: [1467, 1088], groups: [{ kind: "ray", n: 21, size: 3.4, form: "wedge", path: 50, speed: 1.6 }] },
-        { at: [1346, 666], groups: [{ kind: "turtle", n: 25, size: 4.6, form: "close", spread: 17, path: 14, speed: 0.4 }] },
+        { at: [1976, 1443], groups: [{ kind: "manta", n: 7, size: 3.6, form: "line", path: 45, speed: 2.2 }] },
+        { at: [1467, 1088], groups: [{ kind: "ray", n: 21, size: 2, form: "wedge", path: 50, speed: 1.6 }] },
+        { at: [1346, 666], groups: [{ kind: "turtle", n: 25, size: 2, form: "close", spread: 17, path: 14, speed: 0.4 }] },
         { at: [373, -137], groups: [{ kind: "hammerhead", n: 13, size: 2.3, form: "line", path: 70, speed: 1.8 }] },
         { at: [549, -231], groups: [{ kind: "whaleshark", n: 1, size: 6, form: "line", path: 34, speed: 1.1 }, { kind: "shark", n: 6, size: 0.8, form: "close", spread: 9, path: 34, speed: 1.1 }] },
         { at: [95, 467], shoals: [{ kind: "ball", n: 900, size: 1.1, r: 13 }], jumpers: 70 },
-        { at: [-528, 964], shoals: [{ kind: "great", n: 850, size: 1.2, r: 13 }], groups: [{ kind: "shark", n: 7, size: 3, form: "ring", path: 26, speed: 2 }] },
+        { at: [-528, 964], shoals: [{ kind: "great", n: 850, size: 1.2, r: 13 }], groups: [{ kind: "shark", n: 7, size: 1.9, form: "ring", path: 26, speed: 2 }] },
         { at: [-834, 1816], groups: [{ kind: "dugong", n: 12, size: 2.1, form: "close", spread: 24, path: 9, speed: 0.4 }] },
-        { at: [565, 2118], groups: [{ kind: "manta", n: 5, size: 5, form: "wedge", path: 60, speed: 2.4 }] },
+        { at: [565, 2118], groups: [{ kind: "manta", n: 5, size: 3.6, form: "wedge", path: 60, speed: 2.4 }] },
     ],
 };
 
