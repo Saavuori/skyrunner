@@ -233,6 +233,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         else if (d === "front") { const w = Math.ceil(Math.sqrt(n * 4)), row = Math.floor(i / w); x = ((i % w) - w / 2) * g * 1.5 + jit * 2; z = -row * g * 2.4 + jit * 2.5; hd = q + (a.lag - 0.5) * 0.7; }
         else if (d === "pairs") { const p = i >> 1, r = g * 2.4 * Math.sqrt(p), t = p * 2.4, side = i & 1 ? 1 : -1; x = Math.cos(t) * r + side * g * 0.55; z = Math.sin(t) * r; hd = q - side * Math.PI / 2; }
         else if (d === "ring") { if (a.young) { const t = i * 2.4; x = Math.cos(t) * g * 0.8 * (1 + i % 3); z = Math.sin(t) * g * 0.8 * (1 + i % 3); hd = a.lag * TAU; } else { const m = Math.max(5, Math.round(n * 0.75)), t = i / m * TAU, r = Math.max(g * 1.8, g * m / TAU * 1.05); x = Math.sin(t) * r; z = Math.cos(t) * r; hd = t; } }
+        // (a string along a ledge stands along it, head to tail or the other way)
+        if (H.q.along) hd = q + (a.lag < 0.7 ? 1 : -1) * Math.PI / 2;
         const s = Math.sin(q), c = Math.cos(q), X = h.x + c * x + s * z, Z = h.z - s * x + c * z;
         return standable(X, Z) && clear(H, a, X, Z, 0.26) ? { x: X, z: Z, hd } : null;
     }

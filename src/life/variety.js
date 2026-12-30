@@ -117,5 +117,12 @@ export function varied(D, C) {
         });
     }
     beside(herds);
+    // (groups the island keeps in a place of their own: a glade's, or a string along a ledge)
+    for (const [species, n, x, z, ax, az] of D.keeps || []) {
+        const at = add([x, z], n, "graze"); haunts[at].r = 30;
+        const herd = { species, n, haunts: [at], stay: true, varied: true, as: "troop", doing: ax === undefined ? "front" : "line", tints: plan[species]?.tints };
+        if (ax !== undefined) Object.assign(herd, { face: Math.atan2(-az, ax), along: true });
+        herds.push(herd);
+    }
     return { herds, haunts };
 }

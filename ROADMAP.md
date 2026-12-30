@@ -36,6 +36,11 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
 - For the headset game: nothing to port (only drawn).
 
+## Places for the herds (30 December 2026, version 139)
+
+- Lanternwell: three long open valleys along the way one flies, a path along each, fallen giants, boar and deer.
+- Hacklestone: two broad pale terraces, beside the strip and at the court's entrance, with goats on them. Strips and gate openings are as they were.
+
 ## Herds that differ (30 December 2026, version 137)
 
 - The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and

@@ -336,6 +336,8 @@ export function buildWoods(key, x0, z0, size, under) {
                 U.push([UI("boulder_granite_a"), px, at(px, pz) - 0.35 * ps, pz, ps, u(85 + p) * TAU, Math.floor(u(76) * 256)]);
             }
         }
+        // (the island's own, placed by hand: a fallen giant in a glade, a bush on a ledge; data logs)
+        for (const [model, x, z, sc, yaw] of D.logs || []) if (x >= x0 && x < x0 + size && z >= z0 && z < z0 + size) U.push([UI(model), x, C.ground(x, z) - 0.1, z, sc, yaw, 128]);
         const c = (k, T) => T.from(U, p => p[k]);
         out.under = { kind: c(0, Uint8Array), x: c(1, Float32Array), y: c(2, Float32Array), z: c(3, Float32Array), s: c(4, Float32Array), yaw: c(5, Float32Array), tint: c(6, Uint8Array) };
     }
