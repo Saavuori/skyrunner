@@ -1,7 +1,7 @@
 // ---------- where each of a `life` entry's animals is ----------
 // Pure (no three.js): world/wildlife.js draws them, tests/names.test.js counts them.
 // isle: its C, X, Z; L: the entry; each animal: [x, y, z, heading, reach, phase, speed, size] in the frame of the island's X, Z
-import { dcos, dsin, rng } from "./dmath.js";
+import { dcos, dsin, hypot, rng } from "./dmath.js";
 import { lakeOut, onStrip, woodsAt } from "./epic.js";
 import { landKind } from "./land.js";
 const LA = {};
@@ -10,6 +10,28 @@ export function placeLife(isle, L, seed) {
     const C = isle.C, r = rng(seed), out = [], W = L.where;
     // (things that never move: one so far from the one before, or strewn about)
     if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + isle.X, C.ground(x, z) - 0.05, z + isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
+    // (a standing flock in one long band, shoulder to shoulder: band is the line it lies along, [x, z] points, wide across it)
+    if (L.band) {
+        const P = L.band, len = P.slice(1).map((q, i) => hypot(q[0] - P[i][0], q[1] - P[i][1])), all = len.reduce((a, b) => a + b, 0), face = r() * 6.28;
+        for (let tries = 0; out.length < L.n && tries < L.n * 6; tries++) {
+            let u = r() * all, i = 0; while (i < len.length - 1 && u > len[i]) u -= len[i++];
+            // (thickest along its middle, thinning to its ends)
+            const t = u / len[i], dx = (P[i + 1][0] - P[i][0]) / len[i], dz = (P[i + 1][1] - P[i][1]) / len[i], off = (r() + r() - 1) * L.wide, x = P[i][0] + dx * len[i] * t - dz * off, z = P[i][1] + dz * len[i] * t + dx * off;
+            if (out.some(q => Math.abs(q[0] - isle.X - x) < 1.6 && Math.abs(q[2] - isle.Z - z) < 1.6)) continue;
+            out.push([x + isle.X, C.ground(x, z) - 0.05, z + isle.Z, face + (r() - 0.5) * 1.4, L.ring ? L.ring[0] + r() * (L.ring[1] - L.ring[0]) : 1, r() * 6.2832, (L.speed || 1) * (0.85 + r() * 0.3), (L.size || 1) * (0.85 + r() * 0.3)]);
+        }
+        return out;
+    }
+    // (wading: in the shallows of lake rim within r of at, in clumps that run together along the water's edge)
+    if (L.wade) {
+        const l = C.lakes.find(q => q.id === L.rim), wet = h => h > l.level - 1.0 && h < l.level - 0.12;
+        for (let tries = 0; out.length < L.n && tries < L.n * 30; tries++) {
+            const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d;
+            if (!wet(C.ground(x, z))) continue;
+            for (let k = 0; k < 9 && out.length < L.n; k++) { const u = x + (r() - 0.5) * 11, v = z + (r() - 0.5) * 11, h = C.ground(u, v); if (wet(h)) out.push([u + isle.X, h - 0.05, v + isle.Z, r() * 6.2832, 1, r() * 6.2832, 1, (L.size || 1) * (0.85 + r() * 0.3)]); }
+        }
+        return out;
+    }
     // (along a winding water's edge, in clumps: rim is the lake's id)
     if (L.rim) {
         const l = C.lakes.find(q => q.id === L.rim), B = l.P.box, m = l.rmax * 1.4 + 10;

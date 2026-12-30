@@ -40,15 +40,25 @@ class Shape {
 }
 const PINK = [0.78, 0.27, 0.25], PALE = [0.86, 0.46, 0.42], BLACK = [0.02, 0.018, 0.018], SALT = [0.62, 0.61, 0.58];
 const MAKE = {
+    // (aPart 4: the legs, which trail behind in flight; the wings are built spread, and world/wildlife.js folds them at rest)
     flamingo() {
-        const s = new Shape();
-        s.ball(0, 0.92, -0.02, 0.15, 0.16, 0.27, PINK).ball(0, 0.9, -0.27, 0.07, 0.06, 0.14, PALE, [0.5, 0, 0]);
-        // one leg down, one drawn up
-        s.tube([[0.04, 0, 0.03, 0.013], [0.035, 0.42, 0, 0.018], [0.03, 0.82, 0.02, 0.016]], [0.62, 0.2, 0.2]).ball(0.04, 0.01, 0.07, 0.05, 0.012, 0.07, [0.6, 0.2, 0.2]);
-        s.tube([[-0.05, 0.8, 0.02, 0.016], [-0.05, 0.62, 0.16, 0.017], [-0.04, 0.66, -0.06, 0.012]], [0.62, 0.2, 0.2]);
+        const s = new Shape(), rose = [0.93, 0.44, 0.40], neck = [0.9, 0.38, 0.33], legs = [0.72, 0.2, 0.2], crimson = [0.72, 0.025, 0.05];
+        s.put(new THREE.SphereGeometry(1, 8, 6), rose, s.at(0, 0.92, -0.02, 0.16, 0.17, 0.3)).put(new THREE.SphereGeometry(1, 6, 4), PALE, s.at(0, 0.89, -0.29, 0.08, 0.06, 0.15, 0.5));
+        s.hinge = [0, 0.86, 0, 4];
+        s.tube([[0.045, 0, 0.03, 0.016], [0.04, 0.43, -0.02, 0.022], [0.035, 0.86, 0.02, 0.02]], legs, 4);
+        // (one drawn up)
+        s.tube([[-0.05, 0.84, 0.02, 0.02], [-0.05, 0.62, 0.17, 0.02], [-0.04, 0.68, -0.07, 0.014]], legs, 4);
         s.hinge = [0, 0.98, 0.2, 3];
-        s.tube([[0, 0.98, 0.2, 0.05], [0, 1.08, 0.33, 0.04], [0, 1.24, 0.34, 0.033], [0, 1.38, 0.24, 0.03], [0, 1.5, 0.22, 0.029], [0, 1.57, 0.29, 0.033]], PALE);
-        s.ball(0, 1.57, 0.32, 0.045, 0.045, 0.065, PALE).ball(0, 1.53, 0.4, 0.024, 0.03, 0.055, [0.8, 0.6, 0.55], [0.7, 0, 0]).ball(0, 1.48, 0.435, 0.02, 0.022, 0.035, BLACK, [1.1, 0, 0]);
+        s.tube([[0, 0.96, 0.18, 0.062], [0, 1.1, 0.34, 0.048], [0, 1.28, 0.34, 0.04], [0, 1.43, 0.23, 0.037], [0, 1.56, 0.23, 0.038], [0, 1.62, 0.31, 0.042]], neck, 5);
+        s.put(new THREE.SphereGeometry(1, 6, 4), neck, s.at(0, 1.62, 0.34, 0.058, 0.058, 0.08)).put(new THREE.SphereGeometry(1, 5, 4), BLACK, s.at(0, 1.56, 0.44, 0.028, 0.032, 0.07, 0.8));
+        for (const x of [-1, 1]) {
+            s.hinge = [x * 0.12, 1.0, 0, x > 0 ? 1 : 2];
+            // the wing: red in front, black flight feathers along the back and the tip; both faces
+            const fan = (P, c) => { const g = new THREE.BufferGeometry(), v = P.flatMap(([a, b]) => [x * a, 1.0, b]), n = P.length, idx = []; g.setAttribute("position", new THREE.Float32BufferAttribute([...v, ...v], 3)); for (let k = 1; k < n - 1; k++) { idx.push(0, k, k + 1, n, n + k + 1, n + k); } g.setIndex(idx); g.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(n * 6).map((_, k) => k % 3 === 1 ? 1 : 0), 3)); s.put(g, c); };
+            fan([[0.1, 0.16], [0.5, 0.2], [0.72, 0.08], [0.55, -0.06], [0.1, -0.1]], crimson);
+            fan([[0.1, -0.1], [0.55, -0.06], [0.72, 0.08], [0.98, -0.04], [0.6, -0.24], [0.14, -0.24]], BLACK);
+        }
+        s.hinge = [0, 0, 0, 0];
         return s.done();
     },
     ray() {

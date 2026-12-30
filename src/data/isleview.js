@@ -9,6 +9,7 @@
 //              dry    the ground's own light and dark in other colours: grass, rock
 //   tufts    the grass that stands on it: 0 none; { to: m }: only under that height; else as on any island
 //   water    its lakes' own colours, as shown: over the shallows and in the deep
+//   mirror   a sheet of water over a flat of salt (render/saltmirror.js)
 //   strip    the ground's colour round its strips (0 to 255), for the runway's edges
 //   near     how near the aircraft must be (m) before the island is built, where it is less than src/data/epic.js BUILD says (so that
 //            what cannot be reached for a while costs nothing at Home Key)
@@ -38,7 +39,7 @@ export const VIEW = {
     choir: { mark: { hood: "Green giants", say: "monkeys and dolphins", sign: [["#ffc935", "M-12 -4h4.5v16h-4.5zM-5 -13h4.5v25h-4.5zM2 -7h4.5v19h-4.5zM9 -11h4.5v23h-4.5z"]] } },
     veilcrown: { mark: { hood: "Green giants", say: "great falls, deer, birds", sign: [["#ffc935", "M-16 12L-10 -12L-4 -4V12zM16 12L10 -12L4 -4V12z"], ["#7fe0ff", "M-2 -7h4v19h-4z"]] } },
     blank: { mark: { hood: "Green giants", say: "long-necks and great herds", sign: [["#ffc935", "M-17 4L-9 0L-3 -3H3L5 -9L8 -15L13 -16L17 -13L16 -11H11L9 -5V3L7 12H3V5H-3L-4 12H-8V4L-12 6z"]] } },
-    stillwater: { mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148] },
+    stillwater: { mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148], stripLook: { ground: 1, light: 1.1 }, stripEdge: "coral" },
     palesand: {
         bank: { n: 60, r: 5200, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "dunes and flamingos", sign: [["#c79a46", "M-16 3L-6 -10L0 -3L8 -12L16 3z"], ["#ffc935", "M-16 13L-6 0L0 7L8 -2L16 13z"]] },
@@ -47,6 +48,12 @@ export const VIEW = {
     skyglass: {
         bank: { n: 54, r: 4800, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "flamingos on salt", sign: [["#ffc935", "M-7 -6a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z"], ["#f4f1e8", "M-16 4H16", 2], ["#c79a46", "M-7 10.5a7 3.5 0 1 0 14 0a7 3.5 0 1 0 -14 0z"]] },
+        // (the mirror: the flat within r of the middle lies under water where its lobes rise over `from`, none within dry's r of the
+        // strip; level: the water's height; pools: of brine, [x, z, half length, half width, turn (radians), colour as shown])
+        mirror: { level: 4.05, r: 3380, hills: [[0.6, 0.5, 0.34], [0.58, 0.48, 0.36]], from: 0.28, dry: [1750, 1450, 340], pools: [
+            [-2500, -900, 420, 190, 1.9, [0.95, 0.24, 0.4]], [-2750, -250, 300, 150, 1.5, [0.12, 0.66, 0.45]], [-2300, -1650, 260, 130, 2.3, [0.95, 0.6, 0.62]],
+            [-1100, -2720, 380, 170, 0.35, [0.12, 0.66, 0.45]], [-350, -2800, 300, 140, 0.05, [0.95, 0.24, 0.4]], [2450, -1250, 330, 160, 1.1, [0.95, 0.24, 0.4]], [2050, -1900, 300, 150, 0.7, [0.36, 0.7, 0.55]],
+            [2750, 250, 260, 120, 1.55, [0.95, 0.62, 0.45]]] },
         ground: { kind: "salt", r: 3060, salt: "#d2cfc8", crust: "#ab9f8c", grass: "#8f7a55", rock: "#8a7358", dry: [1750, 1450, 620] }, map: { low: [250, 250, 248], high: [176, 146, 108], from: 5, to: 40 }, tufts: 0, strip: [226, 221, 210],
     },
     highshade: {

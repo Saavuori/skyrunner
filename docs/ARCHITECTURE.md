@@ -93,7 +93,9 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
 | | `challenges.js`, `run.js`, `board.js` | The challenges: their rules (pure), flying one, and the scoreboard on this device ("Challenges" below). `ui/challenges.js`, `ui/medals.js` and `render/course.js` show them; their courses are in `data/challenges.js`. |
 | The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| Winterhark's penguins | `data/icelife.js`, `life/colony.js`, `life/iceview.js` | The colony: how it behaves (no drawing, runs in Node), and the view that draws it with `life/creatures.js`, lays the snow and the floe and throws the splashes. |
 | A reef's animals | `data/reeflife.js`, `life/reef.js`, `life/reefshapes.js`, `life/reefview.js`, `life/near.js` | Mantas, rays, turtles, sharks, shoals, seabirds and a whale shark on an island listed in `REEFS` (Stillwater). `reef.js` is the behaviour with no drawing (fixed 1/30 s steps, its own streams of chance, the ground kept on a 6 m grid, the groups made one a frame); `reefshapes.js` makes the models in code; `reefview.js` draws one instanced draw a kind, shadows for the big ones and the stirred sand, and is hung on the island by `world/wildlife.js`. Not solid. `near.js` answers which animals are near (every kind of animal registers there). |
+| The flying fish | `data/flyfish.js`, `life/flyfish.js`, `life/flyfishview.js` | Bouts of flying fish beside an aircraft skimming deep water: the behaviour with no drawing, one instanced draw, splashes; started from `main.js` after the open sea. |
 | The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | What is solid | `data/solids.js`, `flight/hit.js`, `solids.js` | The trees and the great animals as the aircraft meets them. The data: the rules, each aircraft, plant and animal as capsules (the plants' and animals' measured by the headset game's `tools/make-solids.py`). `hit.js`, pure, follows each fixed step in pieces of 15 cm (the core's `Hitter.cs`: keep them alike). `solids.js` lists what is near once a frame, from what is drawn: `floraNear`, `biomeFloraNear`, `creaturesNear`. Stepped and felt in `tick.js`. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
@@ -573,6 +575,8 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
 
+**Winterhark's penguins** (`life/colony.js`) are some 700 agents of the same shape as the herds' animals, so `life/creatures.js` draws them by level of detail in a few instanced draws. `life/iceview.js` makes the view beside the island's own (in `world/epicland.js`), looks the ground up a few hundred places a frame before it is wanted, lays stained snow where they stand, and tells the orcas (`lureSea`) where they went in. The orcas are two kinds of the open sea with a home of their own that has a `patrol`; such a pod takes no notice of the strips' landing water.
+
 **The dolphins and the whales** live in the open sea, not on an island. They are drawn by `life/creatures.js` like the others; the rest is their own:
 
 - **`life/seahomes.js`, where they live.** Each tile of the planet at `SEA_LIFE.level` may be home to one school and one group of whales, drawn from the world's
@@ -648,6 +652,12 @@ filtered noise, as loud as the nearest is near. To the flight model a lake is fl
 freshLevel`): floats ride it as a calm sea, and wheels wade in it as in the sea ("Wheels in water"). Wakes, the floats' lines and rings (`seaTrail`,
 `seaRing`) are drawn by the lakes' material too (`stirred` in `render/sea.js`). The generated world's rivers and lakes (`world/drainage.js`) are still
 not drawn; they could use this material once the streamed tiles cut their beds.
+
+A lake may be a winding water instead of a ring (`path`: [x, z, half width]; `world/epic.js lakesOf`, `lakeOut`, and its own mesh in
+`world/watershape.js`); lagoons of one level join. **The mirror of salt** (`render/saltmirror.js`, VIEW `mirror`) is a sheet of its own over
+Skyglass: the sky, the cloud field and the relief map (`landMirror`) worked into a strip as the camera's image under the water sees them, a slice a
+frame, which the sheet reads once; and images of the aeroplane, the towers and the flamingos (their own
+meshes, each vertex laid on the water where its image is seen). A sand sea's great dunes are the relief op `erg` (crest lines, `ergRidges`).
 
 ## Wheels in water
 

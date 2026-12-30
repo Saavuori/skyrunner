@@ -22,6 +22,8 @@ export const KINDS = {
     // rain on the ground: a wheel throws up a fine spray instead
     wet: { colour: [0.78, 0.81, 0.84], thick: 0.26, burst: 8, roll: 12, up: 1.2, fall: 1.4, size: [0.25, 1.5], life: 1 },
     // a float or a hull meeting the water
+    // a wheel in the film of water over the salt
+    film: { colour: [0.72, 0.76, 0.8], thick: 0.3, burst: 22, roll: 46, up: 1.9, fall: 4.5, size: [0.22, 1.2], life: 0.9 },
     water: { colour: [0.62, 0.66, 0.68], thick: 0.17, burst: 18, roll: 0, up: 2.6, fall: 3.2, size: [0.35, 1.9], life: 1.25 },
 };
 // How a wheel throws them. v: the rolling speeds (m/s) between which the dust behind it begins and is whole; nose: the nose
