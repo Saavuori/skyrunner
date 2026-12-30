@@ -1199,6 +1199,11 @@ const SCENES = [
     } })),
     // Veilcrown's river from the gorge in the evening, the stags at the water: the title screen's first picture
     ...[[1.2, 200, 45, 17.4], [1.2, 320, 90, 17.6], [2.6, 240, 60, 17.4], [0.2, 240, 60, 17.5]].map(([from, far, up, clock], i) => ({ name: `cover-veil-river-${i + 1}`, area: true, run: async () => { document.body.classList.add("noui"); await SH.herd("stag", -2640, 802, far, up, { clock, from, secs: 3 }); } })),
+    // Home Key, over its north-east bay and over the harbour: its picture on the title screen and the cover
+    ...[["bay", [330, 75, -200], [190, 0, -420]], ["harbour", [-640, 70, 260], [-400, 0, 100]]].map(([n, p, at]) => ({ name: `cover-home-${n}`, area: true, run: async () => {
+        const s = __sky, V = s.st.pos.constructor; s.clock = 9.5; s.respawn(); s.setWeather("fair"); document.body.classList.add("noui"); s.freeCam = { pos: new V(...p), at: new V(...at), fov: 55 };
+        SH.frames(40); if (s.sceneryReady) await s.sceneryReady(60000); SH.frames(60);
+    } })),
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },
