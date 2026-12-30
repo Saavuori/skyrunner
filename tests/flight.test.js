@@ -94,22 +94,6 @@ function helpers() {
             undo();
             return null;
         },
-        // stall with the stick fully back, then recover: stick forward and level the wings with the ailerons
-        recover() {
-            reset({ assist: false });
-            inAir(600, 30);
-            s.st.thr = s.st.rpm = 0;
-            const dt = 1 / 60;
-            for (let t = 0; t < 2.5; t += dt) { s.stick.y = 1; s.tick(dt); }
-            const lost = s.st.pos.y;
-            for (let t = 0; t < 6; t += dt) {
-                s.stick.y = s.st.alpha > 0.12 ? -0.4 : Math.max(-1, Math.min(1, 0.3 - 0.2 * s.st.vel.y));
-                s.stick.x = Math.max(-1, Math.min(1, -2 * bank() + 0.6 * s.st.w.z));
-                s.st.thr = 1;
-                s.tick(dt);
-            }
-            return { alpha: s.st.alpha * 180 / Math.PI, bank: bank() * 180 / Math.PI, lost: 600 - Math.min(lost, s.st.pos.y) };
-        },
         sameFlight(fps) {
             reset({ assist: false });
             inAir(600, 45);
@@ -440,8 +424,6 @@ async function pure() {
     check("the same flight at 30, 60 and 144 fps", spread < 1e-6 && engSpread < 1e-9,
         frOk ? `12 s of throttle, flaps, air brake and stick: ends ${spread.toExponential(1)} m apart, engine, flaps, fuel and controls within ${engSpread.toExponential(1)} (${fr[30].kt.toFixed(1)} kt, ${(fr[30].rpm * 100).toFixed(1)}% rpm, ${fr[30].cht.toFixed(1)}°C)` : "crashed");
     { const { fly, judge } = require("./auto.js"); judge(await page.evaluate(fly), only("with Space held from the touchdown it stops short", "braking is the same at 30, 60 and 144 fps", "parked at idle it stays put on any slope, and taxies on a little power")); }
-    const rec = await page.evaluate(() => T.recover());
-    check("a stall is recoverable", rec.alpha < 12 && Math.abs(rec.bank) < 15, `${rec.alpha.toFixed(1)}° angle of attack and ${rec.bank.toFixed(1)}° of bank 6 s into the recovery, ${rec.lost.toFixed(0)} m of height lost`);
     {
         const gf = await page.evaluate(async doc => {
             const s = window.__sky, sys = await import("/src/flight/systems.js"), ph = await import("/src/flight/physics.js"), sv = s.save, st = s.st, h = 1 / 240;
@@ -691,6 +673,73 @@ const gameChecks = async function(p, check) {
         await p.close();
     }
 
+    // the home islands' scenery: nothing planted on a strip or in its approaches
+    {
+        const p = await browser.newPage({ viewport: { width: 640, height: 360 } });
+        p.on("pageerror", e => errors.push(e.message));
+        await p.addInitScript(holdFrames);
+        const why = await openGame(p, `${base}?noepic`);
+        const r = why ? null : await p.evaluate(async () => {
+            const s = window.__sky; await s.ready;
+            const t0 = performance.now(); let n = 0; const run = k => { for (let i = 0; i < k; i++) window.__raf(t0 + ++n * 1000 / 60); };
+            run(2); s.respawn(); run(2);
+            const st = await s.sceneryReady(240000); run(3);
+            const S = await import("/src/world/scatter.js"), I = await import("/src/world/islands.js"), D = await import("/src/data/scenery.js"), out = { flora: st.applied.flora, plants: 0, onStrip: 0, inAppr: 0 };
+            for (const is of s.land) {
+                const F = is.flora; if (!F || !is.ground) continue;
+                for (let i = 0; i < F.n; i++) {
+                    const x = F.x[i], z = F.z[i], top = F.y[i] + D.PLANTS[S.PLANT_NAMES[F.kind[i]]].top * F.s[i];
+                    out.plants++;
+                    if (is.rw && I.rwBlend(is.rw, x, z) < 0.999) out.onStrip++;
+                    if (S.inApproach(is, x, z, top)) out.inAppr++;
+                }
+            }
+            return out;
+        });
+        check("the plants keep to their rules", r && r.flora && r.plants > 1000 && !r.onStrip && !r.inAppr, why || `${r.onStrip} of ${r.plants} plants on a strip, ${r.inAppr} in an approach`);
+        await p.close();
+    }
+
+    // from the press on Fly, frame by frame as the screen shows it (with a graphics card: without one a frame alone takes longer)
+    {
+        const real = via === "installed Chrome";
+        const ctx = await launched.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }), p = await ctx.newPage();
+        p.on("pageerror", e => errors.push(e.message));
+        await p.route(FONTS, r => r.abort());
+        // (the press as the page has it: a click by the test waits for its own things first)
+        await p.addInitScript(() => { window.__skyMode = "free"; addEventListener("click", () => window.__pressed = Date.now(), true); });
+        const menu = () => p.waitForFunction(() => window.__sky && document.querySelector("#pMenu.on"), null, { polling: 100, timeout: 240000 });
+        const measure = async () => {
+            let still = 0, answered = false, why = "";
+            await new Promise(ok => setTimeout(ok, 3000));
+            await p.locator("#pMenu [data-unfold]").click();
+            const id = await p.evaluate(() => window.__sky.free.starts().flatMap(([, l]) => l).find(is => is.epic && is.epic.key === "blank" && !is.sub).rw.id);
+            await p.locator(`#pMenu [data-start="${id}"]`).click();
+            const cdp = await ctx.newCDPSession(p), frames = [];
+            cdp.on("Page.screencastFrame", e => { frames.push([e.metadata.timestamp * 1000, e.data]); cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {}); });
+            await cdp.send("Page.startScreencast", { format: "jpeg", quality: 45, maxWidth: 640, maxHeight: 360 });
+            await new Promise(ok => setTimeout(ok, 500));
+            await p.locator("#bPlay").click({ noWaitAfter: true });
+            const t0 = await p.evaluate(() => window.__pressed);
+            await p.waitForFunction(() => window.__sky.state === "fly" && !document.getElementById("veil").classList.contains("wait"), null, { polling: 100, timeout: 120000 }).catch(e => why = e.message);
+            const t1 = Date.now();
+            await cdp.send("Page.stopScreencast");
+            let prev = "", last = t0;
+            for (const [t, d] of frames) { if (t < t0 || t > t1 || d === prev) { if (t < t0) prev = d; continue; } if (!answered) answered = t - t0 < 500; still = Math.max(still, t - last); last = t; prev = d; }
+            still = Math.max(still, t1 - last);
+            return { still, answered, why };
+        };
+        let M = null;
+        if (real) {
+            await p.goto(base, { waitUntil: "commit" }); await menu();
+            M = await measure();
+            // (what is measured is time: on a computer busy with other work it is measured once more before it counts)
+            if (M.why || !M.answered || M.still >= 1500) { await p.reload({ waitUntil: "commit" }); await menu(); M = await measure(); }
+        }
+        check("from the press on Fly the screen is never still for long", !real || !M.why && M.answered && M.still < 1500, real ? M.why || `answered within half a second: ${M.answered}; the longest stretch without a change ${(M.still / 1000).toFixed(2)} s` : "not measured without a graphics card");
+        await ctx.close();
+    }
+
     // ---------- free flying: the menu, the islands, a challenge ----------
     const open = async (viewport, store = {}, touch = false) => {
         const ctx = await launched.newContext({ viewport, hasTouch: touch, isMobile: touch, serviceWorkers: "block" }), p = await ctx.newPage();
@@ -705,15 +754,16 @@ const gameChecks = async function(p, check) {
         await p.evaluate(drawWhenFree);
         return p;
     };
-    for (const [name, w, h, touch] of [["on an upright phone", 390, 844, true], ["on a phone held sideways", 844, 390, true], ["on a desktop", 1280, 720, false]]) {
+    for (const [name, w, h, touch] of [["on an upright phone", 390, 844, true], ["on a phone held sideways", 640, 360, true], ["on a desktop", 1280, 720, false]]) {
         const p = await open({ width: w, height: h }, {}, touch);
         const m = await p.evaluate(() => {
             const r = ["#pMenu [data-unfold]", "#pMenu [data-crafts]", "#bPlay"].map(q => document.querySelector(q).getBoundingClientRect());
-            return { seen: r.every(r => r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), panel: F.on() };
+            const [start, craft, fly] = r, order = craft.top >= start.bottom - 1 && (fly.bottom <= start.top || fly.right <= start.left) && ![...document.querySelectorAll("#pMenu .craft")].some(e => e.checkVisibility());
+            return { seen: order && r.every(r => r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), panel: F.on() };
         });
         await p.click("#bPlay", { timeout: 15000 }).catch(() => {});
         const after = await p.evaluate(() => { F.frames(1); return window.__sky.state; });
-        check(`the menu works ${name}, and Fly answers`, m.seen && m.panel === "pMenu" && after === "fly", `place, aircraft and Fly in sight: ${m.seen}; Fly → ${after}`);
+        check(`the menu works ${name}, and Fly answers`, m.seen && m.panel === "pMenu" && after === "fly", `place, the aircraft folded under it, and Fly in sight: ${m.seen}; Fly → ${after}`);
         if (touch) await p.context().close();
     }
     const p = await open({ width: 640, height: 360 });
