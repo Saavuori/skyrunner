@@ -218,10 +218,11 @@ function keptShare(U, d, keep) {
 // ---------- a far tree seen from above ----------
 // An upright card seen from above is edge-on: a wood under the aircraft was a fan of slanted strips. Each far plant has a second
 // card lying flat at the height of its crown, with the picture from above (arr's and nArr's further layers, arr.userData.tops
-// of them in). By how steeply it is looked down on (the sine of that angle), pixel by pixel: the flat card comes in over FLAT,
-// early, for the upright one covers less the more steeply it is seen, and the upright one goes over UPRIGHT, when the flat one
-// covers as much as the tree did seen level (a narrow crown's is widened for that: render/pixelwork.js farTrees)
-const FLAT = [0.08, 0.5], UPRIGHT = [0.76, 0.9];
+// of them in). By how steeply it is looked down on (the sine of that angle), pixel by pixel: the flat card comes in over FLAT
+// (not flatter than that: it would be a streak), and the upright one goes over UPRIGHT, when the flat one covers as much as the
+// tree did seen level: a narrow crown's is widened for that (render/pixelwork.js farTrees), over WIDEN, for a widened card seen
+// flat was a smear
+const FLAT = [0.27, 0.55], UPRIGHT = [0.76, 0.9], WIDEN = [0.45, 0.7];
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
 // density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
 // aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
@@ -247,7 +248,7 @@ export function impostorMaterial(arr, nArr, U) {
     const at = mix(side0, flat, top), vUv = varying(mix(vec2(side0.x.add(0.5), side0.y), flat.add(0.5), top));
     const stood = C.add(right.mul(side0.x.mul(aP.w))).add(vec3(0, side0.y.mul(aP.w), 0));
     const grow = tops ? list(arr, "box", "vec2").element(int(aQ.x.add(tops + 0.5))).y : float(1);
-    const lain = C.add(vec3(fx.mul(cy).add(fz.mul(sy)), 0, fz.mul(cy).sub(fx.mul(sy))).mul(aP.w.mul(grow))).add(vec3(0, lift, 0));
+    const lain = C.add(vec3(fx.mul(cy).add(fz.mul(sy)), 0, fz.mul(cy).sub(fx.mul(sy))).mul(aP.w.mul(mix(float(1), grow, smoothstep(WIDEN[0], WIDEN[1], steep))))).add(vec3(0, lift, 0));
     const pos = mix(stood, lain, top).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
     // which picture: the front where you look at the plant's front or back, the side where you look across it
     const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
