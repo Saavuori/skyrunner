@@ -345,7 +345,7 @@ async function pure() {
                 const w = makeHerds(I.D, I.C, art, { share, seed }), A = onLand(w); all += A.length;
                 for (const a of A) { const d = depth(I, a); if (d > (SPECIES[a.id].wade ?? 0.7)) { deep++; if (out.length < 4) out.push(`${I.key} ${a.id} ${d.toFixed(1)} m`); } if (Math.hypot(a.x - a.herd.here.x, a.z - a.herd.here.z) > a.herd.here.r * 2 + 220) far++; }
                 shut += pairs(A, 0.2) + A.filter(a => a.mother && Math.hypot(a.x - a.mother.x, a.z - a.mother.z) < 0.2 * (a.k.length_m + a.mother.k.length_m)).length;
-                if (seed > 1) continue;
+                if (seed !== I.D.seed + 77) continue;   // (ten minutes of walking for one seed: the slow part)
                 const at0 = w.herds.map(h => [h.x, h.z]); for (let i = 0; i < 20 * 600; i++) w.step(dt, null, { x: 0, y: 0, z: 0 });
                 wet += A.filter(a => depth(I, a) > 2.8).length; press += pairs(A, 0.18); left += w.herds.filter((h, i) => Math.hypot(h.x - at0[i][0], h.z - at0[i][1]) > 250 && !h.stay && h.id !== "hunter" && h.state !== "air" && h.state !== "water").length;
             }
@@ -761,7 +761,8 @@ const gameChecks = async function(p, check) {
             const [start, craft, fly] = r, order = craft.top >= start.bottom - 1 && (fly.bottom <= start.top || fly.right <= start.left) && ![...document.querySelectorAll("#pMenu .craft")].some(e => e.checkVisibility());
             return { seen: order && r.every(r => r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), panel: F.on() };
         });
-        await p.click("#bPlay", { timeout: 15000 }).catch(() => {});
+        // (not p.click: it waits for animation frames, which the tests hold, and never presses)
+        await p.evaluate(() => F.click("#bPlay")).catch(() => {});
         const after = await p.evaluate(() => { F.frames(1); return window.__sky.state; });
         check(`the menu works ${name}, and Fly answers`, m.seen && m.panel === "pMenu" && after === "fly", `place, the aircraft folded under it, and Fly in sight: ${m.seen}; Fly → ${after}`);
         if (touch) await p.context().close();
