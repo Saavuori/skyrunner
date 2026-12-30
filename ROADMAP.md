@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Animals come your way on more islands (30 December 2026, version 148)
+
+The director of meetings now also brings herds on Lanternwell (boar), The Blank (long-necks and horned ones), Skyglass (wild horses, pale or black) and Palesand (camels), with The Blank's dinosaur herds and the open valleys made for them. Boar, goats, tortoises, horses and camels are drawn up to 1.6 times their size far off (true size within 60 m), so that they can be made out from the air. Hacklestone and the other wooded places are left to the birds; Winterhark, Stillwater and the Choir have no herd animal of their own. The headset game must take over the changed island data (`tests/fixtures/determinism.json`) and may want the same far size (`SEEN.small`).
+
 ## Stillwater's lagoon alive (30 December 2026, version 147)
 
 The owner: "the lagoon looks still quite dead, there should be plenty of life in the corals". Shoals of every size over the lagoon (hundreds of glints and dark slivers in one changing shape, parted by an aircraft going over), meetings under the water beside the usual ways (mantas in file, rays, turtles, sharks, dugongs, a whale shark), meetings at the surface brought to the pilot's way by the director (mantas breaching, a boiling feeding ball with plunging terns, dolphins, fish bursting out), flamingos, ibises, terns, seals and crabs on the white banks that go up as one comes, and the coral gathered into larger reefs. Home Key's bay has the shoals too. All of it moves in the shaders; one draw a kind; some 55,000 triangles (`src/world/lagoon.js`, `lagoonview.js`, `lagoonshows.js`, `pool.js`, `src/data/lagoon.js`).
@@ -58,6 +62,11 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
 - For the headset game: nothing to port (only drawn).
 
+## Places for the herds (30 December 2026, version 139)
+
+- Lanternwell: three long open valleys along the way one flies, a path along each, fallen giants, boar and deer.
+- Hacklestone: two broad pale terraces, beside the strip and at the court's entrance, with goats on them. Strips and gate openings are as they were.
+
 ## Herds that differ (30 December 2026, version 137)
 
 - The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and
@@ -65,6 +74,12 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - The great gatherings stand in the open near the usual ways; zebras are larger, stand close and raise dust; deer share Lanternwell with the boar,
   goats Emberhorn, horses Highshade.
 
+## The Blank's dinosaurs (30 December 2026, version 137)
+
+- The great animals are at the largest of their kinds, and walk the slower for it (`SPECIES` in `src/data/creatures.js`): long-necks `scale` 1.45 (33 m long, 15 m high), their young 1.6 (13 m), duckbills 1.55 (13 m), three-horns 1.37 (10 m), armoured 1.45 (9 m), hunter 1.3 (14 m); runners are drawn 3.6 times as far (`far`). Every kind has two `coats` and each herd a colour of its own (`hue`).
+- Six meetings along the way from the runway, each on open ground 60 to 140 m beside it, with quiet stretches between: a long-neck family, duckbills, three-horns, a lone old giant, a pack with a hunter, a great gathering (`meet0` to `meet5` in `src/data/epic.js`); herds may give `spread`, `calves`, `hue` and `size`.
+- Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them, and lines of sight kept free of trees from the way to the herds (`vistas`, `inVista` in `src/world/epic.js`); the dinosaurs are paler, so they stand out.
+- For the headset game: all of the above; it copies these numbers.
 ## Animals seen from the air (30 December 2026, version 136)
 
 - From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.

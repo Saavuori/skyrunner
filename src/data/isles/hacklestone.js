@@ -15,7 +15,12 @@ export default {
         { op: "rough", scale: 240, amp: 16 },
         PLATE, ...CUTS,
         { op: "bench", even: 1, ease: 13, path: STEPS },
+        // two broad pale terraces in the light, beside the strip and at the court's entrance, for the goats
+        { op: "bench", even: 1, ease: 12, path: [[1590, 990, 28, 18], [1636, 913, 28, 18]] },
+        { op: "bench", even: 1, ease: 12, path: [[505, -40, 103, 18], [578, -40, 103, 18]] },
     ],
+    // a group kept on them: [kind, how many, x, z]
+    keeps: [["goat", 14, 1604, 967], ["goat", 3, 1629, 929], ["goat", 9, 531, -43], ["goat", 2, 571, -37]],
     rivers: [{ id: "teasel", name: "the Teasel", depth: 0.9, wall: 2.4, bank: 9, white: 1.2, path: STREAM }], falls: [],
     lakes: [{ id: "still", name: "the Still Pool", x: POOL[0], z: POOL[1], level: POOL[2] + 0.6, depth: 3.4, soft: true, ring: [[0, 15], [45, 18], [90, 24], [135, 17], [180, 15], [225, 19], [270, 25], [315, 17]] },
         // the pool of the sunken garden
@@ -49,6 +54,7 @@ export default {
     // (goats in the open: on the floor of the round court and on the bare ground east)
     haunts: { court: { at: [470, -210], r: 70, do: "graze" }, court2: { at: [560, -90], r: 60, do: "graze" }, east: { at: [1500, 940], r: 70, do: "graze" } },
     herds: [{ species: "goat", n: 16, haunts: ["court", "court2"] }, { species: "goat", n: 14, haunts: ["east"] }],
+    bare: [[1590, 990, 18], [1602, 971, 18], [1613, 952, 18], [1624, 932, 18], [1636, 913, 18], [505, -40, 18], [523, -40, 18], [542, -40, 18], [560, -40, 18], [578, -40, 18]],
     props: [], life: [
         // eagles that ride the wind over the blades, large enough to be seen from the lanes
         { model: "eagle_soaring", n: 7, at: [1100, 500], r: 350, y: [120, 240], abs: true, move: "circle", ring: [60, 170], speed: 14, stir: 260, size: 5 }, { model: "eagle_soaring", n: 9, at: [440, -80], r: 60, y: [190, 370], abs: true, move: "circle", ring: [60, 150], speed: 14, stir: 280, size: 5 }, { model: "eagle_soaring", n: 6, at: [-1000, -250], r: 350, y: [60, 190], abs: true, move: "circle", ring: [50, 150], speed: 13, stir: 240, size: 5 },
