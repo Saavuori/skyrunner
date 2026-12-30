@@ -361,6 +361,9 @@ longnecks with young, two big herds of callers and one at the nests, two of ring
 dawnrunners, one cinderjaw, nine skysails, three merenecks. A Balanced phone draws 55% of each. Veilcrown has one family of
 longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word of what it is.
 
+Highshade's Long Cut has a river (`flat`: it lies in its own flats, no banks built up), winding pools for the animals (`woods.clear` keeps
+trees off their places) and beds of rock drawn by `world/isleskin.js` (`beds` in `data/isleview.js`).
+
 ## The light islands
 
 Three islands with few plants (`src/data/isles/`). 

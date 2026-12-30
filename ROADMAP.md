@@ -21,6 +21,17 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Highshade, a canyon to fly (30 December 2026)
+
+Version 114. The island was one look everywhere: yellow ground, the same umbrella tree evenly spaced, gorges like grey quarry walls.
+
+- **The Long Cut** is deep and winding all the way to a sheer bay at its head with a fall of 265 m: beds of rock of very different thickness
+  with faults, varnish and scree; three more arches' worth of stone to fly under (two new ones); a river that swings from wall to wall, broad
+  pools for hippos, and a braided mouth with reeds.
+- **On top:** groves apart from one another, open plains of gold, red earth and sage, single giants and one enormous tree.
+- Strips, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew.
+- For the headset game: Highshade's data, lakes with a `path`, rivers with `flat`, the woods' `clear`.
+
 ## Skyglass, the mirror (30 December 2026)
 
 Version 113. The island promised a mirror and showed white salt: the film of water was only the salt's material made smooth, still half
