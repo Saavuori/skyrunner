@@ -1206,6 +1206,11 @@ const SCENES = [
     // Palesand's ship (--only=448*)
     { name: "448-ship-port", run: () => SH.isle([-625,42,800], [-662,8,740], { key: "palesand", clock: 16 }) },
     { name: "449-ship-bow", run: () => SH.isle([-745,30,790], [-668,10,738], { key: "palesand", clock: 10 }) },
+    // Lanternwell's bare limestone and Winterhark's walls (--only=450*)
+    { name: "450-karst-table", run: () => SH.isle([-900,470,-150], [-420,310,-700], { key: "lanternwell", clock: 11 }) },
+    { name: "451-karst-near", run: () => SH.isle([-930,375,-520], [-760,310,-700], { key: "lanternwell", clock: 15 }) },
+    { name: "452-ice-from-2km", run: () => SH.isle([60,110,250], [-20,40,-2000], { key: "winterhark", clock: 11 }) },
+    { name: "453-fjord-walls", run: () => SH.isle([-150,170,-150], [800,230,-1000], { key: "winterhark", clock: 15 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
     // the reef's animals (src/data/reeflife.js): the manta train off the strip, the feeding place with its birds, the eastern beach's turtles
     { name: "414-stillwater-mantas", run: () => SH.isle([2100, 45, 1760], [1960, 0, 1520], { key: "stillwater", secs: 5 }) },

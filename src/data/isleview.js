@@ -75,5 +75,5 @@ export const VIEW = {
         ground: { kind: "dry", grass: null, rock: "#a9a59b" },
         relics: [{ what: "bridge", from: [122, 209.3, 88], to: [122.2, 209.3, 117], wide: 1.6, sag: 0.9 }, { what: "bridge", from: [138, 209.3, 87], to: [157, 209.3, 84.6], wide: 1.6, sag: 0.6 }],
     },
-    lanternwell: { bank: { n: 40, r: 4200, y: 1100, h: 140, size: 1500, wide: 2.6, strength: 0.8, base: 900 }, mark: { hood: "Stone country", say: "a hall under the island", sign: [["#ffc935", "M-15 11V2a15 15 0 0 1 30 0v9H7V5a7 7 0 0 0 -14 0v6z"]] }, near: 30000, ground: { kind: "dry", grass: null, rock: "#b9b3a4" } },
+    lanternwell: { bank: { n: 40, r: 4200, y: 1100, h: 140, size: 1500, wide: 2.6, strength: 0.8, base: 900 }, mark: { hood: "Stone country", say: "a hall under the island", sign: [["#ffc935", "M-15 11V2a15 15 0 0 1 30 0v9H7V5a7 7 0 0 0 -14 0v6z"]] }, near: 30000, ground: { kind: "karst" } },
 };

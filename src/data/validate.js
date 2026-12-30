@@ -1161,7 +1161,7 @@ export function validateContent(C = CONTENT) {
     for (const [k, v] of Object.entries(isleview.VIEW)) if (v.bank) { const b = v.bank, n = (f, lo, hi) => num(`isleview.${k}.bank.${f}`, b[f], lo, hi); n("n", 1, 200); n("r", 100, 9000); n("y", 100, 3000); n("h", 0, 1000); n("size", 100, 4000); n("wide", 0.5, 5); n("strength", 0.05, 1); n("base", 50, b.y); }
     for (const [k, v] of Object.entries(isleview.VIEW)) {
         const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
-        if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
+        if (v.ground && !["dune", "salt", "ash", "ice", "dry", "karst"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
         for (const [f, n] of [["vents", 3], ["springs", 4]]) for (const [i, q] of ((v.ground && v.ground[f]) || []).entries()) if (!(q.length === n && q.every(Number.isFinite))) bad(`${w}.ground.${f}[${i}]`, `must be ${n} numbers`);
         if (v.strip && !(v.strip.length === 3 && v.strip.every(c => c >= 0 && c <= 255))) bad(`${w}.strip`, "must be three numbers from 0 to 255");
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);

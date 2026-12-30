@@ -95,7 +95,8 @@ function iceTop(o, isl) {
         // (crevasses across the way it goes, bent by its sides holding it back; most of them where it falls steeply, and towards the front)
         const n = gnoise(x / 310, z / 310, S), t = (pt.t + 0.25 * pt.d * q) / 62 + 1.7 * n, a = abs(gnoise(t, pt.d / 260 + 3.7, S + 1)), k = smooth(60, 260, back);
         const y = pt.level + o.bulge * (1 - q * q) + k * (5 * n - o.deep * smooth(0.13, 0.02, a) * smooth(-0.25, 0.25, gnoise(x / 420, z / 420, S + 2)) * smooth(1, 0.8, q));
-        const broken = back < 55 ? iceNotch(isl.seed, x) * smooth(55, 8, back) : 0;
+        // (and the whole of its edge rises and falls by a third of its height, in stretches long enough to be seen from kilometres off)
+        const broken = (back < 55 ? iceNotch(isl.seed, x) * smooth(55, 8, back) : 0) + (back < 150 ? 23 * Math.min(1, Math.max(0, 0.45 + 1.5 * gnoise(x / 165, 0.53, isl.seed + 1465) + 0.5 * gnoise(x / 61, 1.91, isl.seed + 1466))) * smooth(150, 25, back) : 0);
         return (q > 1 ? y - (pt.d - pt.w) * 0.7 : y) - broken;
     };
 }
