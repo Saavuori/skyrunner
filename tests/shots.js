@@ -574,6 +574,19 @@ const SCENES = [
     { name: "323-high-zebra-22m", run: () => SH.herd("zebra", -1800, 300, 22, 7, { key: "highshade", from: 0.7 }) },
     { name: "323-high-zebra-60m", run: () => SH.herd("zebra", -1800, 300, 60, 18, { key: "highshade", from: 0.7 }) },
     { name: "323-high-zebra-150m", run: () => SH.herd("zebra", -1800, 300, 150, 45, { key: "highshade", from: 0.7 }) },
+    // Highshade's river horses: gaping (all set to call, then 1.6 s on), and rushing into the deep from a low pass
+    { name: "330-high-hippo-gape", run: async () => {
+        await SH.herd("hippo", 360, 410, 24, 8, { key: "highshade", from: 0.7, secs: 2 });
+        const W = __sky.epic.EL.views.get("highshade").creatures.W;
+        for (const a of W.agents) if (a.id === "hippo") a.cry = 0.05 + a.lag * 0.4;
+        for (let i = 0; i < 110; i++) { SH.step(); if (i % 6 === 0) await new Promise(r => setTimeout(r, 4)); }
+    } },
+    { name: "331-high-hippo-rush", run: async () => {
+        await SH.herd("hippo", 360, 410, 45, 18, { key: "highshade", from: 0.7, secs: 1 });
+        const s = __sky, st = s.st, E = s.epic.epicIsle("highshade"), y = E.C.water(360, 410) + 30;
+        for (let i = 0; i < 60 * 6; i++) { const t = i / 60; st.pos.set(E.X + 260 + 34 * t, y, E.Z + 410); st.vel.set(34, 0, 0); st.wheels = 0; st.parked = false; st.airT = 10; st.rpm = st.thr = 0.8; s.state = "fly"; SH.frames(1); if (i % 6 === 0) await new Promise(r => setTimeout(r, 3)); }
+        SH.quiet();
+    } },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
