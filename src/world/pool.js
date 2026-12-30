@@ -4,9 +4,11 @@ import * as THREE from "three";
 
 // shape: the kind's geometry (copied); attrs: [[name, size]]; cap: the most that are drawn
 export function makePool(group, shape, material, attrs, cap, { order = 0, shadow = null } = {}) {
+    // (the buffers are of the plain kind: three.js sends a "dynamic" one whole to the card in every frame it is drawn,
+    // changed or not, which was most of what the lagoon cost the processor)
     const g = new THREE.InstancedBufferGeometry();
     for (const k in shape.attributes) g.setAttribute(k, shape.attributes[k].clone()); if (shape.index) g.setIndex(shape.index.clone());
-    for (const [name, size] of attrs) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size).setUsage(THREE.DynamicDrawUsage));
+    for (const [name, size] of attrs) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size));
     g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     const meshes = [material, shadow].filter(Boolean).map((m, i) => { const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.visible = false; me.renderOrder = i ? -1 : order; group.add(me); return me; });
     return {
