@@ -15,13 +15,15 @@ Every animal in the game and every one planned. Keep it true: a row is **live** 
 | Mantas, spotted rays, turtles, reef sharks, a whale shark, terns | Stillwater | live | over the reef |
 | Hammerhead sharks | Stillwater | live | off the reef |
 | Hippos, elephants, giraffes, zebras | Highshade | planned | |
-| Wild boars with their young, bats | Lanternwell | planned | the grass; the cave at sunset |
+| Wild boars with their young | Lanternwell | live | the meadows off both ends of the strip and toward the well |
+| Bats | Lanternwell | live | out of the great well at dusk |
 | Flamingos | Palesand | live | the White Pan, the lagoons' shallows |
-| Camels | Palesand | planned | the dunes |
+| Camels | Palesand | live | the flats south of the White Pan, and in file along a crest |
 | Flamingos | Skyglass | live | standing in long bands at The Other Leg |
-| Wild horses | Skyglass | planned | the salt mirror |
+| Wild horses | Skyglass | live | on the salt by the eastern rim and the southern shore |
 | Giant tortoises, sea lions | Emberhorn | planned | |
-| Mountain goats, eagles | Hacklestone | planned | |
+| Eagles | Hacklestone | live | over the blades and round the great tooth |
+| Mountain goats | Hacklestone | planned (the model is made) | |
 | Seabirds, monkeys | Stone Choir | planned | |
 | Flying fish | open sea | live | |
 

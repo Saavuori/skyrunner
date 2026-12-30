@@ -75,7 +75,11 @@ export const VIEW = {
             // (vents: [x, z, how far round it the sulphur lies], round the crater's lip; springs: [x, z, the water's level, how far out
             // to look for its shore], a rim of sinter round it)
             vents: [[-330, 90, 62], [-285, 215, 40], [-215, -300, 70], [200, -290, 55], [390, 40, 62], [260, -430, 44], [-440, -250, 74]],
-            springs: [[-2150, 1250, 150, 76]] },
+            springs: [[-2150, 1250, 150, 76]],
+            // (fields: young lava [x, z, how far, how young (1 glows in its cracks at dusk)]; fumaroles: [x, z, how far]; delta:
+            // the black sand fan; shelves: flat black rock at the sea, [x, z])
+            fields: [[850, 2350, 390, 1], [2300, 1500, 410, 0]], fumaroles: [[2100, 2900, 200], [-2800, 180, 180]], delta: [520, 4220, 430], apex: [430, 3900],
+            shelves: [[3842, 336], [1313, -3608]] },
         // (seam: a crack that glows at night, a path [x, z, half its width])
         seam: [[1080, -40, 4], [1290, 10], [1500, -20], [1700, 40], [1900, 20]],
         props: [{ model: "cargo_coaster", at: [-1525, 3620], hdg: 62, y: 0.6, tilt: [0, 7] }, { model: "chapel", at: [3000, 1480], hdg: 210, y: -4.2 }, { model: "house_tin_cottage", at: [-338, 1026], hdg: 120 }, { model: "drums_cluster", at: [-324, 1040], hdg: 20 }], tufts: { to: 420 }, strip: [58, 54, 52],
