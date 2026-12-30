@@ -451,7 +451,7 @@ export const ISLES = [
             { what: "prints", path: [[2080, 1980], [1960, 2200], [1790, 2400], [1580, 2530], [1330, 2600]], long: 4.6, stride: 15 },
             { what: "amber", at: [2750, 2690], r: 210, n: 150 },
             // (in the tar, at its level)
-            { what: "seep", at: [2120, 1700], r: 34, n: 520 }, { what: "seep", at: [2200, 1800], r: 20, n: 260 },
+            { what: "seep", at: [2120, 1700], r: 34, n: 900 }, { what: "seep", at: [2200, 1800], r: 20, n: 440 },
             { what: "bones", at: [2113, 1706], y: 60, hdg: 40, size: 6 }, { what: "bones", at: [2206, 1795], y: 60, hdg: 250, size: 3.4 },
         ],
         glow: [{ x: -2850, z: -1550, r: 95, n: 260 }, { x: -2850, z: -1550, r: 60, n: 160, trees: true }],

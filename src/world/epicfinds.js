@@ -75,14 +75,20 @@ function relicMesh(V) {
             for (const side of [-1, 1]) put(egg, at(0.2 * s + side * 0.19 * s, 0.34 * s, z - 0.3 * s, E(0, 0.3, 0), s * 0.08, s * 0.08, s * 0.1), [0.06, 0.045, 0.03]);
             for (const [px, pz, a, b] of [[1.2, -0.6, 1.2, 0.5], [-1.1, 1.4, -0.4, -0.9]]) { put(box, at(px * s, 0.08 * s, pz * s, E(0.12, a, b * 0.15), s * 0.11, s * 0.11, s * 1.1), bone()); for (const e of [-1, 1]) put(egg, at(px * s + Math.sin(a) * e * s * 0.55, 0.08 * s, pz * s + Math.cos(a) * e * s * 0.55, E(0, 0, 0), s * 0.14, s * 0.11, s * 0.14), bone()); }
         }
-        // round a tar pool the ground is no one colour: black splashes near it, plates of old tar gone brown, pale stones, dead grass
-        if (R.what === "seep") for (let i = 0; i < R.n; i++) {
-            const a = r() * 6.2832, k = r(), d = R.r * (1.02 + k * k * 1.5), x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, kind = r(), y = C.ground(x, z), q = lie(x, z, 0).multiply(new THREE.Quaternion().setFromAxisAngle(UP, r() * 6.2832));
-            const flat = (sx, sy, sz, dy = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y + dy, z), q, new THREE.Vector3(sx, sy, sz)), t = 0.7 + r() * 0.6;
-            if (kind < 0.38 - k * 0.3) put(floor, flat(0.4 + r() * r() * 3, 1, 0.3 + r() * r() * 2.4, 0.06 + r() * 0.02), [0.012 * t, 0.01 * t, 0.008 * t]);
-            else if (kind < 0.62) put(floor, flat(0.5 + r() * 2.2, 1, 0.4 + r() * 1.6, 0.04 + r() * 0.02), [0.1 * t, 0.062 * t, 0.03 * t]);
-            else if (kind < 0.8) { const s = 0.12 + r() * r() * 0.8; put(egg, flat(s, s * 0.6, s * (0.7 + r() * 0.6), s * 0.2), [0.24 * t, 0.2 * t, 0.14 * t]); }
-            else for (let j = 0; j < 4; j++) put(box, new THREE.Matrix4().compose(new THREE.Vector3(x + r() - 0.5, y + 0.25, z + r() - 0.5), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.1, r() * 3, (r() - 0.5) * 1.1)), new THREE.Vector3(0.05, 0.5 + r() * 0.4, 0.05)), [0.34 * t, 0.25 * t, 0.09 * t]);
+        // round a tar pool the ground is no one colour: ragged splashes of black near it, patches of old tar gone brown that run into one
+        // another in tongues, stones, tufts of dead grass
+        if (R.what === "seep") {
+            // (flat shapes with torn edges, a few of them, turned and stretched every way)
+            const torn = Array.from({ length: 5 }, () => { const g = new THREE.CircleGeometry(1, 17).rotateX(-Math.PI / 2), p = g.attributes.position; for (let v = 1; v < p.count - 1; v++) { const k = 0.35 + r() * r() * 1.5; p.setXYZ(v, p.getX(v) * k, 0, p.getZ(v) * k); } p.setXYZ(p.count - 1, p.getX(1), 0, p.getZ(1)); return g; });
+            for (let i = 0; i < R.n; i++) {
+                // (they lie in tongues that run out from the pool, not evenly round it)
+                const tongue = (i % 7) * 0.897 + L.indexOf(R), a = tongue + (r() - 0.5) * (r() < 0.6 ? 0.55 : 6.2832), k = r(), d = R.r * (0.98 + k * k * (0.7 + 0.8 * r())), x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, kind = r(), y = C.ground(x, z), q = lie(x, z, 0).multiply(new THREE.Quaternion().setFromAxisAngle(UP, r() * 6.2832));
+                const flat = (sx, sy, sz, dy = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y + dy, z), q, new THREE.Vector3(sx, sy, sz)), t = 0.7 + r() * 0.6, shape = torn[i % 5];
+                if (kind < 0.42 - k * 0.3) put(shape, flat(0.3 + r() * r() * 2.6, 1, 0.2 + r() * r() * 1.4, 0.06 + r() * 0.03), [0.012 * t, 0.01 * t, 0.008 * t]);
+                else if (kind < 0.68) put(shape, flat(0.5 + r() * 2.6, 1, 0.25 + r() * 1.1, 0.03 + r() * 0.02), [0.05 * t, 0.036 * t, 0.019 * t]);
+                else if (kind < 0.8) { const s = 0.1 + r() * r() * 0.6; put(egg, flat(s, s * 0.6, s * (0.7 + r() * 0.6), s * 0.2), [0.14 * t, 0.12 * t, 0.085 * t]); }
+                else for (let j = 0; j < 5; j++) put(box, new THREE.Matrix4().compose(new THREE.Vector3(x + (r() - 0.5) * 0.8, y + 0.22, z + (r() - 0.5) * 0.8), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.1, r() * 3, (r() - 0.5) * 1.1)), new THREE.Vector3(0.05, 0.4 + r() * 0.4, 0.05)), [0.24 * t, 0.18 * t, 0.07 * t]);
+            }
         }
         if (R.what === "nests") for (let i = 0, k = 0; i < R.n && k < 600; k++) {
             const a = i * 2.4 + r() * 0.5, d = Math.sqrt((i + 0.6) / R.n) * R.r, x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, s = 1.7 + r() * 0.5, y = C.ground(x, z), q = lie(x, z, r() * 6); i++;

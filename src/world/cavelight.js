@@ -161,7 +161,7 @@ function stones(V, lightAtPoint) {
     const me = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
     list.forEach(([x, y, z, turn, a, b, c, l], i) => {
         me.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(turn * 0.3, turn, turn * 0.2)), new THREE.Vector3(a, b, c)));
-        const k = (0.6 + r(i, 9) * 0.7) * (0.25 + l); me.setColorAt(i, col.setRGB(0.1 * k, 0.085 * k, 0.062 * k));
+        const k = (0.6 + r(i, 9) * 0.7) * (0.25 + l); me.setColorAt(i, col.setRGB(0.055 * k, 0.047 * k, 0.035 * k));
     });
     me.position.set(V.isle.X, 0, V.isle.Z); me.name = "stones"; me.computeBoundingSphere(); return me;
 }
