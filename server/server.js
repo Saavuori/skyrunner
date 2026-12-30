@@ -38,14 +38,16 @@ export function start(options = {}) {
 
     // the outgoing allowance: filled at the ceiling's rate, at most a second's worth held
     let budget = ceiling, filled = Date.now(), sent = 0, held = 0;
-    function spend(bytes) {
+    // (owing: who joins and leaves must be told, so those messages may run up to a second's worth into debt, which the
+    // snapshots then wait out)
+    function spend(bytes, owing = 0) {
         const now = Date.now();
         budget = Math.min(ceiling, budget + (now - filled) / 1000 * ceiling); filled = now;
-        if (budget < bytes) { held++; return false; }
+        if (budget - bytes < -owing) { held++; return false; }
         budget -= bytes; sent += bytes;
         return true;
     }
-    const send = (p, b) => { if (spend(b.length + FRAMING)) p.ws.send(b); else p.ws.close(1013, "busy"); };
+    const send = (p, b) => { if (spend(b.length + FRAMING, ceiling)) p.ws.send(b); else p.ws.close(1013, "busy"); };
 
     // (with no list set, only pages served from this computer)
     const allowed = origin => origins.length ? origins.includes(origin) : !origin || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
@@ -78,8 +80,8 @@ export function start(options = {}) {
         const [a, b, c] = [m[2], m[3], m[4]];
         if (a >= NAME[0] || b >= NAME[1] || c >= NAME[2] || m[5] >= PLANES) return p.ws.close(BAD, "bad hello");
         const first = !p.look, now = Date.now();
-        // (a new look at most twice a second: each one is told to everybody)
-        if (!first && now - p.lookAt < 500) return;
+        // (a new look once in 3 s at most: each one is told to everybody)
+        if (!first && now - p.lookAt < 3000) return;
         p.lookAt = now;
         p.look = Buffer.from(m.subarray(2, 10));
         if (first) {
