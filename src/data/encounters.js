@@ -32,8 +32,6 @@ export const ENCOUNTERS = {
     grand: ["blank"],     // one kind at a time there, in turn, as written: the great ones first
     least_px: 24,         // what an animal must cover where it will be met (px at 1440 lines)
     isles: {
-        // (no herds to bring over these woods: the birds go up from the crowns, world/birdflocks.js)
-        lanternwell: {}, blank: {},
         veilcrown: {
             stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford", "narrow"] },
             buffalo: { pool: [30, 30], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "crescent", "dust"], place: ["open", "ford"] },
