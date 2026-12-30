@@ -11,7 +11,7 @@ import { tier } from "../render/tier.js";
 import { noiseTex, seaU } from "../render/sea.js";
 import { sunkLight, underWater } from "../render/clearwater.js";
 import { CLEAR, FLOOR, HEADS } from "../data/reef.js";
-import { dcos, dsin, gnoise, hash2, u01 } from "./dmath.js";
+import { dcos, dsin, gnoise, hash2, hypot, u01 } from "./dmath.js";
 import { coralAt, grassAt } from "./reefmask.js";
 
 // ----- the shapes, about a metre across and a metre high, their colour's light and shade in the vertices -----
@@ -33,8 +33,8 @@ function builder() {
 function boulder(seed) {
     const B = builder(), R = 7, S = 11;
     const at = (j, i) => {
-        const v = j / R, a = i % S / S * TAU, bump = 1 + 0.45 * gnoise(a * 2.2, v * 5, seed) + 0.2 * gnoise(a * 6, v * 13, seed + 1), r = 0.55 * Math.sin(v * Math.PI * 0.55 + 0.12) * bump;
-        return [[Math.cos(a) * r, (1 - v) * 0.85 * bump - 0.08, Math.sin(a) * r], 0.55 + 0.75 * (1 - v) + 0.5 * gnoise(a * 7, v * 11, seed + 2)];
+        const v = j / R, a = i % S / S * TAU, bump = 1 + 0.45 * gnoise(a * 2.2, v * 5, seed) + 0.2 * gnoise(a * 6, v * 13, seed + 1), r = 0.55 * dsin(v * Math.PI * 0.55 + 0.12) * bump;
+        return [[dcos(a) * r, (1 - v) * 0.85 * bump - 0.08, dsin(a) * r], 0.55 + 0.75 * (1 - v) + 0.5 * gnoise(a * 7, v * 11, seed + 2)];
     };
     for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) {
         const [a, ka] = at(j, i), [b, kb] = at(j, i + 1), [c, kc] = at(j + 1, i), [d, kd] = at(j + 1, i + 1);
@@ -45,12 +45,12 @@ function boulder(seed) {
 // a flat table on a short foot, its rim ragged
 function table(seed) {
     const B = builder(), S = 14;
-    const rim = i => { const a = i % S / S * TAU, r = 0.7 * (1 + 0.5 * gnoise(a * 2.5, 0.5, seed)); return [Math.cos(a) * r, 0.62 + 0.1 * gnoise(a * 3, 1.5, seed), Math.sin(a) * r]; };
+    const rim = i => { const a = i % S / S * TAU, r = 0.7 * (1 + 0.5 * gnoise(a * 2.5, 0.5, seed)); return [dcos(a) * r, 0.62 + 0.1 * gnoise(a * 3, 1.5, seed), dsin(a) * r]; };
     for (let i = 0; i < S; i++) {
         const a = rim(i), b = rim(i + 1), top = [0, 0.74, 0], under = [0, 0.45, 0];
         B.tri(top, b, a, 1.05, 1.35, 1.35); B.tri(under, a, b, 0.35, 0.6, 0.6);
     }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = (i + 1) / 6 * TAU, p = (t, r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; B.tri(p(a, 0.2, -0.1), p(a, 0.11, 0.55), p(b, 0.2, -0.1), 0.4, 0.5, 0.4); B.tri(p(b, 0.2, -0.1), p(a, 0.11, 0.55), p(b, 0.11, 0.55), 0.4, 0.5, 0.5); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = (i + 1) / 6 * TAU, p = (t, r, y) => [dcos(t) * r, y, dsin(t) * r]; B.tri(p(a, 0.2, -0.1), p(a, 0.11, 0.55), p(b, 0.2, -0.1), 0.4, 0.5, 0.4); B.tri(p(b, 0.2, -0.1), p(a, 0.11, 0.55), p(b, 0.11, 0.55), 0.4, 0.5, 0.5); }
     return B.geometry();
 }
 // a thicket of branches, pale at their tips
@@ -58,14 +58,14 @@ function branching(seed) {
     const B = builder(), U = i => u01(hash2(seed, i, 6131));
     const limb = (p, q, r0, r1, k0, k1) => {
         const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), s = new THREE.Vector3(1, 0, 0).cross(d).normalize(), t = d.clone().cross(s);
-        const ring = (c, r, j) => { const a = j / 4 * TAU; return [c[0] + (s.x * Math.cos(a) + t.x * Math.sin(a)) * r, c[1] + (s.y * Math.cos(a) + t.y * Math.sin(a)) * r, c[2] + (s.z * Math.cos(a) + t.z * Math.sin(a)) * r]; };
+        const ring = (c, r, j) => { const a = j / 4 * TAU; return [c[0] + (s.x * dcos(a) + t.x * dsin(a)) * r, c[1] + (s.y * dcos(a) + t.y * dsin(a)) * r, c[2] + (s.z * dcos(a) + t.z * dsin(a)) * r]; };
         for (let j = 0; j < 4; j++) { const a = ring(p, r0, j), b = ring(p, r0, j + 1), c = ring(q, r1, j), e = ring(q, r1, j + 1); B.tri(a, b, c, k0, k0, k1); B.tri(b, e, c, k0, k1, k1); }
     };
     for (let i = 0; i < 9; i++) {
-        const a = i / 9 * TAU + U(i), out = 0.18 + 0.4 * U(20 + i), h = 0.45 + 0.5 * U(40 + i), m = [Math.cos(a) * out * 0.7, h * 0.55, Math.sin(a) * out * 0.7];
-        limb([Math.cos(a) * 0.08, -0.08, Math.sin(a) * 0.08], m, 0.075, 0.05, 0.45, 0.9);
-        limb(m, [Math.cos(a + 0.4) * out, h, Math.sin(a + 0.4) * out], 0.05, 0.028, 0.9, 1.8);
-        limb(m, [Math.cos(a - 0.5) * out * 1.15, h * 0.82, Math.sin(a - 0.5) * out * 1.15], 0.04, 0.022, 0.9, 1.7);
+        const a = i / 9 * TAU + U(i), out = 0.18 + 0.4 * U(20 + i), h = 0.45 + 0.5 * U(40 + i), m = [dcos(a) * out * 0.7, h * 0.55, dsin(a) * out * 0.7];
+        limb([dcos(a) * 0.08, -0.08, dsin(a) * 0.08], m, 0.075, 0.05, 0.45, 0.9);
+        limb(m, [dcos(a + 0.4) * out, h, dsin(a + 0.4) * out], 0.05, 0.028, 0.9, 1.8);
+        limb(m, [dcos(a - 0.5) * out * 1.15, h * 0.82, dsin(a - 0.5) * out * 1.15], 0.04, 0.022, 0.9, 1.7);
     }
     return B.geometry();
 }
@@ -73,8 +73,8 @@ function branching(seed) {
 function fan(seed) {
     const B = builder(), U = i => u01(hash2(seed, i, 6133)), S = 8;
     for (let k = 0; k < 3; k++) {
-        const t = k / 3 * Math.PI + U(k), c = Math.cos(t), s = Math.sin(t), off = (U(10 + k) - 0.5) * 0.5, h = 0.6 + 0.4 * U(20 + k);
-        const p = i => { const a = -1.25 + 2.5 * i / S, r = h * (1 + 0.25 * gnoise(i * 0.9, k, seed)), x = Math.sin(a) * r * 0.6, y = Math.cos(a) * r; return [c * x - s * off, y, s * x + c * off]; };
+        const t = k / 3 * Math.PI + U(k), c = dcos(t), s = dsin(t), off = (U(10 + k) - 0.5) * 0.5, h = 0.6 + 0.4 * U(20 + k);
+        const p = i => { const a = -1.25 + 2.5 * i / S, r = h * (1 + 0.25 * gnoise(i * 0.9, k, seed)), x = dsin(a) * r * 0.6, y = dcos(a) * r; return [c * x - s * off, y, s * x + c * off]; };
         const foot = [-s * off, -0.05, c * off];
         for (let i = 0; i < S; i++) { const a = p(i), b = p(i + 1); B.tri(foot, a, b, 0.5, 1.3, 1.3); B.tri(foot, b, a, 0.5, 1.3, 1.3); }
     }
@@ -84,7 +84,7 @@ function fan(seed) {
 function tuft(seed) {
     const B = builder(), U = i => u01(hash2(seed, i, 6137));
     for (let i = 0; i < 14; i++) {
-        const a = U(i) * TAU, r = 0.5 * Math.sqrt(U(20 + i)), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.45 + 0.55 * U(40 + i), lean = 0.3 * U(60 + i), w = 0.035, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
+        const a = U(i) * TAU, r = 0.5 * Math.sqrt(U(20 + i)), x = dcos(a) * r, z = dsin(a) * r, h = 0.45 + 0.55 * U(40 + i), lean = 0.3 * U(60 + i), w = 0.035, lx = dcos(a) * lean, lz = dsin(a) * lean;
         const p = [x - w, -0.05, z], q = [x + w, -0.05, z], m = [x + lx * 0.4 - w, h * 0.6, z + lz * 0.4], n = [x + lx * 0.4 + w, h * 0.6, z + lz * 0.4], e = [x + lx, h, z + lz];
         for (const [a1, b1, c1, k] of [[p, q, m, [0.5, 0.5, 1]], [q, n, m, [0.5, 1, 1]], [m, n, e, [1, 1, 1.5]]]) { B.tri(a1, b1, c1, ...k); B.tri(a1, c1, b1, k[0], k[2], k[1]); }
     }
@@ -120,7 +120,7 @@ function make() {
         // (the light on their tops)
         const skin = attribute("aTint", "vec3").mul(attribute("aShade", "float")).mul(P.y.clamp(0, 1).mul(0.7).add(0.75));
         m.colorNode = vec4(skin, 1);
-        sunkLight(m, skin, positionWorld);
+        sunkLight(m, positionWorld);
         m.afterLight = lit => underWater(lit, positionWorld);
         m.side = K.colours ? THREE.FrontSide : THREE.DoubleSide;
         const me = new THREE.Mesh(g, m); me.name = "reef heads " + k; me.frustumCulled = false; me.receiveShadow = true; me.visible = false;
@@ -176,7 +176,7 @@ export function reefFrame(isle, cam) {
     last = key;
     const list = [], reach = far + C;
     for (let cj = Math.floor((z - reach) / C); cj <= Math.floor((z + reach) / C); cj++) for (let ci = Math.floor((x - reach) / C); ci <= Math.floor((x + reach) / C); ci++) {
-        const d = Math.hypot((ci + 0.5) * C - x, (cj + 0.5) * C - z); if (d < far + C * 0.71) list.push([d, ci, cj]);
+        const d = hypot((ci + 0.5) * C - x, (cj + 0.5) * C - z); if (d < far + C * 0.71) list.push([d, ci, cj]);
     }
     list.sort((a, b) => a[0] - b[0]);
     // (a few new squares a frame, the nearest first: the far ones are next to nothing high anyway)

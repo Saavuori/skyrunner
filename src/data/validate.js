@@ -1134,6 +1134,7 @@ export function validateContent(C = CONTENT) {
         for (const [t, v] of Object.entries(HEADS.far)) num(`reef.HEADS.far.${t}`, v, 0, 600);
         num("reef.HEADS.every", HEADS.every, 1.5, 12); num("reef.HEADS.tall", HEADS.tall, 0.2, 1); num("reef.HEADS.under", HEADS.under, 0.1, 1); num("reef.HEADS.cell", HEADS.cell, 16, 128);
         num("reef.ROCK.calm", ROCK.calm, 2, 40); num("reef.ROCK.least", ROCK.least, 0, 1); num("reef.ROCK.reach", ROCK.reach, ROCK.calm, 60);
+        for (const I of (C.epic && C.epic.ISLES) || []) if (I.seabed) for (const k of ["sand", "wet", "patch"]) light(`epic.${I.key}.seabed.${k}`, I.seabed[k]);
         for (const I of (C.epic && C.epic.ISLES) || []) if (I.reef) {
             const w = `epic.${I.key}.reef`;
             (I.reef.bare || []).forEach((b, i) => { num(`${w}.bare[${i}].x`, b[0], -I.R, I.R); num(`${w}.bare[${i}].z`, b[1], -I.R, I.R); num(`${w}.bare[${i}].r`, b[2], 10, 600); if (b[3] !== undefined) num(`${w}.bare[${i}].k`, b[3], 0, 1); });
@@ -1171,6 +1172,10 @@ export function validateContent(C = CONTENT) {
         const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
         if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
         if (v.strip && !(v.strip.length === 3 && v.strip.every(c => c >= 0 && c <= 255))) bad(`${w}.strip`, "must be three numbers from 0 to 255");
+        if (v.runway) {
+            for (const c of ["base", "patch", "stone", "rut"]) if (!/^#[0-9a-f]{6}$/i.test(v.runway[c])) bad(`${w}.runway.${c}`, "must be a colour");
+            num(`${w}.runway.stones`, v.runway.stones, 0, 1);
+        }
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
         for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }
     }

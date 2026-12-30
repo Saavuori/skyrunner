@@ -3,7 +3,7 @@
 // rocks (world/epicground.js), the coral on it (world/reefheads.js) and what swims there (underWater). Over those islands the
 // sea itself (render/sea.js) is glass: it adds the sky it mirrors, its glitter and its foam, and nothing else.
 import * as THREE from "three";
-import { abs, atan, int, ivec2, textureLoad, clamp, cameraPosition, dot, exp, float, floor as floorN, fract, length, luminance, max, min, mix, pow, sin, smoothstep, sqrt, texture, vec2, vec3, vec4, uv } from "three/tsl";
+import { abs, atan, diffuseColor, int, ivec2, textureLoad, clamp, cameraPosition, dot, exp, float, floor as floorN, fract, length, luminance, max, min, mix, pow, sin, smoothstep, sqrt, texture, vec2, vec3, vec4, uv } from "three/tsl";
 import { uniform, uniformArray } from "./uniforms.js";
 import { CLEAR, FLOOR, ROCK } from "../data/reef.js";
 import { lightU } from "./sky.js";
@@ -42,10 +42,11 @@ export function clearColour(albedo, d, light) {
 // The floor under water is lit from all round by what the water scatters, so a shadow falling on it (a rock's, the
 // aircraft's) is turquoise-dark and no black or violet mat, and its edge wavers with the waves. For a material drawn under
 // water: (colour: its albedo) emissiveNode and where its shadow is looked up
-export function sunkLight(m, albedo, W) {
+export function sunkLight(m, W) {
     const sunk = smoothstep(0, 1.6, W.y.negate()), t = seaU.uTime;
-    m.emissiveNode = albedo.mul(vec3(1.2, 1, 0.84)).mul(sunk).mul(luminance(lightU.uFlat)).mul(0.44);
-    m.colorNode = vec4(vec3(m.colorNode).mul(sunk.mul(-0.36).add(1)), 1);
+    // (from the colour the material has worked out already: its colour node is not to be read a second time, for that left the
+    // normals it sets unset, and steep ground went black)
+    m.emissiveNode = diffuseColor.rgb.mul(vec3(1.2, 1, 0.84)).mul(sunk).mul(luminance(lightU.uFlat)).mul(0.2);
     const w = texture(noiseTex, W.xz.div(61).add(vec2(t.mul(0.017), t.mul(0.011)))).rg, w2 = texture(noiseTex, W.xz.div(17).sub(vec2(t.mul(0.023), t.mul(-0.019)))).gr;
     const off = w.sub(0.5).mul(5).add(w2.sub(0.5).mul(2.2)).mul(sunk).mul(W.y.negate().mul(0.12).add(0.7));
     // (near a rock the sun's shadow map is stepped over, towards the sun: its hard outline would lie there as a mat; the
@@ -74,7 +75,7 @@ function rockShade(W) {
 // The albedo of a warm island's bed at Q (the island's own metres), d deep: rippled sand with patches, coral where
 // world/reefmask.js says (the same sums), sea grass, rubble on the outer flat. R: the island's `reef` data, or null (sand and
 // patches alone). Returns { albedo, bump }.
-export function floorPaint(R, Q, d, W, simple = false) {
+export function floorPaint(R, Q, d, W, simple = false, bed = FLOOR) {
     const shut = rockShade(W).mul(smoothstep(0.1, 0.9, d)).oneMinus();
     const dist = length(cameraPosition.sub(W)), t = seaU.uTime;
     const n = (k, o = 0) => texture(noiseTex, Q.div(k).add(o));
@@ -88,9 +89,9 @@ export function floorPaint(R, Q, d, W, simple = false) {
     // ripples across the wind, some 0.8 m apart, wandering; faint from far off
     const across = P.x.mul(0.83).add(P.y.mul(0.56)), phase = across.mul(7.4).add(a11.r.mul(9)).add(a41.g.mul(14)), rip = sin(phase).toVar();
     const ripK = ss(140, 25, dist).mul(ss(0.2, 0.9, d)).mul(a41.r.mul(0.8).add(0.5));
-    let c = V3(FLOOR.sand).mul(a11.r.sub(0.5).mul(0.3).add(1)).mul(a3.g.sub(0.5).mul(0.22).mul(ss(90, 20, dist)).add(1)).mul(rip.mul(0.11).mul(ripK).add(1));
-    c = mix(c, V3(FLOOR.patch), ss(0.54, 0.68, a41.r.add(a11.g.sub(0.5).mul(0.5))).mul(0.75));
-    c = mix(c, V3(FLOOR.wet), ss(0.25, 0, d));
+    let c = V3(bed.sand).mul(a11.r.sub(0.5).mul(0.3).add(1)).mul(a3.g.sub(0.5).mul(0.22).mul(ss(90, 20, dist)).add(1)).mul(rip.mul(0.11).mul(ripK).add(1));
+    c = mix(c, V3(bed.patch), ss(0.54, 0.68, a41.r.add(a11.g.sub(0.5).mul(0.5))).mul(0.75));
+    c = mix(c, V3(bed.wet), ss(0.25, 0, d));
     let bump = vec3(0.83, 0, 0.56).mul(sin(phase.add(1.57)).mul(ripK).mul(0.16));
     // keep-clear places
     let bare = float(0);
@@ -112,7 +113,7 @@ export function floorPaint(R, Q, d, W, simple = false) {
         const ragged = v.add(a3.r.sub(0.5).mul(0.1)).add(a11.g.sub(0.5).mul(0.06));
         const coral = ss(H.from, H.to, ragged).mul(deep).mul(open).toVar();
         // a halo of bare pale sand round each garden, as the grazing fish leave
-        c = mix(c, V3(FLOOR.sand).mul(1.12), ss(H.from - 0.07, H.from - 0.01, ragged).mul(coral.oneMinus()).mul(deep).mul(0.6));
+        c = mix(c, V3(bed.sand).mul(1.12), ss(H.from - 0.07, H.from - 0.01, ragged).mul(coral.oneMinus()).mul(deep).mul(0.6));
         // the coral's own colours, from patch to patch, lumpy with light and shade
         const pick = at(71, 0.19), pick2 = simple ? a11 : at(37, 0.53, true), lump = simple ? a3 : at(17, 0.11), knob = simple ? a3 : at(29, 0.71, true);
         let k = mix(V3(FLOOR.coral[0]), V3(FLOOR.coral[1]), ss(0.47, 0.55, pick.r));
@@ -139,16 +140,17 @@ export function floorPaint(R, Q, d, W, simple = false) {
 const G = [new THREE.Vector4(), new THREE.Vector4()];
 export const glassU = uniformArray(G);
 export function seaGlass(list) {
-    for (let i = 0; i < 2; i++) { const V = list[i]; if (V) G[i].set(V.isle.X, V.isle.Z, V.isle.D.R, V.glass); else G[i].set(0, 0, 1, 0); }
+    for (let i = 0; i < 2; i++) { const V = list[i]; if (V) G[i].set(V.isle.X, V.isle.Z, V.isle.D.R * (V.isle.D.relief[0].op === "atoll" ? 1 : -1), V.glass); else G[i].set(0, 0, 1, 0); }
 }
 // how clear the sea is at world (x, z) p (0..1), and (in y) how far out across its island that is (0 at the middle)
 export function glassAt(p) {
-    let g = float(0), out = float(1);
+    // (deep: a high island, off whose coast the sea is opaque again where it is deep; an atoll's is not, for its blue hole)
+    let g = float(0), out = float(1), deep = float(0);
     for (let i = 0; i < 2; i++) {
-        const v = glassU.element(i), r = length(p.sub(v.xy)).div(v.z), k = ss(0.93, 0.85, r).mul(v.w);
-        out = k.greaterThan(g).select(r, out); g = max(g, k);
+        const v = glassU.element(i), r = length(p.sub(v.xy)).div(abs(v.z)), k = ss(0.93, 0.85, r).mul(v.w);
+        out = k.greaterThan(g).select(r, out); deep = k.greaterThan(g).select(v.z.lessThan(0).select(float(1), float(0)), deep); g = max(g, k);
     }
-    return { g, out };
+    return { g, out, deep };
 }
 
 // ---------- the reef's edge ----------
