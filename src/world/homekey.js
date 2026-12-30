@@ -396,7 +396,7 @@ function reef(is, low) {
 function reefMoves(cam, dt) {
     const Q = H.reef, [x, z] = REEF.at, d = hypot(cam.x - x, cam.z - z), on = atHome() && d < Q.far;
     Q.group.visible = on;
-    Q.life.frame(cam, on);
+    Q.life.frame(cam, on, dt);
     seaPatch(x, z, REEF.r, on ? 1 : 0);
     if (!on) return;
     Q.V.near = Math.max(0, d - REEF.r);

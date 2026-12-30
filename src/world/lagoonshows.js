@@ -141,7 +141,7 @@ function foamMaterial(S) {
     m.positionNode = p.mul(B.x.mul(k.mul(1.3).add(0.35))).add(at).add(vec3(0, 0.12, 0));
     // (a ring: clear in its middle)
     const d = varying(length(vec3(p.x, 0, p.z)));
-    m.colorNode = vec4(0.96, 0.99, 1, smoothstep(1, 0.85, d).mul(smoothstep(0.3, 0.6, d)).mul(k.oneMinus()).mul(0.9).mul(there(S)));
+    m.colorNode = vec4(0.96, 0.99, 1, smoothstep(1, 0.55, d).mul(smoothstep(0, 0.7, d).mul(0.6).add(0.4)).mul(k.oneMinus()).mul(0.7).mul(there(S)));
     return m;
 }
 // the wake a swimmer leaves: flecks where it was a moment ago. aA: the swimmer's place; aB: how long ago (s), size
@@ -227,8 +227,8 @@ function buildShow(kind, L) {
     // (dolphins: four, one behind another, so that one or two are always in the air)
     if (kind === "dolphins") {
         const pod = list(4, i => ({ x: (i & 1 ? 1 : -1) * (1.5 + i * 0.7), y: 6 - i * 4.5, delay: i * 0.45, period: 1.8, far: 5, high: 2.5 + r() * 0.5, size: 0.85 + r() * 0.08, way: 0 }));
-        leapers("dolphin", pod, 1.15, { bend: 0.16, grow: true }, 18, 3);
-        add("disc", wakeMaterial(S), pod.length * 16, AB, i => { const q = pod[i >> 4], k = i & 15; return [[q.x, q.y, 0, 1], [k * 0.045, 0.75 - k * 0.025, 0, 0]]; });
+        leapers("dolphin", pod, 1.15, { bend: 0.16, grow: true }, 18, 2);
+        add("disc", wakeMaterial(S), pod.length * 16, AB, i => { const q = pod[i >> 4], k = i & 15; return [[q.x, q.y, 0, 1], [k * 0.045, 1.15 - k * 0.04, 0, 0]]; });
     }
     if (kind === "burst") leapers("fish", list(120, i => ({ x: (r() - 0.5) * 9, y: i * 0.9 - 54, delay: i * 0.018 + r() * 0.25, period: 3.4, far: 5 + r() * 4, high: 1.2 + r() * 1.8, size: 1.2 + r() * 0.3, way: (r() - 0.5) * 0.5 })), 0.9, {}, 3, 1.6);
     if (kind === "boil") {
@@ -302,7 +302,7 @@ export function lagoonShows(L) {
     const group = new THREE.Group(); group.name = "lagoon shows"; group.position.set(L.X, 0, L.Z); scene.add(group);
     const bank = bankMaterial(false), heap = bankMaterial(true), banks = makePools(kind => makePool(group, shape(kind), kind === "ground" ? heap : bank, [["aA", 4], ["aB", 4], ["aTint", 4]], 14000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
     const director = makeEncounters({ herds: [], pool: () => null, release() {}, run() {}, summon: () => null }, L.key, { ground: L.ground, woods: () => 0, places: [] }, { seed: (Math.random() * 1e9) | 0 });
-    let turn = 0, last = 0, warming = null;
+    let turn = 0, clock = 0, warming = null;
     const look = new THREE.Vector3();
     const V = {
         key: L.key, group, log: [],
@@ -320,7 +320,7 @@ export function lagoonShows(L) {
                 for (let go = 0; go < 24 && !(best && (!show.race || best.end > race)); go++) {
                     const sign = go & 1 ? -1 : 1, wide = show.side[0] + r() * (show.side[1] - show.side[0]);
                     const mantas = show.kind === "mantas";
-                    const side = sign * (show.race ? 32 + r() * 12 : mantas ? 10 + r() * 20 : high * wide), ahead = show.race ? 44 + r() * 14 : mantas ? v * 2.8 + 80 + r() * 15 : v * (5 + r() * 4);
+                    const side = sign * (show.race ? 30 + r() * 8 : mantas ? 28 + r() * 17 : high * wide), ahead = show.race ? 40 + r() * 10 : mantas ? v * 2.8 + 80 + r() * 15 : v * (5 + r() * 4);
                     const x = P.x + dx * ahead - dz * side, z = P.z + dz * ahead + dx * side;
                     if (!show.race) {
                         if (deep(x - dx * 20, z - dz * 20, show.deep) && deep(x, z, show.deep) && deep(x + dx * 40, z + dz * 40, show.deep * 0.8)) best = { x, z, v: 0, end: 1e6, h: Math.atan2(dx, dz), race: 10, turn: 0 };
@@ -341,11 +341,12 @@ export function lagoonShows(L) {
             }
             return false;
         },
-        frame(cam, on = true) {
+        // dt: the game's step (nought while it is paused: nothing runs on)
+        time: () => T.value,
+        frame(cam, on = true, dt = 0) {
             group.visible = on; if (!on) { if (current === V) current = null; return; }
             current = V;
-            const now = performance.now() / 1000, dt = Math.min(0.1, last ? now - last : 0.016); last = now;
-            T.value = now % 3600;
+            clock = (clock + dt) % 3600; T.value = clock;
             // (made while the aircraft stands: each meeting and each flock drawn once, a long way off the lagoon)
             if (warming === null) {
                 warming = st.parked ? 4 : 0;

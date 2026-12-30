@@ -228,7 +228,7 @@ export function lagoonView(L) {
         return makePool(group, disc, mats.disc, [["aAt", 4]], most.disc, { order: -1 });
     }
     const view = makePools(make), look = new THREE.Vector3();
-    let warming = null;
+    let warming = null, clock = 0;
     const part = (cell, pool, far, n, data, near) => cell.parts.push({ pool, far, n, data, near });
     const by = (list, key) => { const out = new Map(); for (const q of list) (out.get(q[key]) || out.set(q[key], []).get(q[key])).push(q); return out; };
     function* small(cell, i, j, given) {
@@ -323,8 +323,8 @@ export function lagoonView(L) {
     const V = {
         group, cells, pools: view.pools,
         // cam: the eye in the frame the game is in
-        frame(cam, on = true) {
-            const craft = st.pos, t = performance.now() / 1000, ex = cam.x - L.X, ez = cam.z - L.Z;
+        frame(cam, on = true, dt = 0) {
+            const craft = st.pos, t = (clock += dt), ex = cam.x - L.X, ez = cam.z - L.Z;
             group.visible = on;
             if (!on) return;
             ready();
@@ -371,7 +371,7 @@ const SHADE = { manta: [1, 0.55], ray: [1, 0.5], turtle: [0.45, 0.5], shark: [0.
 // ----- an authored island's lagoon (those with `reef` in their data), made when first come near -----
 const made = new Map(), shows = new Map();
 let shown = null, showing = null;
-export function lagoonFrame(isle, cam) {
+export function lagoonFrame(isle, cam, dt = 0) {
     let V = isle ? made.get(isle.key) : null;
     if (isle && !V) {
         const R = isle.D.reef, noise = (u, v, out) => noiseTex.userData.at(u, v, out);
@@ -386,7 +386,7 @@ export function lagoonFrame(isle, cam) {
     }
     if (showing && showing !== W) showing.frame(cam, false);
     showing = W;
-    if (W) W.frame(cam);
+    if (W) W.frame(cam, true, dt);
     shown = V;
-    if (V) V.frame(cam);
+    if (V) V.frame(cam, true, dt);
 }
