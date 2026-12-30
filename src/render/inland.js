@@ -2,6 +2,7 @@ import { riverShape } from "../world/watershape.js";
 import * as THREE from "three";
 import { abs, attribute, cameraPosition, clamp, dot, float, floor, fract, length, max, min, mix, modelViewMatrix, normalize, positionLocal, positionWorld, pow, reflect, select, sin, smoothstep, sqrt, texture, uv, varying, vec2, vec3, vec4, luminance, cross, modelWorldMatrix, positionGeometry, step } from "three/tsl";
 import { uniform } from "./uniforms.js";
+import { uniform as ofObject } from "three/tsl";   // (a value of one island's own, set as its water is drawn)
 import { canvas, canvasTex } from "./graphics.js";
 import { asLight, skyColor, skyUniforms } from "./sky.js";
 import { draw } from "./tier.js";
@@ -75,6 +76,34 @@ export function landMirror(V, W, R, mirror, own = null) {
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
 // (cave: under a roof, what is different about water there: light() how much daylight it has, mirror(W, R) what it shows,
 // sun(W) whether the sun comes down on it; world/caveview.js and cavelight.js)
+// ----- one material for every island's water
+// Each island had a water material of its own, and each was put together at its first look, 30 ms of one frame: other
+// islands' lakes, come into sight as one climbs, were jolts. They differ by numbers and two maps alone, so those are the
+// drawn mesh's own (userData.water, waterValues) and the material is one: written once.
+const WATERS = new Map();
+export function waterValues(V) {
+    const own = (VIEW[V.isle.key] || {}).water, col = (c, d) => new THREE.Color().setRGB(...(c || d));
+    return { U: V.U, shallow: col(own && own.shallow, [0.27, 0.5, 0.38]), shallowRun: col(own && own.shallow, [0.2, 0.37, 0.31]), deep: col(own && own.deep, [0.035, 0.19, 0.175]), deepEnd: own ? 7 : 16, murk: own && own.murk ? 0.96 : 0.4 };
+}
+export function sharedWater(V) {
+    const key = `${V.T.mirror}|${!!(V.land && draw().air)}`;
+    let m = WATERS.get(key);
+    if (!m) {
+        // (stand-ins until a mesh is drawn, as the islands' own begin with: world/epicland.js islandUniforms)
+        const still = (data, type) => { const t = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat, type); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+        const per = (first, get) => ofObject(first).onObjectUpdate(({ object }) => get(object.userData.water));
+        const map = (t, name) => texture(t).onObjectUpdate(({ object }) => object.userData.water.U[name].value);
+        const U = {
+            at: per(new THREE.Vector2(), w => w.U.at.value), size: per(1, w => w.U.size), has: per(0, w => w.U.has.value), sun: per(new THREE.Vector3(0, 1, 0), w => w.U.sun.value), time: per(0, w => w.U.time.value),
+            relief: map(still(new Uint16Array(4), THREE.HalfFloatType), "relief"), light: map(still(new Uint8Array([255, 255, 0, 255]), THREE.UnsignedByteType), "light"),
+        };
+        const of = { shallow: per(new THREE.Color(), w => w.shallow), shallowRun: per(new THREE.Color(), w => w.shallowRun), deep: per(new THREE.Color(), w => w.deep), deepEnd: per(16, w => w.deepEnd), murk: per(0.4, w => w.murk) };
+        m = waterMaterial({ U, T: V.T, land: V.land, own: of });
+        m.userData.shared = true;
+        WATERS.set(key, m);
+    }
+    return m;
+}
 export function waterMaterial(V, cave = null) {
     const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
     const depth = a.x, broken = a.y, hot = clamp(a.z, 0, 1), tar = clamp(a.z.negate(), 0, 1), creek = smoothstep(2.4, 2.8, a.z), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
@@ -128,12 +157,12 @@ export function waterMaterial(V, cave = null) {
     }
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     // (an island may have waters of its own colour, src/data/isleview.js)
-    const own0 = (VIEW[V.isle.key] || {}).water;
+    const o = V.own || (() => { const w = waterValues(V); return { shallow: vec3(w.shallow.r, w.shallow.g, w.shallow.b), shallowRun: vec3(w.shallowRun.r, w.shallowRun.g, w.shallowRun.b), deep: vec3(w.deep.r, w.deep.g, w.deep.b), deepEnd: float(w.deepEnd), murk: float(w.murk) }; })();
     // running water has pools and riffles one after another down its bed: deep and green-blue in the one, thin, broken and
     // white over stones in the other
     const flows = run.mul(max(hot, tar).oneMinus()), riffle = smoothstep(0.5, 0.66, texture(noiseTex, vec2(0.31, f.y.div(540))).r.add(texture(noiseTex, vec2(f.y.div(170), 0.77)).g.sub(0.5).mul(0.5))).mul(flows);
     const pool = smoothstep(0.25, 1.7, depth).mul(riffle.mul(0.75).oneMinus());
-    const body = mix(mix(mix(vec3(...(own0 ? own0.shallow : [0.27, 0.5, 0.38])), vec3(...(own0 ? own0.shallow : [0.2, 0.37, 0.31])), run), mix(vec3(...(own0 ? own0.deep : [0.035, 0.19, 0.175])), vec3(0.015, 0.13, 0.15), run), mix(smoothstep(0.3, own0 ? 7 : 16, depth), pool, run)), warm(), hot);
+    const body = mix(mix(mix(o.shallow, o.shallowRun, run), mix(o.deep, vec3(0.015, 0.13, 0.15), run), mix(smoothstep(float(0.3), o.deepEnd, depth), pool, run)), warm(), hot);
     const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.12).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     // (a river is never a glass: it shows more of its own colour than of the sky; in a cave it is clear and nearly black: all one sees in it is what it mirrors, and the green floor where the sun reaches it)
     let c = cave ? mix(paintedLight(mix(vec3(0.004, 0.022, 0.026), vec3(0.02, 0.15, 0.14).mul(smoothstep(3, 0.2, depth).add(0.25)), cave.sun(W))).mul(cave.light()), mirror, fres) : mix(paintedLight(own), mirror, fres.mul(run.mul(0.3).oneMinus()));
@@ -176,7 +205,7 @@ export function waterMaterial(V, cave = null) {
     const wade = wadeWater(noiseTex).toVar();
     c = mix(mix(c.mul(wade.w.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
     // (a river hides its bed sooner than still water does)
-    const clear = smoothstep(0, 0.5, depth).mul(mix(float(own0 && own0.murk ? 0.96 : 0.4), float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
+    const clear = smoothstep(0, 0.5, depth).mul(mix(o.murk, float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
     const see = cave ? smoothstep(0, 0.25, depth) : max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar)), stone);
     // at a mouth the river runs out into the sea in tongues that the waves break up, brown with what it carries, taking on the
     // sea's own green as it goes (`out`: how far gone, watershape.js)
@@ -191,7 +220,8 @@ export function waterMaterial(V, cave = null) {
 }
 // (r: from world/watershape.js; without one it is empty until filled)
 function waterMesh(V, r) {
-    const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, V.wmat); m.position.set(V.isle.X, 0, V.isle.Z); m.renderOrder = 1; m.visible = false; V.group.add(m);
+    const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, V.wmat); if (V.wmat.userData.shared) m.userData.water = V.waterOf ||= waterValues(V);
+    m.position.set(V.isle.X, 0, V.isle.Z); m.renderOrder = 1; m.visible = false; V.group.add(m);
     if (r) fill(m, r);
     return m;
 }
@@ -342,7 +372,7 @@ function mistMesh(V, bank = null, falls = null) {
 // ask: a piece from the island's workers (world/epicland.js): the shapes of a big island's waters take 60 ms, a jerk in flight
 export function makeWaters(V, ask) {
     const later = (kind, q, i) => { const m = waterMesh(V, null); m.name = kind + " " + (q.id || i); ask({ what: "water", key: V.isle.key, kind, i }, r => fill(m, r)); return m; };
-    V.wmat = waterMaterial(V); V.fmat = fallMaterial(V);
+    V.wmat = sharedWater(V); V.fmat = fallMaterial(V);
     const C = V.isle.C, spots = [], W = { meshes: [...C.lakes.map((l, i) => later("lake", l, i)), ...C.rivers.map((r, i) => later("river", r, i))], falls: [], spray: null, mist: mistMesh(V), bank: (VIEW[V.isle.key] || {}).bank ? mistMesh(V, VIEW[V.isle.key].bank) : null };
     W.falls = V.isle.D.falls.map((f, i) => fallMesh(V, f, i, ask, sp => { spots.push(sp); if (spots.length === V.isle.D.falls.length) W.spray = mistMesh(V, null, spots); }));
     V.mirror = (VIEW[V.isle.key] || {}).mirror ? makeMirror(V, VIEW[V.isle.key].mirror) : null;
@@ -350,7 +380,7 @@ export function makeWaters(V, ask) {
     if (V.isle.D.fire) { W.fire = makeFire(V, { sun: sunShown, sky: skyShown }); [...C.lakes, ...C.rivers].forEach((q, i) => { if (q.lava) { W.meshes[i].material = W.fire.lava; W.meshes[i].renderOrder = 0; } }); }
     return W;
 }
-export function dropWaters(V) { dropMirror(V); for (const m of [V.wmat, V.fmat, V.waters.mist.material, ...(V.waters.spray ? [V.waters.spray.material] : []), ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
+export function dropWaters(V) { dropMirror(V); for (const m of [...(V.wmat.userData.shared ? [] : [V.wmat]), V.fmat, V.waters.mist.material, ...(V.waters.spray ? [V.waters.spray.material] : []), ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
 
 // ---------- the sound of it ----------
 // a roar for the falls (low noise) and a rush for the rivers (higher), as loud as the nearest is near
