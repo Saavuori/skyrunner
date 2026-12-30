@@ -8,7 +8,7 @@ Off until a player joins; without a server's address (`SERVER` in `src/data/net.
 
 | Where | What |
 | --- | --- |
-| `server/` | The server: one file, Node and `ws`. Its settings and how to install it: `server/README.md` |
+| `server/` | The server, in Rust (`protocol`, `world`, `main`); built into an arm64 image by `.github/workflows/server.yml`. Its settings and how to install it: `server/README.md` |
 | `src/data/net.js` | The address, the timing, how many real models per graphics tier, the word lists of the pilot names |
 | `src/net/protocol.js` | The binary messages (the server reads the same bytes on its own) |
 | `src/net/peers.js` | Where each other player is: interpolation, short dead reckoning, fading, on the ground |

@@ -1,5 +1,5 @@
 // ---------- flying together: the messages ----------
-// docs/MULTIPLAYER.md. Binary WebSocket messages, little-endian. server/server.js reads and writes the same bytes on
+// docs/MULTIPLAYER.md. Binary WebSocket messages, little-endian. server/src/protocol.rs reads and writes the same bytes on
 // its own (it is built without the game's files); the simulated players (server/sim.js) use this module against it.
 // Places are on the planet (latitude, longitude, height), and attitude and velocity are told in the east, up and south
 // of that place (world/planet.js localFrame), so one player's floating origin never shows to another.
