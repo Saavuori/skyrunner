@@ -1,0 +1,258 @@
+{
+ "id": "hippo",
+ "name": "River horse",
+ "kind": "hippopotamus",
+ "what": "the great bathers of the deep pools",
+ "length_m": 4.6,
+ "height_m": 2.1,
+ "hip_height_m": 1.4,
+ "mass_kg": 3200,
+ "speeds": {
+  "walk": 0.95,
+  "run": 3.6
+ },
+ "herd": {
+  "min": 4,
+  "max": 20,
+  "young": 0,
+  "spacing_m": 5
+ },
+ "habitat": [
+  "pool",
+  "river bank"
+ ],
+ "diet": "grazes",
+ "senses": {
+  "notice_m": 300,
+  "look_m": 220,
+  "wake_m": 180,
+  "flee_m": 80,
+  "foot_notice_m": 30,
+  "foot_flee_m": 10
+ },
+ "group_speed_variation": 0.1,
+ "turn_radius_m": 2.6,
+ "behaviour": "Lies in the pools with eyes and ears out; gapes and bellows when an aircraft comes near.",
+ "sounds": [
+  {
+   "id": "call",
+   "what": "a honking bellow",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 900
+  },
+  {
+   "id": "step",
+   "what": "heavy feet",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 120
+  }
+ ],
+ "material": "creatures.River",
+ "atlas": "river",
+ "bones": 30,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "hippo.glb",
+  "herd": "hippo_herd.glb",
+  "bones": "hippo_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "hippo_LOD0",
+   "herd_node": null,
+   "triangles": 6860,
+   "vertices": 3922,
+   "to_m": 28
+  },
+  {
+   "lod": 1,
+   "node": "hippo_LOD1",
+   "herd_node": "hippo_herd_LOD1",
+   "triangles": 1864,
+   "vertices": 1165,
+   "to_m": 85
+  },
+  {
+   "lod": 2,
+   "node": "hippo_LOD2",
+   "herd_node": "hippo_herd_LOD2",
+   "triangles": 504,
+   "vertices": 423,
+   "to_m": 260
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "hippo_herd_LOD3",
+   "triangles": 130,
+   "vertices": 144,
+   "to_m": 1600
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 8.0,
+   "fps": 15.0,
+   "frames": 120,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 121
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 7.0,
+   "fps": 15.0,
+   "frames": 105,
+   "speed_mps": 0.0,
+   "fade_s": 1.0,
+   "texture_row": 121,
+   "texture_rows": 106,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.25,
+   "fps": 30.4,
+   "frames": 38,
+   "speed_mps": 0.95,
+   "stride_m": 1.188,
+   "fade_s": 0.35,
+   "texture_row": 227,
+   "texture_rows": 39,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.66,
+   "fps": 30.303,
+   "frames": 20,
+   "speed_mps": 3.6,
+   "stride_m": 2.376,
+   "fade_s": 0.35,
+   "texture_row": 266,
+   "texture_rows": 21,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.0
+   },
+   "note": "a heavy trot"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 6.0,
+   "fps": 15.0,
+   "frames": 90,
+   "speed_mps": 0.0,
+   "fade_s": 0.7,
+   "texture_row": 287,
+   "texture_rows": 91,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 4.0,
+   "fps": 24.0,
+   "frames": 96,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 378,
+   "texture_rows": 96,
+   "note": "starts and ends in the idle pose; the great yawn and bellow, the mouth wide open"
+  }
+ ],
+ "bone_texture": {
+  "width": 60,
+  "height": 474,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 455040
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.789,
+   0.0,
+   -1.861
+  ],
+  "max": [
+   0.789,
+   1.976,
+   2.74
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.245,
+   1.745,
+   1.96
+  ],
+  "eye_R": [
+   -0.245,
+   1.745,
+   1.96
+  ],
+  "mouth": [
+   0.0,
+   1.12,
+   2.54
+  ],
+  "chest": [
+   0.0,
+   1.28,
+   0.7
+  ],
+  "tail_tip": [
+   0.0,
+   0.95,
+   -1.84
+  ]
+ }
+}

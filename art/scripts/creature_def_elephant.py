@@ -9,7 +9,7 @@ J = {'root': (None, 0, 0, 0), 'hips': ('root', 0, -1.35, 2.75), 'spine1': ('hips
      'neck1': ('chest', 0, 1.7, 3.05), 'neck2': ('neck1', 0, 2.05, 3.25), 'head': ('neck2', 0, 2.35, 3.35), 'jaw': ('head', 0, 2.55, 2.8),
      'tail1': ('hips', 0, -2.25, 2.95), 'tail2': ('tail1', 0, -2.45, 2.2),
      'thigh.L': ('hips', .62, -1.4, 2.45), 'shin.L': ('thigh.L', .68, -1.18, 1.45), 'foot.L': ('shin.L', .66, -1.48, .55), 'toes.L': ('foot.L', .66, -1.40, .15),
-     'scap.L': ('chest', .55, 1.05, 3.0), 'arm.L': ('scap.L', .75, 1.35, 2.2), 'fore.L': ('arm.L', .72, 1.08, 1.4), 'hand.L': ('fore.L', .70, 1.18, .55), 'fingers.L': ('hand.L', .70, 1.22, .15)}
+     'scap.L': ('chest', .55, 1.05, 3.0), 'arm.L': ('scap.L', .75, 1.35, 2.2), 'fore.L': ('arm.L', .72, .88, 1.4), 'hand.L': ('fore.L', .70, 1.18, .55), 'fingers.L': ('hand.L', .70, 1.22, .15)}
 TIP = {'head': (0, 3.25, 1.4), 'jaw': (0, 2.95, 2.4), 'tail2': (0, -2.52, 1.4), 'toes.L': (.66, -1.02, 0), 'fingers.L': (.70, 1.62, 0), 'breath': (0, .25, 1.4)}
 PARTS = [
     Tube('axis', [(0, -2.35, 2.65, .12, .14, .14), (0, -2.10, 2.75, .70, .55, .75, 2.3), (0, -1.45, 2.80, 1.00, .72, 1.02, 2.3), (0, -.55, 2.65, 1.05, .72, 1.10, 2.3), (0, .35, 2.70, 1.08, .80, 1.12, 2.3), (0, 1.10, 2.85, .90, .86, .98, 2.2),
@@ -20,8 +20,8 @@ PARTS = [
     Tube('shin', [(.68, -1.19, 1.50, .28, .30, .30), (.67, -1.33, 1.05, .25, .27, .27), (.66, -1.47, .55, .25, .27, .26)], k=.14, bones=['shin.L'], n=24, soft=.1, group='hind'),
     Tube('foot', [(.66, -1.47, .58, .25, .26, .26), (.66, -1.44, .28, .27, .29, .28), (.66, -1.40, .10, .31, .36, .32, 2.4)], k=.12, bones=['foot.L', 'toes.L'], n=20, soft=.08, group='hind', cap=.3),
     Tube('shoulder', [(.48, .98, 3.05, .36, .55, .55), (.72, 1.25, 2.6, .36, .50, .50), (.76, 1.35, 2.2, .30, .36, .36)], k=.28, bones=['scap.L', 'arm.L'], n=24, soft=.15, group='fore'),
-    Tube('arm', [(.75, 1.35, 2.22, .30, .34, .34), (.74, 1.20, 1.8, .28, .31, .31), (.72, 1.08, 1.40, .25, .27, .27)], k=.16, bones=['arm.L'], n=24, soft=.1, group='fore'),
-    Tube('fore', [(.72, 1.08, 1.45, .25, .27, .27), (.71, 1.13, 1.0, .23, .25, .25), (.70, 1.18, .55, .24, .26, .25)], k=.13, bones=['fore.L'], n=24, soft=.09, group='fore'),
+    Tube('arm', [(.75, 1.35, 2.22, .30, .34, .34), (.74, 1.10, 1.8, .28, .31, .31), (.72, .88, 1.40, .25, .27, .27)], k=.16, bones=['arm.L'], n=24, soft=.1, group='fore'),
+    Tube('fore', [(.72, .89, 1.45, .25, .27, .27), (.71, 1.03, 1.0, .23, .25, .25), (.70, 1.18, .55, .24, .26, .25)], k=.13, bones=['fore.L'], n=24, soft=.09, group='fore'),
     Tube('hand', [(.70, 1.18, .58, .24, .25, .25), (.70, 1.21, .28, .27, .29, .28), (.70, 1.24, .10, .31, .36, .32, 2.4)], k=.12, bones=['hand.L', 'fingers.L'], n=20, soft=.08, group='fore', cap=.3),
     # the head: a high double dome, the trunk hanging from it to the ground in front
     Tube('skull', [(0, 2.20, 3.35, .50, .50, .45), (0, 2.55, 3.40, .56, .52, .50), (0, 2.85, 3.10, .38, .36, .40), (0, 3.02, 2.75, .26, .24, .26)], k=.14, bones=['head'], n=40, soft=.09, group='head'),
@@ -59,8 +59,8 @@ def clips(rig, Clip):
     W = {'hind.L': 0, 'fore.L': .25, 'hind.R': .5, 'fore.R': .75}
     return standard(rig, Clip, dict(k=.5, q=1.2, shut=0, neckw=[1, 1], tail=-1, scap=6,
         idle=dict(T=8, yaw=12, head=-2), graze=dict(T=7, w=[1, 1], head=-14, z=.3, bow=10, kneel=.05, sweep=12, fade=1.2),
-        walk=dict(v=1.5, T=1.5, phase=W, duty={'hind': .64, 'fore': .64}, lift={'hind': .20, 'fore': .24}, toe={'hind': 22, 'fore': 22}, foot={'hind': 14, 'fore': 30}, width={'hind': .10, 'fore': .08}, bob=.04, nod=2.0, head=-2, neck=-2, sway=1.0),
-        run=dict(v=3.8, T=1.0, phase=W, duty={'hind': .50, 'fore': .50}, lift={'hind': .30, 'fore': .34}, toe={'hind': 30, 'fore': 30}, foot={'hind': 18, 'fore': 36}, width={'hind': .12, 'fore': .1}, bob=.08, effort=1.5, sway=.7, nod=2.4, neck=4, head=6, note='a fast shuffling walk'),
+        walk=dict(v=1.35, T=1.4, phase=W, duty={'hind': .64, 'fore': .64}, lift={'hind': .20, 'fore': .24}, toe={'hind': 22, 'fore': 22}, foot={'hind': 14, 'fore': 30}, width={'hind': .10, 'fore': .08}, bob=.04, nod=2.0, head=-2, neck=-2, sway=1.0),
+        run=dict(v=3.2, T=.95, phase=W, duty={'hind': .50, 'fore': .50}, lift={'hind': .30, 'fore': .34}, toe={'hind': 30, 'fore': 30}, foot={'hind': 18, 'fore': 36}, width={'hind': .12, 'fore': .1}, bob=.08, effort=1.5, sway=.7, nod=2.4, neck=4, head=6, note='a fast shuffling walk'),
         look=dict(T=6, neck=10, head=14, yaw=18, roll=6, body=1), call=dict(T=3.6, neck=16, head=42, gape=20, body=2, shake=.6, note='head thrown back, the trunk up, trumpeting')))
 
 
@@ -80,6 +80,6 @@ def paint(X):
 
 
 MATERIAL = 'creatures.Plain'; ATLAS = 'plain'; CELL = (2048, 2048, 0, 0, 1024, 1024); LOD_M = [40, 120, 380, 2400]
-DATA = dict(name='Umbrella elephant', kind='elephant', what='the walking hills of the river plain', length_m=6.6, height_m=4.2, hip_height_m=3.2, mass_kg=9000, speeds=dict(walk=1.5, run=3.8), herd=dict(min=8, max=30, young=0, spacing_m=8), habitat=['river plain', 'water', 'open table'], diet='grazes and browses',
+DATA = dict(name='Umbrella elephant', kind='elephant', what='the walking hills of the river plain', length_m=6.6, height_m=4.2, hip_height_m=3.2, mass_kg=9000, speeds=dict(walk=1.35, run=3.2), herd=dict(min=8, max=30, young=0, spacing_m=8), habitat=['river plain', 'water', 'open table'], diet='grazes and browses',
             senses=dict(notice_m=450, look_m=350, wake_m=280, flee_m=60, foot_notice_m=60, foot_flee_m=15), group_speed_variation=.08, turn_radius_m=4, behaviour='Walks its way in a line. An aircraft that passes low gets spread ears, raised trunks and a trumpet.',
             sounds=[dict(id='call', what='a trumpet', clips=['call'], hear_m=2000), dict(id='step', what='soft heavy feet', clips=['walk', 'run'], hear_m=120)])

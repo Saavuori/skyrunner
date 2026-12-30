@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 15,
-      "size": 170079
+      "version": 16,
+      "size": 188706
     },
     {
       "id": "creature.duckbill",
@@ -4709,6 +4709,30 @@
       "size": 939520
     },
     {
+      "id": "creature.hippo",
+      "path": "creatures/hippo.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 257396
+    },
+    {
+      "id": "creature.hippo.herd",
+      "path": "creatures/hippo_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 101872
+    },
+    {
+      "id": "creature.hippo.bones",
+      "path": "creatures/hippo_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 455040
+    },
+    {
       "id": "creature.bluewhale",
       "path": "creatures/bluewhale.glb",
       "kind": "gltf",
@@ -4939,8 +4963,8 @@
       "path": "creatures/cinder_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 118722
+      "version": 2,
+      "size": 101020
     },
     {
       "id": "creature.tex.cinder_normal",
@@ -4957,8 +4981,60 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
+      "version": 2,
+      "size": 14044
+    },
+    {
+      "id": "creature.tex.river_color",
+      "path": "creatures/river_color.webp",
+      "kind": "texture",
+      "lazy": true,
       "version": 1,
-      "size": 14248
+      "size": 28892
+    },
+    {
+      "id": "creature.tex.river_normal",
+      "path": "creatures/river_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 43082
+    },
+    {
+      "id": "creature.tex.river_orm",
+      "path": "creatures/river_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 7392
+    },
+    {
+      "id": "creature.tex.plain_color",
+      "path": "creatures/plain_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 164018
+    },
+    {
+      "id": "creature.tex.plain_normal",
+      "path": "creatures/plain_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 221874
+    },
+    {
+      "id": "creature.tex.plain_orm",
+      "path": "creatures/plain_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 23452
     },
     {
       "id": "creature.tortoise",
@@ -5103,6 +5179,78 @@
       "lazy": true,
       "version": 1,
       "size": 1033344
+    },
+    {
+      "id": "creature.elephant",
+      "path": "creatures/elephant.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 285612
+    },
+    {
+      "id": "creature.elephant.herd",
+      "path": "creatures/elephant_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 118896
+    },
+    {
+      "id": "creature.elephant.bones",
+      "path": "creatures/elephant_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 522240
+    },
+    {
+      "id": "creature.giraffe",
+      "path": "creatures/giraffe.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 297820
+    },
+    {
+      "id": "creature.giraffe.herd",
+      "path": "creatures/giraffe_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 105408
+    },
+    {
+      "id": "creature.giraffe.bones",
+      "path": "creatures/giraffe_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 594944
+    },
+    {
+      "id": "creature.zebra",
+      "path": "creatures/zebra.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 224056
+    },
+    {
+      "id": "creature.zebra.herd",
+      "path": "creatures/zebra_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 95508
+    },
+    {
+      "id": "creature.zebra.bones",
+      "path": "creatures/zebra_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 335040
     },
     {
       "id": "clouds.shapes",
