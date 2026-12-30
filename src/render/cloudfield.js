@@ -63,7 +63,8 @@ function smallClouds(list, cx, cz, half) {
     const i0 = Math.floor((cx - ax - half) / CELL), i1 = Math.ceil((cx - ax + half) / CELL), j0 = Math.floor((cz - az - half) / CELL), j1 = Math.ceil((cz - az + half) / CELL);
     if (SMALL.size > 4000) SMALL.clear();
     // (clear of the hills, as the others are)
-    const rise = c => { if (CF.ground) { const g = CF.ground(c.x, c.z); if (g > 60) c.y = Math.max(c.y, g + 450); return g; } return 0; };
+    // (wide ones look at the ground under their whole foot, `w` m each way: its crest, not only its middle)
+    const rise = (c, w = 0) => { if (CF.ground) { let g = CF.ground(c.x, c.z); if (w) g = Math.max(g, CF.ground(c.x + w, c.z), CF.ground(c.x - w, c.z), CF.ground(c.x, c.z + w), CF.ground(c.x, c.z - w)); if (g > 60) c.y = Math.max(c.y, g + 450); } };
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const key = i * 100003 + j;
         let cell = SMALL.get(key);
@@ -88,7 +89,7 @@ function smallClouds(list, cx, cz, half) {
             if (q.want > CF.fill * (1 + 0.5 * land)) continue;
             const c = q.roll < CF.tall * (1 + 1.6 * land) ? q.tall : q.c;
             c.x = x; c.z = z; c.y = base + q.low;
-            rise(c);
+            rise(c, c === q.tall ? 400 : 0);
             out.push(c);
         }
     }
@@ -121,8 +122,8 @@ function smallClouds(list, cx, cz, half) {
             });
         }
         for (const o of q.own) {
-            const c = o.c, a = o.a + turned; c.x = q.X + Math.sin(a) * o.d; c.z = q.Z + Math.cos(a) * o.d; c.y = base + (q.low ? 60 : 0);
-            rise(c);
+            const c = o.c, a = o.a + turned; c.x = q.X + Math.sin(a) * o.d; c.z = q.Z + Math.cos(a) * o.d; c.y = base + (q.low ? 120 : 400);
+            rise(c, 450);
             out.push(c);
         }
     }

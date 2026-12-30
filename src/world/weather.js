@@ -270,8 +270,11 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     skyUniforms.uSunOpen.value = CK.sun;
     const k = inCloud(camera.position);
     CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
-    _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);
-    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * 0.92);
+    // (white and bright, brightest where it is thin near the rim, and its thickness comes and goes as one flies through;
+    // only what is seen, so plain sines serve)
+    const c = camera.position, lumps = 0.5 + 0.5 * Math.sin(c.x / 47 + Math.sin(c.z / 71) * 2) * Math.sin(c.z / 59 + Math.sin(c.y / 43) * 1.6);
+    _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.7).multiplyScalar(1.12 + 0.14 * (1 - CK.k) + 0.1 * (1 - lumps));
+    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * (0.5 + 0.42 * lumps));
     return CK.k;
 }
 // ---------- weather: a forecast for each flight ----------

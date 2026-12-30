@@ -157,7 +157,8 @@ export const cloudShade = Fn(([P]) => {
     const q = P.xz.add(U.uSun.xz.mul(cfU.uMid.sub(P.y).div(max(U.uSun.y, 0.08)))), d = q.sub(cfU.uAt);
     const m = texture(cloudMap, d.div(cfU.uSize).add(0.5));
     const wob = cloudNoise(q.div(70)).mul(0.5).add(cloudNoise(q.div(23).add(9)).mul(0.25)).add(0.25);
-    const c = smoothstep(0.03, 0.68, m.r.mul(wob.mul(0.7).add(0.55))).mul(smoothstep(0.01, 0.04, m.g));
+    // (soft and never quite black: the great clouds would put a whole island out at once)
+    const c = smoothstep(0.03, 1.05, m.r.mul(wob.mul(0.7).add(0.55))).mul(0.8).mul(smoothstep(0.01, 0.04, m.g));
     return c.mul(smoothstep(-30, 0, P.y)).mul(smoothstep(0.03, 0.09, U.uSun.y)).mul(smoothstep(cfU.uSize.mul(0.487), cfU.uSize.mul(0.425), max(abs(d.x), abs(d.y))));
 });
 // ---------- the output stage ----------
