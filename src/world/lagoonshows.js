@@ -147,9 +147,9 @@ function buildShow(kind, L) {
         add(shapeKind, leapMaterial(S, air, roll), list.length, AB, i => { const q = list[i]; return [[q.x, q.y, q.delay, q.period], [q.far, q.high, q.size, q.way]]; });
         add("drop", splashMaterial(S), list.length * drops * 2, [...AB, ["aC", 4]], i => {
             const q = list[Math.floor(i / (drops * 2))], strike = i % (drops * 2) >= drops, a = r() * TAU, v = r() * spread;
-            return [[q.x, q.y, q.delay, q.period], [Math.cos(a) * v, 2 + r() * spread * 1.6, Math.sin(a) * v, 0.16 + r() * 0.3], [strike ? air : 0, strike ? 0.5 : -0.5, q.far, q.way]];
+            return [[q.x, q.y, q.delay, q.period], [Math.cos(a) * v, 2 + r() * spread * 1.6, Math.sin(a) * v, 0.35 + r() * 0.55], [strike ? air : 0, strike ? 0.5 : -0.5, q.far, q.way]];
         });
-        add("disc", foamMaterial(S), list.length * 2, AB, i => { const q = list[i >> 1], strike = i & 1; return [[q.x, q.y, q.delay, q.period], [spread * (strike ? 1.4 : 0.9), strike ? air : 0, strike ? 0.5 : -0.5, q.far]]; });
+        add("disc", foamMaterial(S), list.length * 2, AB, i => { const q = list[i >> 1], strike = i & 1; return [[q.x, q.y, q.delay, q.period], [spread * (strike ? 2 : 1.3), strike ? air : 0, strike ? 0.5 : -0.5, q.far]]; });
     }
     const list = (n, f) => Array.from({ length: n }, (_, i) => f(i));
     const round = (shapeKind, n, f) => add(shapeKind, roundMaterial(S), n, AB, f);
@@ -171,8 +171,8 @@ function buildShow(kind, L) {
 }
 // (the order they take turns in; deep: the water each wants, side: how far beside the way, run: how fast it runs on)
 const SHOWS = [
-    { kind: "mantas", deep: 2.5, side: [45, 80] }, { kind: "boil", deep: 2, side: [60, 100] }, { kind: "dolphins", deep: 2.5, side: [25, 40], run: 26 },
-    { kind: "burst", deep: 1.5, side: [40, 70] }, { kind: "whale", deep: 5, side: [50, 90] },
+    { kind: "mantas", deep: 2.5, side: [30, 60] }, { kind: "boil", deep: 2, side: [40, 75] }, { kind: "dolphins", deep: 2.5, side: [25, 40], run: 26 },
+    { kind: "burst", deep: 1.5, side: [30, 55] }, { kind: "whale", deep: 5, side: [35, 65] },
 ];
 
 // ----- the flocks of the banks: [kind, how many (least, most), spread (m), size, how high they go up, share] -----
@@ -224,7 +224,7 @@ export function lagoonShows(L) {
             for (let k = 0; k < SHOWS.length; k++) {
                 const show = SHOWS[(turn + k) % SHOWS.length];
                 for (let go = 0; go < 6; go++) {
-                    const ahead = v * (7 + r() * 4), side = (go & 1 ? -1 : 1) * (show.side[0] + r() * (show.side[1] - show.side[0]));
+                    const ahead = v * (4 + r() * 2), side = (go & 1 ? -1 : 1) * (show.side[0] + r() * (show.side[1] - show.side[0]));
                     // (those that run with the aircraft start behind where it will look)
                     const back = show.run ? ahead * 0.45 : 0, x = P.x + dx * (ahead - back) - dz * side, z = P.z + dz * (ahead - back) + dx * side;
                     if (-L.ground(x, z) < show.deep || -L.ground(x + dx * 40, z + dz * 40) < show.deep * 0.8) continue;
