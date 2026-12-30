@@ -19,9 +19,11 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
 // (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
-// (div: the march's pixels are a `div`th of the screen's each way, and more on a wide screen, held to about `wide`
-// across: what they cost goes with their number, and the temporal pass gathers the detail back)
-export const VC = { steps: 180, light: 3, div: 2, wide: 1100, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
+// (div: the clouds' picture is a `div`th of the screen's each way. On a screen wider than `subAbove` the march draws
+// only every other pixel of it each way, another one in each of four frames, and the temporal pass puts them together:
+// as sharp as the whole, for a quarter of the rays)
+export const VC = { steps: 180, light: 3, div: 2, subAbove: 1500, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
+const SLOTS = [[0, 0], [1, 1], [1, 0], [0, 1]];
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -38,7 +40,7 @@ class CloudsNode extends THREE.Node {
         this._depth.texture.minFilter = this._depth.texture.magFilter = this._front.texture.minFilter = this._front.texture.magFilter = THREE.NearestFilter;
         this._march.texture.name = "clouds.march"; this._resolve.texture.name = "clouds.resolve"; this._history.texture.name = "clouds.history";
         this.U = { invProj: uniform(new THREE.Matrix4()), camWorld: uniform(new THREE.Matrix4()), camPos: uniform(new THREE.Vector3()), prevView: uniform(new THREE.Matrix4()), prevProj: uniform(new THREE.Matrix4()),
-            frame: uniform(0), jit: uniform(new THREE.Vector2()), pix: uniform(0.003), res: uniform(new THREE.Vector2(1, 1)), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
+            frame: uniform(0), jit: uniform(new THREE.Vector2()), pix: uniform(0.003), res: uniform(new THREE.Vector2(1, 1)), mres: uniform(new THREE.Vector2(1, 1)), sub: uniform(1), slot: uniform(new THREE.Vector2()), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
         this._depthMat = new THREE.NodeMaterial(); this._depthMat.name = "clouds.depth";
         // how far the scene is (m) at a full-resolution position (the sky is far), and the half-resolution depth
         const U = this.U;
@@ -52,11 +54,13 @@ class CloudsNode extends THREE.Node {
     }
     getTextureNode() { return this._textureNode; }
     setSize(w, h) {
-        const div = Math.max(VC.div, w / VC.wide);
-        w = Math.max(1, Math.round(w / div)); h = Math.max(1, Math.round(h / div));
-        if (this._march.width === w && this._march.height === h) return false;
-        this._march.setSize(w, h); this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h); this._front.setSize(w, h);
-        this.U.res.value.set(w, h);
+        const sub = w > VC.subAbove ? 2 : 1;
+        w = Math.max(1, Math.round(w / VC.div)); h = Math.max(1, Math.round(h / VC.div));
+        if (this._resolve.width === w && this._resolve.height === h && this.U.sub.value === sub) return false;
+        const mw = Math.ceil(w / sub), mh = Math.ceil(h / sub);
+        this._march.setSize(mw, mh); this._front.setSize(mw, mh);
+        this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h);
+        this.U.res.value.set(w, h); this.U.mres.value.set(mw, mh); this.U.sub.value = sub;
         return true;
     }
     updateBefore({ renderer }) {
@@ -76,6 +80,9 @@ class CloudsNode extends THREE.Node {
         const size = renderer.getDrawingBufferSize(_size);
         if (this.setSize(size.width, size.height)) U.fresh.value = 1;
         U.full.value.set(size.width, size.height);
+        // which of each four pixels the march draws this frame (where it draws them all: the one)
+        const slot = U.sub.value > 1 ? SLOTS[this._frame % 4] : SLOTS[0];
+        U.slot.value.set(slot[0], slot[1]);
         // the angle one half-resolution pixel spans (rad): how much of a cloud it covers at a distance
         U.pix.value = 2 * Math.tan(THREE.MathUtils.degToRad(_cam.fov) / 2) / U.res.value.y;
         renderer.setClearColor(0x000000, 1);
@@ -172,7 +179,7 @@ class CloudsNode extends THREE.Node {
             return vec4(d, 0, 0, 1);
         });
         const march = Fn(() => {
-            const p = uv().add(U.jit.div(U.res)), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
+            const p = uv().mul(U.mres).floor().mul(U.sub).add(U.slot).add(0.5).add(U.jit.mul(U.sub.sub(1).mul(-0.5).add(1))).div(U.res), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
             const T = float(1).toVar(), S = vec3(0).toVar();
             If(t1.greaterThan(t0), () => {
                 const L = normalize(CL.uL), cosT = dot(rd, L);
@@ -220,17 +227,9 @@ class CloudsNode extends THREE.Node {
                             // the sky's light from above, dimmer towards the base; under a shower cloud darker still
                             // a tall cloud's belly is grey: much water stands over it. With the sun low the bellies and
                             // rims take its colour from the side
-                            const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus());
+                            const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus()).mul(smoothstep(0, 0.35, CL.uWarm).oneMinus());
                             const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.45).add(1)).add(topC.mul(0.06).mul(h));
-                            // evening and morning (uWarm): the sunward side and the thin edges burn gold, the undersides
-                            // catch rose and coral from the low sun, and the shade is violet with light in it
-                            const low = CL.uWarm, under = clamp(h.mul(1.4), 0, 1).oneMinus(), toSun = pow(max(cosT, 0), 4);
-                            const gold = sunC.mul(exp(od.mul(-0.35))).mul(low).mul(toSun.mul(1.1).add(0.05));
-                            const rose = mix(sunC, vec3(1.0, 0.33, 0.3).mul(dot(sunC, vec3(0.45, 0.4, 0.15))), 0.65).mul(low).mul(under).mul(exp(od.mul(-0.7))).mul(0.45);
-                            const violet = mix(vec3(1), vec3(1.02, 0.9, 1.18), low);
-                            const Lc0 = sunL.mul(low.mul(0.3).add(1)).add(amb.mul(violet)).add(gold).add(rose);
-                            // (never a black lump against the evening sky: at least a good part of the sky's own light behind)
-                            const Lc = max(Lc0, haze.mul(low.mul(0.3)));
+                            const Lc = sunL.add(amb);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
@@ -251,17 +250,22 @@ class CloudsNode extends THREE.Node {
         // nothing smears; a first frame (or a new size) starts afresh
         const marchTex = texture(this._march.texture), histTex = texture(this._history.texture), frontTex = texture(this._front.texture);
         const resolve = Fn(() => {
-            const p = uv(), cur = marchTex.sample(p).toVar(), d = vec2(1).div(U.res);
+            const p = uv(), r = p.mul(U.res).floor(), off = r.sub(U.slot);
+            // (where the march's texel for this pixel lies; `mine`: the march drew this very pixel this frame)
+            const at = off.div(U.sub).add(0.5).div(U.mres), m = off.mod(U.sub).abs(), mine = m.x.add(m.y).lessThan(0.5);
+            const cur = marchTex.sample(at).toVar(), d = vec2(1).div(U.mres);
             const lo = cur.toVar(), hi = cur.toVar();
             for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-                const s = marchTex.sample(p.add(d.mul(vec2(x, y))));
+                const s = marchTex.sample(at.add(d.mul(vec2(x, y))));
                 lo.assign(min(lo, s)); hi.assign(max(hi, s));
             }
-            const W = U.camPos.add(rayDir(p).mul(frontTex.sample(p).r));
+            const W = U.camPos.add(rayDir(p).mul(frontTex.sample(at).r));
             const q = getScreenPosition(U.prevView.mul(vec4(W, 1)).xyz, U.prevProj);
             const ok = q.x.greaterThan(0).and(q.x.lessThan(1)).and(q.y.greaterThan(0)).and(q.y.lessThan(1)).and(U.fresh.lessThan(0.5));
-            const h = clamp(histTex.sample(q), lo, hi);
-            return mix(cur, h, ok.select(float(VC.blend), float(0)));
+            // (the history may stand a little outside this frame's neighbours, which see only one pixel in four)
+            const slack = hi.sub(lo).mul(U.sub.sub(1).mul(0.5)), h = clamp(histTex.sample(q), lo.sub(slack), hi.add(slack));
+            const keep = mine.select(U.sub.greaterThan(1.5).select(float(0.5), float(VC.blend)), float(1));
+            return mix(cur, h, ok.select(keep, float(0)));
         });
         this._depthMat.fragmentNode = depthDown();
         this._marchMat.fragmentNode = march();

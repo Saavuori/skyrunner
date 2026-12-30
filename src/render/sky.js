@@ -121,7 +121,9 @@ export const skyBaked = () => LUT.have;
 // height above the horizon, plus the sun's aureole (too sharp for the table)
 // (halo: how much of the sun's sharp glow goes with it; the haze takes less, or a mountain under a low sun wore a
 // bright upright bar)
-const skyWith = Fn(([d, halo]) => {
+const skyWith = Fn(([d, narrow]) => {
+    // (only with a low sun: from 25 degrees up the haze is what it was)
+    const halo = mix(float(1), narrow, smoothstep(0.2, 0.42, U.uSun.y).oneMinus());
     const sl = max(length(U.uSun.xz), 1e-4), dl = max(length(d.xz), 1e-4);
     // (for the haze the glow towards the sun is spread over a wider bearing, and wider yet where the land stands between
     // the eye and the sun, uSunOpen: at its narrowest it lay on a mountain before the sun as a bright column)
