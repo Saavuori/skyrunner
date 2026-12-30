@@ -23,6 +23,7 @@ import { landLift } from "./scanground.js";
 import { atHome } from "./origin.js";
 import { canvas, canvasTex, scene } from "../render/graphics.js";
 import { tierOf } from "../render/tier.js";
+import { dropLife, homeBirds, lifeFrame } from "./wildlife.js";
 import { noiseTex } from "../render/sea.js";
 import { parkedCopy, whenModel } from "../plane/aircraft.js";
 import { bake } from "../render/batch.js";
@@ -92,6 +93,7 @@ export function homeDrop() {
     H.solids = [];
     floraDrop(H.planted);
     if (!H.group) return;
+    if (H.birds) { H.birds.dead = true; dropLife(H.birds); H.birds = null; }
     scene.remove(H.group);
     // (the parked aircraft share the model's own shapes: taken out, not thrown away)
     for (const o of [...H.group.children]) if (o.userData.borrowed) H.group.remove(o);
@@ -171,6 +173,7 @@ function mesh(list, mat, cast = true) {
 function build(is) {
     homeDropKeepBoat();
     H.group = new THREE.Group(); H.group.name = "home key"; scene.add(H.group);
+    H.birds = homeBirds(H.group, (x, z) => groundY(is, x, z));
     const still = [], cloth = [], r = rng(0x51a7), y = (x, z) => groundY(is, x, z), low = !!tierOf({ high: false, balanced: true }, "life");
     // paths: a ribbon of trodden sand laid on the ground
     for (const P of PATHS) {
@@ -434,6 +437,7 @@ export function homeFrame(cam, t) {
     H.at = t;
     if (!H.group.visible) return;
     H.t.value = t % 1000;
+    if (H.birds) { lifeFrame(H.birds, cam, t, Math.min(0.1, Math.max(0, t - (H.last || 0)))); H.last = t; }
     for (const w of H.wakes) {
         for (let i = 0; i < w.N; i++) {
             const p = sailing(w.W, t - (i * 2.6 + 4) / w.W.speed), half = 0.7 + i * 0.13;

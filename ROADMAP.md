@@ -9,10 +9,19 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## Animals come your way (30 December 2026, version 143)
+## Animals come your way (30 December 2026, version 144)
 
 The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins. Veilcrown has new long openings beside the ways and the river (`src/data/epic.js` woods.glades), so that more places are open for them; `tests/fixtures/determinism.json` is recorded anew, and the headset game must take over Veilcrown's glades.
 
+## Birds of colour and habit, part 1 (30 December 2026)
+
+- Macaws, pelicans in lines, scarlet ibises, frigatebirds, diving terns, storks and vultures circling in warm air, puffins, cranes in skeins, egrets by the river horses, an albatross that glides beside the aircraft and a starling cloud over Home Key at dusk (`src/data/birds.js`). A flock goes up off the end of every strip.
+
+## Two edges one saw (30 December 2026)
+
+- **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).
+- **Winterhark's north-west wall** had a thin slit from top to bottom with the sea showing through: a coarse tile of ground beside a fine one. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
+- For the headset game: the skirts, if its tiles have them. The tile digests in `tests/fixtures/determinism.json` were recorded anew: only the skirt vertices hang lower (ground vertices, normals, triangles, heights and placements are as they were).
 ## Far animals keep their fur (30 December 2026, version 141)
 
 - Far off, an animal's colour now goes to a set brightness instead of being multiplied: on dark ground never more than 1.35 times its own, nowhere lighter than 0.45 (linear), and brightened coats gain no colour. The pale-gold stags no longer burn orange; their tint is tawny. Grazing clumps stand a little wider.

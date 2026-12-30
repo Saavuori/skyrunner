@@ -93,6 +93,8 @@ No two herds are alike: you will meet a lone old bull, a mother with her young, 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
 **Home Key** is home. Take off and the north bay opens on your left, bungalows on stilts along the water, boats moored off them and a catamaran under sail; a fishing boat works the bay with gulls behind it, and dolphins swim off the end of the climb-out. Off the bungalows the water is clear over a little reef: look down for the shoals, the turtles and a ray. Below are a games field, flowering gardens, washing on lines, trodden paths and kites, and by the strip a terminal under the home flag, parked aircraft and birds that go up as your engine does. Coming home from the south-west you pass the harbour and the lighthouse with its turning lamp.
+**Birds** fly in real flocks, each place with its own: macaws in pairs, pelicans in files just over the water, scarlet ibises, cranes in a V, vultures circling in warm air, frigatebirds, terns, puffins, storks, an albatross that glides beside you over the open sea and a cloud of starlings over Home Key at dusk. Some come to meet you just after take-off.
+
 
 Something big lies in the sun by the beaches of Home Key. The iguanas on the rocks slip into the sea when you come near. The dragons do not: they turn and hiss, but they never bite.
 

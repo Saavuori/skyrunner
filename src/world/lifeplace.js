@@ -4,10 +4,27 @@
 import { dcos, dsin, hypot, rng } from "./dmath.js";
 import { lakeOut, onStrip, woodsAt } from "./epic.js";
 import { landKind } from "./land.js";
+import { formation } from "../data/birds.js";
 const LA = {};
 // where each of an entry's animals is: on the ground it asks for, in the air, or on the water
 export function placeLife(isle, L, seed) {
     const C = isle.C, r = rng(seed), out = [], W = L.where;
+    // (flocks that fly as one body: every bird its place behind, beside and over the first; all one way, wings nearly in step)
+    if (L.move === "form") {
+        for (const [sx, sy, sz, many, shape, ring] of L.flocks) {
+            const x = sx + (r() - 0.5) * 40, z = sz + (r() - 0.5) * 40, ph = r() * 6.2832, count = shape === "spiral" ? many : Math.max(2, Math.round(many * (0.8 + 0.4 * r()))), beat = r() * 6.2832;
+            const g = Math.max(C.ground(x, z), C.ground(x + ring, z), C.ground(x - ring, z), C.ground(x, z + ring), C.ground(x, z - ring)), y = Math.max(sy + (r() - 0.5) * 10, g + 14), speed = L.speed * (0.9 + 0.2 * r());
+            // (pelicans fly their files just over the water, two to four metres up)
+            const at = L.model === "pelican" ? g + 2.5 + r() * 1.5 : y;
+            for (const [back, side, up] of formation(L.model, count, shape)) out.push([x + isle.X, at, z + isle.Z, back, ring, ph, speed, L.size * (0.93 + r() * 0.14), side, up, beat + r() * 0.7]);
+        }
+        return out;
+    }
+    if (L.move === "meet") {
+        const beat = r() * 6.2832;
+        for (const [back, side, up] of formation(L.model, L.n)) out.push([isle.X, 0, isle.Z, back, 1, 0, 1, L.size * (0.93 + r() * 0.14), side, up, beat + r() * 0.7]);
+        return out;
+    }
     // (things that never move: one so far from the one before, or strewn about)
     if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + isle.X, C.ground(x, z) - 0.05, z + isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
     // (a standing flock in one long band, shoulder to shoulder: band is the line it lies along, [x, z] points, wide across it)
@@ -56,10 +73,27 @@ export function placeLife(isle, L, seed) {
         for (let i = 0; i < L.n; i++) { const a = (i + 0.35 * r()) / L.n * 6.2832, d = L.r * (0.9 + 0.22 * r()), x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d; out.push([x + isle.X, C.ground(x, z) - 0.15, z + isle.Z, a + 1.57 + (r() - 0.5), 1, 0, 1, (L.size || 1) * (0.6 + r() * 0.9)]); }
         return out;
     }
+    // (a cloud, and the one that keeps the aircraft company)
+    if (L.move === "escort") {
+        for (let i = 0; i < L.n; i++) out.push([isle.X, 0, isle.Z, i, 1, r() * 6.2832, 1, L.size || 1]);
+        return out;
+    }
+    if (L.move === "murmur") {
+        const foot = Math.max(0, C.ground(L.at[0], L.at[1]));
+        for (let i = 0; i < L.n; i++) {
+            const x = L.at[0] + (r() - 0.5) * L.r, z = L.at[1] + (r() - 0.5) * L.r, ring = L.ring ? L.ring[0] + r() * (L.ring[1] - L.ring[0]) : 1;
+            out.push([x + isle.X, foot + (L.y ? L.y[0] : 0), z + isle.Z, L.y ? L.y[1] - L.y[0] : 0, ring, r() * 6.2832, (L.speed || 1) * (0.85 + r() * 0.3), (L.size || 1) * (0.85 + r() * 0.3)]);
+        }
+        return out;
+    }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
-        if (L.move === "flush") {
+        if (L.move === "plunge") {
+            if (L.wet && C.ground(x, z) > -0.8) continue;
+            reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = L.y[0] + r() * (L.y[1] - L.y[0]);
+        }
+        else if (L.move === "flush") {
             reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]);
             // (in the trees, or wading: where there is a tree's height to sit at, or water shallow enough to stand in)
             if (L.roost === "water") { if (wl === null || wl - C.ground(x, z) > 0.9) continue; y = wl - 0.15; }
