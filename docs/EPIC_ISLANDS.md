@@ -85,6 +85,9 @@ In the game: ![The crater lake](art/epic/floatplane.webp) ![Blindwater and the T
 
 ![Map](art/epic/choir-map.webp) ![From the south-east](art/epic/choir-view.webp)
 
+Its life: flocks of seabirds (`move: "flush"`, the code-made `seabird` model) on the Nave's pillars, `nLow` of them on the lower tier; troops
+of golden monkeys, leaping dolphins and turtles.
+
 A crescent of old reef limestone holding a bay full of pillars, 80 to 330 m high, hung with trees. Wind across the hollows in
 them makes a chord you can hear from the water, a different one each side of the bay.
 
