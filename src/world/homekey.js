@@ -83,8 +83,10 @@ export function homeDress(is, plants, add, boat) {
         plants.x.push(x); plants.y.push(groundY(is, x, z) - 0.2); plants.z.push(z); plants.s.push(s); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
         plants.kind.push(PLANT_NAMES.indexOf("shrub_flowering")); plants.keep.push(r() * 0.3); plants.tint.push(r()); if (plants.rule) plants.rule.push(0);
     };
-    for (const [a, c, long] of APRON.borders) for (let d = -long / 2; d <= long / 2; d += 0.75) { const [x, z] = strip(is, a + d, c + (r() - 0.5) * 0.8); shrub(x, z, 0.26 + r() * 0.2); }
-    for (const [gx, gz, l, w, h] of GARDENS) for (let i = 0; i < l * w / 5; i++) {
+    // (not on Low: the borders' near models are draws of their own)
+    const lowTier = !!tierOf({ high: false, balanced: true }, "life");
+    if (!lowTier) for (const [a, c, long] of APRON.borders) for (let d = -long / 2; d <= long / 2; d += 0.75) { const [x, z] = strip(is, a + d, c + (r() - 0.5) * 0.8); shrub(x, z, 0.26 + r() * 0.2); }
+    if (!lowTier) for (const [gx, gz, l, w, h] of GARDENS) for (let i = 0; i < l * w / 5; i++) {
         const u = (r() - 0.5) * l, v = (r() - 0.5) * w;
         shrub(gx + u * Math.cos(h) + v * Math.sin(h), gz - u * Math.sin(h) + v * Math.cos(h), 0.3 + r() * 0.3);
     }
@@ -231,6 +233,14 @@ function build(is) {
         }
     });
     { const [x, z] = strip(is, ...APRON.flag); still.push(part(new THREE.CylinderGeometry(0.07, 0.13, 9, 8), "#cfd2d4", at(x, y(x, z) + 4.5, z))); }
+    // (the same flag in flat colours where there is no object to spare for a stirring one: sea blue, sun, wing)
+    if (low) {
+        const [x, z] = strip(is, ...APRON.flag), M = at(x, y(x, z) + 7.85, z, yawTo(is.rw.dx, is.rw.dz) + Math.PI / 2);
+        for (const s of [-1, 1]) {
+            box(still, M, 3.3, 2.2, 0.02, 1.65, -1.1, s * 0.01, "#1b5f8c");
+            box(still, M, 0.9, 0.9, 0.02, 1.65, -0.85, s * 0.03, "#f2c230"); box(still, M, 2.3, 0.3, 0.02, 1.7, 0.25, s * 0.03, "#f6f3ea");
+        }
+    }
     mesh(still, material(), !low);
     if (low) for (const g of cloth) g.dispose(); else mesh(cloth, material({ flutter: 0.35, side: THREE.DoubleSide }), false);
     // kites: a diamond with its tail, on a string from whoever holds it
@@ -290,8 +300,8 @@ function apron(is, low) {
     lawn(grass, is, FIELD.at[0], FIELD.at[1], FIELD.hdg, FIELD.wide + 6, FIELD.long + 8, 7, 0.85);
     // (not on Low: a phone's strip has no object to spare, and it is fill besides)
     if (low) for (const g of grass) g.dispose(); else lawns(grass);
-    // the flag on its mast, the cloth stirring
-    {
+    // the flag on its mast, the cloth stirring (on Low it is part of the still things: build)
+    if (!low) {
         const [x, z] = strip(is, ...APRON.flag), base = y(x, z), M = at(x, base, z, h);
         const g = new THREE.PlaneGeometry(3.3, 2.2, 18, 6), P = g.attributes.position;
         g.setAttribute("aFlex", new THREE.Float32BufferAttribute(Array.from({ length: P.count }, (_, i) => (P.getX(i) + 1.65) / 3.3 * 1.3), 1));
