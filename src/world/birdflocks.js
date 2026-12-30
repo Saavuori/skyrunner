@@ -24,7 +24,7 @@ export const MEETS = {
     rise: { lasts: 9, at: (s, side, low, o) => { o[0] = 104 - 9 * s; o[1] = side * 22; o[2] = low * (1 - ramp(s / 5)) + 3 * ramp(s / 5); } },
     cross: { lasts: 10, at: (s, side, low, o) => { o[0] = 44 - 0.6 * s; o[1] = side * (20 * s - 100); o[2] = 0.4 * s - 3; } },
     under: { lasts: 10, at: (s, side, low, o) => { o[0] = 46 - s; o[1] = side * (8 * s - 40); o[2] = Math.max(low + 2, -11); } },
-    skim: { lasts: 12, at: (s, side, low, o) => { o[0] = 110 - 6 * s; o[1] = side * 24; o[2] = low + 2 + Math.sin(s * 0.8) * 0.5; } },
+    skim: { lasts: 12, at: (s, side, low, o) => { o[0] = Math.max(70, -low * 2.2) + 40 - 6 * s; o[1] = side * 24; o[2] = low + 2 + Math.sin(s * 0.8) * 0.5; } },
     over: { lasts: 11, at: (s, side, low, o) => { o[0] = 12 * s - 60; o[1] = side * 24; o[2] = 2 + Math.sin(s * 0.7) * 2; } },
     beside: { lasts: 13, at: (s, side, low, o) => { o[0] = Math.min(34, 13 * s - 70); o[1] = side * 24; o[2] = 1 + Math.sin(s * 0.8) * 2; } },
 };
@@ -181,8 +181,9 @@ function meetFrame(F, m, i, dt) {
     const B = m.base, fx = B.fx, fz = B.fz, went = (st.pos.x - B.px) * fx + (st.pos.z - B.pz) * fz;
     B.px = st.pos.x; B.pz = st.pos.z; B.x += fx * went; B.z += fz * went; B.y += (st.pos.y - B.y) * Math.min(1, dt * 0.8);
     // (the ground under it, asked ten times a second)
-    if ((m.asked -= dt) <= 0) { m.asked = 0.1; m.floor = Math.max(0, I.C.ground(B.x - I.X, B.z - I.Z)); }
+    if ((m.asked -= dt) <= 0) { m.asked = 0.1; const ahead = m.lead || 0; m.floor = Math.max(0, I.C.ground(B.x + fx * ahead - I.X, B.z + fz * ahead - I.Z)); }
     const low = Math.min(0, m.floor + 1 - B.y), a = meetAt(M, m.s, L.side, low, F.ahead), b = meetAt(M, m.s + 0.2, L.side, low, F.after);
+    m.lead = a[0];
     const x = B.x + fx * a[0] - fz * a[1], z = B.z + fz * a[0] + fx * a[1], pace = Math.max(20, Math.sqrt(st.vel.x * st.vel.x + st.vel.z * st.vel.z)) * 0.2;
     const x2 = B.x + fx * (b[0] + pace) - fz * b[1], z2 = B.z + fz * (b[0] + pace) + fx * b[1];
     F.mid[i].set(x, Math.max(B.y + a[2], m.floor + 2), z, Math.atan2(x2 - x, z2 - z));
