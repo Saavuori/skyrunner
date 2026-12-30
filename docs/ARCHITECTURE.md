@@ -589,6 +589,8 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **Highshade's** (`hippo`, `elephant`, `giraffe`, `zebra`). Per species: `wade` (how deep it goes), `wallow` (the depths it stands at in a `wallow` haunt), `deep`
   (how deep it rushes), `yawn`, `file` (walks one behind another), `calves`, `salute` (all call as one as an aircraft passes; a herd with `yawns: true` again and
   again).
+- **How herds are shared out** (`life/variety.js`, `data/creatures.js` GROUPS, WAYS, TINTS): the island's herd list is re-made deterministically into uneven groups
+  with a shape and a doing each; `herds.js` shaped() and linger() carry them out. `life/openground.js` says how open a place is.
 - **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the
   ground) or wades (`roost: "water"`) until the aircraft is within `wake` m, goes up bird by bird, circles and settles. The shader works each bird's way out from two
   numbers a flock (seconds since it went up, and since it began to come down).
