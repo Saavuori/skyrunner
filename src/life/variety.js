@@ -36,6 +36,8 @@ export function varied(D, C) {
         }
         return null;
     }
+    // (a herd that walks goes straight: only where the way is dry from end to end)
+    const dry = (a, b) => { for (let t = 0; t <= 1; t += 0.05) if (C.water(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) !== null) return false; return true; };
     const last = [];
     // a doing that no group near by has
     function doing(list, at) {
@@ -62,12 +64,14 @@ export function varied(D, C) {
                 if (spare.length && (i < 2 || R() < 0.3)) at = spare.splice(Math.floor(R() * spare.length), 1)[0];
                 else at = place(base, g.n, low) || pick(base);
                 if (g.n > 20) haunts[at] = { ...haunts[at], r: Math.max(haunts[at].r, roomy(g.n)) };
+                // (a great crowd at a water's edge would be pushed in)
+                if (g.n > 60) haunts[at] = { ...haunts[at], do: "graze" };
             }
             const d = doing(does, haunts[at].at);
             const herd = { species: id, n: g.n, haunts: [at], varied: true, as: g.as, doing: d };
             if (surf) herd.surf = surf;
             // (one that walks in line has somewhere to walk to)
-            if (d === "file" && !P.keep) { const to = base.find(h => h !== at && haunts[h].do === "drink") || place([at], g.n, low); if (to) { herd.haunts = [at, to]; herd.file = true; } }
+            if (d === "file" && !P.keep) { const to = base.find(h => h !== at && haunts[h].do === "drink" && dry(haunts[at].at, haunts[h].at)) || place([at], g.n, low); if (to && dry(haunts[at].at, haunts[to].at)) { herd.haunts = [at, to]; herd.file = true; } }
             if (all.length && all[0].stay || P.stay) herd.stay = true;
             if (all.length && all[0].leash !== undefined) herd.leash = all[0].leash;
             herds.push(herd);
