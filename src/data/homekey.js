@@ -63,12 +63,12 @@ export const GROVES = [
 // the left of take-off (+). Nothing stands within 16 m of its middle line.
 export const APRON = {
     lawn: { along: [-322, -110], across: [13, 50] },        // mown grass on both sides
-    terminal: [-228, 37], flag: [-214, 24], crates: [[-246, 23], [-243, 26], [-190, 22]], truck: [-186, 29], mechanic: [-262, 19],
-    parked: [[-257, 31, 2.2], [-204, 27, 1.1]],
-    beds: [[-270, 18], [-238, 18], [-205, 18], [-172, 18], [-250, -19], [-215, -19], [-180, -19]],
+    terminal: [-258, 33], flag: [-270, 19], crates: [[-280, 20], [-277, 23], [-250, -20]], truck: [-262, -23], mechanic: [-286, 18],
+    parked: [[-281, 25, 2.2], [-232, 25, 1.1]], shed: [-236, -30],
+    beds: [[-290, 17], [-222, 17], [-190, 17], [-160, 17], [-292, -18], [-238, -18], [-205, -18], [-175, -18]],
     palms: { along: [-285, -110], step: 27, across: [46, -34] },
     // the birds that go up as the engine does: from here
-    birds: [-205, -30], flock: 46, flockLow: 20,
+    birds: [-258, -30], flock: 60, flockLow: 24,
 };
 // ---------- the north bay ----------
 // The row of bungalows over the water (at these x, `out` m off the shore), joined by walkways; the bar's pier; boats of

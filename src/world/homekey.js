@@ -87,7 +87,7 @@ function walk(P, step) {
 
 // ---------- the small things, made here ----------
 const H = { group: null, trawler: null, t: uniform(0) };
-const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+const _c = new THREE.Color(), _k = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // a coloured copy of geometry g placed by matrix m; flex: how much each vertex moves in the wind
 function part(g, colour, m, flex = null) {
     const G = g.index ? g.toNonIndexed() : g.clone(), n = G.attributes.position.count, col = new Float32Array(n * 3), f = new Float32Array(n);
@@ -109,11 +109,14 @@ function draped(out, is, x, z, hdg, w, l, step, lift, colour) {
         const g = new THREE.BufferGeometry(), a = P(i, j), b = P(i + 1, j), d = P(i, j + 1), e = P(i + 1, j + 1);
         g.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...d, ...b, ...b, ...d, ...e], 3));
         g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-        out.push(part(g, colour((i + 0.5) / nx, (j + 0.5) / nz, i, j), new THREE.Matrix4()));
+        const col = colour((i + 0.5) / nx, (j + 0.5) / nz, i, j);
+        if (col) out.push(part(g, col, new THREE.Matrix4()));
     }
 }
 const ball = (out, M, rx, ry, rz, x, y, z, colour) => out.push(part(new THREE.SphereGeometry(1, 9, 7), colour, M.clone().multiply(at(x, y, z, 0, rx, ry, rz))));
 const rod = (out, M, r0, r1, len, x, y, z, colour, tilt = 0) => out.push(part(new THREE.CylinderGeometry(r1, r0, len, 7), colour, M.clone().multiply(new THREE.Matrix4().makeRotationZ(tilt).setPosition(x, y + len / 2, z))));
+// mown grass: two greens in stripes, no square quite like its neighbour
+const mown = (stripe, k) => _k.set(stripe ? "#4d7428" : "#587f2c").multiplyScalar(0.9 + ((Math.imul(k, 2654435761) >>> 24) / 255) * 0.2).getStyle();
 // a person, standing: legs, a shirt, a head
 function person(out, M, x, z, shirt) {
     for (const s of [-1, 1]) rod(out, M, 0.09, 0.11, 0.8, x + s * 0.13, 0, z, "#3a3f52");
@@ -185,7 +188,7 @@ function build(is) {
         const [x, z] = FIELD.at, w = FIELD.wide, l = FIELD.long, c = Math.cos(FIELD.hdg), s = Math.sin(FIELD.hdg);
         const P = (px, pz) => [x + px * c + pz * s, z - px * s + pz * c];
         const lay = (px, pz, sw, sl, lift, colour) => draped(still, is, ...P(px, pz), FIELD.hdg, sw, sl, 4, lift, colour);
-        lay(0, 0, w, l, 0.12, (u, v) => Math.floor(v * 8) % 2 ? "#63a838" : "#72b944");
+        lay(0, 0, w, l, 0.12, (u, v) => Math.floor(v * 8) % 2 ? "#4f8a2c" : "#5d9a34");
         for (const k of [-1, 1]) { lay(k * (w / 2 - 0.5), 0, 0.35, l - 1, 0.16, () => "#f4f4ee"); lay(0, k * (l / 2 - 0.5), w - 1, 0.35, 0.16, () => "#f4f4ee"); }
         lay(0, 0, w - 1, 0.35, 0.16, () => "#f4f4ee");
         for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; lay(Math.sin(a) * 5, Math.cos(a) * 5, 0.6, 0.6, 0.17, () => "#f4f4ee"); }
@@ -200,7 +203,7 @@ function build(is) {
     // the paddock's fence
     {
         const [x, z] = PADDOCK.at, R = PADDOCK.r;
-        draped(still, is, x, z, 0, R * 1.45, R * 1.45, 4, 0.08, (u, v, i, j) => (i + j) % 2 ? "#8fbd55" : "#97c45c");
+        draped(still, is, x, z, 0, R * 2, R * 2, 2.5, 0.08, (u, v, i, j) => hypot(u - 0.5, v - 0.5) > 0.49 ? null : mown((i + j) % 2, i * 7 + j * 13));
         for (let i = 0; i < 40; i++) {
             const a = i / 40 * TAU, b = (i + 1) / 40 * TAU, px = x + dcos(a) * R, pz = z + dsin(a) * R, qx = x + dcos(b) * R, qz = z + dsin(b) * R, M = at(px, y(px, pz), pz, yawTo(qx - px, qz - pz));
             box(still, M, 0.22, 1.3, 0.22, 0, 0, 0, "#8a6b47");
@@ -294,7 +297,7 @@ function apron(is) {
     const g = [], cloth = [], y = (x, z) => groundY(is, x, z), r = rng(0xa9a), h = yawTo(is.rw.dx, is.rw.dz);
     const frame = (a, c, turn = 0) => { const [x, z] = strip(is, a, c); return at(x, y(x, z), z, h + turn); };
     const L = APRON.lawn, mid = (L.along[0] + L.along[1]) / 2, long = L.along[1] - L.along[0], wide = L.across[1] - L.across[0];
-    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); draped(g, is, x, z, h, wide, long, 6, 0.07, (u, v) => Math.floor(v * long / 9) % 2 ? "#7fae45" : "#8aba4d"); }
+    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); draped(g, is, x, z, h, wide, long, 6, 0.07, (u, v, i, j) => mown(Math.floor(v * long / 9) % 2, i * 7 + j * 13 + side)); }
     // the terminal: wooden walls, a deep veranda on posts facing the strip (its -x), a tin roof
     {
         const M = frame(...APRON.terminal);
@@ -306,6 +309,14 @@ function apron(is) {
         roof(-4.1, 4.4, 0.12, 3.5); roof(-0.7, 4.9, 0.42, 4.75); roof(3.3, 4.9, -0.42, 4.75);
         box(g, M, 0.2, 0.7, 5, -5.15, 3.2, 0, "#f2ead8");
         for (let i = 0; i < 4; i++) { box(g, M, 0.8, 0.45, 0.8, -4.2, 0.3, -6 + i * 3.3, "#6f8f9e"); person(g, M, -4.4 + (i % 2) * 0.9, -4.6 + i * 3.1, ["#f5c33b", "#2f8fd0", "#e8455a", "#3fae7a"][i]); }
+    }
+    // a tin shed across the strip, its doors open, drums beside it
+    {
+        const M = frame(...APRON.shed);
+        box(g, M, 7, 3, 9, 0, 0, 0, "#7f97a3"); box(g, M, 0.14, 2.5, 3.4, 3.52, 0, 0, "#2a2622");
+        for (const s of [-1, 1]) g.push(part(new THREE.BoxGeometry(4.2, 0.16, 9.8), "#d9dde0", M.clone().multiply(new THREE.Matrix4().makeRotationZ(-s * 0.42).setPosition(s * 1.85, 3.75, 0))));
+        for (let i = 0; i < 6; i++) rod(g, M, 0.36, 0.36, 0.95, 4.6 + (i % 2) * 0.8, 0, -3.5 + Math.floor(i / 2) * 0.85, ["#c8362c", "#1f6fb5", "#e9b62f"][i % 3]);
+        person(g, M, 4.6, 1.2, "#e9b62f"); person(g, M, 5.8, 2.6, "#f4f1e8");
     }
     // the flag, torn by the wind
     {
@@ -350,7 +361,7 @@ function apron(is) {
         const n = tierOf({ high: false, balanced: true }, "life") ? APRON.flockLow : APRON.flock, me = new THREE.InstancedMesh(mergeGeometries(q), material({ gulls: true, side: THREE.DoubleSide }), n);
         for (const o of q) o.dispose();
         me.frustumCulled = false; H.group.add(me);
-        const list = Array.from({ length: n }, (_, i) => ({ x: (r() - 0.5) * 14, z: (r() - 0.5) * 14, rad: 9 + r() * 22, high: 9 + r() * 20, ph: r() * TAU, w: 0.45 + r() * 0.35, late: r() * 0.9, s: 0.75 + r() * 0.35 }));
+        const list = Array.from({ length: n }, (_, i) => ({ x: (r() - 0.5) * 14, z: (r() - 0.5) * 14, rad: 9 + r() * 22, high: 9 + r() * 20, ph: r() * TAU, w: 0.45 + r() * 0.35, late: r() * 0.9, s: 1.5 + r() * 0.6 }));
         list.forEach((b, i) => me.setColorAt(i, _c.set(["#ffffff", "#ffffff", "#2fbf4a", "#e8382f", "#ffffff", "#1f8fe0", "#f5c33b"][i % 7]).convertSRGBToLinear()));
         const [x, z] = strip(is, ...APRON.birds);
         H.flock = { me, list, x, z, y: y(x, z), up: 0, at: null, last: 0 };
@@ -373,7 +384,7 @@ function bay(is, r, low) {
         walkway(x, z0, x, z1, 3.4);
         box(g, M, 17, 0.25, 13, 0, 0, -5, "#a97f50");
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) { rod(g, M, 0.2, 0.2, 3.4, sx * 6.5, 0, -5 + sz * 4.5, "#6a4c30"); rod(g, M, 0.2, 0.2, 2.6, sx * 8, -2.4, -5 + sz * 6, "#6a4c30"); }
-        g.push(part(new THREE.ConeGeometry(10.5, 3.6, 8), "#c9a35c", M.clone().multiply(at(0, 5.1, -5, Math.PI / 8))));
+        g.push(part(new THREE.ConeGeometry(10, 5.2, 14), "#9a7436", M.clone().multiply(at(0, 5.9, -5, Math.PI / 8))));
         box(g, M, 6.5, 1.15, 1.1, 0, 0.25, -7, "#7a4c2a");
         for (let i = -2; i <= 2; i++) person(g, M.clone().multiply(at(0, 0.25, 0)), i * 2.3, -3.4 - (i & 1) * 1.6, ["#f5c33b", "#e8455a", "#ffffff", "#2f8fd0", "#3fae7a"][i + 2]);
         const lamps = [];
@@ -390,8 +401,14 @@ function bay(is, r, low) {
     // boats of many colours, lying off the row
     {
         const q = [], I = new THREE.Matrix4();
-        box(q, I, 2.2, 0.8, 5.4, 0, -0.1, 0, "#ffffff"); q.push(part(new THREE.ConeGeometry(1.1, 2.2, 4), "#ffffff", new THREE.Matrix4().makeRotationX(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 4)).setPosition(0, 0.3, 3.75)));
-        box(q, I, 1.6, 0.9, 1.8, 0, 0.7, -1, "#e8e4da"); box(q, I, 2.35, 0.14, 5.5, 0, 0.55, 0, "#d8d2c4");
+        // a hull drawn in plan (a pointed bow, a square stern) and drawn out upwards; the top strip pale, a mast with a furled sail
+        const hull = (w, l, deep, up, colour) => {
+            const P = new THREE.Shape([[-w * 0.8, -l / 2], [w * 0.8, -l / 2], [w, -l * 0.1], [w * 0.75, l * 0.25], [0, l / 2], [-w * 0.75, l * 0.25], [-w, -l * 0.1]].map(([x, z]) => new THREE.Vector2(x, -z)));
+            const g = new THREE.ExtrudeGeometry(P, { depth: deep, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+            q.push(part(g, colour, new THREE.Matrix4().makeTranslation(0, up, 0)));
+        };
+        hull(1.05, 6, 0.75, -0.25, "#ffffff"); hull(1.12, 6.2, 0.14, 0.5, "#e6e0d2"); hull(0.8, 5, 0.06, 0.62, "#8a6a42");
+        box(q, I, 1.1, 0.6, 1.3, 0, 0.62, -1.4, "#d8d2c4"); rod(q, I, 0.07, 0.05, 4.6, 0, 0.6, 0.6, "#8a6a42"); box(q, I, 0.16, 0.16, 2.6, 0, 1.5, -0.6, "#f4f1e8");
         const n = low ? BOATS.nLow : BOATS.n, me = new THREE.InstancedMesh(mergeGeometries(q), material(), n), list = [];
         for (const o of q) o.dispose();
         for (let i = 0; list.length < n && i < 400; i++) {
@@ -399,7 +416,7 @@ function bay(is, r, low) {
             if (landH(is, x, z) > -1.5 || list.some(b => hypot(b.x - x, b.z - z) < 14)) continue;
             list.push({ x, z, yaw: r() * TAU, ph: r() * TAU, s: 1 + r() * 0.5 });
         }
-        list.forEach((b, i) => me.setColorAt(i, _c.set(["#e8382f", "#2f8fd0", "#f5c33b", "#2fbf6a", "#ff7a2f", "#8a62d8", "#ffffff"][i % 7]).convertSRGBToLinear()));
+        list.forEach((b, i) => me.setColorAt(i, _c.set(["#c8473a", "#2f78b0", "#d9ae45", "#3d9a6a", "#d97a3c", "#5a6a9a", "#f2efe6"][i % 7]).convertSRGBToLinear()));
         me.count = list.length; me.castShadow = true; me.frustumCulled = false; H.group.add(me);
         H.boats = { me, list };
     }
