@@ -216,7 +216,7 @@ class CloudsNode extends THREE.Node {
                             // a tall cloud's belly is grey: much water stands over it. With the sun low the bellies and
                             // rims take its colour from the side
                             const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus());
-                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.55).add(1)).add(topC.mul(0.06).mul(h)).add(sunC.mul(CL.uWarm).mul(clamp(h.oneMinus(), 0, 1)).mul(0.22));
+                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.45).add(1)).add(topC.mul(0.06).mul(h)).add(sunC.mul(CL.uWarm).mul(clamp(h.oneMinus(), 0, 1)).mul(0.22));
                             const Lc = sunL.add(amb);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
