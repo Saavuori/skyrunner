@@ -36,6 +36,7 @@ import { EYE_T } from "./render/eye.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { sprayOne } from "./render/spray.js";
+import { shiftSplash, splashFrame, splashOne, splashSend } from "./render/splash.js";
 import { drawPanel } from "./ui/panel.js";
 import { cycleGear, gearStep, gearWanted, gearWrong, hullReset } from "./flight/hull.js";
 import { HULLS } from "./data/hull.js";
@@ -113,7 +114,7 @@ import { FAMILIES } from "./data/biomes.js";
 import { noiseBurst, seaSound, useContext } from "./audio.js";
 import "./ui/map.js";
 import { flyNow, openFly, starts, syncPicker } from "./ui/freefly.js";
-import { tier, tierOf } from "./render/tier.js";
+import { full, tier, tierOf } from "./render/tier.js";
 import { PIPES } from "./render/engine.js";
 import { active, board, challengeStep, leaveChallenge, run, startChallenge } from "./run.js";
 import { recordLine, recorder } from "./recording.js";
@@ -148,7 +149,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSplash(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -237,22 +238,24 @@ function waterFrame(dt) {
             const s = Math.random() < 0.5 ? -1 : 1, a = Y.plough, b = Y.plane, r = Math.random();
             _sp.set(s * (a[0] + (b[0] - a[0]) * k + 0.4), 0, a[2] + (b[2] - a[2]) * k + 0.8 + r).applyQuaternion(q).add(pos); _sp.y = h + 0.2;
             _sv2.copy(_sr).multiplyScalar(s * (0.8 + 0.2 * V) * (0.6 + 0.6 * r)); _sv2.x += vel.x * 0.3; _sv2.z += vel.z * 0.3; _sv2.y = 0.8 + 0.06 * V;
-            throwSpray(_sp, _sv2, 0.3 + 0.4 * k, 0.4, h);
+            throwSplash(_sp, _sv2, 0.14 + 0.16 * k, 1.6, 0.45, h);
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         // (and in it the line each float draws, which stays longest: data/touch.js LINES)
         if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k, { v: V, fade: LINES.churn, line: { side: FLOATS.x, wide: LINES.wide[0], grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
-        // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
-        sprayAcc += dt * (V > 2 ? 4 + 26 * k : 0);
+        // spray: what each float throws, by its speed (data/touch.js FLOAT_SPRAY)
+        const F = FLOAT_SPRAY, fast = smooth(F.sheet.v[0], F.sheet.v[1], V), faster = smooth(F.flat.v[0], F.flat.v[1], V), mixed = key => {
+            const a = F.low[key], b = F.sheet[key], c = F.flat[key], ab = a + (b - a) * fast; return ab + (c - ab) * faster;
+        };
+        const from = F.low.at.map((a, n) => { const ab = a + (F.sheet.at[n] - a) * fast; return ab + (F.flat.at[n] - ab) * faster; });
+        sprayAcc += dt * (V > F.low.v[0] ? 2 * mixed("throws") * smooth(F.low.v[0], F.low.v[1], V) : 0);
         while (sprayAcc >= 1) {
             sprayAcc -= 1;
-            const s = Math.random() < 0.5 ? -1 : 1;
-            _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
-            // (out from the float's side, up, and left behind)
-            const out = s * (1 + 0.12 * V), keep = FLOAT_SPRAY.keep[0] + (FLOAT_SPRAY.keep[1] - FLOAT_SPRAY.keep[0]) * Math.random();
-            _sr.set(1, 0, 0).applyQuaternion(q); _sv2.set(vel.x * keep + _sr.x * out, 1.4 + 3 * k, vel.z * keep + _sr.z * out);
-            throwSpray(_sp, _sv2, 0.45 + 0.55 * k, 0.45 + 0.35 * k, h);
+            const s = Math.random() < 0.5 ? -1 : 1, keep = mixed("keep"), out = s * mixed("out") * (0.6 + 0.8 * Math.random());
+            _sp.set(s * (FLOATS.x + 0.25), FLOATS.y + 0.25, from[0] + (from[1] - from[0]) * Math.random()).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
+            _sr.set(1, 0, 0).applyQuaternion(q); _sv2.set(vel.x * keep + _sr.x * out, mixed("up") * (0.6 + 0.6 * Math.random()), vel.z * keep + _sr.z * out);
+            throwSplash(_sp, _sv2, mixed("half"), mixed("long"), mixed("life"), h);
         }
     } else if (lake === null && pos.y < 18 && V > 12 && !st.inWater) {
         // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
@@ -268,7 +271,7 @@ function waterFrame(dt) {
             while (sprayAcc >= 1) {
                 sprayAcc -= 1; const r = Math.random();
                 _sv2.set(vel.x * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6, 2 + 0.09 * V * (0.5 + r), vel.z * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6); _sf.copy(t); _sf.y = sea + 0.15;
-                throwSpray(_sf, _sv2, 0.6 + 0.4 * r, 0.7, sea);
+                throwSplash(_sf, _sv2, 0.25 + 0.2 * r, 1.6, 0.7, sea);
             }
         } else {
             const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
@@ -277,18 +280,17 @@ function waterFrame(dt) {
         }
     }
 }
-// water thrown up (data/touch.js FLOAT_SPRAY), drawn with the wheels' (render/spray.js): from p, going at v; much: how
-// hard it is thrown (1: a float at speed), life: how long it flies (s), level: the water's height
-function throwSpray(p, v, much, life, level) {
+// one throw of water (data/touch.js FLOAT_SPRAY): from p, going at v; half: a piece's half height, long: how many times as
+// long, life (s), level: the water's height. Pieces for its body, fine drops flung past its edge, a little mist
+function throwSplash(p, v, half, long, life, level) {
     const F = FLOAT_SPRAY, share = tierOf(TOUCH_TIERS, "touch").share, r = () => Math.random() - 0.5, between = a => a[0] + (a[1] - a[0]) * Math.random();
-    for (let i = Math.round(F.drops * much * share); i > 0; i--) {
-        const k = 0.55 + 0.9 * Math.random();
-        sprayOne(p.x + r() * 0.5, p.y + r() * 0.2, p.z + r() * 0.5, v.x * (0.85 + 0.3 * Math.random()) + r() * 2.5, v.y * k + r(), v.z * (0.85 + 0.3 * Math.random()) + r() * 2.5,
-            between(F.drop), 0.003, life * (0.6 + 0.9 * Math.random()), 0.6, 0.95, false, level, Math.random() * 0.04);
-    }
-    for (let i = Math.round(F.clumps * much * share); i > 0; i--)
-        sprayOne(p.x + r() * 0.6, p.y + r() * 0.2, p.z + r() * 0.6, v.x + r() * 1.5, v.y * (0.3 + 0.6 * Math.random()), v.z + r() * 1.5,
-            between(F.clump), 0.3, life * (0.5 + 0.6 * Math.random()), 0.9, F.thick * (0.6 + 0.8 * Math.random()), true, level, Math.random() * 0.04, 3);
+    for (let i = Math.max(1, Math.round(F.pieces * share)); i > 0; i--)
+        splashOne(p.x + r() * half, p.y + r() * half * 0.5, p.z + r() * half, v.x * (0.9 + 0.2 * Math.random()) + r(), v.y * (0.7 + 0.6 * Math.random()), v.z * (0.9 + 0.2 * Math.random()) + r(),
+            half * (0.7 + 0.6 * Math.random()), half * 0.9, long, life * (0.8 + 0.4 * Math.random()), F.thick, level, Math.random() * 0.05);
+    for (let i = Math.round(F.drops * share); i > 0; i--)
+        sprayOne(p.x + r() * 0.5, p.y + r() * 0.2, p.z + r() * 0.5, v.x * (0.85 + 0.3 * Math.random()) + r() * 2.5, v.y * (0.7 + 0.8 * Math.random()) + r(), v.z * (0.85 + 0.3 * Math.random()) + r() * 2.5,
+            between(F.drop), 0.003, life * (0.7 + 0.8 * Math.random()), 0.6, 0.95, false, level, Math.random() * 0.04);
+    sprayOne(p.x, p.y + half, p.z, v.x * 0.7, v.y * 0.4, v.z * 0.7, half, half * 2.5, life * 1.6, 1.6, F.mist, false, level, 0, 8);
 }
 function frame(now) {
     const t0 = performance.now();
@@ -419,7 +421,9 @@ function frame0(now) {
         }
         p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
-    waterFrame(state === "paused" ? 0 : dt); seaSoundFrame(dt);
+    const wet = state === "paused" ? 0 : dt;
+    splashFrame(wet, FLOAT_SPRAY.cap[full("touch") ? "high" : "balanced"], st.vel);
+    waterFrame(wet); splashSend(); seaSoundFrame(dt);
     touchFrame(state === "paused" ? 0 : dt, state, (x, z) => freshLevel(x, z) ?? seaHeight(groundAt, x, z, seaT));
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);

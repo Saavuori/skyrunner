@@ -64,8 +64,18 @@ export const SPRAY = {
 // (m/s); fade: how fast it goes (1/s); churn: how many times faster than other wakes the water churned between them goes;
 // v: the speeds (m/s) between which it begins and is whole
 export const LINES = { wide: [0.34, 0.45], hull: 0.55, fade: 0.4, churn: 3, v: [0.8, 5] };
-// The water a float, a chine or a wing tip throws, for each throw of it (main.js): how many drops and torn clumps (at the full
-// share of TIERS), their half-widths (m), how much a clump hides, and the share of the aeroplane's speed the water leaves with
-export const FLOAT_SPRAY = { drops: 30, clumps: 7, drop: [0.006, 0.015], clump: [0.07, 0.2], thick: 0.32, keep: [0.45, 0.75] };
+// The water a float, a chine or a wing tip throws (main.js). Its body is pieces of thrown water (render/splash.js), round
+// them fine drops and a thin mist (render/spray.js). The floats throw by their speed, three ways, one going over into the
+// next (speeds in m/s: low is all by low[1], sheet by sheet[1], flat by flat[1]): a low churn at the bows, sheets out to
+// both sides, and a long flat tail behind the step. at: from how far back along the float (m, forward is less than none) to
+// how far; out, up: the speeds it leaves with (m/s); keep: the share of the aeroplane's speed it keeps; half: a piece's half
+// height (m), long: how many times as long as high; life (s); throws: a second, each float. pieces, drops: of each throw, at
+// the full share of TIERS; thick: how much a piece hides; cap: the most pieces in the air
+export const FLOAT_SPRAY = {
+    low: { v: [2, 6], at: [-3.3, -2.2], out: 1.2, up: 1.3, keep: 0.8, half: 0.24, long: 1.3, life: 0.45, throws: 10 },
+    sheet: { v: [7.5, 14], at: [-1.8, 0.4], out: 3.6, up: 4.2, keep: 0.62, half: 0.42, long: 1.6, life: 0.62, throws: 16 },
+    flat: { v: [17, 23], at: [0.2, 1.4], out: 1.3, up: 2, keep: 0.42, half: 0.3, long: 3.2, life: 0.6, throws: 18 },
+    pieces: 3, drops: 20, drop: [0.008, 0.016], mist: 0.07, thick: 0.9, cap: { high: 300, balanced: 120 },
+};
 // cap: the most puffs in the air; share: of the numbers above; spray: the most drops and sheets of water in the air
 export const TIERS = { high: { cap: 420, share: 1, spray: 4500 }, balanced: { cap: 150, share: 0.45, spray: 800 } };

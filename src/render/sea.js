@@ -186,8 +186,10 @@ export const stirred = Fn(([p]) => {
         const u = nr.x, w = nr.y, it = nr.z, wake = nr.w.oneMinus(), d = u.mul(w);
         // (no foam is an even white: it is lace, more holes than foam the older it is. The arms are the bow wave's, only
         // where the wake is young)
-        const lace = sin(p.x.mul(4.3).add(sin(p.y.mul(1.7)).mul(2))).add(sin(p.y.mul(5.1).add(sin(p.x.mul(2.3)).mul(2)))).add(sin(dot(p, vec2(7.9, 6.1)).add(sin(dot(p, vec2(-3.7, 4.9))).mul(1.5)))).div(3).toVar();
-        const torn = s => { const from = float(0.3).sub(s.mul(0.75)); return sstep(from, from.add(0.4), lace); };
+        // (two sizes of it, the one turned against the other, so that nothing comes round again)
+        const fine = texture(noiseTex, vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).div(3.7)).level(1);
+        const lace = texture(noiseTex, p.div(17.3)).level(1).r.mul(0.45).add(fine.r.mul(0.35)).add(fine.g.mul(0.2)).toVar();
+        const torn = s => { const from = float(0.62).sub(s.mul(0.24)); return sstep(from, from.add(0.09), lace); };
         fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)).mul(churn), sstep(0.3, 0, abs(u.sub(0.9))).mul(0.5).mul(wake).mul(sstep(0.55, 0.9, it)))).mul(mix(float(1), torn(it), wake)));
         // (a low pass blows small steep ripples across its whole strip, and tears flecks off the steepest)
         const ruf = it.mul(wake.oneMinus()).mul(sstep(1.05, 0.5, u)), T3 = S.uFxT.mul(3);
