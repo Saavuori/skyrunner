@@ -8,6 +8,8 @@
 //              ice    the glacier, snow over `from` m (up to `to`), dark rock, thin brown turf
 //              dry    the ground's own light and dark in other colours: grass, rock
 //   tufts    the grass that stands on it: 0 none; { to: m }: only under that height; else as on any island
+//   water    its lakes' own colours, as shown: over the shallows and in the deep
+//   mirror   a sheet of water over a flat of salt (render/saltmirror.js)
 //   strip    the ground's colour round its strips (0 to 255), for the runway's edges
 //   near     how near the aircraft must be (m) before the island is built, where it is less than src/data/epic.js BUILD says (so that
 //            what cannot be reached for a while costs nothing at Home Key)
@@ -41,11 +43,17 @@ export const VIEW = {
     palesand: {
         bank: { n: 60, r: 5200, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "dunes and flamingos", sign: [["#c79a46", "M-16 3L-6 -10L0 -3L8 -12L16 3z"], ["#ffc935", "M-16 13L-6 0L0 7L8 -2L16 13z"]] },
-        ground: { kind: "dune", sand: "#d9ccb2", shade: "#bba884" }, map: { low: [244, 236, 216], high: [255, 250, 236], from: 3, to: 45, green: true }, tufts: 0, strip: [226, 214, 188],
+        ground: { kind: "dune", sand: "#cfb78c", shade: "#b89569", rose: "#c28a6c", lee: "#a8654c", ship: [-652, 735], tracks: [[1550, 3550, 900, 3100], [900, 3100, -150, 3150], [-1500, 100, -450, 180], [-600, 900, -1500, 1700]] }, water: { shallow: [0.28, 0.86, 0.76], deep: [0.015, 0.36, 0.42] }, map: { low: [244, 236, 216], high: [255, 250, 236], from: 3, to: 45, green: true }, tufts: 0, strip: [226, 214, 188],
     },
     skyglass: {
         bank: { n: 54, r: 4800, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "flamingos on salt", sign: [["#ffc935", "M-7 -6a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z"], ["#f4f1e8", "M-16 4H16", 2], ["#c79a46", "M-7 10.5a7 3.5 0 1 0 14 0a7 3.5 0 1 0 -14 0z"]] },
+        // (the mirror: the flat within r of the middle lies under water where its lobes rise over `from`, none within dry's r of the
+        // strip; level: the water's height; pools: of brine, [x, z, half length, half width, turn (radians), colour as shown])
+        mirror: { level: 4.05, r: 3380, hills: [[0.6, 0.5, 0.34], [0.58, 0.48, 0.36]], from: 0.28, dry: [1750, 1450, 340], pools: [
+            [-2500, -900, 420, 190, 1.9, [0.95, 0.24, 0.4]], [-2750, -250, 300, 150, 1.5, [0.12, 0.66, 0.45]], [-2300, -1650, 260, 130, 2.3, [0.95, 0.6, 0.62]],
+            [-1100, -2720, 380, 170, 0.35, [0.12, 0.66, 0.45]], [-350, -2800, 300, 140, 0.05, [0.95, 0.24, 0.4]], [2450, -1250, 330, 160, 1.1, [0.95, 0.24, 0.4]], [2050, -1900, 300, 150, 0.7, [0.36, 0.7, 0.55]],
+            [2750, 250, 260, 120, 1.55, [0.95, 0.62, 0.45]]] },
         ground: { kind: "salt", r: 3060, salt: "#d2cfc8", crust: "#ab9f8c", grass: "#8f7a55", rock: "#8a7358", dry: [1750, 1450, 620] }, map: { low: [250, 250, 248], high: [176, 146, 108], from: 5, to: 40 }, tufts: 0, strip: [226, 221, 210],
     },
     highshade: {

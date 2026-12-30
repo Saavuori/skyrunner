@@ -63,6 +63,31 @@ murky, with nothing to see and rocks the waves went through.
   drawn. The golden flights are unchanged (none go near). **The headset game** has to take over `ROCK` of
   `data/reef.js` and the damping in `world/waves.js` `localSea` (the rest is drawn only).
 
+## Skyglass, the mirror (30 December 2026)
+
+Version 113. The island promised a mirror and showed white salt: the film of water was only the salt's material made smooth, still half
+as bright as dry salt, so its own white swamped a faint reflection of a blurred sky without clouds or hills.
+
+- **A real mirror** (`src/render/saltmirror.js`): sky, cirrus and cumulus (from the cloud field), the hills (the relief map), and, drawn
+  again where their images are seen, the aeroplane, the salt towers and the flamingos. No second render of the scene. Low has sky and clouds.
+- **Salt towers** in four stands (solid), **brine pools** pink and green along the rim, salt flats' hexagons large enough to see on the dry parts,
+  **spray** off the wheels in the film.
+- Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
+- For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
+
+## Palesand, a place to fly to (30 December 2026)
+
+Version 108. The island was one even sheet of cream with round pools.
+
+- **Great dunes:** star dunes to 245 m, fields of crescents and the long crests of the Wind's Staircase (`erg` in `src/world/epic.js`), cream to
+  windward and rose on the slip faces, soft dark in the troughs, ripples that follow the flanks, sand smoking off the crests.
+- **A pass** between the two highest opens on the great lagoon. Fourteen long, winding, turquoise lagoons (lakes with a `path`) replace the
+  fifty round ones, rimmed with grass, reeds and palms; an oasis; a sand spit and two bays on the coast; a colonnade half under the sand.
+- Gravel flats, salt crusts, tracks and tufts of dry grass on the ground between.
+- The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
+- For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
+  [-150, 3200] from the island's middle.
+
 ## Skiing only at speed (29 December 2026)
 
 Version 103.
