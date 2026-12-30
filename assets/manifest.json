@@ -4913,8 +4913,8 @@
       "path": "creatures/meadow_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 3,
-      "size": 91234
+      "version": 4,
+      "size": 92726
     },
     {
       "id": "creature.tex.meadow_normal",
@@ -4922,8 +4922,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 144356
+      "version": 3,
+      "size": 132838
     },
     {
       "id": "creature.tex.meadow_orm",
@@ -4931,8 +4931,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 19554
+      "version": 3,
+      "size": 18930
     },
     {
       "id": "creature.tex.cinder_color",
@@ -5037,16 +5037,16 @@
       "path": "creatures/stag.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 233632
+      "version": 3,
+      "size": 233172
     },
     {
       "id": "creature.stag.herd",
       "path": "creatures/stag_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 127988
+      "version": 3,
+      "size": 128036
     },
     {
       "id": "creature.stag.bones",
