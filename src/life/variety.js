@@ -72,8 +72,8 @@ export function varied(D, C) {
                 if (spare.length && g.n <= 60 && (i < 3 || R() < 0.3)) at = spare.splice(Math.floor(R() * spare.length), 1)[0];
                 else at = place(base, g.n, low) || (g.n > 60 ? roomiest(base) : pick(base));
                 if (g.n > 20) haunts[at] = { ...haunts[at], r: Math.max(haunts[at].r, roomy(g.n)) };
-                // (a great crowd at a water's edge would be pushed in)
-                if (g.n > 60) haunts[at] = { ...haunts[at], do: "graze" };
+                // (a crowd at a water's edge would be pushed in)
+                if (g.n > 12) haunts[at] = { ...haunts[at], do: "graze" };
             }
             const d = doing(does, haunts[at].at);
             const herd = { species: id, n: g.n, haunts: [at], varied: true, as: g.as, doing: d };
