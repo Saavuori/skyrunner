@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Emberhorn's empty stretches (30 December 2026)
+
+- The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam, a black sand delta by the Red Road and two blowholes timed by the swell.
+
 ## Blue stripes up Winterhark's cliffs (30 December 2026)
 
 - Where Winterhark's cliffs stand in the sea they had upright blue-white stripes, like a bar code. The land map (`src/world/land.js`) wrote "half ice" for every point under the sea, and that half bled up the cliff, one texel of the map wide, and was drawn as glacier ice. Under the sea there is now no ice, and on Emberhorn nothing burnt. On the north shore, where the ice cap itself ends in a sheer drop to the sea, the last twenty metres of the brink are now rock (`frozen` in `src/world/epic.js`): half ice on the brink striped that wall too. The melt holes in the glacier stay ice to their floors.

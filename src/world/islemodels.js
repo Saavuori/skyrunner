@@ -119,6 +119,14 @@ const MAKE = {
         for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.35 + 0.4 * ((i * 5) % 9) / 9, x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.12; s.tube([[x, -0.1, z, 0.03], [x * 2.6, h * 0.7, z * 2.6, 0.018], [x * 4.6, h, z * 4.6, 0.003]], i % 3 ? [0.34, 0.27, 0.1] : [0.2, 0.22, 0.07], 3); }
         return s.done();
     },
+    // a fern on new rock: fronds arching out from one foot, and now and then a sapling's stem with its crown
+    fern() {
+        const s = new Shape(), deep = [0.09, 0.2, 0.028], bright = [0.22, 0.4, 0.06];
+        for (let i = 0; i < 7; i++) { const a = i * 2.4, x = Math.cos(a), z = Math.sin(a), h = 0.55 + 0.3 * ((i * 3) % 7) / 7; s.tube([[0, -0.1, 0, 0.05], [x * 0.35, h, z * 0.35, 0.16], [x * 0.85, h * 0.75, z * 0.85, 0.01]], i % 2 ? deep : bright, 3); }
+        return s.done();
+    },
+    // a grey trunk the sea has thrown up
+    driftwood() { const s = new Shape(), w = [0.25, 0.22, 0.19]; return s.tube([[-2.4, 0.1, 0, 0.24], [0, 0.28, 0.15, 0.2], [2.2, 0.12, -0.1, 0.09]], w, 5).tube([[0.3, 0.3, 0.14, 0.11], [1.1, 0.85, 0.7, 0.04]], w, 4).done(); },
     // a great stone lying on its side, half sunk
     fallstone() {
         const s = new Shape(), pale = [0.5, 0.42, 0.29], dim = [0.34, 0.28, 0.2];
