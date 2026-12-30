@@ -1,0 +1,32 @@
+# Fly together for Farwing, on a podman (or docker) host whose reverse proxy reaches the apps over the shared external
+# `web-proxy` network. TLS ends at the proxy, which passes a host name of its own to farwing-server:8080.
+# No database and no storage: a single small container.
+services:
+  farwing-server:
+    image: ghcr.io/saavuori/farwing-server:latest
+    container_name: farwing-server
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      # the pages allowed to connect: both addresses the game is served from
+      - ORIGINS=https://skyrunner-green.vercel.app,https://saavuori.github.io
+      - TRUST_PROXY=1
+    mem_limit: 128m
+    cpus: 0.5
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    logging:
+      options:
+        max-size: "1m"
+    networks:
+      - default
+      - web-proxy
+
+networks:
+  # `default` must be declared explicitly: some podman-compose versions stop with "missing networks: default" without it
+  default:
+  web-proxy:
+    external: true
