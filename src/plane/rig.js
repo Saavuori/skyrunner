@@ -159,9 +159,10 @@ export function rigFrom(gltf, lod = 0, id = "") {
 }
 // another copy of a rig's model: same geometry and materials, its own nodes
 export function cloneRig(R) {
-    const root = R.root.clone(true);
-    return rigOf(root, R.gltf, R.lod, R.id);
+    return rigCopy(R, R.root.clone(true));
 }
+// the rig of a copy of R's root made some other way (render/batch.js cloneBaked, of one that is baked)
+export const rigCopy = (R, root) => rigOf(root, R.gltf, R.lod, R.id);
 
 // show the parts for upgrade levels lv ({ engine, tank, eff, wing, gear, hold }): of the parts of one kind that replace
 // each other (a tip tank, a leg, a spinner), only the highest level at or below the one fitted

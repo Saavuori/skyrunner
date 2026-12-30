@@ -4,6 +4,7 @@ import { _f, st, wind } from "../flight/physics.js";
 import { save } from "../progress.js";
 import { SIGHTED, level } from "../discovery.js";
 import { aimHere, live, nearPlaces } from "../world/fields.js";
+import { DOTS } from "../net/peers.js";
 
 // ---------- approach map: heading-up, the next runway drawn the way it lies, the lead-in line on the end to land on ----------
 // It shows what the pilot has seen (src/discovery.js): runways of places sighted or better, and for a target known only
@@ -55,6 +56,9 @@ function drawSelf(S, c, R, k) {
         const [wx, wy] = P(st.pos.x + Math.sin(wind.from) * mapR, st.pos.z - Math.cos(wind.from) * mapR), wa = Math.atan2(wy - c, wx - c), rx = c + Math.cos(wa) * (R - 2), ry = c + Math.sin(wa) * (R - 2);
         mx.fillStyle = "#7fe0ff"; mx.beginPath(); mx.moveTo(rx - Math.cos(wa) * 16, ry - Math.sin(wa) * 16); mx.lineTo(rx + Math.cos(wa + 1.9) * 9, ry + Math.sin(wa + 1.9) * 9); mx.lineTo(rx + Math.cos(wa - 1.9) * 9, ry + Math.sin(wa - 1.9) * 9); mx.fill();
     }
+    // the others, flying together (net/view.js)
+    mx.fillStyle = "#6fe7a0"; mx.strokeStyle = "rgba(0,0,0,0.6)"; mx.lineWidth = 2;
+    for (const o of DOTS) { const [ox, oy] = P(o.x, o.z); if (Math.hypot(ox - c, oy - c) > R - 5) continue; mx.beginPath(); mx.arc(ox, oy, 5, 0, Math.PI * 2); mx.stroke(); mx.fill(); }
     // you, in the middle, nose up
     mx.fillStyle = "#fff"; mx.strokeStyle = "rgba(0,0,0,0.6)"; mx.lineWidth = 2;
     mx.beginPath(); mx.moveTo(c, c - 11); mx.lineTo(c + 2.5, c - 3); mx.lineTo(c + 11, c); mx.lineTo(c + 2.5, c + 2); mx.lineTo(c + 2, c + 7); mx.lineTo(c + 5, c + 10); mx.lineTo(c - 5, c + 10); mx.lineTo(c - 2, c + 7); mx.lineTo(c - 2.5, c + 2); mx.lineTo(c - 11, c); mx.lineTo(c - 2.5, c - 3); mx.closePath(); mx.stroke(); mx.fill();

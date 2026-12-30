@@ -45,8 +45,9 @@ import * as touch from "./touch.js";
 import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
+import * as net from "./net.js";
 
-export const CONTENT = { birds, crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, icelife, reeflife, flyfish };
+export const CONTENT = { birds, crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, icelife, reeflife, flyfish, net };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -64,6 +65,17 @@ export function validateContent(C = CONTENT) {
     // a chance table: bounds that rise to exactly 1, so every roll in [0, 1) lands somewhere
     const table = (where, bounds) => { bounds.forEach((b, i) => { num(`${where}[${i}]`, b, 0, 1); if (i && b <= bounds[i - 1]) bad(where, "bounds must rise"); }); if (bounds[bounds.length - 1] !== 1) bad(where, "the last bound must be 1"); };
     for (const [k, m] of Object.entries(C)) int(`${k}.VERSION`, m.VERSION, 1);
+
+    // flying together: the address empty or a secure one, and name lists the server's limits fit
+    if (C.net) {
+        const N = C.net;
+        if (N.SERVER !== "" && !/^wss:\/\/[^\s/?#]+[^\s?#]*$/.test(N.SERVER)) bad("net.SERVER", "empty, or a wss:// address");
+        num("net.DELAY", N.DELAY, 0.15, 0.4); num("net.SEND_HZ", N.SEND_HZ, 2, 10); num("net.IDLE_HZ", N.IDLE_HZ, 0.3, 2);
+        for (const t of ["low", "medium", "high", "ultra"]) int(`net.MODELS.${t}`, N.MODELS[t], 0, 12);
+        for (const [k, v] of Object.entries(N.FAR)) num(`net.FAR.${k}`, v, 1);
+        if (N.ADJECTIVES.length !== 64 || N.NOUNS.length !== 64) bad("net", "the server expects 64 of each word");
+        unique("net.ADJECTIVES", N.ADJECTIVES); unique("net.NOUNS", N.NOUNS);
+    }
 
     // aircraft
     const { AIRCRAFT, BASE, START } = C.aircraft;

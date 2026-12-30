@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Dolphins beside you (30 December 2026, version 153)
+
+Over Stillwater's lagoon the dolphins now go with the aircraft, ahead and to the side, leaping as dolphins do with a wake behind each, cross in front once, and turn off with a high last leap; their spray stays where it was struck. A meeting at the surface is looked for in many places before it is given up, so that mantas breach and fish burst out also beside a sandbank or the strip. On Low each shoal has more fish.
+
 ## Low: shallows with a colour, not a white sheet (30 December 2026)
 
 - On *Low* a flat beach's shallows (Palesand's) were a blank white sheet: the flat sea's froth is not torn into lace, and it lay everywhere the water was thin. Froth on *Low* now comes with a wave only; past some 30 cm of depth the island's own water colour wins over the sand; the water thins to nothing at the edge (`src/render/sea.js`). The dunes' islands have the dark wet strip along the water on every tier (`src/world/isleskin.js`).
@@ -57,6 +61,12 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - Over the woods of Veilcrown, Lanternwell and The Blank macaws and hornbills burst from the crowns ahead of the aircraft, when the director of meetings gives the birds a turn (`src/world/birdflocks.js`). Lanternwell and The Blank run a director for this alone.
 - Flocks over woods flew 14 m over the ground, inside the trees. Each now flies as high as its whole way round asks.
 - White birds keep their light on their shaded side.
+
+## Fly together, step 1: see each other (30 December 2026, version 154)
+
+- Up to 100 players in one sky through a small server of our own (`server/`, `docs/MULTIPLAYER.md`): aircraft, names, distances, dots on the maps, *Start beside*. No collisions, chat or accounts. Off until joined; without it the game plays as before, offline too.
+- For the headset game: nothing now; `src/data/net.js` and the message format if it should join later.
+
 
 ## Coasts (30 December 2026)
 
