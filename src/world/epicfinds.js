@@ -63,7 +63,7 @@ function relicMesh(V) {
         if (R.what === "bones") {
             const rib = new THREE.TorusGeometry(1, 0.1, 5, 14, Math.PI * 0.8), [x0, z0] = R.at, y0 = R.y, q0 = new THREE.Quaternion().setFromAxisAngle(UP, -R.hdg * RAD);
             const at = (px, py, pz, e, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz).applyQuaternion(q0).add(new THREE.Vector3(x0, y0, z0)), q0.clone().multiply(new THREE.Quaternion().setFromEuler(e)), new THREE.Vector3(sx, sy, sz));
-            const bone = () => { const k = 0.85 + r() * 0.3; return [0.56 * k, 0.49 * k, 0.33 * k]; }, E = (a, b, c) => new THREE.Euler(a, b, c);
+            const bone = () => { const k = 0.6 + r() * 0.6, stain = r() < 0.3 ? 0.45 : 1; return [0.36 * k * stain, 0.29 * k * stain, 0.17 * k * stain]; }, E = (a, b, c) => new THREE.Euler(a, b, c);
             for (let i = 0; i < 9; i++) {
                 const k = Math.sin((i + 1) / 10 * Math.PI), s = R.size * (0.45 + 0.55 * k), z = (i - 4) * R.size * 0.42;
                 put(egg, at(0, s * 0.62, z, E(0, 0, 0), s * 0.13, s * 0.16, s * 0.17), bone());

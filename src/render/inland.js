@@ -109,9 +109,9 @@ export function waterMaterial(V, dark = null) {
     const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
     c = mix(c, white1, foam);
     // and at its rim tar has dried: a brown skin, cracked and dusty, that mirrors nothing
-    const dried = smoothstep(0.66, 0.78, a.z.negate().sub(1).add(texture(noiseTex, f.div(19)).g.sub(0.5).mul(0.6)).add(texture(noiseTex, f.div(5.3)).r.sub(0.5).mul(0.25))).mul(tar);
+    const dried = smoothstep(0.52, 0.66, a.z.negate().sub(1).add(texture(noiseTex, f.div(19)).g.sub(0.5).mul(0.6)).add(texture(noiseTex, f.div(5.3)).r.sub(0.5).mul(0.25))).mul(tar);
     const cracks = smoothstep(0.05, 0.01, texture(noiseTex, f.div(7.7)).r.sub(0.5).abs()).max(smoothstep(0.04, 0.008, texture(noiseTex, f.div(3.1).add(0.37)).g.sub(0.5).abs()));
-    const skin = mix(vec3(0.085, 0.062, 0.04), vec3(0.2, 0.155, 0.1), smoothstep(0.35, 0.65, texture(noiseTex, f.div(2.3)).g)).mul(cracks.mul(0.7).oneMinus()).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    const skin = mix(vec3(0.11, 0.075, 0.045), vec3(0.34, 0.26, 0.16), smoothstep(0.35, 0.65, texture(noiseTex, f.div(2.3)).g)).mul(cracks.mul(0.7).oneMinus()).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     c = mix(c, paintedLight(skin), dried);
     // round a floating hull, as on the sea
     const hull = hullWater(noiseTex, dist), wl = max(hull.x, hull.y);
