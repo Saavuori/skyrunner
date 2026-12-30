@@ -25,7 +25,7 @@ const bounce = (m, albedo, lit, patch, facing) => { m.emissiveNode = albedo.mul(
 const sunny = V => SHADOWS.csm ? 1 : 0.4;
 function rockMaterial(m, V) {
     const lit = varying(attribute("aLit", "float")), W = positionWorld, P = W.xz.sub(V.U.at), y = W.y, N = normalize(normalWorldGeometry), up = N.y, n = (u, v, ch = "r") => texture(noiseTex, vec2(u, v))[ch];
-    const deep = smoothstep(0.97, 0.9, lit), k = clamp(lit.div(uEye), 0, 1.5).mul(mix(float(sunny(V)), float(1), deep.oneMinus()));
+    const deep = smoothstep(0.999, 0.975, lit), k = clamp(lit.div(uEye), 0, 1.5).mul(mix(float(sunny(V)), float(1), deep.oneMinus()));
     // limestone laid down in beds: cream, ochre, grey and a few dark ones, each a few metres thick and not quite level, with a shadow in
     // the seam under it
     const along = P.x.add(P.y.mul(0.63)), bend = n(along.div(330), y.div(900), "g").mul(2.6).add(n(along.div(61), y.div(170)).mul(0.55)), bed = y.div(13).add(bend);

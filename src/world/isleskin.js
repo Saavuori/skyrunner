@@ -68,7 +68,7 @@ export function skin(m, V, solid = false) {
         const runnel = smoothstep(0.56, 0.68, texture(noiseTex, vec2(P.x.add(P.y).div(5.3).add(mid.mul(2)), y.div(60))).g).mul(smoothstep(0.9, 0.6, up)).mul(near(700));
         stone = stone.mul(runnel.mul(0.35).oneMinus());
         // soil in the grooves and hollows: grass tufts, fern, a scatter over the flats
-        const soil = smoothstep(0.45, 0.6, q(31, "r", 0.9).mul(0.6).add(q(9.7, "g", 0.6).mul(0.4))).mul(smoothstep(0.55, 0.85, up));
+        const soil = smoothstep(0.4, 0.55, q(31, "r", 0.9).mul(0.6).add(q(9.7, "g", 0.6).mul(0.4))).mul(smoothstep(0.55, 0.85, up));
         const tuft = max(groove.mul(soil), smoothstep(0.6, 0.68, q(3.1, "g", 0.45).mul(0.45).add(q(17, "r", 0.35).mul(0.55))).mul(soil).mul(near(900).mul(0.7).add(0.3)));
         const green = mix(vec3(0.035, 0.07, 0.015), vec3(0.13, 0.15, 0.04), q(2.3, "r", 0.15));
         stone = mix(stone, green, tuft.clamp(0, 1));
@@ -208,7 +208,7 @@ export function skin(m, V, solid = false) {
             const wob = n(230, "g", 0.3).sub(0.5), rock = dry.mul(smoothstep(0.86, 0.66, up)).mul(smoothstep(7, 14, y));
             const rib = across(260, 1500, "r", 0.2).mul(0.65).add(across(83, 900, "g", 0.55).mul(0.35)), crest = smoothstep(0.5, 0.66, rib), cleft = smoothstep(0.46, 0.32, rib);
             const stratum = texture(noiseTex, vec2(y.add(wob.mul(70)).div(330), along.div(2600))).g, wet = smoothstep(0.54, 0.64, stratum).mul(smoothstep(0.42, 0.62, across(140, 700, "r", 0.8).add(n(61, "g").sub(0.5))));
-            const was = m.colorNode.rgb, tone = crest.mul(0.42).add(cleft.mul(-0.45)).add(1).mul(wet.mul(0.55).oneMinus()).mul(smoothstep(0.35, 0.65, stratum).mul(0.3).add(0.85));
+            const was = m.colorNode.rgb, tone = crest.mul(0.3).add(cleft.mul(-0.34)).add(1).mul(wet.mul(0.55).oneMinus()).mul(smoothstep(0.35, 0.65, stratum).mul(0.3).add(0.85));
             m.colorNode = vec4(mix(was, was.mul(tone).mul(mix(vec3(1), vec3(1.2, 1.05, 0.88), smoothstep(0.55, 0.68, n(470, "r", 0.45)))), rock), 1);
             m.roughnessNode = mix(m.roughnessNode, float(0.45), wet.mul(rock).mul(0.7));
             const side = across(83, 900, "g", 0.56).sub(across(83, 900, "g", 0.54)).mul(9).add(across(260, 1500, "r", 0.21).sub(across(260, 1500, "r", 0.19)).mul(14)).mul(rock).mul(near(3000).mul(0.7).add(0.3));
