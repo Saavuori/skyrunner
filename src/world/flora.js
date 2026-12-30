@@ -129,14 +129,18 @@ export function impostorArray({ data, W, H, gain, n, tops, box, crown, high, mip
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.tops = tops; t.userData.box = box.map(v => new THREE.Vector2(...v)); t.userData.crown = crown.map(v => new THREE.Vector4(...v)); t.userData.high = high.map(v => new THREE.Vector4(...v));
     return t;
 }
+// a list of the pictures' as one uniform array, however many of a shader's steps read it (each array is a buffer of the
+// graphics card's, and there are only so many to a stage)
+const LISTS = new WeakMap();
+const list = (arr, name, type) => { let L = LISTS.get(arr); if (!L) LISTS.set(arr, L = {}); return L[name] || (L[name] = uniformArray(arr.userData[name], type)); };
 // a corner of a plant's card, no more of it than its pictures fill (and a hundredth and a pixel or so round them, for the
 // soft edge): x from the middle and y from the foot, as shares of the square; its uv is (x + 0.5, y)
 const cardCorner = (arr, layer, corner, d, size) => {
-    const b = uniformArray(arr.userData.box, "vec2").element(int(layer.add(0.5))), pad = d.mul(0.0012).div(size).add(0.01);
+    const b = list(arr, "box", "vec2").element(int(layer.add(0.5))), pad = d.mul(0.0012).div(size).add(0.01);
     return vec2(corner.x.mul(2).mul(min(b.x.add(pad), 0.5)), corner.y.mul(min(b.y.add(pad), 1)));
 };
 // half the width of the square round a picture from above that its crown fills, as a share of it
-const cardHalf = (arr, entry) => uniformArray(arr.userData.box, "vec2").element(int(entry.add(0.5))).x;
+const cardHalf = (arr, entry) => list(arr, "box", "vec2").element(int(entry.add(0.5))).x;
 // the normal pictures are drawn where the tier asks for them and every one has arrived
 const impNormalsWanted = () => !!tierOf(TIERS, "scenery", "trees").impostorNormals;
 export const wantImpostors = () => impostorPictures(PLANT_NAMES, plantGain, impNormalsWanted());
@@ -231,7 +235,7 @@ export function impostorMaterial(arr, nArr, U) {
     const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(min(fadeIn(d, from), min(keptShare(U, d, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
     const right = vec3(v.y, 0, v.x.negate()), tops = arr.userData.tops | 0, top = corner.z;
     // (the crown's middle above the foot, m; and how steeply the eye looks down on it)
-    const lift = uniformArray(arr.userData.high, "vec4").element(int(aQ.x.add(0.5))).x.mul(aP.w), steep = toCam.y.sub(lift).div(max(d, 1));
+    const lift = list(arr, "high", "vec4").element(int(aQ.x.add(0.5))).x.mul(aP.w), steep = toCam.y.sub(lift).div(max(d, 1));
     const flatIn = tops ? smoothstep(FLAT[0], FLAT[1], steep) : float(0), upright = tops ? smoothstep(UPRIGHT[0], UPRIGHT[1], steep).oneMinus() : float(1);
     const part = mix(upright, flatIn, top), vPart = varying(part), vTop = varying(top);
     const show = step(from.mul(1 - FADE), d).mul(step(1e-3, vIn)).mul(step(1e-3, part));
@@ -297,7 +301,7 @@ export function impostorMaterial(arr, nArr, U) {
             // That alone is right at one hour only: a flat mirror of the blue sky above, and dark when the sun is low. So the
             // crown is half round too (by the place on the card: no picture to read), the sun comes through its far side as
             // through the models' leaves, and it mirrors half as much, its leaves facing every way
-            const hi = uniformArray(arr.userData.high, "vec4").element(int(aQ.x.add(0.5))), cr = uniformArray(arr.userData.crown, "vec4").element(int(aQ.x.add(0.5)));
+            const hi = list(arr, "high", "vec4").element(int(aQ.x.add(0.5))), cr = list(arr, "crown", "vec4").element(int(aQ.x.add(0.5)));
             const off = mix(cr.y.mul(vFlipS.mul(-2).add(1)), cr.x.mul(vFlipF.mul(-2).add(1)), vFront), wide = mix(cr.w, cr.z, vFront);
             // (kept within bounds here at each pixel: at the card's four corners it would lose the crown's middle)
             const x = clamp(varying(at.x.sub(off).div(wide)), -1.2, 1.2), y = clamp(varying(at.y.sub(mix(hi.y, hi.x, vFront)).div(mix(hi.w, hi.z, vFront))), -1.2, 1.2).mul(0.8);

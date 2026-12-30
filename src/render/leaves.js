@@ -78,8 +78,14 @@ export function sways(m) {
 const shareAt = (d, least) => clamp(pow(uAt.div(max(d, 1)), LEAF.fall), least, 1);
 const placed = shade => Fn((_, builder) => {
     const o = builder.object;
-    if (!builder.geometry || !builder.geometry.attributes.aCard) return positionLocal;
     const M = o && o.isBatchedMesh ? frameOf(o) : null;
+    // (leaves with no order to thin in, of a material that does thin elsewhere: they sway with their wood all the same)
+    if (!builder.geometry || !builder.geometry.attributes.aCard) {
+        if (!M || shade || !LEAF.wind) return positionLocal;
+        const off = moved(positionLocal, M[3].xyz, null).toVar();
+        swayed.assign(off);
+        return positionLocal.add(off);
+    }
     const at = M ? M[3].xyz : modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, c = attribute("aCard", "vec4"), code = int(floor(c.w)).toVar(), least = float(code.mod(65)).div(64), wide = float(code.div(65)).mul(0.03).add(0.3), rank = fract(c.w);
     let s = shareAt(length(uEye.sub(at)), least).toVar();
     if (shade) s = min(s, max(float(LEAF.shade), least)).toVar();
