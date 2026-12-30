@@ -289,7 +289,7 @@ const seaMaterial = ({ displace, waves }) => {
         // (cat's paws: the wind comes down in patches some hundred metres across that drift over the water, rippled and dark,
         // with slicker water between them)
         const paws = smoothstep(0.38, 0.62, texture(noiseTex, m2(7, 4, -4, 7, q).add(vec2(t.mul(0.0031), t.mul(0.0019)))).g);
-        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).mul(mix(float(0.55), float(1.3), paws)).toVar();
+        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).mul(mix(float(0.66), float(1.46), paws)).toVar();
         const at = (R, a, b) => texture(R.rt.texture, m2(a, b, -b, a, q));
         const c0a = at(RIPPLE[0], RIPPLE[0].t.per, 0), c0b = at(RIPPLE[0], 29, 13).toVar(), c1a = at(RIPPLE[1], RIPPLE[1].t.per, 0), c1b = at(RIPPLE[1], 107, 29).toVar(), c2a = at(RIPPLE[2], RIPPLE[2].t.per, 0), c2b = at(RIPPLE[2], 659, -187).toVar(), cL = at(RIPPLE[0], 4, 1).toVar();
         // (the slope of a picture laid turned by (a, b), turned back)
@@ -301,7 +301,7 @@ const seaMaterial = ({ displace, waves }) => {
         const left = (c, k) => max(c.z.sub(dot(c.xy, c.xy)), 0).mul(k.mul(k));
         // (the longest ripples' picture repeats every few hundred metres, and far off its rows ran to the horizon like furrows:
         // there their slopes go over into roughness, a plain sheen)
-        const f0 = smoothstep(600, 3500, dist).mul(0.9).oneMinus(), far0 = max(c0.z.sub(dot(c0.xy, c0.xy).mul(f0.mul(f0))), 0).mul(patch.mul(patch));
+        const f0 = smoothstep(600, 3500, dist).mul(0.82).oneMinus(), far0 = max(c0.z.sub(dot(c0.xy, c0.xy).mul(f0.mul(f0))), 0).mul(patch.mul(patch));
         small = c0.xy.mul(f0).mul(patch).add(c1.xy.mul(patch.mul(g1))).add(c2.xy.mul(patch.mul(g2))).add(back(cL, 4, 1).mul(0.12)).toVar();
         crowd = c0.w.add(c1.w).mul(patch).mul(0.8).toVar();
         rough2 = far0.add(left(c1, patch.mul(g1))).add(left(c2, patch.mul(g2))).add(wv.lost.mul(L.kw.mul(L.kw))).add(0.0012).toVar();
