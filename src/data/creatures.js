@@ -100,7 +100,7 @@ export const GROUPS = {
 // two sights of an island: a string crossing a river (from bank to bank and back), and a herd in a half circle round a
 // hunter that lies and waits
 export const WONDERS = {
-    veilcrown: { crossing: { species: "buffalo", n: 30, from: [-1800, 480], to: [-1800, 592] }, watch: { species: "stag", n: 26, hunter: "dragon", at: [-760, -420] } },
+    veilcrown: { crossing: { species: "buffalo", n: 30, from: [1000, 300], to: [956, 407] }, watch: { species: "stag", n: 26, hunter: "dragon", at: [-760, -420] } },
 };
 // the usual way of each island from its first strip (the first two minutes of it): the great crowds keep beside it
 export const WAYS = {
