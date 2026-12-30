@@ -66,7 +66,8 @@ function lifeMaterial(V, L, U) {
     // (gulls glide between a few beats)
     const beats = L.model === "gull_flying" ? smoothstep(-0.2, 0.5, sin(t.mul(0.7).add(ph.mul(2)))) : float(1);
     // a flushed flock: how far this one is from its roost (life/flocks.js aloft, the same sums); at roost the wings are folded down
-    const flush = L.move === "flush", own = fract(ph.mul(7.31)), out = flush ? smoothstep(0, 1, U.up.sub(own.mul(FLUSH.spread)).div(FLUSH.rise)).mul(smoothstep(0, 1, U.down.sub(own.mul(FLUSH.spread)).div(FLUSH.settle)).oneMinus()) : null;
+    // (peel: how long a flock is in coming off its roost: a great one streams away)
+    const flush = L.move === "flush", own = fract(ph.mul(7.31)), peel = L.peel || FLUSH.spread, out = flush ? smoothstep(0, 1, U.up.sub(own.mul(peel)).div(FLUSH.rise)).mul(smoothstep(0, 1, U.down.sub(own.mul(FLUSH.spread)).div(FLUSH.settle)).oneMinus()) : null;
     let flap = sin(t.mul(beat).add(ph.mul(9))).mul(amp).mul(beats).add(0.12);
     if (flush) flap = mix(float(-1.35), flap, smoothstep(0, 0.2, out));
     flap = flap.mul(wing);
@@ -124,7 +125,8 @@ function build(V, life) {
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
         const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
         const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
-        if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(new THREE.Vector3(...mid)); }
+        // (over: where the flock wheels once it is up, if not above its roost: [x, y, z] from the island's middle)
+        if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(L.over ? new THREE.Vector3(V.isle.X + L.over[0], L.over[1], V.isle.Z + L.over[2]) : new THREE.Vector3(...mid)); }
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
         V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
