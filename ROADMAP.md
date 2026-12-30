@@ -14,7 +14,7 @@ Rules for every step:
 - A rock or a cave's spray of an island too far to be seen was drawn for one frame before being hidden, and its shader was put together for that frame (86 to 154 ms). What arrives is now put in before the frame's look at what is shown.
 - The take-off's first half minute was slow: thirteen and more workers on a six-core machine. In flight only a few heavy worker jobs are open at once (`src/world/load.js`), and another island's maps wait until the aircraft is up, the nearest first.
 - No shader is made on the take-off roll. The land map is cut up as it is asked for. The rock of an island flown towards is made ready at a calm moment.
-- Measured at Veilcrown's take-off, three pairs: the ten longest frames 70 to 40 ms on average, the longest 123-157 to 77-80 ms, shaders built in flight 11-13 to 4; the median frame unchanged.
+- Measured at Veilcrown's take-off, one pair: the ten longest frames 77 to 41 ms on average, the longest 177 to 73 ms, shaders built in flight 12 to 6.
 
 ## No furrows on the open sea (30 December 2026)
 
