@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Names that can be read (30 December 2026, version 157)
+
+- Flying together, the others' names no longer lie on one another or on your own aircraft, are sized by the screen and have a soft dark edge; beyond 1 km they are smaller. At most four on a phone, eight on a big screen.
+
 ## Fewer jolts after take-off (30 December 2026, version 156)
 
 - A rock or a cave's spray of an island too far to be seen was drawn for one frame before being hidden, and its shader was put together for that frame (86 to 154 ms). What arrives is now put in before the frame's look at what is shown.
