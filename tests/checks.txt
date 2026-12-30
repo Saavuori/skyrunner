@@ -270,6 +270,7 @@ a version-8 save loads with the settlements' version (save version 14)
 repositioning reaches a generated airfield you own, across the frames, and back
 a version-9 save loads with Home Key owned (save version 14)
 a version-10 save loads with its upgrades and no floats (save version 14)
+the waves lose their height at a rock's foot, and only near it (the floats ride what is drawn)
 the sea state follows the wind and the weather
 physics rides the surface the shader is sent
 the sea's golden values

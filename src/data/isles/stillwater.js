@@ -25,6 +25,13 @@ export default {
         islet("i28", 4, -840, -124, 23, 290), islet("i29", 5, -1366, -769, 39, 195), islet("i30", 0, 2088, -665, 33, 95), islet("i31", 1, 1710, -221, 36, 120),
     ],
     mists: [],
+    // the floor under the clear water (data/reef.js; drawn only): coral everywhere it has its depth, a garden round the hole, the
+    // landing lane kept, and sand left open where the life of the sea wants to be seen: [x, z, r, how bare (1: all)]
+    reef: {
+        hole: [420, -260, 160], lane: [700, 900, 60, 1500, 90],
+        bare: [[2000, 1440, 140, 0.85], [2100, -850, 220, 0.85], [-300, 1100, 250, 0.85], [2150, -900, 150], [1970, 1660, 120],
+            [2250, 1230, 100], [1500, 1850, 120], [600, -2200, 120], [-2300, 600, 120], [-200, 2500, 120], [-800, -2900, 40]],
+    },
     woods: { slope: [0.62, 0.4], line: [200, 300], giants: 0, palms: 560, glades: [], groves: [] },
     finds: [
         { id: "eye", name: "The Round Dark", at: [420, -260], how: "near", r: 190, agl: 260, coins: 60, hint: "From high up the reef has a pupil. Cross it low, and look straight down.", text: "Three hundred and twenty metres across, as if somebody had used a compass. Of the line they let down to find the bottom, the last metre came up dry." },
