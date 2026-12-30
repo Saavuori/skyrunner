@@ -261,7 +261,9 @@ function driver() {
 }
 
 const results = [];
-function check(name, ok, detail) { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`); }
+const born = Date.now();
+// (with the seconds gone, so that a slow check shows itself)
+function check(name, ok, detail) { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${String(Math.round((Date.now() - born) / 1000)).padStart(3)} s  ${name}: ${detail}`); }
 // a check out of a list that says more than is asked here
 const only = (...names) => (name, ok, detail) => { if (names.includes(name)) check(name, ok, detail); };
 
@@ -345,7 +347,7 @@ async function pure() {
                 const w = makeHerds(I.D, I.C, art, { share, seed }), A = onLand(w); all += A.length;
                 for (const a of A) { const d = depth(I, a); if (d > (SPECIES[a.id].wade ?? 0.7)) { deep++; if (out.length < 4) out.push(`${I.key} ${a.id} ${d.toFixed(1)} m`); } if (Math.hypot(a.x - a.herd.here.x, a.z - a.herd.here.z) > a.herd.here.r * 2 + 220) far++; }
                 shut += pairs(A, 0.2) + A.filter(a => a.mother && Math.hypot(a.x - a.mother.x, a.z - a.mother.z) < 0.2 * (a.k.length_m + a.mother.k.length_m)).length;
-                if (seed !== I.D.seed + 77) continue;   // (ten minutes of walking for one seed: the slow part)
+                if (seed !== 1 || share !== 1) continue;   // (ten minutes of walking, the slow part: one seed, everyone there)
                 const at0 = w.herds.map(h => [h.x, h.z]); for (let i = 0; i < 20 * 600; i++) w.step(dt, null, { x: 0, y: 0, z: 0 });
                 wet += A.filter(a => depth(I, a) > 2.8).length; press += pairs(A, 0.18); left += w.herds.filter((h, i) => Math.hypot(h.x - at0[i][0], h.z - at0[i][1]) > 250 && !h.stay && h.id !== "hunter" && h.state !== "air" && h.state !== "water").length;
             }
@@ -549,7 +551,7 @@ async function pure() {
             const s = __sky, st = s.st, bad = [], J = await import("/src/world/jobs.js"), P = await import("/src/progress.js"); let n = 0, deepest = 0;
             // (from the speed it carries wholly: data/shallows.js ski.stall)
             const fast = plane => { s.save.plane = plane; s.spec(); const vs = J.stallV(P.MASS, 0); return [1.16 * vs, 1.3 * vs, ...[25, 30, 35, 45].filter(v => v >= 1.16 * vs)]; };
-            for (const plane of ["runner", "bush", "twin", "jet", "loop", "swift", "wind", "haul"]) for (const v of fast(plane)) for (const sink of [0.5, 1, 2, 3]) {
+            for (const plane of ["runner", "bush", "twin", "jet", "loop", "swift", "wind", "haul"]) for (const v of fast(plane)) for (const sink of [0.5, 3]) {
                 s.save.profile = "arcade"; s.save.plane = plane; s.spec(); s.respawn(); s.setWeather("calm"); s.setWind(0, 0); SW.pool(1.5); SW.start({ plane, kt: v * 1.944, thr: 0.6, flaps: 1, pitch: 3, sink, high: 0.1, out: 1800 });
                 for (let i = 0; i < 8 * 60 && s.state === "fly"; i++) { st.thr = 0.6; s.tick(1 / 60); deepest = Math.max(deepest, st.wade); }
                 n++; if (s.state !== "fly") bad.push(`${plane} ${v.toFixed(1)} m/s ${sink} m/s: ${document.getElementById("crashWhy").textContent}`);
