@@ -334,8 +334,8 @@ export function lagoonShows(L) {
                 let Q = shows.get(show.kind); if (!Q) { shows.set(show.kind, Q = buildShow(show.kind, L)); group.add(Q.group); }
                 Q.S.x.value = best.x; Q.S.z.value = best.z; Q.S.h.value = best.h; Q.S.t0.value = T.value; Q.S.v.value = best.v; Q.S.end.value = best.end; Q.S.race.value = best.race; Q.S.turn.value = best.turn;
                 // (true below 30 m from the eye, twice from 60 m on: by where it is set down)
-                const far = Math.hypot(best.x - (P.x - dx * 12), P.y, best.z - (P.z - dz * 12)), k = Math.max(0, Math.min(1, (far - 30) / 30));
-                Q.S.grow.value = 1 + k * k * (3 - 2 * k);
+                const far = Math.hypot(best.x - (P.x - dx * 12), P.y, best.z - (P.z - dz * 12)), wide = Math.max(0, Math.min(1, (far - 30) / 30));
+                Q.S.grow.value = 1 + wide * wide * (3 - 2 * wide);
                 Q.group.visible = Q.on = true; Q.at = { x: best.x, z: best.z, t: T.value };
                 turn = (turn + k + 1) % SHOWS.length; V.log.push({ kind: show.kind, x: best.x, z: best.z, t: T.value, v: best.v, end: best.end, h: best.h, race: best.race, grow: Q.S.grow.value });
                 return true;
