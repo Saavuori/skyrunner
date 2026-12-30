@@ -154,7 +154,7 @@ function lawn(is, x, z, hdg, w, l, stripe, strength) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const at = attribute("aAt", "vec2"), fine = texture(noiseTex, positionWorld.xz.div(1.3)).r, broad = texture(noiseTex, positionWorld.xz.div(11)).g;
     const band = sin(at.x.mul(Math.PI / stripe)).mul(0.5).add(0.5), col = v => { _c.set(v).convertSRGBToLinear(); return vec3(_c.r, _c.g, _c.b); };
-    m.colorNode = col("#4f7a2b").mul(band.mul(0.22).add(0.89)).mul(fine.mul(0.7).add(0.65)).mul(broad.mul(0.3).add(0.85));
+    m.colorNode = col("#4b6f2c").mul(band.mul(0.22).add(0.89)).mul(fine.mul(0.7).add(0.65)).mul(broad.mul(0.3).add(0.85));
     const edge = float(w / 2).sub(at.x.abs()).min(float(l / 2).sub(at.y.abs()));
     m.opacityNode = smoothstep(0, 2.5, edge.add(fine.sub(0.5).mul(4)).add(broad.sub(0.5).mul(5))).mul(strength);
     const me = new THREE.Mesh(g, m); me.receiveShadow = true; H.group.add(me);
@@ -274,7 +274,7 @@ function build(is) {
 function apron(is) {
     const y = (x, z) => groundY(is, x, z), r = rng(0xa9a), h = yawTo(is.rw.dx, is.rw.dz);
     const L = APRON.lawn, mid = (L.along[0] + L.along[1]) / 2, long = L.along[1] - L.along[0], wide = L.across[1] - L.across[0];
-    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); lawn(is, x, z, h, wide, long, 4.5, 0.62); }
+    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); lawn(is, x, z, h, wide, long, 4.5, 0.52); }
     lawn(is, FIELD.at[0], FIELD.at[1], FIELD.hdg, FIELD.wide + 6, FIELD.long + 8, 7, 0.85);
     // the flag on its mast, the cloth stirring
     {
