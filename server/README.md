@@ -24,7 +24,8 @@ Then open the game served from localhost with `?fly=ws://localhost:8080` added t
 ## Install behind a reverse proxy (rootless podman)
 
 1. Copy this folder to the server and run `podman build -t fly-together .` in it.
-2. Copy `fly-together.container` to `~/.config/containers/systemd/`, and set `ORIGINS` and `Network` in it.
+2. Copy `fly-together.container` to `~/.config/containers/systemd/`, and set `Network` in it (`ORIGINS` has the two
+   addresses the game is served from: change them for a game served elsewhere).
 3. `systemctl --user daemon-reload && systemctl --user start fly-together` (`loginctl enable-linger` once, if the
    account has no user services running after a restart yet).
 4. In the proxy, pass a host name of its own to `fly-together:8080` (Caddy: `reverse_proxy fly-together:8080`). The

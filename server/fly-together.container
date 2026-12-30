@@ -7,8 +7,8 @@ ContainerName=fly-together
 Image=localhost/fly-together:latest
 # the network the reverse proxy reaches the apps on: put its name here
 Network=web
-# the pages allowed to connect: the address the game is served from
-Environment=ORIGINS=https://example.com
+# the pages allowed to connect, comma separated: both addresses the game is served from
+Environment=ORIGINS=https://skyrunner-green.vercel.app,https://saavuori.github.io
 Environment=TRUST_PROXY=1
 Environment=MAX_PLAYERS=100
 Environment=OUT_KB_PER_S=2000

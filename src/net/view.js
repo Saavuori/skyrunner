@@ -26,11 +26,18 @@ const CAP = 128;
 let shapes = null, lights = null, tags = null;
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Color();
 
+// a plain high-wing aeroplane, nose towards -z: round fuselage tapering to the tail, the wing straight across on top of
+// the cabin, tailplane and fin
 function shapeGeometry() {
     const box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
-    // fuselage, wing, tailplane, fin
-    return mergeGeometries([box(1.0, 1.05, 7.4, 0, 0, 0.5), box(10.4, 0.14, 1.45, 0, 0.75, -0.55), box(3.2, 0.1, 0.8, 0, 0.35, 4.3), box(0.1, 1.3, 0.9, 0, 0.9, 4.3)]);
+    const tube = (front, back, len, z) => { const g = new THREE.CylinderGeometry(back, front, len, 8); g.rotateX(Math.PI / 2); g.translate(0, 0, z); return g; };
+    return mergeGeometries([
+        tube(0.42, 0.66, 1.3, -2.85), tube(0.66, 0.6, 2.4, -1.0), tube(0.6, 0.14, 4.6, 2.5),
+        box(0.95, 0.45, 1.7, 0, 0.62, -0.7), box(10.8, 0.17, 1.5, 0, 0.92, -0.65),
+        box(3.5, 0.1, 0.85, 0, 0.25, 4.35), box(0.12, 1.35, 0.95, 0, 0.85, 4.4),
+    ]);
 }
+const HAZY = new THREE.Color(0.32, 0.34, 0.37);   // (the paints are greyed towards this: far off, bright ones looked like paper)
 // made when the player joins, at a quiet moment, and their shaders with them: nothing new is met in flight
 export function viewStart() {
     if (!shapes) {
@@ -41,7 +48,7 @@ export function viewStart() {
             m.count = 0; scene.add(m);
             return m;
         };
-        shapes = add(shapeGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.1 }), "others: shapes");
+        shapes = add(shapeGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0 }), "others: shapes");
         lights = add(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), "others: lights");
         tags = document.createElement("div"); tags.id = "netTags"; document.body.appendChild(tags);
     }
@@ -253,7 +260,7 @@ export function viewFrame(peers, T, me, tt, show) {
     for (const p of here) {
         if (!p.drawn && p.view < FAR.shape && ns < CAP) {
             _m.compose(_p.fromArray(p.pos), _q.fromArray(p.q), _s.setScalar(p.alpha * Math.min(1, (FAR.shape - p.view) / 2000)));
-            shapes.setMatrixAt(ns, _m); shapes.setColorAt(ns, _c.copy(lin((AC[p.plane] || AC.runner).paint))); ns++;
+            shapes.setMatrixAt(ns, _m); shapes.setColorAt(ns, _c.copy(lin((AC[p.plane] || AC.runner).paint)).lerp(HAZY, 0.55)); ns++;
         }
         if (p.view > FAR.light && nl < CAP) {
             // a point a few pixels wide however far, flashing with its strobes
