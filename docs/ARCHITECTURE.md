@@ -47,6 +47,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `devmode.js` (68) | Developer mode's map and travel: every home place whatever has been found (`homePlaces`), the ground's height anywhere (`groundOver`, `safeHeight`), and the home islands built near the aircraft (`landNear`, `landFrame`, through `extraLand` in `world/airfield.js`). The teleports themselves are in `game.js`, their buttons in `ui/atlas.js` and `ui/geomap.js`. |
 | Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `pay.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js`, `biomes.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), the crate and the landing rewards (`missions.js`), what a delivery pays and how hard each strip is to land on (`pay.js`), island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (425) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
+| Title screen | `ui/title.js` | Free flying's menu as a title screen ("The title screen" below). |
 | Loading | `ui/loading.js` | The cover before a flight ("Loading" below). |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
 | World | `world/dmath.js` (258) | The deterministic maths (pure): `dsin`, `dcos`, `dtan`, `datan`, `datan2`, `dexp`, `dlog`, `dpow`, `hypot`; integer hashes (`mix32`, `hash2`, `hash3`, `hashStr`, `hashNum`); the generators (`rng`, the game's mulberry32, and `sfc32`) and the named streams (`stream`); value and gradient noise, `fbm`, domain `warp`; 3D gradient noise on the sphere (`gnoise3`, `fbm3`, `ridged3`); the home archipelago's noise (`legacyNoise`, `legacyFbm`). |
@@ -269,6 +270,17 @@ is plain blue.
 
 While the cover stands the view is not seen, so even what has been drawn waits for a new shader from the driver's thread
 (`PIPES.covered`, `render/engine.js`): asked for the other way it holds everything that goes to the card, the bar too.
+
+## The title screen
+
+Free flying's menu (`body.free #pMenu`) is a title screen: the same buttons and lists as before (`index.html`,
+`ui/freefly.js`), laid out by the style sheet, with `ui/title.js` behind and beside them. The backdrop is the cover's
+stills of the islands (`assets/loading/`), drifting and cross-fading every 8 s by CSS; the first is `first.webp`, which the
+loading screen has already fetched, so it is there at once. While a picture covers the view it is drawn only every eighth
+frame, unless scenery or shaders are on their way (they still are made then). Beside the choices: the place and aircraft
+chosen (the place's still), the secrets left there, and from the save the next big island to land on, the records and what
+has been explored; a new player reads "Your first flight". After 10 s without a touch all but the title and Fly fades back.
+The full game's menu is as it was.
 
 ## Challenges
 

@@ -18,6 +18,9 @@ While the game loads, and before a flight whose place is not all there yet, a pi
 its name, what there is to see, a bar that shows what is being made ready and a line of help. The flight begins when the ground, the trees and the animals near the
 runway are there. If it takes long, the game says so.
 
+The menu is a title screen: great moments of the islands drift by, with Fly, Map, Challenges and Settings beside them, the
+place and aircraft you have chosen, and what to go for next.
+
 ## Challenges
 
 The **Challenges** button, on the menu and on the pause card, has three things to try, each twenty seconds to a minute long. Every one starts in the air, with the same aircraft, wind, weather and hour for everybody.
