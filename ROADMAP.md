@@ -9,9 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The dolphins' leap (30 December 2026, version 132)
+## The dolphins' leap (30 December 2026, version 134)
 
 The owner saw dolphins "jump backwards". By numbers no swimmer ever moved tail first; what was wrong was the leap itself: a slow (3.7 to 4.5 m/s) clip of four seconds, arched and turning over above much the same water. It is a throw now: out at 42 to 55 degrees, 1.7 to 2.5 m high, about 7 m over the water at 5 to 5.5 m/s, the nose along its way, in nose first with the larger splash, and on at the same speed; a low roll that shows the back, and seldom a high one with a half roll. Two or three go one after another, only the way the school goes.
+
+## The start screen browses the islands (30 December 2026, version 133)
+
+The owner: the home screen should be browsing the epic islands, choosing one of them or home, and then the vehicle. Done as two steps over one full-screen picture: places first (Home Key first), aircraft second, one main button on each. The scrolling list and the cards at the side are gone from the menu; small islands and practice strips are reached through the map.
 
 ## Lanternwell's fall (30 December 2026, version 131)
 

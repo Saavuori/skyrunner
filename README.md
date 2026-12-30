@@ -6,7 +6,7 @@ A flying game in the browser, built with [three.js](https://threejs.org/). Pick 
 
 ## How to play
 
-1. **Pick where to start:** tap *Start from* for the list, the big islands first, each with its own sign, or tap *Map* and choose there. Or leave it as it is.
+1. **Pick where to start:** the start screen shows Home Key and the eleven big islands one at a time, filling the screen. Browse with the arrows, the cards along the bottom, the keys, a gamepad or a swipe, and press *Choose*. Then browse the aircraft the same way and press *Fly*. It opens on where you are and what you flew last, so Enter twice sets off again. The small islands and practice strips are on the map.
 2. **Pick an aircraft.** All of them are yours from the start; they open the same way, under the place.
 3. **Press Fly.** Full throttle, hold the runway's centre line, and ease the stick back at about 50 knots (55 in the Twin Runner).
 
@@ -18,7 +18,7 @@ While the game loads, and before a flight whose place is not all there yet, a pi
 its name, what there is to see, a bar that shows what is being made ready and a line of help. The flight begins when the ground, the trees and the animals near the
 runway are there. If it takes long, the game says so.
 
-The menu is a title screen: great moments of the islands drift by, with Fly, Map, Challenges and Settings beside them, the
+Left alone for half a minute, the start screen goes round the islands by itself; what you have chosen stays as it is.
 place and aircraft you have chosen, and what to go for next.
 
 ## Challenges
@@ -75,7 +75,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 **The map** is about the big islands. It opens on them and on where you are, each with its sign, its name and a line of what there is to see; where islands lie together the map says what the country is like. The small islands are quiet dots: point at one or tap it for its name, or zoom in.
 
-**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 36 km east of Home Key, beyond Veilcrown, if you would rather fly there yourself.
+**The dinosaur island** is the first big island after Home Key on the start screen. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 36 km east of Home Key, beyond Veilcrown, if you would rather fly there yourself.
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 
@@ -193,9 +193,7 @@ The code is in ES modules under `src/`, loaded by `src/main.js`:
 
 Other modules can read a module's variables but not assign them, so the few that are changed from outside have setters (`setState`, `setClock`, …). When you add a module, add it to `CORE` in `sw.js` too; the tests check that.
 
-`node tests/flight.test.js` is a short check, about 2 minutes, of what would keep somebody from playing: the game starts on WebGPU,
-offline files are listed, old saves load, take-off, landing and water, the same flight at any frame rate, clear strips, the world's
-maths, each island's start, the menu on desktop and phone, and a challenge. It needs Playwright with its Chromium. GitHub runs it once
+`node tests/flight.test.js` is a short check: the game starts on WebGPU without errors, old saves load, the world's maths is the headset game's, and faults that have really happened stay mended (files missing offline, plants and animals where they must not be, the menu on a phone, the answer to Fly, frame rates, shallow water). It needs Playwright with its Chromium. GitHub runs it once
 a night (docs/ARCHITECTURE.md, "The tests on GitHub").
 
 `ROADMAP.md` lists where the game is going next.
