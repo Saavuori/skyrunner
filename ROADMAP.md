@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The dolphins' leap (30 December 2026, version 132)
+
+The owner saw dolphins "jump backwards". By numbers no swimmer ever moved tail first; what was wrong was the leap itself: a slow (3.7 to 4.5 m/s) clip of four seconds, arched and turning over above much the same water. It is a throw now: out at 42 to 55 degrees, 1.7 to 2.5 m high, about 7 m over the water at 5 to 5.5 m/s, the nose along its way, in nose first with the larger splash, and on at the same speed; a low roll that shows the back, and seldom a high one with a half roll. Two or three go one after another, only the way the school goes.
+
 ## Lanternwell's fall (30 December 2026, version 131)
 
 - The fall drops free down the well and breaks into mist, in place of a hard white line.
