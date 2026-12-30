@@ -268,7 +268,8 @@ export function creaturesFrame(V, cam, dt) {
     }
     for (const k of L.kinds.values()) k.sets.flatMap((s, lod) => s && s.under ? [[s, lod], [s.under, 9]] : [[s, lod]]).forEach(([s, lod]) => {
         if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
-        send(s.buf, s.n * STRIDE); s.me.castShadow = T.shadows && lod < 2; cost.draws++; cost.triangles += s.n * s.tris;
+        send(s.buf, s.n * STRIDE); // (a colony's hundreds have their soft patches alone: their shadows cost more than they show)
+        s.me.castShadow = T.shadows && lod < 2 && !V.flat; cost.draws++; cost.triangles += s.n * s.tris;
         // (the open sea's middle moves)
         if (V.wants) s.me.position.set(X, 0, Z);
     });

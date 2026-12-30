@@ -269,10 +269,16 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     }
 
     W.perches = [];
-    W.step = (dt, P) => {
-        W.t += dt; W.events.length = 0;
+    let turn = 0;
+    W.step = (dt, P, eye) => {
+        W.t += dt; W.events.length = 0; turn++;
         frighten(P, dt);
-        for (const a of W.agents) { live(a, dt); play(a, dt); }
+        // (those far from the eye live every fourth step, four steps at once: they are specks, and there are hundreds)
+        for (let i = 0; i < W.agents.length; i++) {
+            const a = W.agents[i], dx = eye ? a.x - eye.x : 0, dz = eye ? a.z - eye.z : 0;
+            if (dx * dx + dz * dz > 32400 && (turn + i) % 4) { a.owed = (a.owed || 0) + dt; continue; }
+            const d = dt + (a.owed || 0); a.owed = 0; live(a, d); play(a, d);
+        }
         return W.events;
     };
     W.seen = p => { const out = new Set(); for (const a of W.agents) if (!out.has(a.id) && hypot(a.x - p.x, a.y - p.y, a.z - p.z) < spec.see) out.add(a.id); return out; };

@@ -22,7 +22,7 @@ function groundOf(C) {
 
 export function makeIceLife(V) {
     const spec = COLONIES[V.isle.key]; if (!spec) return null;
-    const P = { isle: { key: V.isle.key, X: V.isle.X, Z: V.isle.Z, D: { herds: [1], R: V.isle.D.R, seed: V.isle.D.seed } }, group: V.group, U: V.U, near: 1e9, dead: false, creatures: null, ice: [] };
+    const P = { isle: { key: V.isle.key, X: V.isle.X, Z: V.isle.Z, D: { herds: [1], R: V.isle.D.R, seed: V.isle.D.seed } }, group: V.group, U: V.U, near: 1e9, flat: true, dead: false, creatures: null, ice: [] };
     const X = V.isle.X, Z = V.isle.Z, ground = groundOf(V.isle.C);
     P.ground = ground; P.todo = [];
     for (const g of spec.groups) if (!g.floe) for (let x = g.x - g.rx * 2.4; x <= g.x + g.rx * 2.4; x += EVERY) for (let z = g.z - g.rz * 2; z <= g.z + g.rz * 2; z += EVERY) P.todo.push([x, z]);
