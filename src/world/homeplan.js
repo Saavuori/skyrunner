@@ -1,8 +1,8 @@
 // Home Key's plan (data/homekey.js), the part of it that decides where anything stands: what the island's own scattered
 // plants and rocks keep out of (world/scatter.js), and what is planted there by hand. Pure: no three.js, so the tests
 // hold it to the rules (tests/homekey.test.js).
-import { APRON, BUILDINGS, FIELD, GARDENS, GROVES, HOUSES, PATHS, POLE } from "../data/homekey.js";
-import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
+import { APRON, BUILDINGS, FIELD, GARDENS, GROVES, HOUSES, PATHS, POLE, REEF } from "../data/homekey.js";
+import { datan2, dcos, dsin, hypot, legacyNoise as noise, rng, smooth } from "./dmath.js";
 import { landH } from "./islands.js";
 import { PLANT_NAMES, PLANT_TOPS, inApproach } from "./scatter.js";
 
@@ -76,4 +76,13 @@ export function homeSolids(is, low, craft) {
     put(APRON.flag, 0, 1, 0, [[0, 0, 0, 0, POLE.high, 0, POLE.r]], { said: "the flagpole" });
     if (!low) for (const [a, c, turn] of APRON.parked) put([a, c], 3.141592653589793 + turn, 1, 1.05, craft, { said: "a parked aircraft" });
     return out;
+}
+
+// the little reef's bed at (x, z) (data/homekey.js REEF), drawn only: the land's own where that is higher, else a shelf with
+// sand banks and hollows that falls away to the real bed at its edge. The animals on it swim by this
+export function reefBed(is, x, z) {
+    const h = landH(is, x, z), d = hypot(x - REEF.at[0], z - REEF.at[1]);
+    if (h > -0.5 || d >= REEF.r) return h;
+    const shelf = -REEF.depth + (noise(x / 23, z / 23) - 0.5) * 2.4 + (noise(x / 7.5 + 5, z / 7.5) - 0.5) * 0.7;
+    return Math.max(h, h + (Math.min(-0.6, shelf) - h) * smooth(REEF.r, REEF.r * 0.72, d));
 }

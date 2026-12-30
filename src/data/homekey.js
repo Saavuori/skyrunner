@@ -86,3 +86,8 @@ export const ROW = { x: [100, 116, 132, 148, 164, 180, 196, 212, 228, 243], out:
 export const BAR = { x: 188, long: 46, size: 1.7 };
 export const FLEET = { at: [190, -500], spread: [110, 40], n: 12, nLow: 6, models: ["canoe_outrigger", "fishing_boat", "canoe_outrigger", "sailing_yacht"] };
 export const BEACHED = [[124, 1.9], [158, -1.2], [206, 0.6]];
+// ---------- the little reef ----------
+// A shelf under clear water off the north bay, round [x, z]: r m of it, depth m down, falling away at its edge. Drawn only
+// (the real bed lies far below, as before). The animals on it: data/reeflife.js REEFS.home. far: how near the eye must be
+// before it is drawn, and on the lowest tier (which has no coral heads, and nothing of it in sight from the strip)
+export const REEF = { at: [186, -505], r: 118, depth: 3.2, heads: 420, far: 1100, farLow: 420 };

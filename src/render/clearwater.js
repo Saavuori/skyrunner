@@ -137,16 +137,19 @@ export function floorPaint(R, Q, d, W, simple = false, bed = FLOOR) {
 
 // ---------- the glass: where the sea shows the floor ----------
 // up to two islands near the camera whose floors are drawn: (x, z, radius, 1) in the home frame
-const G = [new THREE.Vector4(), new THREE.Vector4()];
+const G = [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(0, 0, 1, 0)];
 export const glassU = uniformArray(G);
 export function seaGlass(list) {
     for (let i = 0; i < 2; i++) { const V = list[i]; if (V) G[i].set(V.isle.X, V.isle.Z, V.isle.D.R * (V.isle.D.relief[0].op === "atoll" ? 1 : -1), V.glass); else G[i].set(0, 0, 1, 0); }
 }
+// and one small patch of clear water besides, over a shallow of its own (Home Key's little reef, world/homekey.js): round
+// (x, z), r m; k: 0 none, 1 clear
+export function seaPatch(x, z, r, k) { G[2].set(x, z, Math.max(1, r), k); }
 // how clear the sea is at world (x, z) p (0..1), and (in y) how far out across its island that is (0 at the middle)
 export function glassAt(p) {
     // (deep: a high island, off whose coast the sea is opaque again where it is deep; an atoll's is not, for its blue hole)
     let g = float(0), out = float(1), deep = float(0);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
         const v = glassU.element(i), r = length(p.sub(v.xy)).div(abs(v.z)), k = ss(0.93, 0.85, r).mul(v.w);
         out = k.greaterThan(g).select(r, out); deep = k.greaterThan(g).select(v.z.lessThan(0).select(float(1), float(0)), deep); g = max(g, k);
     }
