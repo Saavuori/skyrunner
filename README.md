@@ -6,7 +6,7 @@ A flying game in the browser, built with [three.js](https://threejs.org/). Pick 
 
 ## How to play
 
-1. **Pick where to start:** tap *Start from* for the list, the big islands first, each with its own sign, or tap *Map* and choose there. Or leave it as it is.
+1. **Pick where to start:** the start screen shows Home Key and the eleven big islands one at a time, filling the screen. Browse with the arrows, the cards along the bottom, the keys, a gamepad or a swipe, and press *Choose*. Then browse the aircraft the same way and press *Fly*. It opens on where you are and what you flew last, so Enter twice sets off again. The small islands and practice strips are on the map.
 2. **Pick an aircraft.** All of them are yours from the start; they open the same way, under the place.
 3. **Press Fly.** Full throttle, hold the runway's centre line, and ease the stick back at about 50 knots (55 in the Twin Runner).
 
@@ -18,7 +18,7 @@ While the game loads, and before a flight whose place is not all there yet, a pi
 its name, what there is to see, a bar that shows what is being made ready and a line of help. The flight begins when the ground, the trees and the animals near the
 runway are there. If it takes long, the game says so.
 
-The menu is a title screen: great moments of the islands drift by, with Fly, Map, Challenges and Settings beside them, the
+Left alone for half a minute, the start screen goes round the islands by itself; what you have chosen stays as it is.
 place and aircraft you have chosen, and what to go for next.
 
 ## Challenges
@@ -75,7 +75,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 **The map** is about the big islands. It opens on them and on where you are, each with its sign, its name and a line of what there is to see; where islands lie together the map says what the country is like. The small islands are quiet dots: point at one or tap it for its name, or zoom in.
 
-**The dinosaur island** is first in the *Start from* list. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. They are everywhere now, and huge: sixty duckbills crowd the river ford, a lone old giant wanders the woods' edge, and packs of runners race by. More herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 36 km east of Home Key, beyond Veilcrown, if you would rather fly there yourself.
+**The dinosaur island** is the first big island after Home Key on the start screen. You begin on a gravel strip by the river, inside a ring of mountains, with a few long-necks grazing beside it. The big herds are at the lake a minute away: the arrow at the top points to the nearest one, so follow it and fly low. It is on the map too, about 36 km east of Home Key, beyond Veilcrown, if you would rather fly there yourself.
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 
@@ -90,11 +90,11 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
-**Home Key** is home. Take off and the north bay opens on your left, bungalows on stilts along the water, boats moored off them and a catamaran under sail; a fishing boat works the bay with gulls behind it, and dolphins swim off the end of the climb-out. Below are a games field, flowering gardens, washing on lines, trodden paths and kites, and by the strip a terminal under the home flag, parked aircraft and birds that go up as your engine does. Coming home from the south-west you pass the harbour and the lighthouse with its turning lamp.
+**Home Key** is home. Take off and the north bay opens on your left, bungalows on stilts along the water, boats moored off them and a catamaran under sail; a fishing boat works the bay with gulls behind it, and dolphins swim off the end of the climb-out. Off the bungalows the water is clear over a little reef: look down for the shoals, the turtles and a ray. Below are a games field, flowering gardens, washing on lines, trodden paths and kites, and by the strip a terminal under the home flag, parked aircraft and birds that go up as your engine does. Coming home from the south-west you pass the harbour and the lighthouse with its turning lamp.
 
 Something big lies in the sun by the beaches of Home Key. The iguanas on the rocks slip into the sea when you come near. The dragons do not: they turn and hiss, but they never bite.
 
-The sea is lived in too. Schools of dolphins swim off Home Key; whichever way you fly out, you will meet some before long. Fly low and slow and they race you. Put a floatplane or the flying boat down and wait, and they come to see who it is; now and then one lifts its head out of the water and looks at you. Further out, between the islands, look for a tall puff of mist: a humpback or a blue whale, up for a few breaths before it dives for minutes. Seen from above they are dark shapes under the water long before they come up. They keep out of your way, and an aircraft that does hit one comes off worse.
+The sea is lived in too. Schools of dolphins swim off Home Key; whichever way you fly out, you will meet some before long, and now and then two or three leap clear, one after another. Fly low and slow and they race you. Put a floatplane or the flying boat down and wait, and they come to see who it is; now and then one lifts its head out of the water and looks at you. Further out, between the islands, look for a tall puff of mist: a humpback or a blue whale, up for a few breaths before it dives for minutes. Seen from above they are dark shapes under the water long before they come up. They keep out of your way, and an aircraft that does hit one comes off worse.
 
 Skim the open sea low and fast and flying fish burst out of it beside you, skimming the waves and trailing little splashes. Stillwater's lagoon is the fullest water there is, with a school of hammerheads milling over the sand not far from the strip. Long trains of manta rays, seven metres and more across, glide just off the beach by the strip, their shadows on the sand beneath them; one now and then leaps clear and comes down with a great splash. White terns and seabirds dive over them, and are the sign to look for from far off. Over the sand fly squadrons of spotted rays; turtles come up to breathe; reef sharks patrol inside the reef; shoals of fish open as your shadow passes; and something very large comes up in the round dark hole. Come low and they move over, but they do not leave. In free flying an arrow leads you to the mantas until you have once been near them.
 
@@ -193,11 +193,8 @@ The code is in ES modules under `src/`, loaded by `src/main.js`:
 
 Other modules can read a module's variables but not assign them, so the few that are changed from outside have setters (`setState`, `setClock`, …). When you add a module, add it to `CORE` in `sw.js` too; the tests check that.
 
-`tests/flight.test.js` checks the flight model in the real game: the flaps that work themselves and the brakes you hold (`tests/auto.js`), take-off run, the same result at 30 and 144 fps, the same flight (throttle, flaps, air brake and stick) ending in exactly the same place at 30, 60 and 144 fps, stall speed empty and loaded, wing drop and recovery, crosswind touchdowns with and without assists, the control profiles (Arcade's turn coordination, Simulation's systems), save migration to profiles, input curves, settings and touch-layout persistence, a fake gamepad, vibration, every camera view, the replay director, static batching, take-off runs and stopping distances on asphalt, gravel and grass, bumps, uphill and downhill take-offs, the hands-off speed for each trim, manual trim, the glide ratio with the engine idling, how fast the plane slows with the throttle closed, the top speed, the lift lost in a sideslip, a knife edge that can't be held, the sideslip full rudder holds (and the slipstream's share of it), the engine starving upside down and catching again upright (and Arcade's auto-trim staying out of it), engine heating, forecasts that change between flights, the sink and bumps under a shower, the sun's path, night lighting, the clock, the easy islands' placement, strips and weather, that every island's strip is flat and both its approaches are clear, each aircraft's take-off runs, stall speed, glide, top speed, crosswind limit, save migration, replays, adaptive resolution, that the service worker caches every module, the frame-stats readout, the WebGL2 fallback, and that the game renders on the real WebGPU backend (through SwiftShader's Vulkan driver). Run it with `node tests/flight.test.js`. It needs Playwright with its Chromium.
-
-Which game opens is one switch, `MODE.free` in `src/data/mode.js`; the tests of the other mode ask for it themselves (`tests/mode.js`). `node tests/free.test.js` runs free flying's own checks alone.
-
-GitHub runs all of these once a night, in parts side by side; `node tests/flight.test.js --part 2/7` runs one part. A new check needs a line in `tests/checks.txt`, and a new section of checks a place in `tests/parts.js` (docs/ARCHITECTURE.md, "The tests on GitHub").
+`node tests/flight.test.js` is a short check: the game starts on WebGPU without errors, old saves load, the world's maths is the headset game's, and faults that have really happened stay mended (files missing offline, plants and animals where they must not be, the menu on a phone, the answer to Fly, frame rates, shallow water). It needs Playwright with its Chromium. GitHub runs it once
+a night (docs/ARCHITECTURE.md, "The tests on GitHub").
 
 `ROADMAP.md` lists where the game is going next.
 

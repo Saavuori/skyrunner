@@ -83,9 +83,11 @@ export function offStrip(rws, x, z) {
         const [a, c] = rwLocal(rw, x, z), half = rw.len / 2;
         if (Math.abs(a) < half + R.stripEnd && Math.abs(c) < rw.hw + R.strip) return false;
         // (mown where one starts at home: data/homekey.js APRON.lawn)
-        if (rw.id === "home.strip.00" && a > APRON.lawn.along[0] - 15 && a < APRON.lawn.along[1] && Math.abs(c) < APRON.lawn.across[1]) return false;
+        // (and its edge wanders, so that the tall grass does not stop on a ruled line)
+        const ragged = (vnoise(x / 17, z / 17) - 0.5) * 16 + (vnoise(x / 5 + 9, z / 5) - 0.5) * 5;
+        if (rw.id === "home.strip.00" && a > APRON.lawn.along[0] - 15 + ragged && a < APRON.lawn.along[1] + ragged && Math.abs(c) < APRON.lawn.across[1] + ragged) return false;
         // (nor on the games field)
-        if (rw.id === "home.strip.00" && hypot(x - FIELD.at[0], z - FIELD.at[1]) < FIELD.long * 0.6) return false;
+        if (rw.id === "home.strip.00" && hypot(x - FIELD.at[0], z - FIELD.at[1]) < FIELD.long * 0.6 + ragged) return false;
         const e = c - rw.hw;
         if (e > A.across[0] && e < A.across[1] && a > A.along[0] && a < A.along[1]) return false;
     }
