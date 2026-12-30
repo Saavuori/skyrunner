@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Stillwater's lagoon alive (30 December 2026, version 147)
+
+The owner: "the lagoon looks still quite dead, there should be plenty of life in the corals". Shoals of every size over the lagoon (hundreds of glints and dark slivers in one changing shape, parted by an aircraft going over), meetings under the water beside the usual ways (mantas in file, rays, turtles, sharks, dugongs, a whale shark), meetings at the surface brought to the pilot's way by the director (mantas breaching, a boiling feeding ball with plunging terns, dolphins, fish bursting out), flamingos, ibises, terns, seals and crabs on the white banks that go up as one comes, and the coral gathered into larger reefs. Home Key's bay has the shoals too. All of it moves in the shaders; one draw a kind; some 55,000 triangles (`src/world/lagoon.js`, `lagoonview.js`, `lagoonshows.js`, `pool.js`, `src/data/lagoon.js`).
+
 ## Animals come your way (30 December 2026, version 141)
 
 The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins.
