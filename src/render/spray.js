@@ -37,7 +37,7 @@ function make(cap) {
     // white water: by the sky all round, and by the sun most where it is looked at through (the drops light up against it)
     const to = normalize(positionWorld.sub(cameraPosition)), through = dot(to, skyUniforms.uSun).max(0).pow(5);
     const haze = varying(D.w.greaterThan(1).select(float(1), float(0)));
-    m.colorNode = mix(lightU.uShade.mul(1.7), lightU.uFlat, float(0.66).add(through.mul(0.34)).add(own.x.mul(0.12))).mul(vec3(0.4, 0.43, 0.46)).mul(float(1).add(through.mul(drop).mul(1.2)).add(haze.mul(0.45)));
+    m.colorNode = mix(lightU.uShade.mul(1.7), lightU.uFlat, float(0.66).add(through.mul(0.34)).add(own.x.mul(0.12))).mul(vec3(0.4, 0.43, 0.46)).mul(float(1).add(through.mul(drop).mul(1.2)).add(haze.mul(0.45))).max(mix(vec3(1.05, 0.9, 0.7), vec3(0.5, 0.52, 0.54), smoothstep(0.1, 0.6, skyUniforms.uSun.y)).mul(skyUniforms.uNight.oneMinus()));
     m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.mul(age).oneMinus()).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0, warm: 3, from: -1, n: 0 };

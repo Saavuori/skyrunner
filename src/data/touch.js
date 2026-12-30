@@ -49,7 +49,7 @@ export const SPRAY = {
     // the plume: the body of what a wheel throws, a wide V seen from behind: clumps a second (torn, soft), how steep
     // (degrees, least and most), the speed water leaves at (m/s: at the surface, more for each m of the tyre's depth, at
     // most), how wide of the way (×), half width at first and how much it gains (m), and how much one hides
-    plume: { rate: 800, angle: [38, 72], speed: [6, 70, 13], wide: 1, size: [0.14, 0.5], thick: 0.42 },
+    plume: { rate: 1100, angle: [38, 72], speed: [3.4, 130, 15], wide: 1, size: [0.14, 0.5], thick: 0.5 },
     // the wake on the water (render/slalom.js): how often a point is left (m), how long it lasts (s), the band's width and
     // widening (m, m/s), the ripples' width and how fast they run out (m, m/s)
     wake: { step: 1.4, life: 8, wide: 0.4, grow: 0.55, ripple: 0.3, spread: 1.6 },

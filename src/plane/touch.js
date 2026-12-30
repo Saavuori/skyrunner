@@ -81,12 +81,12 @@ function wheelSpray(i, W, dt, d, k, share) {
     }
     // the plume: the body of the throw, clumps torn off it from the wheel's own side, each on its own arc
     const M3 = P.plume;
-    plumeDue[i] += dt * M3.rate * k * (0.45 + 0.55 * Math.min(1, d)) * share * (own ? 1 : 0);
+    plumeDue[i] += dt * M3.rate * k * (0.15 + 0.85 * Math.min(1, d)) * share * (own ? 1 : 0);
     for (; plumeDue[i] >= 1; plumeDue[i]--) {
         const ago = Math.random() * dt, a = (M3.angle[0] + (M3.angle[1] - M3.angle[0]) * Math.random()) * Math.PI / 180, rr = Math.random();
         const u = Math.min(M3.speed[2], M3.speed[0] + M3.speed[1] * W.h) * (0.4 + 0.6 * Math.sqrt(rr)), up = u * Math.sin(a), out = own * u * Math.cos(a) * M3.wide * rand(0.75, 1.15), keep = rand(0.74, 0.86);
         sprayOne(W.x - Vx * ago + px * out * ago, W.y + 0.05, W.z - Vz * ago + pz * out * ago, Vx * keep + px * out, up, Vz * keep + pz * out,
-            M3.size[0] * rand(0.6, 1.3), M3.size[1] * rand(0.5, 1.2), Math.min(1.7, 0.2 + 0.17 * up), P.hold, M3.thick * rand(0.6, 1.2), true, W.y, ago);
+            M3.size[0] * rand(0.6, 1.3) * (0.7 + 0.5 * Math.min(1, d)), M3.size[1] * rand(0.5, 1.2) * (0.5 + 0.7 * Math.min(1.3, d)), Math.min(1.7, 0.2 + 0.17 * up), P.hold, M3.thick * rand(0.6, 1.2) * (0.6 + 0.6 * Math.min(1, d)), true, W.y, ago);
     }
     // mist: what is torn finest hangs in the air behind and is left there
     const M_ = P.mist;
