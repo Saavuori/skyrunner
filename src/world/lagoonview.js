@@ -48,20 +48,20 @@ function fishMaterial() {
     // phase, size; aHow: how fast the shoal turns, flash, ball, along
     const H = attribute("aHome", "vec4"), O = attribute("aOwn", "vec4"), W = attribute("aHow", "vec4"), C = attribute("aCol", "vec3"), p = attribute("position", "vec3");
     const t = U.t, seed = fract(H.x.mul(0.137).add(H.z.mul(0.093))).mul(6.283);
-    // the shoal wanders round its home; a ball breathes and now and then bursts open
-    const open = mix(float(1), float(0.45).add(smoothstep(0.82, 1, sin(t.mul(0.23).add(seed))).mul(2.4)), W.z);
-    const centre = vec3(H.x.add(sin(t.mul(0.071).add(seed)).mul(H.w).mul(1.4)), H.y, H.z.add(cos(t.mul(0.053).add(seed.mul(1.7))).mul(H.w).mul(1.4)));
-    const a = O.x.add(t.mul(W.x).mul(float(1.25).sub(O.y.mul(0.5)))), out = O.y.mul(H.w).mul(open).mul(sin(t.mul(0.7).add(O.z)).mul(0.14).add(1));
-    // (a band: the ring drawn out long and narrow, turned a way of its own)
-    const flat = mix(float(0.75), float(0.22), W.w), long = mix(float(1), float(2.1), W.w);
-    const rx = cos(a).mul(out).mul(long), rz = sin(a).mul(out).mul(flat), way = seed.mul(2);
-    let at = centre.add(vec3(rx.mul(cos(way)).sub(rz.mul(sin(way))), sin(t.mul(1.3).add(O.z.mul(3))).mul(0.18), rx.mul(sin(way)).add(rz.mul(cos(way)))));
-    // (heading along the path)
-    const vx = sin(a).mul(long).negate(), vz = cos(a).mul(flat), dir = W.x.sign();
-    let hx = vx.mul(cos(way)).sub(vz.mul(sin(way))).mul(dir), hz = vx.mul(sin(way)).add(vz.mul(cos(way))).mul(dir);
-    const s = shy(at), flee = s.k.mul(O.y.mul(0.6).add(0.7));
-    at = at.add(vec3(s.dx.mul(flee).mul(15), flee.mul(-0.4), s.dz.mul(flee).mul(15)));
-    hx = mix(hx, s.dx, s.k); hz = mix(hz, s.dz, s.k);
+    // where the fish is at time q: the shoal wanders round its home (a ball breathes and now and then bursts open), the
+    // fish goes round in it, and it minds the aircraft. Its heading is from where it is a moment later: never tail first
+    const way = seed.mul(2), flat = mix(float(0.75), float(0.22), W.w), long = mix(float(1), float(2.1), W.w);
+    const place = q => {
+        const open = mix(float(1), float(0.45).add(smoothstep(0.82, 1, sin(q.mul(0.23).add(seed))).mul(2.4)), W.z);
+        const centre = vec3(H.x.add(sin(q.mul(0.071).add(seed)).mul(H.w).mul(1.4)), H.y, H.z.add(cos(q.mul(0.053).add(seed.mul(1.7))).mul(H.w).mul(1.4)));
+        const a = O.x.add(q.mul(W.x).mul(float(1.25).sub(O.y.mul(0.5)))), out = O.y.mul(H.w).mul(open).mul(sin(q.mul(0.7).add(O.z)).mul(0.14).add(1));
+        // (a band: the ring drawn out long and narrow, turned a way of its own)
+        const rx = cos(a).mul(out).mul(long), rz = sin(a).mul(out).mul(flat);
+        const at = centre.add(vec3(rx.mul(cos(way)).sub(rz.mul(sin(way))), sin(q.mul(1.3).add(O.z.mul(3))).mul(0.18), rx.mul(sin(way)).add(rz.mul(cos(way)))));
+        const s = shy(at), flee = s.k.mul(O.y.mul(0.6).add(0.7));
+        return at.add(vec3(s.dx.mul(flee).mul(15), flee.mul(-0.4), s.dz.mul(flee).mul(15)));
+    };
+    const at = place(t), on = place(t.add(0.08)), hx = on.x.sub(at.x), hz = on.z.sub(at.z);
     const h = hx.atan(hz), wag = sin(t.mul(9).add(O.z.mul(7))).mul(smoothstep(0.1, -0.5, p.z)).mul(0.11);
     const m = lit();
     m.positionNode = turned(vec3(p.x.add(wag), p.y, p.z).mul(O.w), h).add(vec3(at.x, at.y.min(-0.25), at.z));
@@ -78,9 +78,11 @@ function fishMaterial() {
 // (across, along), phase, kind's manner (1: turtles dive, 0: glide off)
 function largeMaterial() {
     const P = attribute("aPath", "vec4"), O = attribute("aOwn", "vec4"), F = attribute("aOff", "vec4"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3"), flex = attribute("aFlex", "vec3");
-    const t = U.t, a = O.x.add(t.mul(O.y)), dir = O.y.sign();
+    // (F.x: further out or in than the path, F.y: ahead or behind along it: each on a round of its own, so that it swims
+    // the way it heads)
+    const t = U.t, dir = O.y.sign(), R = max(P.w.add(F.x), 3), a = O.x.add(t.mul(O.y)).add(F.y.div(R).mul(dir));
     const ca = cos(a), sa = sin(a), hx = sa.negate().mul(dir), hz = ca.mul(dir);
-    let x = P.x.add(ca.mul(P.w)).add(hz.mul(F.x)).add(hx.mul(F.y)), z = P.z.add(sa.mul(P.w)).sub(hx.mul(F.x)).add(hz.mul(F.y));
+    let x = P.x.add(ca.mul(R)), z = P.z.add(sa.mul(R));
     const s = shy(vec3(x, 0, z));
     // (turtles go down under an aircraft, the others glide off before it)
     const y = P.y.add(sin(t.mul(0.31).add(F.z)).mul(0.25)).sub(s.k.mul(F.w).mul(2.5)).min(-0.25);
