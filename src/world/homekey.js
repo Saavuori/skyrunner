@@ -12,7 +12,7 @@ import { floorPaint, seaPatch, underWater } from "../render/clearwater.js";
 import { dropReefView, makeReefView, reefFrame } from "../life/reefview.js";
 import { islandUniforms } from "./epicland.js";
 import { craftShape } from "../flight/hit.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { APRON, BAR, BEACHED, BUILDINGS, REEF, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
@@ -326,9 +326,9 @@ function lanterns(is) {
 }
 // the little reef off the north bay: its bed under clear water, coral heads standing up from it, and who swims there
 function reef(is, low) {
-    const [cx, cz] = REEF.at, R = REEF.r, step = 4, n = Math.ceil(2 * R / step), pos = [], idx = [], at = new Int32Array((n + 1) * (n + 1)).fill(-1), own = [];
+    const [cx, cz] = REEF.at, R = REEF.r, step = 4, n = Math.ceil(2.6 * R / step), pos = [], idx = [], at = new Int32Array((n + 1) * (n + 1)).fill(-1), own = [];
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-        const x = cx - R + i * step, z = cz - R + j * step, y = reefBed(is, x, z);
+        const x = cx - 1.3 * R + i * step, z = cz - 1.3 * R + j * step, y = reefBed(is, x, z);
         own.push(y > landH(is, x, z) + 0.15);
         at[j * (n + 1) + i] = pos.length / 3; pos.push(x, y, z);
     }
@@ -339,14 +339,17 @@ function reef(is, low) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const F = floorPaint({}, positionWorld.xz, max(positionWorld.y.negate(), 0), positionWorld, low);
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
-    m.colorNode = vec4(F.albedo, float(1));
+    // (darker than a lagoon's floor: it lies beside open sea, and is not to shine out of it)
+    m.colorNode = vec4(F.albedo.mul(0.7), float(1));
     m.afterLight = lit => underWater(lit, positionWorld);
     const group = new THREE.Group(); group.name = "home reef"; H.group.add(group);
     const bed = new THREE.Mesh(g, m); bed.receiveShadow = true; group.add(bed);
     if (!low) {
-        // coral heads: rounded lumps in the reef's colours, in gardens with sand between
-        const ball = new THREE.IcosahedronGeometry(1, 1), P = ball.attributes.position, r = rng(0xc0a1);
-        for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + 0.35 * dsin(x * 7 + z * 5) * dsin(y * 9 + x * 3); P.setXYZ(i, x * k, y * k, z * k); }
+        // coral heads: rounded, knobbly mounds in the reef's colours, in gardens with sand between
+        let ball = new THREE.IcosahedronGeometry(1, 3);
+        ball.deleteAttribute("normal"); ball.deleteAttribute("uv"); ball = mergeVertices(ball);
+        const P = ball.attributes.position, r = rng(0xc0a1);
+        for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + 0.16 * dsin(x * 11 + z * 5) * dsin(y * 9 + x * 7) + 0.1 * dsin(z * 17 + y * 13); P.setXYZ(i, x * k, y * k, z * k); }
         ball.computeVertexNormals();
         const cm = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
         cm.afterLight = lit => underWater(lit, positionWorld);
@@ -355,12 +358,12 @@ function reef(is, low) {
         for (let i = 0; i < REEF.heads * 6 && count < REEF.heads; i++) {
             // (in gardens: round a middle drawn now and then)
             const g0 = rng(0x9a + Math.floor(i / 36)), a0 = g0() * TAU, d0 = Math.sqrt(g0()) * R * 0.78;
-            const a = r() * TAU, d = r() * 11, x = cx + Math.cos(a0) * d0 + Math.cos(a) * d, z = cz + Math.sin(a0) * d0 + Math.sin(a) * d, y = reefBed(is, x, z);
+            const a = r() * TAU, d = r() * 8, x = cx + Math.cos(a0) * d0 + Math.cos(a) * d, z = cz + Math.sin(a0) * d0 + Math.sin(a) * d, y = reefBed(is, x, z);
             if (y > -1.4 || y < -6 || y <= landH(is, x, z) + 0.15) continue;
-            const s = 0.35 + r() * r() * 1.5, tall = Math.min(s * (0.5 + r() * 0.6), -y - 0.5);
+            const s = 0.3 + r() * r() * 1.3, tall = Math.min(s * (0.35 + r() * 0.45), -y - 0.5);
             _m.compose(_p.set(x, y + tall * 0.35, z), _q.setFromAxisAngle(Y, r() * TAU), _s.set(s, tall, s * (0.7 + r() * 0.6)));
             me.setMatrixAt(count, _m);
-            const c = [[0.33, 0.175, 0.032], [0.14, 0.065, 0.17], [0.09, 0.11, 0.03], [0.27, 0.075, 0.028], [0.46, 0.36, 0.17], [0.11, 0.055, 0.022]][Math.floor(g0() * 3 + r() * 3) % 6];
+            const c = [[0.19, 0.11, 0.035], [0.09, 0.055, 0.09], [0.07, 0.085, 0.035], [0.16, 0.06, 0.03], [0.24, 0.19, 0.1], [0.085, 0.05, 0.025]][Math.floor(g0() * 3 + r() * 3) % 6];
             me.setColorAt(count, _c.setRGB(c[0], c[1], c[2]));
             count++;
         }
@@ -376,7 +379,7 @@ function reef(is, low) {
 function reefMoves(cam, dt) {
     const Q = H.reef, [x, z] = REEF.at, d = hypot(cam.x - x, cam.z - z), on = atHome() && d < Q.far;
     Q.group.visible = on;
-    seaPatch(x, z, REEF.r * 1.06, on ? 1 : 0);
+    seaPatch(x, z, REEF.r, on ? 1 : 0);
     if (!on) return;
     Q.V.near = Math.max(0, d - REEF.r);
     reefFrame(Q.V, cam, dt);
