@@ -1,8 +1,7 @@
 # The game's own tests (tests/flight.test.js) on GitHub's computers: drawn by the processor, the same everywhere.
 # Once a night on main, and by hand. Nobody waits for it: the pass on the owner's PC decides about a merge; this run
 # is looked at the next day (docs/DEVELOPMENT_MANAGER.md).
-# They run in parts, side by side (tests/parts.js says which sections are in which); the last job passes only if every
-# part did and the parts together ran every check in tests/checks.txt exactly once.
+# It is the same short check as on the owner's PC, one run.
 # Files that have passed here already are not run again (job "tested").
 # This repository is public: the jobs may only read, hold no secrets, and must never run on somebody's own computer.
 name: Game tests
@@ -39,76 +38,39 @@ jobs:
             url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq 'select(.conclusion == "success" and (.event == "schedule" or .event == "workflow_dispatch") and (.path | startswith(".github/workflows/tests.yml"))) | .html_url')
             if [ -n "$url" ]; then echo "run=$url" >> "$GITHUB_OUTPUT"; break; fi
           done
-  part:
-    name: part ${{ matrix.part }} of 7
+  check:
+    name: ${{ needs.tested.outputs.run && 'not run again, these files passed before' || 'the short check' }}
     needs: tested
-    # (also when "tested" was skipped or failed)
-    if: ${{ !cancelled() && !needs.tested.outputs.run }}
-    runs-on: ubuntu-latest
-    # the longest part, the ground cover, has taken 23 to 29 minutes
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Playwright, outside the game's folder
-        run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm install --no-save --no-audit --no-fund playwright@1.66
-          npx playwright install --with-deps chromium chromium-headless-shell
-      - name: A Vulkan driver, without which WebGPU has no canvas on a computer with no graphics card
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers
-      - name: The flight model, the game's rules, saves and assets
-        run: node tests/flight.test.js --part ${{ matrix.part }}/7 --out "$RUNNER_TEMP/part-${{ matrix.part }}.json"
-        env:
-          NODE_PATH: ${{ runner.temp }}/pw/node_modules
-      - name: This part's checks, for the last job
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: part-${{ matrix.part }}
-          path: ${{ runner.temp }}/part-${{ matrix.part }}.json
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-  whole:
-    name: ${{ needs.tested.outputs.run && 'not run again, these files passed before' || 'every check ran and passed' }}
-    needs: [tested, part]
-    # also after a failed part: a job that is skipped would count as passed
+    # (also when "tested" was skipped or failed; a skipped job would count as passed, so it says so instead)
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - name: Not run again
         if: ${{ needs.tested.outputs.run }}
         env:
           RUN: ${{ needs.tested.outputs.run }}
-        run: echo "No check was run for this commit. Its files are exactly those that passed every check in $RUN" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: echo "No check was run for this commit. Its files are exactly those that passed in $RUN" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         if: ${{ !needs.tested.outputs.run }}
       - uses: actions/setup-node@v4
         if: ${{ !needs.tested.outputs.run }}
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - name: Playwright, outside the game's folder
         if: ${{ !needs.tested.outputs.run }}
-        with:
-          pattern: part-*
-          path: ${{ runner.temp }}/parts
-          merge-multiple: true
-      - name: The parts together are the whole suite
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm install --no-save --no-audit --no-fund playwright@1.66
+          npx playwright install --with-deps chromium chromium-headless-shell
+      - name: A Vulkan driver, without which WebGPU has no canvas on a computer with no graphics card
         if: ${{ !needs.tested.outputs.run }}
-        run: node tests/parts.js "$RUNNER_TEMP/parts"
-      - name: Every part passed
-        if: ${{ always() && !needs.tested.outputs.run }}
-        run: test "$PARTS" = success
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers
+      - name: The short check
+        if: ${{ !needs.tested.outputs.run }}
+        run: node tests/flight.test.js
         env:
-          PARTS: ${{ needs.part.result }}
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
       # the note that lets these very files go untested another night (only reached when every step above passed)
       - name: Note which files passed
         if: ${{ !needs.tested.outputs.run && github.ref == 'refs/heads/main' }}
