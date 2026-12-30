@@ -9,12 +9,45 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Animals come your way (30 December 2026, version 141)
+
+The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins.
+
+## Clear meadows (30 December 2026, version 139)
+
+- The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
+- For the headset game: the same rules (`buildWoods` in `src/world/epicgen.js`, the grass in `src/world/epicland.js`); `tests/fixtures/determinism.json` is recorded anew.
+## The pillar of fire at sunset (version 138, 30 December 2026)
+
+- With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
+- For the headset game: nothing to port (only drawn).
+
+## Herds that differ (30 December 2026, version 137)
+
+- The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and
+  doings that differ between neighbours, grown ones and young of different sizes, a few colours of each kind, and a fright that takes the nearest first.
+- The great gatherings stand in the open near the usual ways; zebras are larger, stand close and raise dust; deer share Lanternwell with the boar,
+  goats Emberhorn, horses Highshade.
+
+## Animals seen from the air (30 December 2026, version 136)
+
+- From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.
+- For the headset game: the same rules, if it draws the animals.
+
 ## Home Key's little reef (30 December 2026)
 
-Version 134.
+Version 135.
 
 - Off the north bay the water is clear over a shelf of sand and coral, with two shoals, turtles and rays. Drawn only: the sea's real bed, the waves and the flying are as they were.
 - By the start, what one can fly into (terminal, shed, flagpole, parked aircraft) now stands 42 m or more from the strip's middle line, and is solid.
+
+## The dolphins' leap (30 December 2026, version 134)
+
+The owner saw dolphins "jump backwards". By numbers no swimmer ever moved tail first; what was wrong was the leap itself: a slow (3.7 to 4.5 m/s) clip of four seconds, arched and turning over above much the same water. It is a throw now: out at 42 to 55 degrees, 1.7 to 2.5 m high, about 7 m over the water at 5 to 5.5 m/s, the nose along its way, in nose first with the larger splash, and on at the same speed; a low roll that shows the back, and seldom a high one with a half roll. Two or three go one after another, only the way the school goes.
+
+## The start screen browses the islands (30 December 2026, version 133)
+
+The owner: the home screen should be browsing the epic islands, choosing one of them or home, and then the vehicle. Done as two steps over one full-screen picture: places first (Home Key first), aircraft second, one main button on each. The scrolling list and the cards at the side are gone from the menu; small islands and practice strips are reached through the map.
 
 ## Lanternwell's fall (30 December 2026, version 131)
 

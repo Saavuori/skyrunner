@@ -4,7 +4,7 @@
 // (paths, mown grass, the games field, washing, kites, the flag, birds, wakes, the lamps), a few draws in all. Drawn only: nothing here moves the ground, a strip or
 // anything that is flown into.
 import * as THREE from "three";
-import { attribute, float, instanceIndex, max, positionLocal, positionWorld, sin, smoothstep, texture, vec3, vec4 } from "three/tsl";
+import { attribute, float, instanceIndex, max, mix, positionLocal, positionWorld, sin, smoothstep, texture, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { floraAdd, floraDrop } from "./flora.js";
 import { homePlants, homeSolids, reefBed, strip, walk } from "./homeplan.js";
@@ -19,6 +19,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { APRON, BAR, BEACHED, BUILDINGS, REEF, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
+import { drawnH } from "./vegetation.js";
 import { landLift } from "./scanground.js";
 import { atHome } from "./origin.js";
 import { canvas, canvasTex, scene } from "../render/graphics.js";
@@ -331,12 +332,12 @@ function lanterns(is) {
 // the little reef off the north bay: its bed under clear water, coral heads standing up from it, and who swims there
 function reef(is, low) {
     const [cx, cz] = REEF.at, R = REEF.r, step = 4, n = Math.ceil(2.6 * R / step), pos = [], idx = [], at = new Int32Array((n + 1) * (n + 1)).fill(-1), own = [];
+    // (laid over all the shallows of the patch, not only where the shelf is: a bed that stopped at the land's own shallows
+    // showed an edge there, the steps of its squares. Over the land it lies just on the ground as that is drawn)
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-        const x = cx - 1.3 * R + i * step, z = cz - 1.3 * R + j * step, y = reefBed(is, x, z);
-        const land = landH(is, x, z), clear = y > land + 0.4;
-        own.push(clear);
-        // (elsewhere it runs well under the land, so that what shows ends on a soft line, not on the steps of its squares)
-        at[j * (n + 1) + i] = pos.length / 3; pos.push(x, clear ? y : land - 1.8, z);
+        const x = cx - 1.3 * R + i * step, z = cz - 1.3 * R + j * step, land = landH(is, x, z), bed = reefBed(is, x, z);
+        own.push(bed < -0.25 && hypot(x - cx, z - cz) < 1.3 * R);
+        at[j * (n + 1) + i] = pos.length / 3; pos.push(x, bed > land + 0.2 ? bed : Math.min(-0.05, drawnH(is, x, z)) + 0.07, z);
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const k = j * (n + 1) + i, q = [k, k + 1, k + n + 1, k + n + 2];
@@ -344,9 +345,9 @@ function reef(is, low) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const F = floorPaint({}, positionWorld.xz, max(positionWorld.y.negate(), 0), positionWorld, low);
-    const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     // (darker than a lagoon's floor: it lies beside open sea, and is not to shine out of it)
-    m.colorNode = vec4(F.albedo.mul(0.7), float(1));
+    m.colorNode = vec4(F.albedo.mul(mix(float(1), float(0.7), smoothstep(0.4, 2.8, positionWorld.y.negate()))), float(1));
     m.afterLight = lit => underWater(lit, positionWorld);
     const group = new THREE.Group(); group.name = "home reef"; H.group.add(group);
     const bed = new THREE.Mesh(g, m); bed.receiveShadow = true; group.add(bed);

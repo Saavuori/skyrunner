@@ -182,17 +182,23 @@ __boot.at(0.02, 0.12);
 </div></div>
 
 <div class="panel" id="pMenu">
-  <div id="titleBg" class="free-only" aria-hidden="true"><div class="slide"></div><div class="slide"></div><div class="tsh"></div><div class="tcap"><span class="tdots"></span><b class="tname"></b></div></div>
+  <div id="titleBg" class="free-only" aria-hidden="true"><div class="slide"></div><div class="slide"></div><div class="tsh"></div></div>
   <div class="card">
   <h1>Farwing<span>Lost Islands</span></h1>
   <p class="note ver"></p>
   <button class="alt small newer" hidden></button>
-  <p class="free-only">Pick a place, pick an aircraft, and fly.</p>
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
-  <div id="goals" class="free-only"></div>
-  <div class="row"><button class="main" id="bPlay">Fly</button><button class="alt free-only" id="bMapMenu">Map</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></div>
+  <div class="row"><button class="alt free-only" id="bBack" hidden>Back</button><button class="main free-only" id="bChoose">Choose</button><button class="main" id="bPlay">Fly</button><span class="tools"><button class="alt free-only" id="bMapMenu">Map</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></span></div>
+  <div id="browse" class="free-only">
+    <div class="binfo" aria-live="polite"><p class="bkick"></p><h2 class="bname"></h2><p class="bsay"></p><p class="bfacts"></p></div>
+    <div class="bshot" aria-hidden="true"></div>
+    <button type="button" class="barrow prev" aria-label="Previous">&#8249;</button><button type="button" class="barrow next" aria-label="Next">&#8250;</button>
+    <div class="bstrip" role="group" aria-label="Places and aircraft"></div>
+    <button type="button" class="bsmall">Small islands and practice strips</button>
+  </div>
   <div id="menuBusy" aria-hidden="true" hidden><span class="cstep">Still unpacking the islands…</span><div class="pbar"><i></i></div></div>
+  <div class="foot">
   <p class="note" id="progress"></p>
   <details class="how saved"><summary>Saved games</summary>
   <div class="row" id="slots"><span class="note">Saved game</span><button class="alt slot" id="bSlot0">1</button><button class="alt slot" id="bSlot1">2</button><button class="alt slot" id="bSlot2">3</button><button class="alt small" id="bExport">Export</button><button class="alt small" id="bImport">Import</button><input type="file" id="fImport" accept=".json,application/json" hidden></div>
@@ -211,6 +217,7 @@ __boot.at(0.02, 0.12);
   </div>
   <p class="note">Phone: steer with your right thumb anywhere in the lower right; your left thumb has the throttle, and the yaw bar under it turns the nose left and right. The flaps work themselves; hold Brake after touching down. Pilot and Simulation (in Settings) add trim buttons. Tap the numbers at the top for more instruments<span class="full-only">, and the contract chip for its whole objective</span>. Drag the view to look around; the camera button changes the view. Settings has the control profile (Arcade, Pilot, Simulation), stick sensitivity and curve, the stick side, a touch layout you can rearrange, tilt steering and vibration. Keyboard: W/S or ↑/↓ pitch (↓ pulls back), A/D or ←/→ bank, R/F throttle up and down, Q/E rudder, Space brakes, [ and ] trim nose down and up, C next camera (Shift+C back), P pause, M map; drag with the mouse to look around. Gamepads work too: left stick flies, triggers are the throttle, A brakes, Y camera, Start pause.</p>
   </details>
+  </div>
 
 </div></div>
 

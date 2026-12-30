@@ -62,7 +62,7 @@ function apply() {
     save.plane = P.plane;
     spec(); persist();
 }
-function choose(what) {
+export function choose(what) {
     Object.assign(pick, what);
     // (an island picked in the card is begun on at once, not at Fly; in the menu it is stood on anyway)
     if (what.at) makeReady(islandOf(what.at));
@@ -91,6 +91,7 @@ function render() {
     $("flyGo").textContent = landed ? "Fly on" : "Fly";
     $("flyTaxi").hidden = !landed; $("flyReplay").hidden = !landed || REC.len < 20; $("flyBack").hidden = landed; $("flyMenu").hidden = !landed;
     $("flyMorning").hidden = !isNight();
+    $("flyMenu").textContent = "Change island or aircraft";
     syncPicker();
 }
 // how the landing went and what the flight found, in lines
@@ -108,8 +109,8 @@ $("flyBack").onclick = () => show(back);
 $("flyReplay").onclick = () => startReplay("landed");
 $("flyMenu").onclick = () => $("bMenu").click();
 $("flyMorning").onclick = () => { save.clock = setClock(6.2); applySky(true); persist(); render(); };
-$("bChange").onclick = () => openFly("change");
-$("bChangeCrash").onclick = () => openFly("crash");
+// (the way back leads to the title screen's first step, the islands: ui/title.js)
+$("bChange").onclick = $("bChangeCrash").onclick = () => $("bMenu").click();
 export const reopenLanded = () => { render(); show("pFly"); };
 
 for (const el of document.querySelectorAll(".picker")) {
