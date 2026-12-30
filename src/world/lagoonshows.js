@@ -38,7 +38,7 @@ function part(g, colour, flap = 0) {
 }
 const ball = (rx, ry, rz, x, y, z, c, flap, seg = 7) => { const g = new THREE.SphereGeometry(1, seg, seg > 5 ? 5 : 3); g.scale(rx, ry, rz); g.translate(x, y, z); return part(g, c, flap); };
 const spike = (r, h, x, y, z, c, lean = 0, roll = 0) => { const g = new THREE.ConeGeometry(r, h, 4); g.translate(0, h / 2, 0); g.rotateX(lean); g.rotateZ(roll); g.translate(x, y, z); return part(g, c); };
-const WHITE = [0.85, 0.86, 0.84], PINK = [0.95, 0.22, 0.3], SCARLET = [0.85, 0.03, 0.02], INK = [0.012, 0.012, 0.016], GREY = [0.16, 0.19, 0.24], DARK = [0.02, 0.03, 0.045];
+const WHITE = [0.85, 0.86, 0.84], PINK = [0.95, 0.22, 0.3], SCARLET = [0.85, 0.03, 0.02], INK = [0.012, 0.012, 0.016], GREY = [0.07, 0.1, 0.15], DARK = [0.02, 0.03, 0.045];
 // a standing wader, feet at 0, about 1.5 m tall at size 1: legs, body, a neck curving up, head and bill
 // (a flock is thousands: a dozen triangles a bird, three from afar. White where the flock's tint colours it)
 const W1 = [1, 1, 1];
@@ -65,7 +65,7 @@ const lying = () => combine([
 const reefShape = kind => () => { const g = SHAPES[kind](true); return g.index ? g.toNonIndexed() : g; };
 const MAKE = {
     wader, waderFar, tern, speck, ground: lying,
-    dolphin: () => join([ball(0.3, 0.33, 1.05, 0, 0, 0, GREY), ball(0.24, 0.2, 0.8, 0, -0.14, 0.12, WHITE), ball(0.1, 0.08, 0.32, 0, -0.05, 1.2, GREY), spike(0.16, 0.48, 0, 0.24, -0.1, GREY, -0.7), ball(0.55, 0.04, 0.17, 0, 0, -1.25, GREY)]),
+    dolphin: () => join([ball(0.44, 0.36, 1.05, 0, 0, 0, GREY), ball(0.34, 0.2, 0.8, 0, -0.16, 0.12, WHITE), ball(0.1, 0.08, 0.32, 0, -0.05, 1.2, GREY), spike(0.16, 0.48, 0, 0.24, -0.1, GREY, -0.7), ball(0.6, 0.05, 0.22, 0, 0, -1.25, GREY), ball(0.75, 0.05, 0.14, 0, -0.08, 0.25, GREY)]),
     fin: () => join([spike(0.28, 1.1, 0, -0.1, 0, DARK, -0.45)]),
     drop: () => { const g = new THREE.TetrahedronGeometry(0.6); return part(g, WHITE); },
     fish: () => join([ball(0.12, 0.1, 0.5, 0, 0, 0, [0.5, 0.62, 0.75]), spike(0.14, 0.3, 0, 0, -0.45, [0.3, 0.42, 0.6], -1.57)]),
