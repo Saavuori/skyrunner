@@ -186,14 +186,15 @@ function label(i, p, x, y) {
 }
 
 const here = [];
-// fewer real models while frames run long, back up (to the tier's number) when they are short again
+// fewer real models while frames run long (never fewer than two, so that a wingman stays an aircraft), back up to the
+// tier's number when they are short again
 const PACE = { avg: 1 / 60, at: 0, last: 0, less: 0 };
 function paced(most, tt) {
     const dt = tt - PACE.last; PACE.last = tt;
     if (dt > 0 && dt < 0.25) PACE.avg += (dt - PACE.avg) * 0.05;
     if (tt - PACE.at > 3) {
-        if (PACE.avg > 0.02 && PACE.less < most) { PACE.less++; PACE.at = tt; }
-        else if (PACE.avg < 0.0175 && PACE.less > 0) { PACE.less--; PACE.at = tt; }
+        if (PACE.avg > 0.025 && PACE.less < most - 2) { PACE.less++; PACE.at = tt; }
+        else if (PACE.avg < 0.0205 && PACE.less > 0) { PACE.less--; PACE.at = tt; }
     }
     return Math.max(0, most - PACE.less);
 }
