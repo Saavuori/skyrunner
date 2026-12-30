@@ -2,7 +2,7 @@
 // Plain data, no logic. What each animal is (its size, speeds, clips, senses, voice) comes with its art, in
 // assets/creatures/creatures.json; an island says which live there and where (src/data/epic.js herds, haunts, trails);
 // this says how they go about it (src/world/herds.js) and what each graphics tier draws (src/world/creatures.js).
-export const VERSION = 5;
+export const VERSION = 6;
 
 // The species, by their art's names, and the ways each differs from the rest:
 //   nerve   how it takes an aircraft: "calm" bunches and calls, walks off only from a very low pass; "stand" turns to face
@@ -13,6 +13,9 @@ export const VERSION = 5;
 //   leash   how far (m) from the haunt nearest it a fleeing herd runs before it swings round, so that it stays in its meadow
 //   scale   × the art's own size (they are lost-world islands); step: × the clips' rate, so that the great ones step slower;
 //           pale: the colour (linear) of the rare great one a herd list marks pale: true, over the picture's light and dark
+//   many: true for those that live in many herds: the far ones are moved less often; sea: true for one that goes into the sea
+//           (a herd with surf: a haunt's name gallops there from a low aircraft and hauls out again)
+//   bulls: every ninth is this much larger again
 //   over: the deepest it runs across when it flees (2.4; on the way back it wades as deep as any)
 //   see     how near (m) an aircraft must come to have seen one, for the finds
 //   neck    how far (radians) the head and neck turn to either side to watch something, and how fast (radians a second)
@@ -28,8 +31,11 @@ export const SPECIES = {
     sauropod_young: { nerve: "calm", rest: [150, 330], still: [6, 16], tilt: 1, see: 200, feet: 4, neck: [1.0, 0.8], voice: { kind: "low", hz: 88, secs: 2.4 } },
     horned: { nerve: "stand", rest: [120, 280], still: [6, 18], tilt: 1, see: 280, feet: 4, neck: [0.55, 0.9], voice: { kind: "grunt", hz: 74, secs: 1.6 } },
     // the hoofed ones of Veilcrown (art/scripts/creature_def_stag.py, creature_def_buffalo.py)
-    stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
-    buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
+    stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], many: true, scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
+    buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], many: true, scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
+    // Emberhorn's own (creature_def_tortoise.py, creature_def_sealion.py)
+    tortoise: { many: true, scale: 2.25, step: 0.85, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
+    sealion: { many: true, sea: true, bulls: 1.5, scale: 1.3, step: 0.9, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
     hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },

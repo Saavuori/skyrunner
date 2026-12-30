@@ -567,6 +567,8 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   own), `over` (the deepest it runs across), `pale` (the colour of the rare one a herd list marks `pale`; `size` in a herd list makes a giant, `stay` keeps it there). A haunt
   with `do: "wallow"` puts them in the water; one that says `plain` has no bush in flower round it (`world/epicgen.js`). Running and wading throw dust and spray
   (`HERD_DUST`, drawn by `render/dust.js`).
+- **Emberhorn's** (`tortoise`, `sealion`: `creature_def_tortoise.py`, `creature_def_sealion.py`). `many` makes a herd step less often the farther it is from the
+  eye; `sea` lets it stand in the surf, and a herd with `surf` (a haunt's name) gallops there from a low aircraft and hauls out again after half a minute or so.
 - **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the
   ground) or wades (`roost: "water"`) until the aircraft is within `wake` m, goes up bird by bird, circles and settles. The shader works each bird's way out from two
   numbers a flock (seconds since it went up, and since it began to come down).
@@ -644,8 +646,10 @@ first light (`doorAt`).
 `render/inland.js`; the sea keeps to `render/sea.js`. One material draws an island's lakes and rivers from two vertex
 attributes: how deep, how broken, how hot, how fast; and the flow's own coordinates. It reflects the sky's table and,
 by following the reflected ray 20 steps (High) or 7 (Balanced) over the relief map, the mountains, lit as they are by
-the light map: no second view of the scene. The banks fade by depth. Falls are sheets along the arc the water takes,
-their streaks laid out by the time the water has been falling, so they stretch as they speed up. Spray, dawn mist
+the light map: no second view of the scene. The banks fade by depth. Running water has pools and riffles down its bed, stones along its banks and across the riffles (drawn by the material, none from far off) and foam that runs, collars and trails with the current. A fall's shape is made in the island's worker (`fallShape`, `world/watershape.js`): the water leaves the lip, follows the
+rock down, jumps off ledges, and is one mesh of wet dark rock, foam on the water at the foot, a thin veil and strands
+turned to the eye, their pattern coming down at two speeds (`fallMaterial`); its mist is put only where it strikes, each
+card kept clear of the rock. Spray, dawn mist
 (by the clock), steam and the cloud on the peaks are instanced cards, torn by noise, faded where the relief map says
 the ground is, with a rainbow in the spray when the sun is behind you. The falls' roar and the river's rush are
 filtered noise, as loud as the nearest is near. To the flight model a lake is flat water at its level (`physics.js

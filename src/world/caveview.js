@@ -50,7 +50,7 @@ export function makeCaveView(V, H) {
     // the river mirrors the dark, and what light there is
     const D = isle.under.D, C = isle.under.C; U.wmat = waterMaterial(U, W => clamp(varying(attribute("aLit", "float")).div(uEye), 0, 1.6)); U.fmat = fallMaterial(U); K.mats.push(U.wmat, U.fmat);
     for (const r of C.rivers) { const m = riverMesh(U, r), p = m.geometry.attributes.position, l = new Float32Array(p.count); for (let i = 0; i < p.count; i++) l[i] = caveLight(isle.D, p.getX(i), p.getY(i), p.getZ(i)); m.geometry.setAttribute("aLit", new THREE.BufferAttribute(l, 1)); K.water.push(m); }
-    for (const f of D.falls) K.water.push(fallMesh(U, f));
+    D.falls.forEach((f, i) => K.water.push(fallMesh(U, f, i, (m, then) => H.job(m, () => 300).then(r => H.ready(() => { if (!V.dead) then(r); })))));
     U.life = makeLife(U); U.finds = makeFinds(U);
     return K;
 }

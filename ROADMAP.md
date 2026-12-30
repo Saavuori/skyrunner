@@ -21,6 +21,39 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Waterfalls (30 December 2026)
+
+Version 115.
+
+- **The falls** were flat blue sheets leaning on the cliffs. Now white, broken water that follows the rock down, jumps off ledges and fans into strands falling at two speeds, narrow at the lip and wide at the foot; mist where it strikes, foam and surf on the water at its foot, the rock round it wet and dark. The Veil, the Thread, The Blank's and Winterhark's falls, and the one in Lanternwell's cave.
+- **The rivers** read as sandy tracks with white stripes. Now green-blue pools and broken white riffles in turn, stones along the banks and in the shallows, and foam that goes with the current. Every island's rivers (one material).
+- For the headset game: `fallShape` (`src/world/watershape.js`), the falls' material and the running water's.
+
+## Highshade, a canyon to fly (30 December 2026)
+
+Version 114. The island was one look everywhere: yellow ground, the same umbrella tree evenly spaced, gorges like grey quarry walls.
+
+- **The Long Cut** is deep and winding all the way to a sheer bay at its head with a fall of 265 m: beds of rock of very different thickness
+  with faults, varnish and scree; three more arches' worth of stone to fly under (two new ones); a river that swings from wall to wall, broad
+  pools for hippos, and a braided mouth with reeds.
+- **On top:** groves apart from one another, open plains of gold, red earth and sage, single giants and one enormous tree.
+- Strips, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew.
+- For the headset game: Highshade's data, lakes with a `path`, rivers with `flat`, the woods' `clear`.
+
+## Skyglass, the mirror (30 December 2026)
+
+Version 113. The island promised a mirror and showed white salt: the film of water was only the salt's material made smooth, still half
+as bright as dry salt, so its own white swamped a faint reflection of a blurred sky without clouds or hills.
+
+- **A real mirror** (`src/render/saltmirror.js`): sky, cirrus and cumulus (from the cloud field), the hills (the relief map), and, drawn
+  again where their images are seen, the aeroplane, the salt towers and the flamingos. No second render of the scene. Low has sky and clouds.
+- **Salt towers** in four stands (solid), **brine pools** pink and green along the rim, salt flats' hexagons large enough to see on the dry parts,
+  **spray** off the wheels in the film.
+- Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
+- For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
+
+
+
 ## Flamingos in their hundreds (30 December 2026)
 
 ## Beams, blossom and far palms (30 December 2026)
@@ -65,6 +98,7 @@ Version 111.
 - The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
 - For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
   [-150, 3200] from the island's middle.
+
 
 ## Nothing stands still (29 December 2026)
 
@@ -1870,6 +1904,12 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - **Flocks that rise** (`src/life/flocks.js`): hundreds of egrets in the trees and herons in the shallows go up as the aircraft comes and settle again after.
 - Eagles low over the rising air; the herons that were placed nowhere are now there.
 - The arrow leads to the nearest herd from either strip.
+
+## Emberhorn's animals, and more along the way on Veilcrown (version 116)
+
+- **Emberhorn:** six colonies of **ember sea lions** (192, about 4 m) on the black beaches that gallop into the surf from a low aircraft and haul out again; **cinder tortoises** (164, about 6 m, pale-plated shells) in 22 groups along the way round; shore iguanas in four more places; sea birds that burst off the beaches, and white birds wheeling low all along the way. The arrow leads to the nearest colony.
+- **Veilcrown:** more stag herds (all round the island's ordinary way, not only at the strips), white birds between them, wider antlers, the river giant out on the sandbank.
+- The herds far off are moved less often, which more than halves what the animals cost.
 
 ## Next
 

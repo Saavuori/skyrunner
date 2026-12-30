@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, If, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, If, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, step, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
 import { lin } from "../render/graphics.js";
 import { noiseTex } from "../render/sea.js";
 import { VIEW } from "../data/isleview.js";
@@ -43,6 +43,37 @@ export function skin(m, V, solid = false) {
     };
 
     if (K.kind === "dry") recolour(K.grass, K.rock);
+    if (K.kind === "dry" && K.beds) {
+        // The beds of the rock, as a canyon has them (K.beds: [thickness in m, colour], from the sea up, over and over): a few thick cliff
+        // makers and packets of thin ones, colours near one another; broken by small faults where a bed jumps; dark varnish and pale streaks
+        // running down over them; and at the foot, fans of scree the colour of what lies above
+        const tall = K.beds.reduce((a, b) => a + b[0], 0), fault = step(0, dot(P, vec2(0.91, 0.41)).add(n(190, "g").mul(25)).sub(240)).mul(17).sub(step(0, dot(P, vec2(-0.34, 0.94)).sub(610)).mul(11)).add(step(0, dot(P, vec2(0.6, -0.8)).sub(1280)).mul(8));
+        const h = y.add(fault).add(n(520, "g").sub(0.5).mul(30)).add(n(47).sub(0.5).mul(3)), soft = fwidth(h).max(0.5);
+        const bedsAt = v => { const q = fract(v.div(tall)).mul(tall); let col = C(K.beds[0][1]), at = 0; for (let i = 1; i < K.beds.length; i++) { at += K.beds[i - 1][0]; col = mix(col, C(K.beds[i][1]), smoothstep(float(at).sub(soft), float(at).add(soft), q)); } return col; };
+        const steep = smoothstep(0.82, 0.62, up).mul(smoothstep(14, 30, y)), own = luminance(m.colorNode.rgb).div(shade.max(0.05)), light = clamp(own.div(0.28), 0.62, 1.28);
+        const along = mix(P.x, P.y, smoothstep(0.3, 0.7, G.x.abs().div(G.x.abs().add(G.z.abs()).max(0.01))));
+        const streak = texture(noiseTex, vec2(along.div(31), y.div(420))).r.mul(0.6).add(texture(noiseTex, vec2(along.div(9.3), y.div(150).add(0.3))).g.mul(0.4));
+        let rock = bedsAt(h).mul(n(2.7, "g").mul(0.16).add(n(61).mul(0.14)).add(0.85)).mul(light);
+        rock = mix(rock, rock.mul(vec3(0.5, 0.42, 0.4)), smoothstep(0.55, 0.68, streak).mul(n(230, "g", 0.4).mul(1.6).clamp(0, 1)).mul(0.8));
+        rock = mix(rock, rock.mul(1.2).add(0.03), smoothstep(0.42, 0.33, streak).mul(0.45));
+        put(rock, steep.mul(dry).mul(solid ? float(0.9) : float(1)), float(0.92));
+        if (!solid) {
+            const foot = smoothstep(95, 40, y.add(texture(noiseTex, vec2(along.div(120), 0.37)).r.sub(0.5).mul(110))).mul(smoothstep(12, 24, y)).mul(smoothstep(0.62, 0.74, up)).mul(smoothstep(0.93, 0.84, up));
+            put(mix(bedsAt(h.add(62)), C("#a98660"), float(0.35)).mul(n(1.6, "g").mul(0.35).add(n(7.1).mul(0.25)).add(0.72)), foot.mul(dry), float(0.96));
+        }
+        if (!solid) {
+            // the floor of the Cut: green along the water, dry gravel and sand further out
+            const low = smoothstep(34, 22, y).mul(smoothstep(0.86, 0.95, up)).mul(smoothstep(1.2, 2.5, y));
+            put(mix(C("#b09268"), C("#8d7454"), n(37, "g").mul(0.5).add(n(9.3).mul(0.5))), low.mul(0.8), float(0.95));
+            put(mix(C("#46682a"), C("#7c9440"), n(31, "g").mul(0.6).add(n(8.7).mul(0.4))).mul(n(4.9).mul(0.3).add(0.85)), low.mul(max(smoothstep(0.02, 0.4, silt), smoothstep(0.46, 0.6, n(120, "g", 0.7).mul(0.6).add(n(27).mul(0.4))))), float(0.9));
+            // on top, the plains are not one colour: gold, red earth, sage; and the ledges of the walls hang green
+            const flat = smoothstep(0.88, 0.96, up), top = flat.mul(smoothstep(225, 245, y)), a = n(1100, "g", 0.13), b = n(430, "r", 0.61);
+            put(mix(C("#a4522f"), C("#b9653c"), n(17)), top.mul(smoothstep(0.54, 0.6, a.mul(0.75).add(b.mul(0.25)))).mul(0.85), float(0.95));
+            put(mix(C("#7d8a4c"), C("#96a05c"), n(9)), top.mul(smoothstep(0.46, 0.4, a.mul(0.75).add(b.mul(0.25)))).mul(0.8), float(0.95));
+            const ledge = smoothstep(0.82, 0.93, up).mul(smoothstep(16, 30, y)).mul(smoothstep(232, 214, y));
+            put(mix(C("#3f5c23"), C("#6f8a36"), n(5.1, "g")).mul(n(1.7).mul(0.5).add(0.75)), ledge.mul(smoothstep(0.42, 0.58, n(173, "g", 0.31).mul(0.65).add(n(59, "r", 0.77).mul(0.35)))), float(0.9));
+        }
+    }
 
     if (K.kind === "dune") {
         const Gn = V.isle.D.woods.green, green = Gn ? smoothstep(Gn[2] - 60, Gn[2] + Gn[3] + 60, P.x.mul(Gn[0]).add(P.y.mul(Gn[1])).add(n(900, "g").sub(0.5).mul(420))) : float(0);

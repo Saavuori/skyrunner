@@ -553,13 +553,24 @@ const SCENES = [
     // the island screen at the start
     { name: "01-menu", run: () => { SH.frames(90); } },
     // on the home strip, engine running, about to roll
+    // Emberhorn's colonies and tortoises
+    // (a low pass along the beach, `secs` of it, the camera staying: the colony gallops into the surf)
+    { name: "313-ember-sealions-rush", run: async () => {
+        await SH.isle([-2253 - 45, 24, 2985 + 75], [-2253, 0, 3010], { key: "emberhorn", secs: 1 });
+        const s = __sky, st = s.st, E = s.epic.epicIsle("emberhorn");
+        for (let i = 0; i < 60 * 13; i++) { const t = i / 60; st.pos.set(E.X - 2560 + 34 * t * 0.83, 28, E.Z + 2750 + 34 * t * 0.56); st.vel.set(28, 0, 19); st.wheels = 0; st.parked = false; st.airT = 10; st.rpm = st.thr = 0.8; s.state = "fly"; SH.frames(1); if (i % 6 === 0) await new Promise(r => setTimeout(r, 3)); }
+        SH.quiet();
+    } },
+    { name: "310-ember-sealions-90m", run: () => SH.isle([-2253 - 70, 35, 2985 + 50], [-2253, 2, 2990], { key: "emberhorn", secs: 3 }) },
+    { name: "311-ember-shore-from-strip", run: () => SH.isle([-2600, 60, 2560], [-2000, 0, 3100], { key: "emberhorn", secs: 6 }) },
+    { name: "312-ember-tortoises-90m", run: () => SH.isle([-2401 - 60, 75, 2590 + 60], [-2401, 8, 2590], { key: "emberhorn", secs: 3 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
     { name: "303-veil-stags-60m", run: () => SH.herd("stag", -3535, 735, 60, 30, { from: -0.3 }) },
     { name: "304-veil-stags-150m", run: () => SH.herd("stag", -3535, 735, 150, 55) },
-    { name: "307-veil-giant-150m", run: () => SH.herd("stag", -3600, 1060, 100, 25, { from: 3.0 }) },
-    { name: "308-veil-giant-400m", run: () => SH.herd("stag", -3600, 1060, 400, 90, { from: -1.9 }) },
+    { name: "307-veil-giant-150m", run: () => SH.herd("stag", -3712, 1022, 150, 35, { from: 3.0 }) },
+    { name: "308-veil-giant-400m", run: () => SH.herd("stag", -3712, 1022, 400, 90, { from: 3.1 }) },
     { name: "306-veil-gorge-stags-90m", run: () => SH.herd("stag", -2640, 802, 90, 35, { from: 1.2 }) },
     { name: "305-veil-buffalo-150m", run: () => SH.herd("buffalo", 950, -120, 150, 55, { from: -2.2 }) },
     { name: "02-runway", run: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); SH.fly(3, { ShiftLeft: true }); } },
