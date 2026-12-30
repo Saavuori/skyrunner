@@ -233,9 +233,9 @@ export function creaturesFrame(V, cam, dt) {
     for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.n = 0; if (s.under) s.under.n = 0; }
     const near = [], all = L.props.length ? L.props.concat(W.agents) : W.agents, shade = L.shade, cost = L.cost = { drawn: 0, draws: 0, triangles: 0 }; shade.n = 0;
     // (a herd far beyond sight is passed over as one)
-    for (const H of W.herds) H.away = H.all.length > 1 && Math.hypot(H.all[0].x - eye.x, H.all[0].z - eye.z) > T.far * 1.5 + 400;
+    if (!V.wants) for (const H of W.herds) H.away = H.all.length > 1 && Math.hypot(H.all[0].x - eye.x, H.all[0].z - eye.z) > T.far * 1.5 + 400;
     for (const a of all) {
-        if (a.gone || a.herd.away) { a.d = 1e9; continue; }
+        if (a.gone || a.herd && a.herd.away) { a.d = 1e9; continue; }
         const H = a.herd.q.hours; if (H && (clock < H[0] || clock > H[1])) { a.d = 1e9; continue; }
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
         a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
