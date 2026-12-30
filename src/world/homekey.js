@@ -98,7 +98,8 @@ export function homeDress(is, plants, add, boat) {
         plants.x.push(x); plants.y.push(h - 0.15); plants.z.push(z); plants.s.push(s); plants.yaw.push(yaw); plants.lx.push(0); plants.lz.push(0);
         plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(keep); plants.tint.push(tint); if (plants.rule) plants.rule.push(0); n++;
     }
-    for (const c of APRON.palms.across) for (let a = APRON.palms.along[0]; a <= APRON.palms.along[1]; a += APRON.palms.step) {
+    // (not on Low: near palms are five draws)
+    if (!tierOf({ high: false, balanced: true }, "life")) for (const c of APRON.palms.across) for (let a = APRON.palms.along[0]; a <= APRON.palms.along[1]; a += APRON.palms.step) {
         const [x, z] = strip(is, a + r() * 6, c + r() * 4), name = ["palm_a", "palm_b"][Math.floor(r() * 2)];
         if (landH(is, x, z) < 1.1) continue;
         plants.x.push(x); plants.y.push(landH(is, x, z) - 0.15); plants.z.push(z); plants.s.push(0.75 + r() * 0.2); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
