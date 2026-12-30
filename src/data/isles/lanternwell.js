@@ -2,6 +2,8 @@
 // table with a cave right through it: down the well, along the hall, out by the sea gate (`cave`: world/cave.js). (Drawn by world/caveview.js.)
 export default {
     key: "lanternwell", name: "Lanternwell", n: 980, type: "tropical", look: "basin", whole: true,
+    // (the colour of its shallows, and its bed under them)
+    water: [0.13, 0.55, 0.58], seabed: { sand: [0.4, 0.43, 0.34], wet: [0.24, 0.25, 0.18], patch: [0.16, 0.2, 0.13] },
     land: { turf: 1.25, sheer: 1.35, open: 0.3, knolls: 0.2, bed: 38 },
     blurb: "a green table of limestone with a hole in it, and a light at the bottom of the hole",
     at: [-18000, 8500], R: 4500, top: 430, seed: 6121,

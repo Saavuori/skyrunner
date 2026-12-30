@@ -1148,7 +1148,7 @@ export function validateContent(C = CONTENT) {
         for (const [t, v] of Object.entries(HEADS.far)) num(`reef.HEADS.far.${t}`, v, 0, 600);
         num("reef.HEADS.every", HEADS.every, 1.5, 12); num("reef.HEADS.tall", HEADS.tall, 0.2, 1); num("reef.HEADS.under", HEADS.under, 0.1, 1); num("reef.HEADS.cell", HEADS.cell, 16, 128);
         num("reef.ROCK.calm", ROCK.calm, 2, 40); num("reef.ROCK.least", ROCK.least, 0, 1); num("reef.ROCK.reach", ROCK.reach, ROCK.calm, 60);
-        for (const I of (C.epic && C.epic.ISLES) || []) if (I.seabed) for (const k of ["sand", "wet", "patch"]) light(`epic.${I.key}.seabed.${k}`, I.seabed[k]);
+        for (const I of (C.epic && C.epic.ISLES) || []) if (I.water) light(`epic.${I.key}.water`, I.water); for (const I of (C.epic && C.epic.ISLES) || []) if (I.seabed) for (const k of ["sand", "wet", "patch"]) light(`epic.${I.key}.seabed.${k}`, I.seabed[k]);
         for (const I of (C.epic && C.epic.ISLES) || []) if (I.reef) {
             const w = `epic.${I.key}.reef`;
             (I.reef.bare || []).forEach((b, i) => { num(`${w}.bare[${i}].x`, b[0], -I.R, I.R); num(`${w}.bare[${i}].z`, b[1], -I.R, I.R); num(`${w}.bare[${i}].r`, b[2], 10, 600); if (b[3] !== undefined) num(`${w}.bare[${i}].k`, b[3], 0, 1); });

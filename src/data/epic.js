@@ -103,6 +103,8 @@ export const LAND = { hill: 1150, turf: 1.3, craggy: 0.7, crest: 0.35, hollow: 0
 export const ISLES = [
     {
         key: "veilcrown", name: "Veilcrown", n: 900, type: "volcanic",
+        // (the colour of its shallows)
+        water: [0.12, 0.5, 0.4],
         blurb: "a drowned crater ringed by thousand-metre walls, a jungle lake inside and one way in",
         at: [17500, -5500], R: 5200, top: 1590, seed: 4107,
         relief: [
@@ -362,6 +364,8 @@ export const ISLES = [
     },
     {
         key: "blank", name: "The Blank", n: 910, type: "tropical", clue: "choir", look: "basin", whole: true,
+        // (the colour of its shallows)
+        water: [0.1, 0.48, 0.46],
         land: { green: [[-2020, -160, 950, 0.75], [-1150, 420, 560, 0.6], [-2130, -1200, 300, 0.8]] },   // (deeper soil: [x, z, how far, how much steeper turf holds])
         blurb: "every chart leaves it white, with one note: no soundings",
         at: [35500, -9000], R: 6500, top: 1290, seed: 5603,
@@ -536,6 +540,8 @@ export const ISLES = [
     },
     {
         key: "choir", name: "The Stone Choir", n: 920, type: "tropical", word: "veilcrown",
+        // (the colour of its shallows)
+        water: [0.15, 0.52, 0.58],
         blurb: "a crescent of cliffs round a bay of standing stones, and the stones hum",
         at: [29000, 9000], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
         relief: [
