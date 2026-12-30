@@ -115,6 +115,14 @@ export function skin(m, V, solid = false) {
         // fresh breaks: the only white
         const broke = smoothstep(0.64, 0.72, q(37, "r", 0.05).mul(0.65).add(q(7.7, "g", 0.95).mul(0.35))).mul(smoothstep(0.82, 0.55, up)).add(lip.mul(smoothstep(0.45, 0.6, fine)).mul(0.6)).clamp(0, 1);
         stone = mix(stone, vec3(0.62, 0.59, 0.51), broke);
+        // the great faces, which one reads from kilometres off: pale scars where a slab has lately come away, long dark tongues where water
+        // runs, and beds that stand out one over another (without them the sea cliffs were one smooth grey)
+        const face = smoothstep(0.7, 0.45, up), along = P.x.add(P.y.mul(0.73)), far = (k, ky, ch, o) => texture(noiseTex, vec2(along.div(k).add(o), y.div(ky)))[ch];
+        const scar = smoothstep(0.55, 0.66, far(330, 190, "r", 0.11).mul(0.65).add(far(97, 70, "g", 0.63).mul(0.35))), tongue = smoothstep(0.53, 0.64, far(150, 1400, "g", 0.27).mul(0.6).add(far(47, 900, "r", 0.88).mul(0.4)));
+        const ledge = texture(noiseTex, vec2(y.add(far(400, 900, "g", 0.5).mul(90)).div(260), along.div(3100))).g;
+        stone = mix(stone, stone.mul(ledge.mul(1.5).add(0.25)), face.mul(0.8));
+        stone = mix(stone, vec3(0.56, 0.52, 0.43), scar.mul(face).mul(0.85));
+        stone = mix(stone, vec3(0.06, 0.063, 0.058), tongue.mul(face).mul(0.7));
         // the relief of it: blocks rounded at their edges, the grooves and the bowls sunk
         const tilt = vec2(q(2.6, "r", 0.33).sub(0.5), q(2.6, "g", 0.66).sub(0.5)).mul(groove.mul(1.6).add(0.55)).mul(near(380));
         const into = fract(cell).sub(at).normalize().mul(bowl).mul(smoothstep(0, r, d)).mul(0.9);
