@@ -10,7 +10,7 @@ export const ISLAND = 0;
 export const HOUSES = [
     // the north bay, left of the climb-out: bungalows over the water (straight ahead is the approach from the other end:
     // nothing tall there)
-    ["house_stilt", 244, -392, 1, -0.4], ["house_stilt", 224, -424, 0.6, -1], ["house_stilt", 197, -438, 0, -1], ["house_stilt", 170, -430, 0, -1], ["house_stilt", 143, -415, -0.2, -1], ["house_stilt", 118, -406, -0.3, -1],
+    ["house_stilt", 244, -392, 1, -0.4], ["house_stilt", 224, -424, 0.6, -1], ["house_stilt", 197, -438, 0, -1], ["house_stilt", 170, -430, 0, -1], ["house_stilt", 143, -415, -0.2, -1], ["house_stilt", 118, -406, -0.3, -1], ["house_stilt", 236, -408, 1, -0.7], ["house_stilt", 93, -403, 0, -1],
     // the harbour, west
     ["house_stilt", -438, 55, -1, 0], ["house_stilt", -442, 96, -1, 0], ["house_stilt", -423, 188, -1, 0],
     // a chapel on the knoll north of the strip, and a few cottages round the north-east
@@ -25,6 +25,7 @@ export const SHORE_THINGS = [
 // moored boats: [model, x, z, dx, dz]
 export const MOORED = [
     ["fishing_boat", 252, -448, 1, -0.3], ["fishing_boat", 205, -472, 0, -1], ["fishing_boat", 150, -455, 0.4, -1], ["sailing_yacht", 262, -482, 0.6, -1],
+    ["fishing_boat", 228, -462, 0.3, -1], ["sailing_yacht", 130, -488, -0.5, -1], ["fishing_boat", 70, -515, 0.2, -1],
     ["fishing_boat", -468, 96, -1, 0.1], ["fishing_boat", -458, 146, -1, -0.2], ["sailing_yacht", -498, 62, -0.4, 1],
 ];
 // the fishing boat that works the bay with the gulls behind it, and the catamaran: round a circle [x, z, r] at speed m/s
@@ -32,7 +33,7 @@ export const TRAWLER = { at: [455, -330], r: 62, speed: 3.2, gulls: 46, gullsLow
 export const CATAMARAN = { at: [360, -470], r: 48, speed: 2.4 };
 // washing: [x, z, heading in radians]; kites: [x, z, height m, size m]
 export const WASHING = [[-352, 30, 0.4], [-372, 68, 1.7], [-338, 92, 0.2], [-362, 158, 1.4], [-336, 190, 0.6], [128, -340, 0.5], [156, -366, 1.9], [104, -362, 0.9]];
-export const KITES = [[38, -172, 17, 3.2], [58, -196, 26, 2.8], [30, -204, 21, 2.4], [-372, 118, 22, 3], [-352, 140, 30, 2.6]];
+export const KITES = [[38, -172, 36, 8], [66, -196, 52, 6.5], [22, -214, 44, 5.5], [-372, 118, 30, 5], [-352, 140, 42, 4]];
 // the games field and the goats' paddock beside the strip's north-east end, the market's stalls
 export const FIELD = { at: [50, -182], long: 56, wide: 34, hdg: 0.74 };
 export const PADDOCK = { at: [102, -283], r: 17, goats: 9, goatsLow: 5 };
