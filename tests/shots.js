@@ -1205,6 +1205,10 @@ const SCENES = [
     { name: "448-ship-port", run: () => SH.isle([-625,42,800], [-662,8,740], { key: "palesand", clock: 16 }) },
     { name: "449-ship-bow", run: () => SH.isle([-745,30,790], [-668,10,738], { key: "palesand", clock: 10 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
+    // the reef's animals (src/data/reeflife.js): the manta train off the strip, the feeding place with its birds, the eastern beach's turtles
+    { name: "414-stillwater-mantas", run: () => SH.isle([2100, 45, 1760], [1960, 0, 1520], { key: "stillwater", secs: 5 }) },
+    { name: "415-stillwater-feeding", run: () => SH.isle([2260, 40, -780], [2100, 0, -920], { key: "stillwater", secs: 6 }) },
+    { name: "416-stillwater-tracks", run: () => SH.isle([2975, 30, -380], [2900, 1, -330], { key: "stillwater", secs: 2 }) },
     // Stillwater low over its lagoon (--only=reef-*): [eye, looking at, the aircraft that far ahead of the eye], metres from the isle's middle
     ...[["15m", [1500, 15, 1250], [1100, 0, 900], 16], ["50m", [1650, 50, 1350], [900, 0, 700], 0], ["200m", [1700, 200, 1500], [400, 0, 200], 0],
         ["rock", [-1352, 7, -172], [-1412, 7, -243], 0], ["foot", [-1368, 5, -262], [-1410, 1, -243], 0], ["down", [1100, 40, 940], [1080, 0, 920], 0], ["heads", [520, 9, 130], [480, 0, 75], 0], ["surf", [3090, 22, 420], [3330, 0, 640], 0], ["hole", [300, 90, 150], [420, 0, -260], 0], ["edge", [2100, 230, -100], [3300, 0, 800], 0]]
