@@ -279,13 +279,13 @@ function waterFrame(dt) {
 // Each throw is a soft body of mist, torn sheets through it and drops flung past it
 function throwSpray(p, vel, size, grow, life, thick, spread, up, speed, level) {
     const r = () => Math.random() - 0.5;
-    for (let i = 0; i < 7; i++) {
-        const x = p.x + r() * (spread + size * 0.5), y = p.y + Math.random() * size * 0.4, z = p.z + r() * (spread + size * 0.5);
-        const vx = r() * speed + (vel ? vel.x : 0), vy = up * (0.5 + Math.random()) + (vel ? vel.y : 0), vz = r() * speed + (vel ? vel.z : 0), ago = Math.random() * 0.04;
-        // (the mist is borne up and hangs; the sheets and drops fall back)
-        if (i === 0) sprayOne(x, y + size * 0.2, z, vx, vy * 0.6, vz, size / 2, grow / 2, life, 1.6, thick, false, level, ago, 8);
-        else if (i < 4) sprayOne(x, y, z, vx, vy, vz, size * 0.6, grow * 0.45, life * (0.8 + Math.random() * 0.5), 1.4, 0.95, true, level, ago, 4);
-        else sprayOne(x, y, z, vx * 1.3, vy * 1.6, vz * 1.3, 0.03 + Math.random() * 0.06, 0.01, life * 1.3, 0.8, 0.9, false, level, ago);
+    for (let i = 0; i < 12; i++) {
+        const x = p.x + r() * (spread + size * 0.9), y = p.y + Math.random() * size * 0.5, z = p.z + r() * (spread + size * 0.9);
+        const vx = r() * (speed + size) + (vel ? vel.x : 0), vy = up * (0.4 + Math.random() * 1.2) + (vel ? vel.y : 0), vz = r() * (speed + size) + (vel ? vel.z : 0), ago = Math.random() * 0.04;
+        // (the mist is thin, borne up and hangs; many small torn sheets, so it keeps its grain, and the drops fall back)
+        if (i === 0) sprayOne(x, y + size * 0.2, z, vx, vy * 0.6, vz, size * 0.4, grow * 0.35, life, 1.6, thick * 0.22, false, level, ago, 8);
+        else if (i < 7) sprayOne(x, y, z, vx * (0.7 + Math.random() * 0.6), vy * (0.6 + Math.random() * 0.8), vz * (0.7 + Math.random() * 0.6), size * (0.16 + Math.random() * 0.14), grow * 0.2, life * (0.7 + Math.random() * 0.7), 1.4, thick * 0.85, true, level, ago, 3);
+        else sprayOne(x, y, z, vx * 1.3, vy * 1.7, vz * 1.3, 0.04 + Math.random() * 0.07, 0.01, life * 1.4, 0.8, 0.9, false, level, ago);
     }
 }
 function frame(now) {
