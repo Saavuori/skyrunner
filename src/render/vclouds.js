@@ -3,7 +3,7 @@ import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getView
 import { uniform } from "./uniforms.js";
 import { draw } from "./tier.js";
 import { hazeColor, hazeOf, skyUniforms } from "./sky.js";
-import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
+import { CL, LIFT, SHEAR, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 
 // ---------- volumetric clouds: the cumulus raymarched through their cover map and a 3D noise ----------
 // From Medium up the cumulus are not puff sprites but a volume, raymarched at half the screen's resolution each
@@ -108,6 +108,7 @@ class CloudsNode extends THREE.Node {
             return vec4(min(a, b), 0, 0, 1);
         });
         const halfDepth = this._halfDepth;
+        const shear = y => vec2(SHEAR[0], SHEAR[1]).mul(max(y.sub(cfU.uBase), 0));
         // the cloud's density at P (per metre); cheap: without the fine erosion (the light march's far samples)
         // t: how far P is along the ray, for how fine the erosion may be (a pixel there must not hold several of its
         // cells, or the edges turn to grain: the fine noise fades into a coarser one, then into none, with distance)
@@ -126,10 +127,6 @@ class CloudsNode extends THREE.Node {
             const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
             // (a tall one is one body: its top is heaped less deeply, or it came apart into columns)
             const tall = smoothstep(500, 1400, m.g.mul(TOPS)).mul(CL.uNew), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
-            // the lobes: a Worley noise of cells about a hundred metres across, which swells the heap where a cell is
-            // and pinches it between them, up its sides and over its top (else the cover map's smooth domes show)
-            const qd = q.mul(vec3(1, 1.4, 1)), fb = e => e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
-            const lobe = fb(texture3D(noise, qd.div(VC.detail * 4)));
             // (a tall one's base is flat only roughly: ragged and soft, or seen edge on, over a mist on the heights, it was a sheet)
             const h = P.y.sub(base).add(lobe.sub(0.5).mul(tall.mul(130))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
@@ -206,7 +203,7 @@ class CloudsNode extends THREE.Node {
                     // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
                     // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
                     const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0032), 3.5, 60), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
-                    const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
+                    const m = texture(cloudMap, P.xz.add(shear(P.y)).sub(cfU.uAt).div(cfU.uSize).add(0.5));
                     If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
                     If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
                         If(density(P, true).greaterThan(0.00005), () => { fine.assign(1); miss.assign(0); dt.assign(0); });

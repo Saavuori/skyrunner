@@ -3,6 +3,8 @@ import { uniform } from "./uniforms.js";
 import { SUN } from "./graphics.js";
 import { draw } from "./tier.js";
 
+// (the clouds lean with the wind's shear: m of the map's x, z for each m above the layer's base, render/vclouds.js)
+export const SHEAR = [0.15, 0.06];
 // ---------- the cloud field: where the cumulus are, shared by every way of drawing them ----------
 // The cumulus are placed as they always were (world/weather.js: thirty clouds from a seeded stream, drifting with the
 // wind aloft, the dark ones riding the showers), each a cluster of puffs. This module turns that list into a cover

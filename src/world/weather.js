@@ -8,7 +8,7 @@ import { paintedLight } from "../render/tone.js";
 import { abs, attribute, cameraPosition, float, max, min, sqrt, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { noiseTex } from "../render/sea.js";
-import { CF, CL, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
+import { CF, CL, SHEAR, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
 import { solidCloudFrame } from "../render/solidclouds.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
@@ -228,7 +228,7 @@ export const deck = (() => {
 const _fa = { cov: 0, top: 0, base: 0 };
 export function inCloud(p) {
     let k = 0;
-    const f = fieldAt(p.x, p.z, _fa);
+    const lean = Math.max(0, p.y - CF.base), f = fieldAt(p.x + SHEAR[0] * lean, p.z + SHEAR[1] * lean, _fa);
     if (f.cov > 0.05 && f.top > 10) {
         // within the cloud's column, between its flat base and its domed top (lower towards the cloud's edge)
         const top = f.base + f.top * Math.min(1, f.cov * 1.2), e = Math.min(p.y - f.base, top - p.y);
