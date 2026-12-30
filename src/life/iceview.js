@@ -22,7 +22,7 @@ function groundOf(C) {
 
 export function makeIceLife(V) {
     const spec = COLONIES[V.isle.key]; if (!spec) return null;
-    const P = { isle: { key: V.isle.key, X: V.isle.X, Z: V.isle.Z, D: { herds: [1], R: V.isle.D.R, seed: V.isle.D.seed } }, group: V.group, U: V.U, near: 1e9, dead: false, creatures: null, ice: [] };
+    const P = { isle: { key: V.isle.key, X: V.isle.X, Z: V.isle.Z, D: { herds: [1], R: V.isle.D.R, seed: V.isle.D.seed } }, group: V.group, U: V.U, near: 1e9, flat: true, dead: false, creatures: null, ice: [] };
     const X = V.isle.X, Z = V.isle.Z, ground = groundOf(V.isle.C);
     P.ground = ground; P.todo = [];
     for (const g of spec.groups) if (!g.floe) for (let x = g.x - g.rx * 2.4; x <= g.x + g.rx * 2.4; x += EVERY) for (let z = g.z - g.rz * 2; z <= g.z + g.rz * 2; z += EVERY) P.todo.push([x, z]);
@@ -105,7 +105,9 @@ function underfoot(V, W, ground, spec) {
             for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
                 const x = g.x - rx + i * 2 * rx / nx, z = g.z - rz + j * 2 * rz / nz, h = ground(x, z);
                 const q = Math.hypot((x - g.x) / g.rx, (z - g.z) / g.rz) + (fbm(vnoise, x / 16, z / 16, { octaves: 3, seed: seed + 2 }) - 0.5) * 1.3;
-                const a = Math.min(1, Math.max(0, (1.45 - q) / 0.45)) * Math.min(1, Math.max(0, (h - 0.15) / 0.7)) * Math.min(1, Math.max(0, (offRun(spec.keep, x, z) - spec.keep.off + 8) / 6));
+                // (a beach crowd's trodden ground runs along the water, not round a middle)
+                const shore = () => { for (let d = 4; d <= 24; d += 4) if (ground(x - d, z) < 0.1 || ground(x + d, z) < 0.1) return Math.min(1, (28 - d) / 10); return 0; };
+                const a = (g.stay ? Math.min(1, Math.max(0, (1.25 - Math.abs(z - g.z) / g.rz) / 0.3)) * shore() : Math.min(1, Math.max(0, (1.45 - q) / 0.45))) * Math.min(1, Math.max(0, (h - 0.15) / 0.7)) * Math.min(1, Math.max(0, (offRun(spec.keep, x, z) - spec.keep.off + 8) / 6));
                 pos.push(x, Math.max(h, 0) + 0.16, z); col.push(...tint(x, z), a);
             }
             for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (col[a * 4 + 3] || col[b * 4 + 3] || col[c * 4 + 3] || col[d * 4 + 3]) idx.push(a, c, b, b, c, d); }

@@ -44,8 +44,17 @@ export const SPECIES = {
     // Highshade's own (creature_def_hippo.py, creature_def_elephant.py, creature_def_giraffe.py, creature_def_zebra.py)
     hippo: { many: true, nerve: "bolt", rest: [120, 300], still: [4, 14], tilt: 0.4, see: 240, feet: 4, neck: [0.5, 0.9], scale: 1.3, step: 0.9, wade: 2.2, wallow: [1.55, 2.15], deep: 2.6, yawn: 0.98, voice: { kind: "horn", hz: 90, secs: 2.2 } },
     elephant: { many: true, nerve: "calm", rest: [30, 80], still: [5, 14], tilt: 0.3, see: 420, feet: 4, neck: [0.4, 0.5], step: 0.95, wade: 1.3, file: true, calves: 0.55, salute: true, voice: { kind: "horn", hz: 210, secs: 2.4 } },
-    giraffe: { many: true, tall: true, nerve: "calm", rest: [60, 160], still: [6, 18], tilt: 0.3, see: 500, feet: 4, neck: [0.5, 0.6], scale: 1.12, calves: 0.7, voice: { kind: "grunt", hz: 90, secs: 1.0 } },
+    giraffe: { many: true, tall: true, nerve: "calm", rest: [60, 160], still: [6, 18], tilt: 0.3, see: 500, feet: 4, neck: [0.5, 0.6], scale: 1.4, calves: 0.7, voice: { kind: "grunt", hz: 90, secs: 1.0 } },
     zebra: { many: true, nerve: "bolt", rest: [30, 90], still: [4, 12], tilt: 0.7, see: 320, feet: 4, neck: [1.0, 1.7], scale: 1.15, leash: 200, calves: 0.65, voice: { kind: "bark", hz: 300, secs: 0.9 } },
+    // Lanternwell's wild boar and her striped young (art/scripts/creature_def_boar.py, creature_def_boar_young.py)
+    boar: { many: true, nerve: "bolt", rest: [35, 90], still: [3, 11], tilt: 0.9, see: 240, feet: 4, neck: [0.6, 1.8], scale: 2.85, step: 0.95, leash: 130, over: 0.5, voice: { kind: "grunt", hz: 130, secs: 0.8 } },
+    boar_young: { many: true, nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.1, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
+    // Skyglass's wild horses (art/scripts/creature_def_horse.py); coats: from dark bay to pale dun
+    horse: { many: true, nerve: "bolt", splash: true, greys: [0.42, 0.43, 0.47], rest: [30, 90], still: [4, 14], tilt: 0.6, see: 300, feet: 4, neck: [1.0, 1.6], scale: 1.6, step: 0.9, leash: 320, over: 1.0, coats: [[0.55, 0.48, 0.46], [1.75, 1.7, 1.55]], voice: { kind: "horn", hz: 420, secs: 1.4 } },
+    // Hacklestone's goats (art/scripts/creature_def_goat.py)
+    goat: { many: true, nerve: "bolt", rest: [30, 80], still: [4, 12], tilt: 0.8, see: 220, feet: 4, neck: [0.9, 1.6], scale: 1.5, step: 0.95, leash: 90, over: 0.4, voice: { kind: "bark", hz: 330, secs: 0.7 } },
+    // Palesand's camels (art/scripts/creature_def_camel.py)
+    camel: { many: true, nerve: "bolt", rest: [40, 110], still: [5, 18], tilt: 0.6, see: 300, feet: 4, neck: [0.9, 1.2], scale: 1.7, step: 0.85, leash: 220, over: 0.5, voice: { kind: "low", hz: 120, secs: 1.8 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
     hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
@@ -101,6 +110,9 @@ export const LIZARD = {
 export const HERD_DUST = {
     land: { colour: [0.42, 0.33, 0.2], thick: 0.42, up: 1.3, fall: 0.2, size: [0.9, 3.6], life: 2.6 },
     water: { colour: [0.72, 0.77, 0.8], thick: 0.34, up: 4.2, fall: 3.6, size: [0.5, 2.6], life: 1.3 },
+    // a wader's: flat drops to both sides, and the brown-green trail it churns up; both gone within 2 s
+    wade: { colour: [0.62, 0.68, 0.62], thick: 0.55, up: 1.1, fall: 4.5, size: [0.06, 0.16], life: 0.7 },
+    foam: { colour: [0.17, 0.16, 0.08], thick: 0.3, up: 0, fall: 0, size: [0.3, 0.7], life: 1.4 },
     rate: 22, near: 1200,
 };
 

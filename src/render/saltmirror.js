@@ -144,7 +144,7 @@ export function mirrorFrame(V, cam) {
         const add = root => root.traverse(o => { if (o.isMesh && o.layers.mask && !o.isBatchedMesh && o.material && !o.material.transparent && !Array.isArray(o.material)) want.add(o); });
         add(modelRoot());
         for (const me of V.solids) want.add(me);
-        for (const o of V.group.children) if (o.name.startsWith("life ") && o.geometry.isInstancedBufferGeometry) want.add(o);
+        for (const o of V.group.children) if ((o.name.startsWith("life ") || o.name.startsWith("creature ") && !o.name.includes("shade")) && o.geometry.isInstancedBufferGeometry) want.add(o);
         for (const [src, me] of R.images) if (!want.has(src)) { V.group.remove(me); R.images.delete(src); }
         for (const src of want) if (!R.images.has(src)) {
             let mat = R.mats.get(src.material); if (!mat) R.mats.set(src.material, mat = imageMaterial(V, M, src.material));
