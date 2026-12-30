@@ -78,7 +78,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/ground.js` (199) | The splatted ground: `splatWeights` (six slots: sand, wet sand, grass, forest floor, rock, dirt, by height, slope, moisture and the strip) baked into each terrain vertex; the Blender ground sets (`assets/env/textures`) packed into two texture arrays (colour with AO and roughness, normals); `groundMaterial(type)` (TSL: island-local UVs, height-blended weights, the macro variation map, a noise grain a few metres across that keeps the near ground from going smooth; on High the sets sampled a little sharper close up, a second 7.3× scale mixed half-way in far off, crisper seams and normal maps); the strips' asphalt, concrete and gravel (`stripMaps`). Which file each map comes from is settled by `groundTexId`: on Balanced the half-size `_512` ones the manifest lists (and no normal maps), so a phone neither downloads nor shrinks the 1024² files (`groundFiles()` for the tests). |
 | | `world/scenery.js` (221) | The island scenery's conductor: when an island's terrain is built (`sceneryAdd`, from `vegetation.js`) it waits until the camera comes within the tier's plant distance of its shore (looked at every 200 m moved), then queues the island and places its scenery between frames, asks for the models it needs (lazy manifest entries), swaps the ground material when the textures are in, starts the plants when every plant model and impostor is in, rebuilds the airfields when their models are in (`onAirfieldModels`), bobs the boats, and drops it all with the island. `sceneryReady(ms, all)` (all: place every island now), `sceneryState()` and `plantMatch()` (each plant as model and impostor side by side, mean colour and cover) for the tests. |
 | | `world/homekey.js` | Home Key's own dressing (`data/homekey.js`): what the scenery places there besides, and its small moving things (drawn only) |
-| | `world/homeplan.js` | Where Home Key's own things stand, pure: what the scattered plants keep out of, and what is planted by hand (held to its rules by `tests/homekey.test.js`) |
+| | `world/homeplan.js` | Where Home Key's own things stand, pure: what the scattered plants keep out of, and what is planted by hand (the rules are in the module) |
 | | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
 | | `world/envkit.js` (140) | Takes a Blender model apart once into a kit: geometry per level of detail and material (merged, plain floats, RGBA colours), moving parts (the windsock's sock) in their own frame, named anchors; the plants share their materials across files. Foliage cut-outs get `keepCover`: an opacity node that scales the alpha up by a quarter per mip level down, so leaves and fronds do not erode to nothing far away (the renderer copies node properties from plain materials onto the node materials it makes). |
 | | `world/flora.js` (298) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds break up into bare trunks), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's plain albedo scaled by its gain in `data/scenery.js` so it matches the lit model; on High lit by the impostors' own normal pictures, so a far crown is rounded and sunlit on one side, on Balanced by one normal leaning up, with its own gains), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`), and a palm's far picture keeps its trunk a texel wide at every mip (`cutoutMips`' `stems`, `render/pixelwork.js`). A tree in flower (`BLOOM` in `data/scenery.js`) has blossom on part of its leaves only, in clumps (`blossomAt`, `envkit.js`; the far picture likewise). Its impostor texture array, quad and material are shared with `world/biomeflora.js` (`impostorArray`, `impostorGeometry`, `impostorMaterial`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
@@ -691,7 +691,7 @@ squared, damped, a share of it as drag, the nose-down moment mostly not felt unl
 airframe's points (held up, dragged, damped), the nose dug in. In `physics.js airframe()`: a nosewheel leg folds past
 `WATER.fold` times the weight (`st.dug`), water stops the engine (`st.engineOut`), a floating aeroplane fills
 (`st.flood`), and the ends of a flight ("Nosed over", "Caught a wing tip", "Ditched in the water", "Hard landing").
-Numbers in `data/shallows.js`; the tests are `tests/shallows.test.js` (runs by itself).
+Numbers in `data/shallows.js`; the short check flies them (`tests/flight.test.js`).
 
 **The wading shelf** (`world/shelf.js`): off the authored home islands (islets, practice islands and an atoll's lagoon
 too) the heights fall to the sea floor within metres, so this is the depth the physics uses instead, never changing
@@ -1568,8 +1568,8 @@ props one batch per material of each model in sight (about 30–45 near an airfi
 
 ## The tests on GitHub
 
-`.github/workflows/tests.yml` runs `tests/flight.test.js` once a night on `main` (02:37 UTC) and by hand, in seven parts side
-by side, on computers with no graphics card. Nobody waits for it: the pass on the owner's PC decides about a merge. The
+`.github/workflows/tests.yml` runs `tests/flight.test.js`, the short check, once a night on `main` (02:37 UTC) and by hand, on a
+computer with no graphics card. Nobody waits for it: the pass on the owner's PC decides about a merge. The
 repository is public: the jobs may only read, and hold no secrets.
 
 - **Not twice for the same files.** When a run on `main` has passed, its last job leaves an artifact `passed-<tree>` (the
@@ -1580,15 +1580,7 @@ repository is public: the jobs may only read, and hold no secrets.
   pages that step hundreds of frames one is drawn only while the card is free. A check that looks at what drawing does (a
   picture, a count of what is drawn or sent, the card's errors) asks for its frames: `__raf(t, true)`.
 
-- **Sections and parts.** The checks stand in sections, `if (section("map")) { … }`. `tests/parts.js` says which sections
-  are in which part, shared out by the time they take. `node tests/flight.test.js --part 2/7` runs one part, on a freshly
-  opened page; `--only map,hub` runs those sections; without either every section runs. A section must set up what it needs:
-  the one before it may not have run.
-- **Every check, once.** `tests/checks.txt` lists the name of every check, in the order of the whole run. The last job,
-  "every check ran and passed", fails unless every part passed and together they ran each name on the list exactly once.
-- **Adding to the tests.** A new check needs its line in `tests/checks.txt`, and a new section its place in `tests/parts.js`.
-  If the number of parts changes, the workflow's list of parts, its "7"s and the part that installs the Vulkan driver change too.
-- **WebGPU** is drawn by the processor there (SwiftShader). Its part installs Mesa's Vulkan driver, without which the page
+- **WebGPU** is drawn by the processor there (SwiftShader). The job installs Mesa's Vulkan driver, without which the page
   has no canvas to draw on.
 
 ## Preserve, refactor, replace
