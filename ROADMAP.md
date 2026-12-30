@@ -9,7 +9,7 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The sky (version 132, 30 December 2026)
+## The sky (version 133, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
 - **Low sun**: bases and rims lit warm, shafts of light (High, Ultra), and no bright column on a mountain that hides the sun.
