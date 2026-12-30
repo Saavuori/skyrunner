@@ -1,0 +1,19 @@
+[package]
+name = "farwing-server"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "The server that lets players of Farwing see each other"
+
+[dependencies]
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "ws"] }
+futures-util = { version = "=0.3.34", default-features = false, features = ["sink"] }
+tokio = { version = "=1.55.1", features = ["macros", "net", "rt", "signal", "sync", "time"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"

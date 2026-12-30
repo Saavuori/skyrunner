@@ -12,6 +12,9 @@ Rules for every step:
 ## No furrows on the open sea (30 December 2026)
 
 - Far off, the sea showed straight dark lines running to the horizon like a ploughed field: the picture of the longest ripples repeats every few hundred metres. Far off those ripples now go over into a plain sheen, the second copy of them lies at a different size and angle, and cat's paws, drifting patches of rougher, darker water some hundred metres across, break up the rest (`src/render/sea.js`). The waves, and what wheels and floats meet, are unchanged.
+## Dolphins beside you (30 December 2026, version 153)
+
+Over Stillwater's lagoon the dolphins now go with the aircraft, ahead and to the side, leaping as dolphins do with a wake behind each, cross in front once, and turn off with a high last leap; their spray stays where it was struck. A meeting at the surface is looked for in many places before it is given up, so that mantas breach and fish burst out also beside a sandbank or the strip. On Low each shoal has more fish.
 
 ## Low: shallows with a colour, not a white sheet (30 December 2026)
 
