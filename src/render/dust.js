@@ -1,3 +1,4 @@
+import { warmList } from "./warm.js";
 import * as THREE from "three";
 import { attribute, cameraPosition, cameraWorldMatrix, dot, exp, float, fract, length, max, mix, normalize, positionWorld, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
@@ -38,7 +39,7 @@ function make(cap) {
     const face = normalize(R.mul(f.x).add(U.mul(f.y)).add(R.cross(U).mul(d.sqrt().add(0.2)))), sunny = dot(face, skyUniforms.uSun).mul(0.35).add(0.65).clamp(0, 1).mul(uCraftSun);
     m.colorNode = tint.mul(n.mul(0.35).add(0.82)).mul(mix(lightU.uShade, lightU.uFlat, sunny));
     m.opacityNode = thick.mul(1.9).min(0.95).mul(body).mul(ground).mul(eye).mul(mix(float(1), float(0.55), skyUniforms.uNight));
-    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "dust"; me.userData.air = true; scene.add(me);
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "dust"; me.userData.air = true; scene.add(me); warmList.add(() => [me]);
     return { me, buf, cap, next: 0, until: 0, warm: 3 };
 }
 // once a frame, before any are thrown; cap: the most in the air at once

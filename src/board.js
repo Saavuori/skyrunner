@@ -62,24 +62,27 @@ export function parseBoard(text) {
 export function makeBoard(store) {
     const load = () => { let t = null; try { t = store.getItem(BOARD_KEY); } catch (e) {} return (t != null && parseBoard(t)) || empty(); };
     const save = b => { if (b.newer) return; try { const t = store.getItem(BOARD_KEY); if (t != null && !parseBoard(t)) store.setItem(BOARD_KEY + ".bad", t); store.setItem(BOARD_KEY, JSON.stringify({ version: b.version, name: b.name, told: b.told, quiet: b.quiet, entries: b.entries })); } catch (e) {} };
+    // (for reading only: parsed anew only when what is stored has changed. The line that counts along asks five times a second, in flight)
+    let raw, kept = null;
+    const look = () => { let t = null; try { t = store.getItem(BOARD_KEY); } catch (e) {} if (t !== raw || !kept) { raw = t; kept = load(); } return kept; };
     const now = (b, id) => b.entries.filter(e => e.t === id && e.v === table(id).v);
     const api = {
-        get name() { return load().name; },
+        get name() { return look().name; },
         // whether a result is still waiting for a name
-        get unnamed() { return load().entries.some(e => !e.name); },
+        get unnamed() { return look().entries.some(e => !e.name); },
         // the line that counts along while a record is being flown: switched off in Settings
-        get quiet() { return load().quiet; },
+        get quiet() { return look().quiet; },
         setQuiet(q) { const b = load(); b.quiet = !!q; save(b); },
         // whether this is the first time challenge id is tried here (and from now on it is not)
         first(id) { const b = load(); if (b.told.includes(id)) return false; b.told.push(id); save(b); return true; },
         // the ten best of table id, the computer pilots (cpu: true) among them (kept by aircraft: of aircraft ac, or of all)
-        read(id, ac = null) { return [...now(load(), id).filter(e => !ac || e.ac === ac), ...rivals(id)].sort(order(table(id))).slice(0, TOP); },
+        read(id, ac = null) { return [...now(look(), id).filter(e => !ac || e.ac === ac), ...rivals(id)].sort(order(table(id))).slice(0, TOP); },
         // the best a person has flown (of aircraft ac, for a table kept by aircraft), or null
-        best(id, ac = null) { const T = table(id); return now(load(), id).filter(e => !T.craft || !ac || e.ac === ac).sort(order(T))[0] || null; },
+        best(id, ac = null) { const T = table(id); return now(look(), id).filter(e => !T.craft || !ac || e.ac === ac).sort(order(T))[0] || null; },
         // the one to beat next: the nearest above score (a person's best, null: none yet), or null at the top
         next(id, score) {
             const T = table(id), above = e => score === null || (T.low ? e.score < score : e.score > score);
-            return [...rivals(id), ...now(load(), id)].filter(above).sort(order(T)).pop() || null;
+            return [...rivals(id), ...now(look(), id)].filter(above).sort(order(T)).pop() || null;
         },
         // a result: { entry (as kept), rank: its place among the ten (0: not among them), record: it is the best now }
         add(rec) {

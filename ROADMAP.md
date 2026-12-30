@@ -9,6 +9,9 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Shorter jolts in flight (30 December 2026, version 150)
+
+- Shaders of the islands, their animals and the ground cover are put together under the cover before a flight (`src/render/warm.js`; what can be met later registers in `warmList`), not at their first look in the air, and every island's lakes, rivers, mists and cloud banks share one material, so the second island needs none written (`src/render/inland.js`). Measured over three take-offs from Veilcrown: the ten worst frames about 15 % shorter. Foam, splashes, fountains and cave spray of islands past 6 km are no longer worked out. The record line no longer re-reads the stored records five times a second, and the browser's number formats are loaded at the start.
 ## The sky (version 149, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.

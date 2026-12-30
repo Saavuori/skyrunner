@@ -56,6 +56,8 @@ function say() {
     if (!$("pFly").classList.contains("on")) return flash(title, text, 5);
     const p = document.createElement("p"); p.className = "found"; p.textContent = `${title}, ${text}`; $("flyNote").appendChild(p);
 }
+// (the browser loads its number formats at the first such call, 14 ms of one frame: here, not in the air)
+(1000).toLocaleString("en-US");
 // the one line that counts along: the most promising of what is being counted, for how near it is to the best there is
 let shown = "";
 function line(text) {
