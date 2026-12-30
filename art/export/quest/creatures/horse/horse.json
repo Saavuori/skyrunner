@@ -1,0 +1,266 @@
+{
+ "id": "horse",
+ "name": "Wild horse",
+ "kind": "horse",
+ "what": "the herd on the mirror",
+ "length_m": 2.5,
+ "height_m": 2.2,
+ "hip_height_m": 1.5,
+ "mass_kg": 420,
+ "speeds": {
+  "walk": 1.5,
+  "run": 12.5
+ },
+ "herd": {
+  "min": 8,
+  "max": 60,
+  "young": 0,
+  "spacing_m": 6
+ },
+ "habitat": [
+  "salt flat",
+  "steppe"
+ ],
+ "diet": "grazes",
+ "senses": {
+  "notice_m": 500,
+  "look_m": 330,
+  "wake_m": 250,
+  "flee_m": 170,
+  "foot_notice_m": 60,
+  "foot_flee_m": 30
+ },
+ "group_speed_variation": 0.12,
+ "turn_radius_m": 2.8,
+ "behaviour": "A herd stands about, and when an aircraft comes low it is off at a flat gallop, manes and tails streaming.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "hoofs drumming",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 250
+  },
+  {
+   "id": "call",
+   "what": "a whinny",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 700
+  },
+  {
+   "id": "crop",
+   "what": "tearing grass",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 25
+  }
+ ],
+ "material": "creatures.Horses",
+ "atlas": "horses",
+ "bones": 30,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "horse.glb",
+  "herd": "horse_herd.glb",
+  "bones": "horse_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "horse_LOD0",
+   "herd_node": null,
+   "triangles": 6928,
+   "vertices": 4040,
+   "to_m": 22
+  },
+  {
+   "lod": 1,
+   "node": "horse_LOD1",
+   "herd_node": "horse_herd_LOD1",
+   "triangles": 1878,
+   "vertices": 1236,
+   "to_m": 70
+  },
+  {
+   "lod": 2,
+   "node": "horse_LOD2",
+   "herd_node": "horse_herd_LOD2",
+   "triangles": 498,
+   "vertices": 413,
+   "to_m": 230
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "horse_herd_LOD3",
+   "triangles": 138,
+   "vertices": 150,
+   "to_m": 1600
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 5.6,
+   "fps": 15.0,
+   "frames": 84,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 85
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 4.9,
+   "fps": 14.898,
+   "frames": 73,
+   "speed_mps": 0.0,
+   "fade_s": 0.7,
+   "texture_row": 85,
+   "texture_rows": 74,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.05,
+   "fps": 30.476,
+   "frames": 32,
+   "speed_mps": 1.5,
+   "stride_m": 1.575,
+   "fade_s": 0.24,
+   "texture_row": 159,
+   "texture_rows": 33,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.024
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.48,
+   "fps": 29.167,
+   "frames": 14,
+   "speed_mps": 11.0,
+   "stride_m": 5.28,
+   "fade_s": 0.24,
+   "texture_row": 192,
+   "texture_rows": 15,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.024
+   },
+   "note": "a bounding gallop"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 4.2,
+   "fps": 15.0,
+   "frames": 63,
+   "speed_mps": 0.0,
+   "fade_s": 0.49,
+   "texture_row": 207,
+   "texture_rows": 64,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.2,
+   "fps": 24.062,
+   "frames": 77,
+   "speed_mps": 0.0,
+   "fade_s": 0.28,
+   "texture_row": 271,
+   "texture_rows": 77,
+   "note": "starts and ends in the idle pose; a call from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 60,
+  "height": 348,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 334080
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.36,
+   -0.024,
+   -1.39
+  ],
+  "max": [
+   0.36,
+   2.315,
+   1.594
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.095,
+   1.975,
+   1.24
+  ],
+  "eye_R": [
+   -0.095,
+   1.975,
+   1.24
+  ],
+  "mouth": [
+   0.0,
+   1.55,
+   1.49
+  ],
+  "chest": [
+   0.0,
+   1.32,
+   0.46
+  ],
+  "tail_tip": [
+   0.0,
+   0.8,
+   -1.32
+  ]
+ }
+}

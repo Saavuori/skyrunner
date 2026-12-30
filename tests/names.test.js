@@ -51,7 +51,7 @@ async function namesTest(check) {
     // the models' greatest measure (m): the pack's from its file, the script's by hand (world/islemodels.js)
     const b = fs.readFileSync(path.join(ROOT, "assets/epic/props.glb")), j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)));
     const span = name => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; const walk = (i, at) => { const o = j.nodes[i], t = (o.translation || [0, 0, 0]).map((v, k) => v + at[k]); if (o.mesh !== undefined) for (const q of j.meshes[o.mesh].primitives) { const a = j.accessors[q.attributes.POSITION]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a.min[k] + t[k]); hi[k] = Math.max(hi[k], a.max[k] + t[k]); } } for (const c of o.children || []) walk(c, t); }; const i = j.nodes.findIndex(o => o.name === name); if (i < 0) return null; walk(i, [0, 0, 0]); return Math.max(...hi.map((v, k) => v - lo[k])); };
-    const SIZE = { ray: 2.3, flamingo: 1.6, cactus: 5.2, post: 1.5, salt_ring: 236, salt_room: 24 };
+    const SIZE = { ray: 2.3, bat: 0.9, flamingo: 1.6, cactus: 5.2, post: 1.5, salt_ring: 236, salt_room: 24 };
     for (const D of ISLES) {
         const I = E.epicIsle(D.key);
         for (const [i, L] of (D.life || []).entries()) {

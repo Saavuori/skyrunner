@@ -62,7 +62,7 @@ function lifeMaterial(V, L, U) {
     // the moving parts, about their hinges
     let p = p0, n = n0;
     const turnZ = (v, a) => vec3(v.x.mul(cos(a)).sub(v.y.mul(sin(a))), v.x.mul(sin(a)).add(v.y.mul(cos(a))), v.z), turnX = (v, a) => vec3(v.x, v.y.mul(cos(a)).sub(v.z.mul(sin(a))), v.y.mul(sin(a)).add(v.z.mul(cos(a))));
-    const beat = L.move === "flutter" ? 21 : L.model === "songbird" ? 17 : L.model === "eagle_soaring" ? 1.1 : L.model === "turtle_swimming" ? 1.5 : 6.5, amp = L.move === "flutter" ? 1.1 : L.model === "eagle_soaring" ? 0.1 : 0.55;
+    const beat = L.move === "flutter" ? 21 : L.model === "bat" ? 13 : L.model === "songbird" ? 17 : L.model === "eagle_soaring" ? 1.1 : L.model === "turtle_swimming" ? 1.5 : 6.5, amp = L.move === "flutter" ? 1.1 : L.model === "bat" ? 0.85 : L.model === "eagle_soaring" ? 0.1 : 0.55;
     // (gulls glide between a few beats)
     const beats = L.model === "gull_flying" ? smoothstep(-0.2, 0.5, sin(t.mul(0.7).add(ph.mul(2)))) : float(1);
     // a flushed flock: how far this one is from its roost (life/flocks.js aloft, the same sums); at roost the wings are folded down
@@ -102,7 +102,10 @@ function lifeMaterial(V, L, U) {
     } else if (L.move === "stream") {
         // out of a hole in the ground, round and round and up, and away to `to` in one long turning ribbon
         const k = fract(ph.div(6.2832).add(t.mul(L.speed / 5200))), up = smoothstep(0, 0.34, k), gone = smoothstep(0.26, 1, k), a = k.mul(46).add(ph.mul(0.6)), wide = ring.mul(up.mul(0.8).add(0.5)).mul(gone.mul(1.6).add(1)), T = vec3(L.to[0] - L.at[0], L.to[1] - L.y[1], L.to[2] - L.at[1]);
-        at = vec3(I.x, L.y[0], I.z).add(vec3(cos(a).mul(wide), up.mul(L.y[1] - L.y[0]).add(sin(ph.mul(9)).mul(14)), sin(a).mul(wide))).add(T.mul(gone)).add(vec3(0, sin(gone.mul(9)).mul(26), 0)); hd = a.negate(); bank = float(-0.4);
+        at = vec3(I.x, L.y[0], I.z).add(vec3(cos(a).mul(wide), up.mul(L.y[1] - L.y[0]).add(sin(ph.mul(9)).mul(14)), sin(a).mul(wide))).add(T.mul(gone)).add(vec3(0, sin(gone.mul(9)).mul(26), 0));
+        // (loose: each strays that far from the thread of them, so that thousands read as smoke and not as a rope)
+        if (L.loose) at = at.add(vec3(sin(ph.mul(23).add(t.mul(0.9))), sin(ph.mul(31).add(t.mul(1.3))).mul(0.7), cos(ph.mul(29).add(t.mul(0.7)))).mul(fract(ph.mul(3.7)).add(0.2).mul(L.loose).mul(gone.add(0.5))));
+        hd = a.negate(); bank = float(-0.4);
     } else if (L.move === "leap") {
         // a school round its ring together, each out of the water and in again: up over a third of the way, nose along the arc
         const a = ph.mul(0.1).add(t.mul(L.speed / L.ring[1])), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();
@@ -120,7 +123,7 @@ function lifeMaterial(V, L, U) {
     if (pink) { const red = varying(float(1).sub(open).mul(is(1).add(is(2))).mul(attribute("aCol", "vec3").g.lessThan(0.06).select(float(1), float(0))).mul(attribute("aCol", "vec3").r.greaterThan(0.4).select(float(1), float(0)))); col = mix(col, vec3(0.92, 0.4, 0.37), red); }
     m.colorNode = vec4(col.rgb.mul(varying(lightAt(V.U, at.xz))), 1);
     if (L.model === "ray") m.side = THREE.DoubleSide;
-    if (pink) m.side = THREE.DoubleSide;
+    if (pink || L.model === "bat") m.side = THREE.DoubleSide;
     if (L.move === "flutter") { m.alphaTest = 0.5; m.opacityNode = col.a; }
     m.normalNode = varying(cameraViewDir(turn(turnZ(n, bank))));
     m.hazeNode = tallHaze;
@@ -142,7 +145,7 @@ function build(V, life) {
         const list = placeLife(V.isle, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
-        const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
+        const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * (L.model === "bat" ? 2 : big), U = { stir: uniform(0), far: uniform(far) };
         const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
         // (over: where the flock wheels once it is up, if not above its roost: [x, y, z] from the island's middle)
         if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(L.over ? new THREE.Vector3(V.isle.X + L.over[0], L.over[1], V.isle.Z + L.over[2]) : new THREE.Vector3(...mid)); }

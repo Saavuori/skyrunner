@@ -42,6 +42,8 @@ export function solidsNear(secs) {
     floraNear(px, pz, far + FAR, plant); biomeFloraNear(px, pz, far + FAR, plant);
     for (const V of EL.views.values()) creaturesNear(V, px, py, pz, far + RULES.animals, part);
     for (const V of views.values()) creaturesNear(V, px, py, pz, far + RULES.animals, part);
+    // (and the walruses of a beach, which are drawn by the view's colony)
+    for (const V of views.values()) if (V.iceLife) creaturesNear(V.iceLife, px, py, pz, far + RULES.animals, part);
     // (Home Key's buildings, flagpole and parked aircraft)
     for (const q of homeSolidList()) if ((q.ax - px) ** 2 + (q.az - pz) ** 2 < (far + 20) ** 2) part(q.who, q.ax, q.ay, q.az, q.bx, q.by, q.bz, q.r);
 }

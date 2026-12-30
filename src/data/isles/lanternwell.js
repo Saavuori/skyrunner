@@ -66,7 +66,7 @@ export default {
             rivers: [
                 { id: "under", name: "the Quiet", depth: 1.7, wall: 0.5, bank: 9, path: [[-770, -338, 13.6, 13], [-600, -318, 12.4, 30], [-500, -268, 11.4, 62], [-405, -228, 10.4, 40], [-290, -165, 9.1, 82], [-200, -92, 7.8, 58], [-80, -30, 6.6, 92], [30, 52, 5.4, 52], [150, 105, 4.6, 84], [280, 150, 3.8, 46], [390, 182, 3.2, 62], [500, 196, 2.7, 36], [770, 178, 1.5, 24], [1040, 138, 0.7, 42], [1150, 112, 0.3, 66]] },
             ],
-            falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 6 }],
+            falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 28, sheer: true }],
             lakes: [],
             places: [{ key: "bar", name: "The Gravel Bar", x: 850, z: 70, hdg: 87.8, len: 460, surf: "gravel", slope: 0, elev: 3.2, hidden: true, unmarked: true, R: 200 }],
             // where the thread comes down
@@ -111,10 +111,23 @@ export default {
         { id: "bats", name: "The Evening Smoke", at: [-700, -450], how: "near", r: 520, below: 620, hours: [17.7, 19.7], coins: 90, hint: "Just after sunset, smoke stands over Lanternwell, and nothing down there is burning.", text: "Not smoke. Every one of them turns left at the top. The lamplighters asked why, for a whole month, and wrote down: 'Habit.'" },
     ],
     complete: { coins: 600, text: "All eight. In the lamplighters' box there is one lamp left, full, with a label on it: 'For whoever comes in last. Please leave it burning.'" },
-    props: [], haunts: {}, trails: [], herds: [], perches: [], bare: [], glow: [],
+    // wild boar in families, sows with their striped young: on the short grass beside the strip, off both its ends, and out from the
+    // cave's mouth
+    haunts: {
+        beside: { at: [-1425, -1835], r: 70, do: "graze" }, across: { at: [-1580, -2070], r: 70, do: "graze" },
+        north: { at: [-1000, -2200], r: 110, do: "graze" }, south: { at: [-1990, -1300], r: 130, do: "graze" }, mouth: { at: [-790, -950], r: 70, do: "graze" },
+    },
+    props: [], trails: [], perches: [], bare: [], glow: [],
+    herds: [
+        { species: "boar", n: 8, young: 16, haunts: ["beside"] }, { species: "boar", n: 9, young: 18, haunts: ["across"] },
+        { species: "boar", n: 10, young: 20, haunts: ["north"] }, { species: "boar", n: 9, young: 16, haunts: ["south"] }, { species: "boar", n: 8, young: 14, haunts: ["mouth"] },
+    ],
     life: [
-        // out of the well at dusk, round once and away to the west (move "stream": the bats; to: where they are gone)
-        { model: "songbird", n: 360, at: [-700, -450], r: 60, y: [150, 400], abs: true, move: "stream", ring: [20, 58], to: [-2600, 620, -1500], speed: 17, size: 3, tint: "#1d1a1e", hours: [17.7, 19.7] },
+        // thousands of bats, out of the well at dusk, round once and away to the west in one long smoke (move "stream"; to: where they are gone)
+        { model: "bat", n: 1000, at: [-700, -450], r: 55, y: [150, 410], abs: true, move: "stream", loose: 24, ring: [18, 52], to: [-2600, 620, -1500], speed: 17, size: 4.2, hours: [17.7, 19.7] },
+        { model: "bat", n: 1000, at: [-705, -445], r: 60, y: [150, 430], abs: true, move: "stream", loose: 24, ring: [24, 70], to: [-2600, 650, -1450], speed: 19, size: 3.8, hours: [17.7, 19.7] },
+        { model: "bat", n: 900, at: [-695, -455], r: 45, y: [150, 390], abs: true, move: "stream", loose: 24, ring: [12, 40], to: [-2650, 590, -1560], speed: 15, size: 3.4, hours: [17.7, 19.7] },
+        { model: "bat", n: 700, at: [-700, -450], r: 70, y: [150, 450], abs: true, move: "stream", loose: 24, ring: [30, 95], to: [-2500, 690, -1350], speed: 21, size: 3.6, hours: [17.7, 19.7] },
         { model: "eagle_soaring", n: 3, at: [-700, -450], r: 200, y: [480, 640], abs: true, move: "circle", ring: [90, 200], speed: 13, size: 1.7, hours: [8, 17] },
         { model: "songbird", n: 50, at: [-900, 900], r: 700, y: [20, 50], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#f0d050" }, { model: "songbird", n: 40, at: [-1700, -1200], r: 500, y: [20, 50], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#e05038" },
         { model: "gull_flying", n: 40, at: [2080, -330], r: 260, y: [20, 150], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 300, size: 1.5 }, { model: "deer_grazing", n: 8, at: [-1560, -1800], r: 200, move: "stand", where: "open", size: 1.05 },

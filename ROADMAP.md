@@ -11,10 +11,18 @@ Rules for every step:
 
 ## Home Key's little reef (30 December 2026)
 
-Version 132.
+Version 134.
 
 - Off the north bay the water is clear over a shelf of sand and coral, with two shoals, turtles and rays. Drawn only: the sea's real bed, the waves and the flying are as they were.
 - By the start, what one can fly into (terminal, shed, flagpole, parked aircraft) now stands 42 m or more from the strip's middle line, and is solid.
+
+## Lanternwell's fall (30 December 2026, version 131)
+
+- The fall drops free down the well and breaks into mist, in place of a hard white line.
+
+## Emberhorn's empty stretches (30 December 2026)
+
+- The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam and a black sand delta by the Red Road.
 
 ## Blue stripes up Winterhark's cliffs (30 December 2026)
 
@@ -39,6 +47,16 @@ Much of the "next level" list is already in the game:
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
+
+## Bats, boars, horses and camels (30 December 2026)
+
+Version 125.
+
+- **Lanternwell:** some 3,600 bats pour out of the great well at dusk in one long smoke, and families of wild boar with striped piglets live in the meadows off the strip and toward the well.
+- **Skyglass:** herds of wild horses on the salt, galloping from a low pass, splashing the film and mirrored in it. **Palesand:** camels on the flats and a file of them walking a long crest. **Hacklestone:** eagles over the blades and round the great tooth.
+- **Winterhark's colony is cheaper:** far penguins live every fourth step and cast no shadows.
+- **To port to the headset game:** the models (boar, piglet, horse, camel), their species and herd entries (`file` and `rest` on a herd), and the bat model.
+
 
 ## Home Key is a home (30 December 2026)
 

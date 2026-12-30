@@ -15,7 +15,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 
 export function makeColony(art, C, spec, { tier = "high" } = {}) {
-    const kinds = new Map(art.creatures.filter(c => c.id === "penguin" || c.id === "penguinchick").map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: {} }]));
+    const kinds = new Map(art.creatures.filter(c => spec.scale[c.id]).map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: {} }]));
     const W = { agents: [], events: [], t: 0, kinds, groups: [], herds: [], alarm: null, lure: null };
     if (!kinds.has("penguin")) return Object.assign(W, { step: () => W.events, seen: () => new Set(), perches: [] });
     const R = rng(spec.seed), K = spec.keep, low = tier !== "high";
@@ -39,7 +39,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
 
     // ----- the places of each group: where the edge is -----
     for (const q of spec.groups) {
-        const g = { ...q, edges: [], all: [], young: [] };
+        const g = { ...q, edges: [], all: [], young: [], space: q.animal && kinds.has(q.animal) ? kinds.get(q.animal).length_m * spec.scale[q.animal] * 0.55 : 0.95 };
         // out from the heart in 48 directions to the first water: the places to go in at
         for (let k = 0; k < 48; k++) {
             const a = k / 48 * TAU, sx = dsin(a), sz = dcos(a);
@@ -78,7 +78,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
             const a = R() * TAU, ragged = 1 + 0.35 * dsin(a * 3 + g.rx) + 0.2 * dsin(a * 7 + g.rz), d = dpow(R(), 0.72) * ragged * (R() < 0.06 ? 1.5 : 1);
             let x = g.x + dsin(a) * g.rx * d, z = g.z + dcos(a) * g.rz * d;
             if (g.knots.length && R() < 0.55) { const k = g.knots[Math.floor(R() * g.knots.length)], r = k.r * Math.sqrt(R()) * (R() < 0.5 ? 0.6 : 1); x = k.x + dsin(a) * r; z = k.z + dcos(a) * r; }
-            if (stands(g, x, z) && stands(g, x + 1.5, z) && stands(g, x - 1.5, z) && !g.all.some(o => Math.abs(o.x - x) < 0.95 && Math.abs(o.z - z) < 0.95)) return { x, z };
+            if (stands(g, x, z) && stands(g, x + 1.5, z) && stands(g, x - 1.5, z) && !g.all.some(o => Math.abs(o.x - x) < g.space && Math.abs(o.z - z) < g.space)) return { x, z };
         }
         return null;
     }
@@ -98,18 +98,31 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
             if (kinds.has("penguinchick") && stands(g, x, z)) g.young.push(Object.assign(make(g, "penguinchick", x, z, "stand"), { huddle: h }));
         }
         // the files: paths from places in the crowd down to the water
-        const walkers = Math.round(adults * spec.files), paths = [];
+        const walkers = Math.round(adults * (g.files ?? spec.files)), paths = [];
+        // (penguins, unless the group is of another: seals, walruses)
+        const who = g.animal || "penguin";
         for (let i = 0; i < 24 && paths.length < Math.max(2, Math.round(walkers / 16)); i++) {
             const e = g.edges[Math.floor(R() * g.edges.length)];
             if (paths.some(p => hypot(p.e.x - e.x, p.e.z - e.z) < 14)) continue;
             const p = place(g); if (p && hypot(p.x - e.x, p.z - e.z) > 10) paths.push({ p, e, len: hypot(e.x - p.x, e.z - p.z) });
         }
         for (let i = 0; i < walkers && paths.length; i++) {
-            const path = paths[i % paths.length], u = R(), a = make(g, "penguin", 0, 0, "file");
+            const path = paths[i % paths.length], u = R(), a = make(g, who, 0, 0, "file");
             Object.assign(a, { path, u, dir: R() < 0.5 ? 1 : -1, slide: R() < spec.slide / spec.files * 0.6 });
             a.home = { x: path.p.x, z: path.p.z }; along(a);
         }
-        for (let i = walkers; i < adults; i++) { const p = place(g); if (p) make(g, "penguin", p.x, p.z, "stand"); }
+        for (let i = walkers; i < adults; i++) {
+            const p = place(g); if (!p || !kinds.has(who)) continue;
+            const a = make(g, who, p.x, p.z, "stand");
+            // (some of the heavy ones hold their heads up)
+            if (g.stay && R() < 0.3) { a.up = true; setClip(a, "flap", 0.2 + 0.15 * R()); a.frame = R() * a.clip.frames; }
+        }
+        // and a few lie out in the surf off the crowd
+        for (let i = 0, n = 0; i < 400 && n < (g.surf || 0) && kinds.has(who); i++) {
+            const x = g.x + (R() - 0.5) * g.rx * 5, z = g.z + (R() - 0.5) * g.rz * 1.4, h = height(x, z);
+            if (h > -0.3 || h < -0.9 || g.all.some(o => Math.abs(o.x - x) < g.space && Math.abs(o.z - z) < g.space)) continue;
+            const a = make(g, who, x, z, "stand"); a.y = h; a.up = true; a.wet = true; setClip(a, "flap", 0.2 + 0.2 * R()); n++;
+        }
     }
     // the lines in the water
     for (const [j, L] of spec.porpoise.entries()) {
@@ -189,20 +202,26 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         }
         if (a.fright && W.t >= a.wake) {
             a.fright = false;
-            if (a.id === "penguinchick") { a.mode = "bunch"; a.t = 0; }
+            // (the heavy ones only rear up and stare)
+            if (g.stay) { a.mode = "stare"; a.to = null; setClip(a, "flap", 0.6 + 0.4 * a.R()); }
+            else if (a.id === "penguinchick") { a.mode = "bunch"; a.t = 0; }
             else { a.mode = "alarm"; a.t = 0.5 + a.R() * 0.8; a.edge = nearest(g, a.x, a.z, a.R); a.slide = a.R() < 0.7; a.side = (a.R() - 0.5) * 5; setClip(a, "flap", 0.8 + 0.5 * a.R()); }
         }
         a.v = 0;
         switch (a.mode) {
+        case "stare":
+            if (g.quiet > spec.scare.calm) { a.mode = "stand"; setClip(a, a.up ? "flap" : "idle", a.up ? 0.25 : 1); a.t = a.R() * 9; }
+            break;
         case "stand": {
             a.t -= dt; a.pitch = 0;
+            if (a.up) break;
             if (a.to) { setClip(a, "walk"); if (go(a, a.to.x, a.to.z, 0.55 * a.size, dt)) { a.to = null; a.t = 4 + a.R() * 22; setClip(a, "idle"); } break; }
             if (a.clip === a.k.clip.call && !a.done) break;
             if (a.clip !== a.k.clip.idle) setClip(a, "idle");
             if (a.t < 0) {
                 const u = a.R(); a.t = 5 + a.R() * 20;
                 if (u < 0.45) { const x = a.home.x + (a.R() - 0.5) * 5, z = a.home.z + (a.R() - 0.5) * 5; if (stands(g, x, z)) a.to = { x, z }; }
-                else if (u < 0.58 && a.id === "penguin") { a.done = false; setClip(a, "call"); a.t = a.k.clip.call.seconds; }
+                else if (u < 0.58 && a.id !== "penguinchick") { a.done = false; setClip(a, "call"); a.t = a.k.clip.call.seconds; }
                 else turnTo(a, a.hd + (a.R() - 0.5) * 2, 1, 2);
             }
             break;
@@ -269,10 +288,16 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     }
 
     W.perches = [];
-    W.step = (dt, P) => {
-        W.t += dt; W.events.length = 0;
+    let turn = 0;
+    W.step = (dt, P, eye) => {
+        W.t += dt; W.events.length = 0; turn++;
         frighten(P, dt);
-        for (const a of W.agents) { live(a, dt); play(a, dt); }
+        // (those far from the eye live every fourth step, four steps at once: they are specks, and there are hundreds)
+        for (let i = 0; i < W.agents.length; i++) {
+            const a = W.agents[i], dx = eye ? a.x - eye.x : 0, dz = eye ? a.z - eye.z : 0;
+            if (dx * dx + dz * dz > 32400 && (turn + i) % 4) { a.owed = (a.owed || 0) + dt; continue; }
+            const d = dt + (a.owed || 0); a.owed = 0; live(a, d); play(a, d);
+        }
         return W.events;
     };
     W.seen = p => { const out = new Set(); for (const a of W.agents) if (!out.has(a.id) && hypot(a.x - p.x, a.y - p.y, a.z - p.z) < spec.see) out.add(a.id); return out; };
