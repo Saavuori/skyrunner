@@ -116,7 +116,7 @@ class CloudsNode extends THREE.Node {
             const h = P.y.sub(base).add(lobe.sub(0.5).mul(tall.mul(130))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
             // (and narrower as it rises: a heap, not a column)
-            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, mix(float(0.03), float(0.14), tall), h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(2.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
+            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, mix(float(0.03), mix(float(0.14), float(0.3), smoothstep(150, 500, m.b.mul(LIFT))), tall), h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(2.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
             // (thin at first and denser inwards; the cover's ragged rim makes no scraps of its own)

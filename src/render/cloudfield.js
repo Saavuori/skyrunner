@@ -149,11 +149,13 @@ function* drawing(list, cx, cz) {
     for (const c of all) {
         for (const [px, py, pz, s, round] of c.puffs) {
             const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * (WIDE ? 1.5 : RISE), r2 = r * r;
-            const i0 = Math.max(0, Math.floor((wx - r - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + r - x0) / t));
-            const j0 = Math.max(0, Math.floor((wz - r - z0) / t)), j1 = Math.min(N - 1, Math.ceil((wz + r - z0) / t));
+            // (the base is noted a little beyond the puff too: the map is read smoothly, and beside a lifted cloud a bare
+            // cell's base of nothing drew the rim down in threads to the lowest cloud's height)
+            const far = r + 2 * t, i0 = Math.max(0, Math.floor((wx - far - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + far - x0) / t));
+            const j0 = Math.max(0, Math.floor((wz - far - z0) / t)), j1 = Math.min(N - 1, Math.ceil((wz + far - z0) / t)), f2 = far * far / r2;
             for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
                 const dx = x0 + (i + 0.5) * t - wx, dz = z0 + (j + 0.5) * t - wz, d2 = (dx * dx + dz * dz) / r2;
-                if (d2 >= 1) continue;
+                if (d2 >= 1) { if (d2 < f2 && !hgt[j * N + i]) lift[j * N + i] = c.y - lo; continue; }
                 const f = 1 - d2, k = j * N + i, g = round ? Math.min(1, f * 2.2) : f, v = g * g * (3 - 2 * g);
                 // puffs add up (two overlapping are more cloud than one), their tops domed
                 cov[k] = 1 - (1 - cov[k]) * (1 - v * 0.85);
