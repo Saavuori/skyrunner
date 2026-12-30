@@ -132,7 +132,7 @@ export function islandUniforms(isle) {
     const lit = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); lit.needsUpdate = true;
     // (the sampler a material gets is its stand-in's: with a DataTexture's own, nearest, the maps would show their texels as squares)
     for (const t of [blank, lit]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
-    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !isle.D.ice, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
+    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !!isle.D.reef, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
@@ -221,8 +221,8 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     if (F) c = mix(c, F.albedo, sunk);
     else c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
     // a rock's foot in the sea: dark and wet as far as the water reaches
-    const wetRock = solid ? smoothstep(1.5, 0.35, y.add(mid.sub(0.5).mul(0.9))) : float(0);
-    if (solid) c = c.mul(mix(vec3(1), vec3(0.36, 0.38, 0.36), wetRock));
+    const wetRock = solid && U.warm ? smoothstep(1.5, 0.35, y.add(mid.sub(0.5).mul(0.9))) : float(0);
+    if (solid && U.warm) c = c.mul(mix(vec3(1), vec3(0.36, 0.38, 0.36), wetRock));
     if (solid && U.warm) c = mix(c, vec3(0.75, 0.78, 0.78), washUp(y, W));
     // ----- the scans: each surface's own light and dark, its stones and blades, over the colours above
     const pBump = lib ? property("vec3", "epicBump") : null;
@@ -263,7 +263,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(F ? normalize(mix(bent, normalize(N.add(F.bump)), sunk)) : bent, 0)).xyz);
     }
     m.afterLight = U.warm ? c => farDim(underWater(c, W, { caustics: !!lib })) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, y.negate())));
-    if (U.warm && !solid) sunkLight(m, m.colorNode.rgb, W);
+    if (U.warm && !solid) sunkLight(m, W);
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
     m.userData.epic = true;
@@ -276,7 +276,7 @@ function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
     m.afterLight = U.warm ? c => farDim(underWater(c, positionWorld)) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
-    if (U.warm && !solid) sunkLight(m, n.color.rgb, positionWorld);
+    if (U.warm && !solid) sunkLight(m, positionWorld);
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;
 }

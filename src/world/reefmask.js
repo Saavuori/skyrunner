@@ -64,6 +64,6 @@ export function wetSolids(isle) {
 // the waves lose their height near a rock (world/waves.js, so the floats ride what is drawn): world (x, z), home frame
 setRocks((x, z) => {
     if (!atHome()) return Infinity;
-    for (const isle of epicIsles) { const dx = x - isle.X, dz = z - isle.Z; if (Math.abs(dx) < isle.D.R && Math.abs(dz) < isle.D.R) return rockDist(isle, dx, dz); }
+    for (const isle of epicIsles) { if (!isle.D.reef) continue; const dx = x - isle.X, dz = z - isle.Z; if (Math.abs(dx) < isle.D.R && Math.abs(dz) < isle.D.R) return rockDist(isle, dx, dz); }
     return Infinity;
 });
