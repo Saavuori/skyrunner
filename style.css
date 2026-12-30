@@ -668,7 +668,7 @@ body.free #progress{grid-area:4/1;align-self:end}
 body.free #pMenu details.saved{grid-area:5/1}body.free #saveNote{grid-area:6/1}body.free #pMenu details.how:not(.saved){grid-area:7/1}body.free #pMenu .ver{grid-area:8/1}
 body.free #pMenu details.how[open]{position:fixed;left:max(16px,4vw);bottom:5vh;width:min(720px,60vw);z-index:5}}
 @media not all and (orientation:landscape) and (min-width:900px){
-body.free #pMenu h1{margin-top:clamp(36px,6vh,60px);font-size:clamp(40px,11.5vw,100px)}
+body.free #pMenu h1{margin-top:clamp(26px,3.5vh,48px);font-size:clamp(40px,11.5vw,100px)}
 body.free #titleBg .tsh{background:linear-gradient(rgba(4,16,30,.82),rgba(4,16,30,.55) 16%,rgba(4,16,30,0) 26%,rgba(4,16,30,.55) 46%,#0b2236 86%)}
 body.free #titleBg .tcap{left:14px;right:auto;top:max(12px,env(safe-area-inset-top));transform:none;text-align:left}
 body.free #titleBg .tdots{justify-content:flex-start}
@@ -687,5 +687,7 @@ body.free #pMenu .picker .startbtn>span{grid-area:1/2;align-self:start;min-width
 body.free #pMenu .picker .startbtn[data-unfold]::after,body.free #pMenu .picker .craftbtn::after{position:static;grid-area:2/2;justify-self:end;font-size:13px}
 body.free #pMenu .picker .startbtn b{font-size:17px}body.free #pMenu .picker .startbtn>span::after{font-size:12.5px;line-height:1.3}
 body.free #pMenu .card>#goals{order:5}
+/* (the version in sight, in one line under the title) */
+body.free #pMenu .card>.ver{order:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 body.free #pMenu{overflow:auto}}
 @media (prefers-reduced-motion:reduce){#titleBg .slide{animation:none}}
