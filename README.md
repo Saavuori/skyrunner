@@ -63,6 +63,8 @@ The big islands stand round Home Key in four neighbourhoods, about six minutes' 
 - **Sand and shallows, south:** Palesand, Skyglass and Stillwater.
 - **Stone country, west:** Lanternwell, Highshade and Hacklestone.
 
+Stillwater's lagoon is full of life: shoals that part under you, mantas in file, fish and dolphins breaking the surface beside your way, and pink flocks on the white banks that go up as you come low.
+
 Each island's dirt or gravel strip is laid in its own ground: black ash on Emberhorn, packed snow and gravel on Winterhark, red earth on Highshade, coral sand on Stillwater.
 
 Over the warm islands the water is clear: fly low round **Stillwater** and see the sand's ripples, coral gardens, the pale steps of the shelf and the round dark hole, the swell breaking on the outer reef, and foam and calm water round the mushroom rocks.
@@ -90,7 +92,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 - **Skyglass**, the mirror of salt: a film of water over the salt that shows the sky, the clouds, the hills and your own aeroplane the other way up, so that the horizon melts away. Fly past the salt towers and along the pink and green pools under the western hills, put your wheels in the water for a spray, and come back when the sun is low: there are two of them then. Wild horses gallop over it, mirrored under their own hoofs.
 - **Palesand**, a sand sea: dunes over 200 m high with sharp crests that smoke in the wind, and turquoise lagoons winding between them. Head east from its strip and fly the pass between the two highest to the great lagoon; further on are an oasis of palms, a ship in the sand, a row of old columns and a long spit into the sea. **Highshade**, a canyon: fly up the Long Cut from the braided mouth of its river, between walls of coloured rock and under its arches, past the hippo pools to the great fall at its head; on top are groves, open plains and one tree taller than any other. River horses gape in its deep pools, elephants cross the river plain with their calves, giraffes stand above the trees and zebras run over the table by the hundred. **Stillwater**, a ring of reef round a dark round hole. Camels walk its crests in a line.
 
-No two herds are alike: you will meet a lone old bull, a mother with her young, and now and then a gathering of a hundred and more, each at its own business. On Veilcrown and Highshade you need not know where to look: fly low and groups of them turn up beside your way, on open ground, a river bank or a ford, and run along with you.
+No two herds are alike: you will meet a lone old bull, a mother with her young, and now and then a gathering of a hundred and more, each at its own business. On the islands with great animals you need not know where to look: fly low and groups of them turn up beside your way, on open ground, a river bank or a ford, and run along with you.
 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 

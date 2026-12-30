@@ -24,6 +24,18 @@ export function placeAt(key, x, z, type) {
     // (a ford: shallow water, nothing grows in it)
     if (type === "ford") return w !== null && w - h > 0.05 && w - h < 0.55;
     if (w !== null || h < 0.6) return false;
+    // (a crest or a ledge: level to stand on, the ground falling well away to one side and another, no wood on it)
+    if (type === "ledge") {
+        if (h < 10 || Math.hypot(C.ground(x + 6, z) - h, C.ground(x, z + 6) - h) > 3.5 || woodsAt(C, x, z, h, 1) > 0.25) return false;
+        let low = 0; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; if (C.ground(x + Math.cos(a) * 60, z + Math.sin(a) * 60) < h - 9) low++; }
+        return low >= 1 && openGround(key, x, z, 12, 1.5) >= 0.55;
+    }
+    // (a beach: low dry ground with the water a few steps off)
+    if (type === "shore") {
+        if (h > 5) return false;
+        let wet = false; for (let k = 0; k < 8 && !wet; k++) { const a = k / 8 * TAU, px = x + Math.cos(a) * 30, pz = z + Math.sin(a) * 30; wet = C.water(px, pz) !== null || C.ground(px, pz) < 0; }
+        return wet && Math.hypot(C.ground(x + 6, z) - h, C.ground(x, z + 6) - h) < 2.5 && openGround(key, x, z, 14, 1.5) >= 0.7;
+    }
     // (narrow: room for a file of them, a few metres wide, in a clearing or along a bank or a beach)
     if (type === "narrow") return woodsAt(C, x, z, h, 1) < 0.2 && Math.hypot(C.ground(x + 5, z) - h, C.ground(x, z + 5) - h) < 3 && openGround(key, x, z, 9, 1.5) >= 0.85;
     // (the cheap look first: woods, and ground too broken to stand on)
