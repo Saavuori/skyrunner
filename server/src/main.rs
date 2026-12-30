@@ -240,6 +240,8 @@ async fn main() -> std::io::Result<()> {
     let port = setting("PORT", 8080.0) as u16;
     let max = setting("MAX_PLAYERS", 100.0).clamp(1.0, 250.0) as usize;
     let per_address = setting("PER_ADDRESS", 4.0).max(1.0) as usize;
+    // new connections a second, all together (four times as many at once)
+    let new_per_s = setting("NEW_PER_S", 10.0).max(1.0);
     // the most that is ever sent, all players together (kB/s): 2,000 is at most 5.2 TB in a month of 30 days
     let ceiling = setting("OUT_KB_PER_S", 2000.0).max(1.0) * 1000.0;
     let origins = std::env::var("ORIGINS")
@@ -249,7 +251,7 @@ async fn main() -> std::io::Result<()> {
         .filter(|s| !s.is_empty())
         .collect();
     let server = Arc::new(Server {
-        world: Mutex::new(World::new(max, per_address, ceiling, Sky::at(seconds()).period)),
+        world: Mutex::new(World::new(max, per_address, new_per_s, ceiling, Sky::at(seconds()).period)),
         began: Instant::now(),
         origins,
         trust_proxy: std::env::var("TRUST_PROXY").is_ok_and(|v| v == "1"),

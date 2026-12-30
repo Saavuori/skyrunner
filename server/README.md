@@ -18,7 +18,8 @@ Then open the game served from localhost with `?fly=ws://localhost:8080` added t
 | `PORT` | 8080 | the port it listens on |
 | `MAX_PLAYERS` | 100 | more are told it is full (at most 250) |
 | `ORIGINS` | (localhost only) | the pages allowed to connect, comma separated, as `https://host` |
-| `PER_ADDRESS` | 4 | connections from one address |
+| `PER_ADDRESS` | 4 | connections from one address. A private one (10/8, 172.16/12, 192.168/16, 127/8, fc00::/7) is not a visitor's and is not counted: a rootless host may show everybody to the proxy under one such |
+| `NEW_PER_S` | 10 | new connections a second, all together (four times as many at once) |
 | `TRUST_PROXY` | off | `1` behind a reverse proxy: the address is read from `X-Forwarded-For` |
 | `OUT_KB_PER_S` | 2000 | the most ever sent, all players together (2000 is at most 5.2 TB in 30 days) |
 

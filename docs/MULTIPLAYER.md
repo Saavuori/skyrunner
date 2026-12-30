@@ -46,6 +46,11 @@ someone comes within 4 km; until then, and beyond 900 m, the shape stands for it
 Measured once on an RTX 5060 Ti, Ultra at 1280x720, frame script, warm, the second of two rounds: alone 12.2 ms, 100
 others far 13.4 ms, 100 with 6 near 13.3 ms (the two rounds differ by up to 3 ms, so differences under that mean little).
 
+## Connections
+
+At most `MAX_PLAYERS` together, four from one public address, and ten new ones a second (forty at once). After a dropped
+line the game waits 1 to 6 seconds, by chance, before it tries again, so that all do not come back in one instant.
+
 ## Names, sky, privacy
 
 A pilot name is an adjective, a bird or sea animal and a number: no free text, so nothing to police. Others see the name

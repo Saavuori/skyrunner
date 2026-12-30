@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
+use std::net::IpAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -26,6 +27,17 @@ const FRAMING: usize = 70;
 /// Bytes waiting for one player: past `SLOW` no more snapshots are queued, past `DEAF` the connection is dropped.
 const SLOW: usize = 200_000;
 const DEAF: usize = 2_000_000;
+/// New connections, all together: this many times the rate a second may come at once.
+const NEW_BURST: f64 = 4.0;
+
+/// An address no visitor has: the host's own port forwarder can show everyone to the proxy under one such.
+fn is_private(address: &str) -> bool {
+    match address.parse::<IpAddr>().map(|a| a.to_canonical()) {
+        Ok(IpAddr::V4(a)) => a.is_private() || a.is_loopback(),
+        Ok(IpAddr::V6(a)) => a.is_loopback() || (a.segments()[0] & 0xfe00) == 0xfc00,
+        Err(_) => false,
+    }
+}
 
 pub enum Out {
     Data(Bytes),
@@ -54,7 +66,8 @@ impl Link {
 
 struct Player {
     id: u8,
-    address: String,
+    /// counted against `per_address`; `None` for one that tells nobody apart
+    address: Option<String>,
     link: Link,
     look: Option<proto::Look>,
     look_at: i64,
@@ -73,6 +86,9 @@ struct Player {
 pub struct World {
     pub max: usize,
     per_address: usize,
+    new_per_s: f64,
+    new_tokens: f64,
+    new_filled: i64,
     ceiling: f64,
     players: Vec<Player>,
     addresses: HashMap<String, usize>,
@@ -86,11 +102,15 @@ pub struct World {
 }
 
 impl World {
-    /// `ceiling`: the most ever sent, all players together, bytes a second. `now` is ms since the start.
-    pub fn new(max: usize, per_address: usize, ceiling: f64, period: u64) -> World {
+    /// `ceiling`: the most ever sent, all players together, bytes a second. `new_per_s`: new connections a second, all
+    /// together. `now`, here and below, is ms since the start.
+    pub fn new(max: usize, per_address: usize, new_per_s: f64, ceiling: f64, period: u64) -> World {
         World {
             max,
             per_address,
+            new_per_s,
+            new_tokens: new_per_s * NEW_BURST,
+            new_filled: 0,
             ceiling,
             players: Vec::new(),
             addresses: HashMap::new(),
@@ -110,7 +130,14 @@ impl World {
 
     /// A new connection: its number, or why it is turned away.
     pub fn connect(&mut self, address: String, link: Link, now: i64) -> Result<u8, (u16, &'static str)> {
-        let open = self.addresses.get(&address).copied().unwrap_or(0);
+        self.new_tokens = (self.new_per_s * NEW_BURST).min(self.new_tokens + (now - self.new_filled) as f64 / 1000.0 * self.new_per_s);
+        self.new_filled = now;
+        if self.new_tokens < 1.0 {
+            return Err((close::BUSY, "busy"));
+        }
+        self.new_tokens -= 1.0;
+        let address = Some(address).filter(|a| !is_private(a));
+        let open = address.as_ref().and_then(|a| self.addresses.get(a)).copied().unwrap_or(0);
         if open >= self.per_address {
             return Err((close::ADDRESS, "too many from this address"));
         }
@@ -127,7 +154,9 @@ impl World {
                 break id;
             }
         };
-        self.addresses.insert(address.clone(), open + 1);
+        if let Some(a) = &address {
+            self.addresses.insert(a.clone(), open + 1);
+        }
         self.players.push(Player {
             id,
             address,
@@ -150,10 +179,12 @@ impl World {
     pub fn disconnect(&mut self, id: u8, now: i64) {
         let Some(i) = self.index(id) else { return };
         let p = self.players.remove(i);
-        if let Some(n) = self.addresses.get_mut(&p.address) {
-            *n = n.saturating_sub(1);
-            if *n == 0 {
-                self.addresses.remove(&p.address);
+        if let Some(a) = &p.address {
+            if let Some(n) = self.addresses.get_mut(a) {
+                *n = n.saturating_sub(1);
+                if *n == 0 {
+                    self.addresses.remove(a);
+                }
             }
         }
         if p.look.is_some() {
@@ -429,6 +460,26 @@ mod tests {
     }
 
     #[test]
+    fn a_private_address_is_nobodys_and_new_connections_come_gently() {
+        let link = || {
+            let (queue, _) = mpsc::unbounded_channel();
+            Link { queue, waiting: Arc::default(), kill: Arc::default() }
+        };
+        let mut w = World::new(100, 4, 10.0, 2e6, 0);
+        let public = (0..5).filter(|_| w.connect("203.0.113.7".into(), link(), 0).is_ok()).count();
+        assert_eq!(public, 4);
+        // (the gateway, and others like it: only the total counts. 35 of the burst of 40 are left)
+        for a in ["10.0.2.100", "172.31.0.1", "192.168.1.1", "127.0.0.1", "::1", "fd00::2", "::ffff:10.0.0.1"] {
+            assert!(is_private(a), "{a}");
+        }
+        assert!(!is_private("172.32.0.1") && !is_private("2001:db8::1") && !is_private("junk"));
+        let come = (0..50).filter(|_| w.connect("10.0.2.100".into(), link(), 0).is_ok()).count();
+        assert_eq!(come, 35);
+        let later = (0..50).filter(|_| w.connect("10.0.2.100".into(), link(), 1000).is_ok()).count();
+        assert_eq!(later, 10);
+    }
+
+    #[test]
     fn what_cannot_be_is_not_taken() {
         assert!(proto::state(&at(1.0)).is_some());
         assert!(proto::state(&at(1.0)[..27]).is_none());
@@ -444,7 +495,7 @@ mod tests {
 
     #[test]
     fn near_ones_every_tick_far_ones_seldom_and_short() {
-        let mut w = World::new(100, 4, 2e6, 0);
+        let mut w = World::new(100, 4, 1000.0, 2e6, 0);
         let (me, mut rx) = join(&mut w, 0);
         let (near, _a) = join(&mut w, 1);
         let (far, _b) = join(&mut w, 2);
@@ -463,7 +514,7 @@ mod tests {
 
     #[test]
     fn at_most_so_many_near_ones_every_tick_and_a_jump_only_now_and_then() {
-        let mut w = World::new(100, 4, 2e6, 0);
+        let mut w = World::new(100, 4, 1000.0, 2e6, 0);
         let (me, mut rx) = join(&mut w, 0);
         w.state(me, &at(0.0), 10);
         let mut keep = Vec::new();

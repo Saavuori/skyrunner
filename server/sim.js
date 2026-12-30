@@ -10,7 +10,7 @@ import * as P from "../src/net/protocol.js";
 const N = +process.argv[2] || 100, SECONDS = +process.argv[3] || 30, SPREAD = +(process.argv[4] ?? 0), HZ = 8;
 const exe = fileURLToPath(new URL(`${process.env.CARGO_TARGET_DIR ? "file:///" + process.env.CARGO_TARGET_DIR.replace(/\\/g, "/") : "target"}/release/farwing-server${process.platform === "win32" ? ".exe" : ""}`, import.meta.url));
 const [cmd, ...args] = process.env.FLY_SERVER ? process.env.FLY_SERVER.split(" ") : [exe];
-const env = { ...process.env, PORT: "0", PER_ADDRESS: "1000" };
+const env = { ...process.env, PORT: "0", PER_ADDRESS: "1000", NEW_PER_S: "1000" };
 if (process.argv[5]) env.OUT_KB_PER_S = process.argv[5];
 const server = spawn(cmd, args, { env, stdio: ["ignore", "pipe", "inherit"] });
 const port = await new Promise(ok => server.stdout.on("data", d => { const m = /listening on (\d+)/.exec(d); if (m) ok(+m[1]); }));
