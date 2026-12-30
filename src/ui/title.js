@@ -13,12 +13,14 @@ import { bearing, compass } from "../discovery.js";
 import { picture, picKey } from "./loading.js";
 import { openName } from "./startlist.js";
 import { choose } from "./freefly.js";
+import { renderer } from "../render/graphics.js";
+import { autoWanted } from "../render/quality.js";
 import { padHooks } from "./padnav.js";
 
 const IDLE = 30000, TURN = 8000;   // ms: nobody touches anything, then the pictures go round by themselves, each so long
 const HOME = "home.strip.00";
 const menu = $("pMenu"), bg = $("titleBg"), slides = [...bg.querySelectorAll(".slide")], strip = menu.querySelector(".bstrip"), shot = menu.querySelector(".bshot");
-const T = { step: 1, i: 0, plane: 0, layer: 0, pic: "", key: "", at: "", looked: 0, touched: 0, turned: 0, shown: false, frame: 0 };
+const T = { step: 1, i: 0, plane: 0, layer: 0, pic: "", key: "", at: "", looked: 0, touched: 0, turned: 0, shown: false, frame: 0, fresh: 0, drawing: false };
 
 // the places: Home Key and the big islands, and the one the aircraft stands at if it is none of those
 function places() {
@@ -153,10 +155,22 @@ export function titleFrame(now) {
     // (left alone, the islands go round: what is chosen stays as it is)
     if (T.step === 1 && now - T.touched > IDLE && now - T.turned > TURN) { T.turned = now; if (now - T.touched > IDLE + TURN) move(1); }
 }
-export function titleGone() { T.looked = 0; }
-// whether the view behind need not be drawn this frame: the pictures cover it. (Now and then it still is, so that what
-// is made ready for the flight has its shaders made.) busy: something is on its way
-export function titleCovers(busy) { return FREE && T.shown && !busy && ++T.frame % 8 !== 0; }
+export function titleGone() { T.looked = 0; T.fresh = 0; }
+// whether the view behind need not be drawn this frame: the loading screen or the pictures cover it. It still is, so that
+// what is made ready for the flight has its shaders made (busy: something is on its way; else now and then), but never a
+// frame on top of one the card has not finished: a queue of hidden frames keeps the menu itself from reaching the screen.
+// Nor in the menu's first frames: its own picture and words come first.
+export function titleCovers(busy, loading) {
+    if (!FREE || !(loading || T.shown)) return false;
+    // (Auto's test measures the view behind the menu: it is drawn in full meanwhile, render/quality.js)
+    if (!loading && T.fresh >= 3 && autoWanted()) return false;
+    if (T.drawing || !loading && (T.fresh++ < 3 || !busy && ++T.frame % 8 !== 0)) return true;
+    T.drawing = true;
+    // (asked once this frame's work has been handed over)
+    const done = () => { T.drawing = false; };
+    queueMicrotask(() => renderer.backend.device.queue.onSubmittedWorkDone().then(done, done));
+    return false;
+}
 
 const wake = () => { T.touched = performance.now(); };
 for (const ev of ["pointermove", "pointerdown", "keydown", "focusin", "wheel", "touchstart"]) addEventListener(ev, wake, { passive: true });
