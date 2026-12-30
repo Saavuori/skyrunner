@@ -21,6 +21,11 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Each strip in its own ground (30 December 2026)
+
+- **The unpaved strips of the big islands** are laid in what they lie on: black ash on Emberhorn, packed snow and gravel on Winterhark, red earth on Highshade, coral sand on Stillwater, pale sand, salt crust, stone or worn grass elsewhere. Two ruts where the wheels run, wider and darker where they touch down, and edges that fray into the ground round them (`world/stripskin.js`, numbers in `data/isleview.js` `runway`).
+- Mended on the way: the strips that had been coloured from the ground round them came out washed out, because the colour was taken as linear with three's colour management off.
+
 ## Hammerheads and flying fish (30 December 2026)
 
 Version 111.
