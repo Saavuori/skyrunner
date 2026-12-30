@@ -551,6 +551,10 @@ const SCENES = [
     // the island screen at the start
     { name: "01-menu", run: () => { SH.frames(90); } },
     // on the home strip, engine running, about to roll
+    // Emberhorn's colonies and tortoises
+    { name: "310-ember-sealions-90m", run: () => SH.isle([-2253 - 70, 35, 2985 + 50], [-2253, 2, 2990], { key: "emberhorn", secs: 3 }) },
+    { name: "311-ember-shore-from-strip", run: () => SH.isle([-2600, 60, 2560], [-2000, 0, 3100], { key: "emberhorn", secs: 6 }) },
+    { name: "312-ember-tortoises-90m", run: () => SH.isle([-2401 - 60, 75, 2590 + 60], [-2401, 8, 2590], { key: "emberhorn", secs: 3 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },

@@ -173,7 +173,7 @@
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": -0.024
+    "lowest": 0.0
    }
   },
   {
@@ -190,7 +190,7 @@
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": -0.03
+    "lowest": 0.0
    },
    "note": "as fast as it goes"
   },
