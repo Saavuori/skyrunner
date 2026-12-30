@@ -12,7 +12,7 @@ Rules for every step:
 ## The sky (version 143, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
-- **Low sun**: between 14 and 8 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
+- **Low sun**: between 22 and 14 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
 - Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
 - For the headset game: nothing to port (only drawn).
 

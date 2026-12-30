@@ -44,8 +44,8 @@ export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size),
 // few km, stand great towers (CF.towers); and over each big island its own group of tall cumulus, which turns slowly
 // about it instead of blowing away
 // With the sun low the new kinds make way for the small flat ones the sky had before them (their evening light is not
-// right yet): CF.fresh, from 1 at 14 degrees of sun to 0 at 8, thins the one set out of the map as it brings in the other
-const freshness = () => { const t = Math.min(1, Math.max(0, (SUN.y - 0.139) / (0.242 - 0.139))); return t * t * (3 - 2 * t); };
+// right yet): CF.fresh, from 1 at 22 degrees of sun to 0 at 14, thins the one set out of the map as it brings in the other
+const freshness = () => { const t = Math.min(1, Math.max(0, (SUN.y - 0.242) / (0.375 - 0.242))); return t * t * (3 - 2 * t); };
 // those: cell by cell as before, from the same numbers
 function oldCell(i, j) {
     const r = rngF(cellSeed(i, j, 0x5eed)), thick = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3 * Math.sin(j * 0.6)) * Math.cos(j * 0.7 + i * 0.25), cell = [];
