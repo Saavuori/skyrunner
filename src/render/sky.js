@@ -134,6 +134,8 @@ const skyWith = Fn(([d, narrow]) => {
     return mix(c.add(U.uAureole.mul(pow(s, 1500).mul(1.6).add(pow(s, 70).mul(0.12))).mul(halo)), U.uGround, smoothstep(-0.25, 0, d.y).oneMinus());
 });
 export const skyColor = Fn(([d]) => skyWith(d, float(1)));
+// the sky as water mirrors it where the hills stand before the sun: k the share of the sun's glow that is left
+export const skyPast = Fn(([d, k]) => skyWith(d, k));
 // aerial perspective: far things fade into the sky just above the horizon in their own direction,
 // so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
 // Inside a cloud the haze turns the cloud's own grey-white: uFogTint (rgb, and how much) is set by world/weather.js.

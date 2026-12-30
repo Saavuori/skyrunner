@@ -148,7 +148,8 @@ export function waterMaterial(V, cave = null) {
     // what the reflected ray meets: the mountains on the relief map, else the sky
     // (the clouds in it: on still water near by, none on a broken or far one; the mountains stand before them)
     let mirror = cave ? cave.mirror(W, R) : waterSky(W, R, skyColor(R), smoothstep(0.6, 0.05, broken).mul(smoothstep(1500, 6000, dist).oneMinus()));
-    const craft = cave ? float(0) : craftShadow().toVar();
+    // (the shadow of an aeroplane goes where the bed is seen, and has the sun's own shadow on it)
+    const craft = cave ? float(0) : craftShadow().mul(smoothstep(0.3, 4, depth)).toVar();
     if (!cave) mirror = landMirror(V, W, R, mirror);
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r).mul(cave ? cave.sun(W) : float(1));
     // warm water has its colours in rings: what lives in it goes by the heat. Blue over the vent, then turquoise, green, yellow and

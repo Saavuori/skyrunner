@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
-import { asLight, cloudShade, fogDensity, hazeColor, hazeOf, lightU, skyColor, skyUniforms } from "./sky.js";
+import { asLight, cloudShade, fogDensity, hazeColor, hazeOf, lightU, skyColor, skyPast, skyUniforms } from "./sky.js";
 import { paintedLight } from "./tone.js";
 import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, luminance, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, varying, vec2, vec3, vec4, select } from "three/tsl";
 import { uniform, uniformArray } from "./uniforms.js";
@@ -9,7 +9,7 @@ import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
 import { craftShadow, hullWater, wadeWater } from "./waterline.js";
 import { cloudsInWater, waterSky } from "./cloudreflect.js";
-import { sunAt } from "./hillsun.js";
+import { isleSunAt, sunAt } from "./hillsun.js";
 import { tier } from "./tier.js";
 import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
 import { shelfAt } from "./shelf.js";
@@ -265,6 +265,12 @@ const seaMaterial = ({ displace, waves }) => {
     // (and over a warm island's floor the sea is glass: nothing of its own colour, only what it mirrors, glints and breaks into)
     const GL = glassAt(pAbs), glass = GL.g.mul(sstep(6, 7.9, depth).mul(GL.deep).mul(onMap).oneMinus()).toVar();
     const wv = waveNodes(p, waves, displace ? len => wOf(len).mul(seen) : wOf, L.kw.mul(calm), L.ks.mul(calm));
+    // an aeroplane's shadow on the surface (render/waterline.js): it goes as the water lets the bed be seen, where the sun's
+    // own shadow map has laid it already (a shadow is one shadow)
+    const bedSeen = max(sstep(7, 0.6, depth).mul(sstep(5, 0.8, depth)), glass.mul(sstep(9, 3, depth))).mul(onMap);
+    const craft = craftShadow().mul(bedSeen.oneMinus()).toVar();
+    // and the mountains before the sun: no glitter and no glow of it at their foot
+    const hill = sunAt(W).mul(isleSunAt(W)).toVar();
     // the breakers: their face's slope, down the bottom's
     const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
     const sfSl = gd.mul(brk(fract(sf.v.add(dv))).sub(brk(fract(sf.v.add(1 - dv)))).mul(sf.amp).mul(SEA.surf.k / (2 * dv))).mul(inside).mul(sstep(1500, 500, dist));
@@ -334,8 +340,7 @@ const seaMaterial = ({ displace, waves }) => {
     const H = normalize(V.add(skyUniforms.uSun)), nh2 = nh.mul(nh).max(0.01), fH = pow(max(dot(V, H), 0).oneMinus(), 5).mul(0.98).add(0.02);
     const glint = displace ? exp(nh2.oneMinus().div(nh2.mul(rough2)).negate()).div(rough2.mul(Math.PI).mul(nh2).mul(nh2)).mul(fH).div(max(nv, 0.12)).mul(0.6).min(mix(float(2.5), float(8), sstep(0.5, 6, depth))) : pow(nh, 900).mul(8).add(pow(nh, 120).mul(0.2));
     // (no glitter where the hills keep the sun off the water, nor in an aeroplane's shadow)
-    const craft = craftShadow().toVar();
-    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus()).mul(sunAt(W)).mul(craft.oneMinus());
+    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus()).mul(hill).mul(craft.oneMinus());
     // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
     const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
     // (all of it light from here on: the colours picked by eye are what daylight makes of them, render/tone.js paintedLight)
@@ -375,7 +380,7 @@ const seaMaterial = ({ displace, waves }) => {
     // (never darker than the water it lies over: in a cloud's shadow it is still lit by the whole sky, as that is)
     const stripColour = stripOwn.mul(max(float(1), luminance(body).mul(1.04).div(max(luminance(stripOwn), 0.001))));
     body = mix(body, stripColour, stripK.mul(0.8));
-    const mirrored = displace ? waterSky(W, R, skyColor(R), smoothstep(0.03, 0.004, rough2).mul(smoothstep(1500, 6000, dist).oneMinus())) : skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
+    const mirrored = displace ? waterSky(W, R, skyPast(R, hill), smoothstep(0.03, 0.004, rough2).mul(smoothstep(1500, 6000, dist).oneMinus())) : skyPast(R, hill), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
     const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,

@@ -561,6 +561,15 @@ function helpers() {
 // fly() holds keys for a while; air() puts the plane in level flight `ahead` metres along the strip from the
 // start of its take-off run, `alt` metres up, at `kt` knots, turned `yaw` radians, engine at `thr`
 const SCENES = [
+    // the aeroplane's shadow on open water, near its height cue for touching down (render/waterline.js craftShadow): Stillwater's lagoon at noon, 5, 30 and 100 m up
+    ...[5, 30, 100].map(h => ({ name: `250-water-shadow-${h}`, arg: h, run: async h => { const s = __sky, X = 2040, Z = 1540, u = [-0.65, -0.76], back = 20 + h * 0.8;
+        await SH.isle([X - u[0] * back, h + 9, Z - u[1] * back], [X, h * 0.45, Z], { key: "stillwater", clock: 12, fov: 52 });
+        const E = s.epic.epicIsle("stillwater"), st = s.st; st.pos.set(E.X + X, (E.C.water(X, Z) ?? 0) + h, E.Z + Z); st.q.set(0, Math.sin(Math.atan2(-u[0], -u[1]) / 2), 0, Math.cos(Math.atan2(-u[0], -u[1]) / 2)); st.vel.set(u[0] * 40, 0, u[1] * 40);
+        s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
+    // the clouds in still water: Veilcrown's Mere, calm
+    { name: "253-water-mere-clouds", run: () => SH.isle([760, 312, -40], [-500, 330, -130], { clock: 11, wx: "scattered", fov: 62 }) },
+    // the hills keep the low sun's glitter off the sea under them
+    { name: "254-water-hill-shade", run: () => SH.isle([5500, 400, 800], [0, 900, 0], { clock: 17.698, wx: "scattered" }) },
     // the island screen at the start
     { name: "01-menu", run: () => { SH.frames(90); } },
     // on the home strip, engine running, about to roll

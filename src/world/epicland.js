@@ -1,3 +1,4 @@
+import { seaIsleLight } from "../render/hillsun.js";
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, clamp, diffuseColor, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
@@ -675,7 +676,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     farSmall();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
-    if (!atHome() || LEFT_OUT()) { seaShoal(null, 0); seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); lagoonFrame(null, cam, dt); return; }
+    if (!atHome() || LEFT_OUT()) { seaShoal(null, 0); seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); lagoonFrame(null, cam, dt); seaIsleLight(null); return; }
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
@@ -684,6 +685,10 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     let came = false;
     for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--, came = true) EL.ready.shift()();
     if (came) for (const V of EL.views.values()) fine(V);
+    // the sea's glitter goes out where the nearest island's mountains keep the sun off it (render/hillsun.js)
+    let near = null;
+    for (const V of EL.views.values()) if (V.U.has.value && (!near || V.near < near.near)) near = V;
+    seaIsleLight(near && near.U.light.value, near && near.isle.X, near && near.isle.Z, near && near.size);
     const heading = nose ? ahead.set(0, 0, -1).applyQuaternion(nose).setY(0).normalize() : null;
     const [must, rest] = choose(cam, heading);
     // the ones held but not needed: as many as there is room for stay, the best first
