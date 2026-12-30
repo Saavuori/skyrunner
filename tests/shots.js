@@ -1152,7 +1152,7 @@ const SCENES = [
     // the aircraft's pictures on the title screen (made into assets/loading/ac-<id>.webp by tests/covers.js)
     ...["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => ({ name: `cover-ac-${id}`, area: true, arg: id, run: async plane => {
         const s = __sky; s.clock = 9.5; s.save.plane = plane; s.spec(); s.respawn(); s.dress(); s.setWeather("fair"); s.setWind(2, 1); document.body.classList.add("noui"); SH.frames(5);
-        const V = s.st.pos.constructor, at = s.st.pos.clone().add(new V(0, 0.6, 0)), from = new V(-7.5, 1.8, -9).applyQuaternion(s.st.q).add(s.st.pos);
+        const V = s.st.pos.constructor, at = s.st.pos.clone().add(new V(0, 0.6, 0)), from = new V(-7.5, 1.8, -9).multiplyScalar(plane === "haul" ? 1.9 : 1).applyQuaternion(s.st.q).add(s.st.pos);
         s.freeCam = { pos: from, at, fov: 36 }; SH.frames(20);
     } })),
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },

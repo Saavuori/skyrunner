@@ -647,8 +647,8 @@ body.free #pMenu .picker .startbtn>span{flex:1 1 100%}
 body.free #pMenu .picker .startbtn>span::after{white-space:pre-line;font:500 clamp(13px,1.5vh,24px)/1.35 Barlow,sans-serif;color:rgba(255,255,255,.88)}
 body.free #pMenu .picker .startbtn[data-unfold]>span::after{content:var(--isle-more,"")}
 body.free #pMenu .picker .craftbtn>span::after{content:var(--plane-more,"")}
-body.free #pMenu .picker .startbtn .chev{display:none}
-body.free #pMenu .picker .startbtn[data-unfold]::after,body.free #pMenu .picker .craftbtn::after{content:"Change";position:absolute;right:12px;bottom:10px;font:700 clamp(13px,1.4vh,22px) Barlow,sans-serif;border:2px solid rgba(255,255,255,.55);border-radius:99px;padding:.15em .9em}
+body.free #pMenu .picker .startbtn .chev,body.free #pMenu .picker .startbtn>.sign{display:none}
+body.free #pMenu .picker .startbtn[data-unfold]::after,body.free #pMenu .picker .craftbtn::after{content:"Change";position:absolute;right:14px;top:14px;background:rgba(6,20,34,.8);font:700 clamp(13px,1.4vh,22px) Barlow,sans-serif;border:2px solid rgba(255,255,255,.55);border-radius:99px;padding:.15em .9em}
 /* small print that can be read from an armchair: at least 1.2 % of the height */
 body.free #pMenu details.how>summary,body.free #pMenu .ver,body.free #progress,body.free #saveNote,body.free #pMenu #bFull,body.free #pMenu .from .alt{font-size:clamp(13px,1.3vh,24px)}
 body.free #pMenu details.how{font-size:14px;text-shadow:0 1px 3px #000}body.free #pMenu details.how[open]{background:rgba(9,27,44,.94);border-radius:14px;padding:10px 14px;max-height:52vh;overflow:auto;text-shadow:none}
