@@ -569,7 +569,9 @@ const SCENES = [
     // the same over the deep sea, the sun 40 degrees up, a floatplane: the camera side on to the line from it to its shadow
     ...[5, 30, 100].map(h => ({ name: `255-water-deep-${h}`, arg: h, run: async h => { const s = __sky, V = s.st.pos.constructor;
         s.save.up.floats = 1; s.spec(); s.dress();
-        let at = null; for (let x = -9000; x >= -30000 && !at; x -= 500) if ([[0, 0], [600, 0], [-600, 0], [0, 600], [0, -600]].every(([u, v]) => s.groundAt(x + u, 3000 + v) < -25)) at = [x, 3000];
+        // (the deepest open water within reach of home: the lowest ground under a patch of it)
+        let at = null, low = 1e9; for (let x = -30000; x <= 30000; x += 2000) for (let z = -30000; z <= 30000; z += 2000) { if (Math.hypot(x, z) < 6000) continue; let top = -1e9; for (const [u, v] of [[0, 0], [600, 0], [-600, 0], [0, 600], [0, -600]]) top = Math.max(top, s.groundAt(x + u, z + v)); if (top < low - 0.5 || top < low + 0.5 && at && Math.hypot(x, z) < Math.hypot(...at)) { low = top; at = [x, z]; } }
+        console.log(`sight deep sea at ${at}, ground ${low.toFixed(1)}`);
         let clock = 8; while (clock < 12 && s.sunAt(clock).y < 0.643) clock += 0.05;
         const sun = s.sunAt(clock).clone(), P = new V(at[0], h, at[1]), S = new V(P.x - sun.x / sun.y * h, 0, P.z - sun.z / sun.y * h), mid = P.clone().add(S).multiplyScalar(0.5), d = S.clone().sub(P);
         const side = new V(-d.z, 0, d.x).normalize(), L = Math.max(30, d.length() * 1.25), eye = mid.clone().addScaledVector(side, L).add(new V(0, Math.max(9, L * 0.3), 0));
