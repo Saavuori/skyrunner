@@ -174,7 +174,7 @@ function buildShow(kind, L) {
 }
 // (the order they take turns in; deep: the water each wants, side: how far beside the way, run: how fast it runs on)
 const SHOWS = [
-    { kind: "mantas", deep: 2.5, side: [30, 60] }, { kind: "boil", deep: 2, side: [40, 75] }, { kind: "dolphins", deep: 2.5, side: [18, 30], run: 34 },
+    { kind: "mantas", deep: 1.8, side: [30, 60] }, { kind: "boil", deep: 2, side: [40, 75] }, { kind: "dolphins", deep: 2.5, side: [18, 30], run: 34 },
     { kind: "burst", deep: 1.5, side: [30, 55] }, { kind: "whale", deep: 5, side: [35, 65] },
 ];
 
