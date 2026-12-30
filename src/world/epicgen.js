@@ -6,7 +6,7 @@ import { needleMesh } from "./needles.js";
 import { lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, iceFace, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -17,9 +17,12 @@ const PLANT_NAMES = Object.keys(PLANTS), KI = n => PLANT_NAMES.indexOf(n), UI = 
 // x0, z0, size: its square; n: cells along an edge. Heights on its grid and one row round it (for the normals), and
 // what lies on it: aMix (canopy 0..1, how near fresh water 0..1, mown ground 0..1, 1 less how trodden bare 0..1). Skirts hang from its edges.
 export function buildTile(key, x0, z0, size, n) {
-    const { C } = epicIsle(key), s = size / n, m = n + 3, H = new Float32Array(m * m);
+    const { D, C } = epicIsle(key), s = size / n, m = n + 3, H = new Float32Array(m * m), ice = D.ice && D.relief.find(o => o.op === "glacier");
+    // (a glacier's cliff is drawn by render/icecliff.js: the drawn ground ends a little way behind it, so none of its coarse steps
+    // show through)
+    const drawn = (x, z) => { if (ice) { const face = iceFace(ice.front, D.seed, x); if (z > face - 15 && z <= face + 4) { const h = C.ground(x, z), sea = C.ground(x, face + 9); return sea < 0 ? Math.min(h, sea) : h; } } return C.ground(x, z); };
     let hi = -1e9;
-    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const h = C.ground(x0 + (i - 1) * s, z0 + (j - 1) * s); H[j * m + i] = h; if (h > hi) hi = h; }
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const h = drawn(x0 + (i - 1) * s, z0 + (j - 1) * s); H[j * m + i] = h; if (h > hi) hi = h; }
     if (hi < -25) return { empty: true };
     const e = n + 1, V = e * e + 4 * e, pos = new Float32Array(V * 3), nrm = new Float32Array(V * 3), mix = new Uint8Array(V * 4);
     let lo = 1e9;
@@ -81,6 +84,8 @@ function trailsOf(C) {
 }
 const tp = {};
 function trail(C, x, z) { let w = 0; for (const { P, B } of trailsOf(C)) { if (x < B[0] - 14 || x > B[2] + 14 || z < B[1] - 14 || z > B[3] + 14) continue; const d = pathAt(P, x, z, tp).d + 3 * gnoise(x / 19, z / 19, 78); w = Math.max(w, 0.75 * smooth(8, 2.5, d)); } return w; }
+// round the great herds' meadows (a haunt that says plain) no bush is in flower: at a distance a tawny animal is taken for one
+const meadow = (C, x, z) => Object.values(C.D.haunts || {}).some(q => q.plain && hypot(x - q.at[0], z - q.at[1]) < q.r + 60);
 export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
 
 // ---------- the relief map ----------
@@ -231,7 +236,7 @@ export function buildWoods(key, x0, z0, size, under) {
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
             if ((herd && (lone || a > 0.3)) || held(x, z, 1.6)) continue;
-            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
+            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 || meadow(C, x, z) ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
         }
@@ -244,7 +249,7 @@ export function buildWoods(key, x0, z0, size, under) {
         const h = at(x, z), l = C.land.at(x, z, LA); if (D.ice || h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
         if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
-        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
+        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 || meadow(C, x, z) ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc) || !clearOfLanes(C, x, z, h, PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 67)) * TAU, u01(hash2(I, J, S + 68)), u01(hash2(I, J, S + 69)), 0, 0]);
     }
