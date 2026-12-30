@@ -131,7 +131,7 @@ function lifeMaterial(V, L, U, lod) {
         hd = a.negate(); bank = float(-0.4);
     } else if (L.move === "form") {
         const K3 = attribute("aK", "vec3"), a = ph.add(t.mul(Jn.z).div(ring)).sub(I.w.div(ring)), r = ring.add(K3.x);
-        at = I.xyz.add(vec3(cos(a).mul(r), K3.y.add(sin(t.mul(1.1).add(ph).sub(I.w.mul(0.09))).mul(0.8)), sin(a).mul(r))); hd = a.negate(); bank = float(-0.2);
+        at = I.xyz.add(vec3(cos(a).mul(r), K3.y.add(sin(t.mul(1.1).add(ph).sub(I.w.mul(0.09))).mul(L.model === "pelican" ? 0.25 : 0.8)), sin(a).mul(r))); hd = a.negate(); bank = float(-0.2);
     } else if (L.move === "murmur") {
         const q = vec3(fract(ph.mul(13.1)).sub(0.5), fract(ph.mul(7.7)).sub(0.5), fract(ph.mul(3.3)).sub(0.5)), u = normalize(q).mul(fract(ph.mul(29.3)).pow(0.4));
         const x = u.x.mul(ring).mul(sin(t.mul(0.41).add(u.z.mul(2.5))).mul(0.95).add(1.1)), y = u.y.mul(ring).mul(0.4).mul(sin(t.mul(0.33).add(u.x.mul(3))).mul(0.7).add(1)), z = u.z.mul(ring).mul(cos(t.mul(0.29).add(u.y.mul(3))).mul(0.65).add(0.75));
@@ -201,7 +201,7 @@ const MEETS = {
     // across the bow, from one side to the other
     cross: { lasts: 10, at: (s, side) => [44 - 0.6 * s, side * (20 * s - 100), 0.4 * s - 3] },
     // up from astern and along low over the water, far under the aircraft
-    skim: { lasts: 13, at: (s, side, low) => [Math.min(46, 13 * s - 70), side * 26, Math.max(low + 2, -15) + Math.sin(s * 0.8)] },
+    skim: { lasts: 12, at: (s, side, low) => [110 - 6 * s, side * 24, low + 2 + Math.sin(s * 0.8) * 0.5] },
     // under the aircraft, from one side to the other (across at its own height they were hidden behind it)
     under: { lasts: 10, at: (s, side, low) => [46 - s, side * (8 * s - 40), Math.max(low + 2, -11)] },
     // up from astern, past, and on ahead

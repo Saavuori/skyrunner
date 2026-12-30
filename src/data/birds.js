@@ -116,13 +116,13 @@ const opening = key => {
 // A few flocks that come to the aircraft in the first minute, near enough for wings and beaks: [kind, how many, how, s after
 // take-off, which side].
 const MEET = {
-    home: [["ibis", 11, "rise", 2, 1], ["pelican", 8, "over", 14, -1], ["egret", 9, "cross", 32, 1], ["pelican", 6, "skim", 46, -1]],
+    home: [["ibis", 11, "rise", 2, 1], ["pelican", 8, "over", 14, -1], ["egret", 9, "cross", 32, 1], ["pelican", 6, "skim", 5, -1]],
     veilcrown: [["macaw", 8, "cross", 3, 1], ["egret", 9, "rise", 17, -1], ["macaw", 10, "beside", 32, 1], ["ibis", 13, "over", 50, -1]],
     blank: [["egret", 8, "rise", 2, -1], ["crane", 9, "over", 18, 1], ["vulture", 4, "cross", 38, -1]],
     choir: [["pelican", 7, "over", 3, 1], ["tern", 20, "rise", 20, -1], ["frigate", 5, "cross", 40, 1]],
     emberhorn: [["egret", 10, "rise", 2, 1], ["macaw", 8, "over", 18, -1], ["pelican", 7, "cross", 37, 1]],
     lanternwell: [["macaw", 8, "rise", 2, -1], ["egret", 9, "cross", 19, 1], ["macaw", 6, "over", 40, -1]],
-    stillwater: [["ibis", 20, "rise", 2, 1], ["pelican", 8, "skim", 16, -1], ["tern", 24, "cross", 34, 1], ["ibis", 15, "over", 50, -1]],
+    stillwater: [["ibis", 20, "rise", 2, 1], ["pelican", 8, "skim", 6, -1], ["tern", 24, "cross", 34, 1], ["ibis", 15, "over", 50, -1]],
     palesand: [["ibis", 13, "rise", 2, -1], ["stork", 7, "over", 18, 1], ["vulture", 4, "cross", 38, -1]],
     skyglass: [["ibis", 12, "cross", 4, -1], ["crane", 11, "beside", 18, 1], ["crane", 9, "over", 40, -1]],
     hacklestone: [["macaw", 10, "rise", 2, 1], ["stork", 7, "cross", 18, -1], ["vulture", 4, "over", 38, 1]],
