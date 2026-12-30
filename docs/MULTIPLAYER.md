@@ -36,6 +36,16 @@ Within 4 km a player is sent every time (at most the 32 nearest), to 15 km every
 the short form. A game of another protocol number is closed with a code that makes it say "please reload": raise `PROTO`
 in both files with any change of the bytes.
 
+## Drawing and its cost
+
+The nearest few get the game's model, made still (posed once, a mesh per material, shared by all who look alike; the
+propeller's blades give way to a faint disc while the engine runs). How many: per graphics tier (`MODELS`), fewer while
+frames run long. The rest are one instanced shape, and one instanced point of light far off. A model arrives only when
+someone comes within 4 km; until then, and beyond 900 m, the shape stands for it.
+
+Measured once on an RTX 5060 Ti, Ultra at 1280x720, frame script, warm, the second of two rounds: alone 12.2 ms, 100
+others far 13.4 ms, 100 with 6 near 13.3 ms (the two rounds differ by up to 3 ms, so differences under that mean little).
+
 ## Names, sky, privacy
 
 A pilot name is an adjective, a bird or sea animal and a number: no free text, so nothing to police. Others see the name
