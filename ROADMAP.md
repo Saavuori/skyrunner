@@ -11,7 +11,7 @@ Rules for every step:
 
 ## Home Key's little reef (30 December 2026)
 
-Version 134.
+Version 135.
 
 - Off the north bay the water is clear over a shelf of sand and coral, with two shoals, turtles and rays. Drawn only: the sea's real bed, the waves and the flying are as they were.
 - By the start, what one can fly into (terminal, shed, flagpole, parked aircraft) now stands 42 m or more from the strip's middle line, and is solid.
