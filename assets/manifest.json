@@ -9,7 +9,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34700
     },
     {
       "id": "loading.ac-bush",
@@ -17,7 +17,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34156
     },
     {
       "id": "loading.ac-twin",
@@ -25,7 +25,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 33954
     },
     {
       "id": "loading.ac-tide",
@@ -33,7 +33,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34640
     },
     {
       "id": "loading.ac-jet",
@@ -41,7 +41,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34864
     },
     {
       "id": "loading.ac-loop",
@@ -49,7 +49,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34402
     },
     {
       "id": "loading.ac-swift",
@@ -57,7 +57,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34386
     },
     {
       "id": "loading.ac-wind",
@@ -65,7 +65,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34560
     },
     {
       "id": "loading.ac-haul",
@@ -73,7 +73,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 0
+      "size": 34960
     },
     {
       "id": "loading.home",
