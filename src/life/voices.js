@@ -73,7 +73,7 @@ export function voicesFrame(V, W, eye, events, dt) {
     }
     // the feet and the wings, by the clip's own time; no more than a dozen a second
     budget = Math.min(6, budget + dt * 12);
-    for (const a of W.agents) {
+    for (const a of W.agents) { if (a.gone) continue;
         const F = SPECIES[a.id].feet, air = a.herd.state === "air"; if (!(a.v > 0) || a.herd.state === "water" || a.clip.name === "swim") continue;
         const n = air ? 1 : F, ph = Math.floor(a.frame / a.clip.frames * n); if (ph === a.ph) continue; a.ph = ph;
         if (budget < 1 || (air && a.clip.name !== "flap" && a.clip.name !== "climb")) continue;
