@@ -18,14 +18,14 @@ export function meetStart(is) {
 // the island's animals with those that live in view of its strip added (life/creatures.js makes them of this). They are not
 // in data/epic.js, where a haunt also levels the ground and clears the trees round it
 export function withHosts(D) {
-    const M = FREE && MEET[D.key]; if (!M) return D;
+    const M = FREE && MEET[D.key]; if (!M || !M.hosts) return D;
     return { ...D, haunts: { ...D.haunts, hosts: M.hosts.haunt }, herds: [...D.herds, { ...M.hosts.herd, haunts: ["hosts"], stay: true, host: true }] };
 }
 // what the flight is being led to, or null
 export const meeting = () => {
     if (met) return null;
     const M = MEET[isle.D.key];
-    return M ? { say: M.hosts.say, more: "The arrow points to the other herds: fly low to see them." } : { say: REEFS[isle.D.key].lead.say, more: "The arrow points to them: come in low." };
+    return M ? { say: M.hosts ? M.hosts.say : "Herds graze beside the strip and round the crater lake: fly low to see them run.", more: M.hosts ? "The arrow points to the other herds: fly low to see them." : "" } : { say: REEFS[isle.D.key].lead.say, more: "The arrow points to them: come in low." };
 };
 export const meetIsle = () => met ? null : isle.D.key;
 // the nearest of them from p (the home frame), or null when there is nothing (more) to lead to. creatures: the island's

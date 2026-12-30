@@ -1,7 +1,7 @@
 // ---------- where each of a `life` entry's animals is ----------
 // Pure (no three.js): world/wildlife.js draws them, tests/names.test.js counts them.
 // isle: its C, X, Z; L: the entry; each animal: [x, y, z, heading, reach, phase, speed, size] in the frame of the island's X, Z
-import { rng } from "./dmath.js";
+import { dcos, dsin, rng } from "./dmath.js";
 import { woodsAt } from "./epic.js";
 import { landKind } from "./land.js";
 const LA = {};
@@ -11,7 +11,7 @@ export function placeLife(isle, L, seed) {
     // (things that never move: one so far from the one before, or strewn about)
     if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + isle.X, C.ground(x, z) - 0.05, z + isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
-        const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + Math.cos(a) * d, z = L.at[1] + Math.sin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
+        const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
         if (L.move === "flush") {
             reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]);

@@ -71,6 +71,9 @@ const SCENES = {
     // The Blank and its great animals (src/life/): in through the river's mouth; low over the herds at the lake
     "blank-mouth": async () => { const s = __sky; s.clock = 7; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(5600, 210, -1200, 283, "blank"); },
     "blank-herds": async () => { const s = __sky; s.clock = 9.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2100, 150, -1000, 312, "blank"); },
+    // Veilcrown's herds and flocks, from the climb-out of Landfall; -without: the same view with the animals left out
+    "veil-herds": async () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-3550, 90, 480, 174); },
+    "veil-herds-without": async () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-3550, 90, 480, 174); const V = s.epic.EL.views.get("veilcrown"); V.creatures.state = "none"; for (const m of V.group.children) if (/^creature/.test(m.name)) m.visible = false; for (const g of V.life.groups) g.me.geometry.instanceCount = 0; },
     // the dolphins off Home Key, low over them with the islands behind; and the whales off Veilcrown with its shore behind
     "sea-dolphins": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); isle(-880 - 17500 + 260, 45, -800 + 5500 + 260, 315); for (let i = 0; i < 400 && !(s.sealife.cost.drawn > 3); i++) await new Promise(r => setTimeout(r, 50)); },
     "sea-whales": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(8000, 120, 3100, 288); for (let i = 0; i < 400 && !s.sealife.W; i++) await new Promise(r => setTimeout(r, 50)); for (const g of s.sealife.W.groups) if (g.whale) s.sealife.W.rise(g); },

@@ -263,6 +263,31 @@ function helpers() {
         // Veilcrown (src/data/epic.js), everything wanted there made and loaded: a camera of its own at (x, y, z) from the
         // island's middle, y over the sea, looking at (tx, ty, tz), with the aircraft out of sight below it unless
         // `plane`: how far ahead of the camera it flies
+        // Veilcrown's climb out of Landfall, flown (held) as a player flies it, seen by the chase camera `secs` after the brakes
+        // are let go: from the north end of the strip, south, up at 4 m/s
+        async climbout(secs, clock = 10) {
+            await this.isle([-3560, 40, 250], [-3540, 8, 700], { clock });
+            const s = window.__sky, st = s.st, E = s.epic.epicIsle("veilcrown"), rw = E.D.places[0], hd = rw.hdg * Math.PI / 180, dx = Math.sin(hd), dz = -Math.cos(hd), ground = E.C.ground(rw.x, rw.z);
+            s.freeCam = null; document.body.classList.remove("noui"); s.setCam("chase", true); let t = 0;
+            const put = () => {
+                const v = Math.min(30, 3 * t), along = -260 + (t < 10 ? 1.5 * t * t : 150 + 30 * (t - 10)), up = Math.min(80, Math.max(0, t - 9) * 4.5);
+                st.pos.set(E.X + rw.x + dx * along, ground + 1.2 + up, E.Z + rw.z + dz * along); st.q.set(0, Math.sin(-hd / 2), 0, Math.cos(-hd / 2)); st.vel.set(dx * v, up > 0 && up < 80 ? 4.5 : 0, dz * v); st.w.set(0, 0, 0);
+                st.thr = st.rpm = 1; st.parked = false; st.wheels = up > 0 ? 0 : 3; st.airT = up; st.ias = v; st.fuel = 50; s.state = "fly";
+            };
+            s.setCam("chase", true);
+            for (let i = 0; i < secs * 60; i++) { t = i / 60; put(); this.frames(1); if (i % 4 === 0) await new Promise(r => setTimeout(r, 3)); }
+            put(); this.quiet();
+        },
+        // the nearest herd of a kind to (x, z) from the middle of Veilcrown, seen from `far` m off (the eye `up` m over it)
+        async herd(kind, x, z, far, up, { clock = 10, from = 0.6, secs = 6 } = {}) {
+            await this.isle([x + Math.sin(from) * far, -up, z + Math.cos(from) * far], [x, -1.5, z], { clock });
+            const s = window.__sky, W = s.epic.EL.views.get("veilcrown").creatures.W;
+            const H = W.herds.filter(h => h.id === kind).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+            const E = s.epic.epicIsle("veilcrown"), y = Math.max(E.C.ground(H.x, H.z), 0), flat = Math.sqrt(far * far - up * up);
+            await this.isle([H.x + Math.sin(from) * flat, y + up, H.z + Math.cos(from) * flat], [H.x, y + 1.5, H.z], { clock, secs, hold: true });
+            const c = s.freeCam.pos, d = H.all.map(a => Math.hypot(a.x + E.X - c.x, a.y - c.y, a.z + E.Z - c.z)).sort((p, q) => p - q);
+            console.log(`${kind}: ${d.length} of the herd, nearest ${d[0] | 0} m, middle ${d[d.length >> 1] | 0} m`);
+        },
         // one of an island's small animals, from `off` (m)
         async critter(model, i, off, o) {
             const V = () => __sky.epic.EL.views.get(o.key), E = __sky.epic.epicIsle(o.key), L = E.D.life.find(l => l.model === model);
@@ -526,6 +551,15 @@ const SCENES = [
     // the island screen at the start
     { name: "01-menu", run: () => { SH.frames(90); } },
     // on the home strip, engine running, about to roll
+    { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
+    { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
+    { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
+    { name: "303-veil-stags-60m", run: () => SH.herd("stag", -3535, 735, 60, 30, { from: -0.3 }) },
+    { name: "304-veil-stags-150m", run: () => SH.herd("stag", -3535, 735, 150, 55) },
+    { name: "307-veil-giant-150m", run: () => SH.herd("stag", -3600, 1060, 100, 25, { from: 3.0 }) },
+    { name: "308-veil-giant-400m", run: () => SH.herd("stag", -3600, 1060, 400, 90, { from: -1.9 }) },
+    { name: "306-veil-gorge-stags-90m", run: () => SH.herd("stag", -2640, 802, 90, 35, { from: 1.2 }) },
+    { name: "305-veil-buffalo-150m", run: () => SH.herd("buffalo", 950, -120, 150, 55, { from: -2.2 }) },
     { name: "02-runway", run: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); SH.fly(3, { ShiftLeft: true }); } },
     // climbing out over the home island
     { name: "03-climbout", run: () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair"); SH.air({ ahead: 700, alt: 120, kt: 75 }); SH.fly(3); } },
