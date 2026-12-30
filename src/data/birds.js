@@ -35,6 +35,9 @@ const starlings = (ring, up) => ({ model: "starling", move: "murmur", n: 1000, a
 // (white birds standing about the river horses' pools)
 const pool = at => roost("egret", 14, at, 26, [15, 50], { roost: "water", wake: 260, size: 1.4 });
 
+// (a flock just off the end of each strip, beside the way out: it goes up as one takes off)
+const greet = (model, at) => roost(model, 130, at, 45, [25, 90], { roost: [1, 7], y: [12, 50], wake: 430, size: 1.5 });
+
 export const BIRDS = {
     home: [
         skein("pelican", "line", 60, [120, -520], 160, [5, 9], [130, 260], { of: [6, 14], gap: 4.5 }),
@@ -49,6 +52,7 @@ export const BIRDS = {
         escort,
     ],
     veilcrown: [
+        greet("macaw", [-3606, 715]),
         skein("macaw", "v", 70, [-3500, 930], 160, [20, 60], [90, 190], { of: [2, 2], gap: 2.2, speed: 13 }),
         roost("macaw", 120, [-3590, 1050], 110, [30, 110], { roost: [8, 16], size: 1.5 }),
         wheel("macaw", 60, [-2400, 700], 160, [60, 150], [40, 110], { speed: 12 }),
@@ -56,6 +60,7 @@ export const BIRDS = {
         escort,
     ],
     blank: [
+        greet("crane", [3002, -13]),
         skein("crane", "v", 120, [2990, -120], 260, [70, 150], [260, 480], { of: [9, 31], gap: 4, speed: 14 }),
         tower("vulture", 26, [2900, 120], 60, [40, 240], [35, 80], {}),
         tower("vulture", 18, [1800, 900], 60, [60, 280], [35, 80], {}),
@@ -63,12 +68,14 @@ export const BIRDS = {
         escort,
     ],
     choir: [
+        greet("pelican", [1498, -2386]),
         wheel("frigate", 60, [1560, -2470], 220, [50, 160], [50, 130], { speed: 6 }),
         dive("tern", 180, [1450, -2660], 150, [20, 60], { wet: true }),
         skein("pelican", "line", 48, [1500, -2450], 200, [6, 10], [180, 340], { of: [5, 12], gap: 4.5 }),
         escort,
     ],
     emberhorn: [
+        greet("macaw", [-2169, 3073]),
         wheel("frigate", 45, [-1950, 3150], 200, [50, 150], [50, 130], { speed: 6 }),
         skein("pelican", "line", 56, [-2050, 3080], 220, [6, 10], [180, 340], { of: [5, 14], gap: 4.5 }),
         dive("tern", 120, [520, 4400], 200, [20, 60], { wet: true }),
@@ -76,6 +83,7 @@ export const BIRDS = {
         escort,
     ],
     lanternwell: [
+        greet("macaw", [-1126, -2054]),
         skein("macaw", "v", 60, [-1080, -2170], 200, [30, 90], [110, 220], { of: [2, 2], gap: 2.2, speed: 13 }),
         roost("macaw", 110, [-1120, -2300], 100, [30, 110], { roost: [10, 20] }),
         roost("ibis", 160, [-760, -620], 90, [30, 100], { roost: [8, 16] }),
@@ -83,6 +91,7 @@ export const BIRDS = {
         escort,
     ],
     stillwater: [
+        greet("ibis", [2507, 1607]),
         dive("tern", 220, [1990, 1600], 180, [20, 70], { wet: true }),
         dive("tern", 160, [2150, -900], 180, [20, 70], { wet: true }),
         skein("pelican", "line", 80, [2450, 1450], 240, [5, 9], [160, 320], { of: [6, 16], gap: 4.5 }),
@@ -92,12 +101,14 @@ export const BIRDS = {
         escort,
     ],
     palesand: [
+        greet("stork", [-3591, 808]),
         tower("stork", 140, [-3400, 1150], 70, [30, 210], [30, 85], {}),
         skein("stork", "v", 60, [-3500, 900], 250, [50, 120], [220, 400], { of: [7, 19], gap: 4 }),
         tower("vulture", 24, [-2900, 1500], 70, [60, 260], [35, 80], {}),
         escort,
     ],
     skyglass: [
+        greet("crane", [2036, 1187]),
         skein("crane", "v", 180, [2150, 850], 300, [30, 110], [220, 480], { of: [9, 31], gap: 4, speed: 14 }),
         skein("crane", "line", 80, [900, 1500], 400, [60, 160], [300, 500], { of: [8, 20], gap: 4, speed: 13 }),
         roost("crane", 150, [2300, 700], 120, [40, 140], { roost: [0.1, 0.6], size: 1.4 }),
@@ -105,6 +116,7 @@ export const BIRDS = {
         escort,
     ],
     hacklestone: [
+        greet("macaw", [1781, 607]),
         tower("vulture", 30, [1760, 480], 60, [70, 330], [35, 90], {}),
         tower("vulture", 22, [440, -80], 40, [180, 420], [60, 110], {}),
         tower("stork", 90, [1800, 500], 60, [30, 190], [30, 80], {}),
@@ -113,6 +125,7 @@ export const BIRDS = {
         escort,
     ],
     winterhark: [
+        greet("puffin", [-67, 1302]),
         skein("puffin", "line", 260, [-180, 1150], 220, [3, 12], [70, 220], { of: [4, 30], gap: 1.6, speed: 17, size: 1.5 }),
         dive("tern", 120, [-200, 800], 160, [20, 60], { wet: true }),
         { model: "puffin", move: "flush", n: 320, at: [-30, 1150], r: 90, roost: [1, 5], y: [6, 40], ring: [30, 120], speed: 15, wake: 380, size: 1.5 },
@@ -120,6 +133,7 @@ export const BIRDS = {
         escort,
     ],
     highshade: [
+        greet("ibis", [-2589, 3032]),
         tower("stork", 120, [-2350, 3150], 70, [40, 220], [30, 90], {}),
         tower("vulture", 36, [-2150, 2850], 80, [80, 320], [40, 100], {}),
         skein("stork", "v", 70, [-2300, 3100], 300, [40, 110], [220, 420], { of: [7, 21], gap: 4 }),

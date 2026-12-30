@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Birds of colour and habit, part 1 (30 December 2026)
+
+- Macaws, pelicans in lines, scarlet ibises, frigatebirds, diving terns, storks and vultures circling in warm air, puffins, cranes in skeins, egrets by the river horses, an albatross that glides beside the aircraft and a starling cloud over Home Key at dusk (`src/data/birds.js`). A flock goes up off the end of every strip.
+
 ## Lanternwell's fall (30 December 2026, version 131)
 
 - The fall drops free down the well and breaks into mist, in place of a hard white line.
