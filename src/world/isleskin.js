@@ -48,7 +48,13 @@ export function skin(m, V, solid = false) {
         const r1 = sin(run.div(4.6).add(wob)).mul(0.055).mul(near(900)), r2 = sin(run.div(0.19).add(wob.mul(3.1))).mul(0.14).mul(near(70)), r = r1.add(r2).mul(silt.oneMinus());
         const wet = max(smoothstep(0.15, 0.7, silt), smoothstep(1.1, 0.3, y));
         put(sand.mul(mix(float(1), float(0.66), wet)).mul(r.mul(-1.2).add(1)), dry.mul(green.oneMinus()), mix(float(0.92), float(0.55), wet), solid ? null : bump(r.mul(d.x), r.mul(d.y)));
-        if (solid) m.colorNode = vec4(mix(C("#8d7a66"), C("#5f5043"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))).mul(shade), 1);
+        // old wood, bleached and silvered by the sun, its grain along it; the sand all round throws light back up into it (without
+        // that and with the ground's shade laid on it once more it was a black hole against the dunes)
+        if (solid) {
+            const grain = texture(noiseTex, vec2(P.x.add(P.y).div(9.3), y.div(0.55))).g.mul(0.65).add(n(1.3).mul(0.35)), wood = mix(mix(C("#8a7358"), C("#c9b79a"), smoothstep(0.3, 0.7, grain)), C("#5a4330"), smoothstep(0.55, 0.75, n(6.7, "g", 0.3)).mul(0.6));
+            m.colorNode = vec4(wood, 1); m.roughnessNode = float(0.9);
+            m.emissiveNode = wood.mul(vec3(0.3, 0.23, 0.15)).mul(U.night.oneMinus());
+        }
     }
 
     if (K.kind === "salt") {
