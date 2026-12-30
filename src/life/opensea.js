@@ -126,5 +126,7 @@ export function shiftSeaLife(A, F, turn) {
     const V = SEALIFE.V; if (!V) return; const I = V.isle, X = I.X, Z = I.Z, m = mapPoint(A, F, X, Z); I.X = Math.round(m.x); I.Z = Math.round(m.z);
     if (SEALIFE.W) SEALIFE.W.move((x, z) => { const p = mapPoint(A, F, x + X, z + Z); return { x: p.x - I.X, z: p.z - I.Z }; }, turn);
 }
+// the sea's bottom and its surface at (x, z), for what else lives in it (flyfishview.js)
+export { bottom as seaBottom, wave as seaWave };
 // the animal met at (x, y, z) of the frame, within r metres (tick.js)
 export function seaLifeAt(x, y, z, r) { const V = SEALIFE.V, W = SEALIFE.W; const a = V && W && W.groups.length ? W.hit(x - V.isle.X, y, z - V.isle.Z, r) : null; return a ? { a, k: a.k, wx: a.x + V.isle.X, wz: a.z + V.isle.Z } : null; }

@@ -73,6 +73,13 @@ async function reefTest(check) {
         for (let i = 0; i < 20 * 20; i++) R.step(DT, { x: 1994 + (i % 200) - 100, y: 4, z: 1543 });
         check("a low pass moves the mantas over but does not send them away", before > 10 && near() > before * 0.8, `${before} by the strip before, ${near()} after`);
     }
+    // the hammerheads: a great school near the strip, all going one way round, deep enough to clear the sand
+    {
+        const R = make(false), H = R.kinds.hammerhead; for (let i = 0; i < 20 * 90; i++) R.step(DT, null);
+        const c = R.groups.find(g => g.kind === "hammerhead"), round = H.filter(a => Math.sign(Math.sin(a.hd - Math.atan2(a.x - c.ring.x, a.z - c.ring.z))) === Math.sign(Math.sin(H[0].hd - Math.atan2(H[0].x - c.ring.x, H[0].z - c.ring.z)))).length;
+        const under = H.filter(a => a.y < -0.3 && a.y > ground(a.x, a.z) + 0.3).length, near = H.filter(a => Math.hypot(a.x - c.ring.x, a.z - c.ring.z) < 140).length;
+        check("the hammerheads mill round one way, off the sand", H.length >= 40 && round >= H.length * 0.95 && under >= H.length * 0.9 && near === H.length, `${H.length} of them: ${round} the same way, ${under} between sand and air`);
+    }
     // the two new things to find, and the bonus paid once
     {
         const S = await mod("src/save.js"), FI = await mod("src/finds.js");

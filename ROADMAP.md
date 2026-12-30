@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Mouths, shade and runway lights (30 December 2026)
+
+- **River mouths** were a straight tongue between two walls into the sea. The banks now end at the shore, a bar of sand lies across one side and the water widens and fades into the sea. One rule for every island; the sea floor there moved (`determinism.json`).
+- **Cloud shadows** have softer edges and are mild and blue on white salt, sand and snow.
+- **Pale boxes** round the runway lights and glows are gone.
+- For the headset game: the mouths' rule (`compile` in `src/world/epic.js`).
+
 ## Where it stands
 
 Much of the "next level" list is already in the game:
@@ -20,6 +27,21 @@ Much of the "next level" list is already in the game:
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
+
+## Each strip in its own ground (30 December 2026)
+
+- **The unpaved strips of the big islands** are laid in what they lie on: black ash on Emberhorn, packed snow and gravel on Winterhark, red earth on Highshade, coral sand on Stillwater, pale sand, salt crust, stone or worn grass elsewhere. Two ruts where the wheels run, wider and darker where they touch down, and edges that fray into the ground round them (`world/stripskin.js`, numbers in `data/isleview.js` `runway`).
+- Mended on the way: the strips that had been coloured from the ground round them came out washed out, because the colour was taken as linear with three's colour management off.
+
+## Hammerheads and flying fish (30 December 2026)
+
+Version 111.
+
+- **A school of 64 hammerheads** (half as many on Low) mills round over pale sand 900 m from Stillwater's strip, larger than life, readable from 60 m and above.
+- **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
+- **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
+- Stillwater's strip keeps its own colour when the airfield models arrive (it turned brown).
+
 
 ## Waterfalls (30 December 2026)
 

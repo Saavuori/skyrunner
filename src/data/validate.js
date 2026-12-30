@@ -33,6 +33,7 @@ import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
 import * as reeflife from "./reeflife.js";
+import * as flyfish from "./flyfish.js";
 import * as sightshapes from "./sightshapes.js";
 import * as wear from "./wear.js";
 import * as graphics from "./graphics.js";
@@ -43,7 +44,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, reeflife };
+export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, reeflife, flyfish };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -1027,12 +1028,20 @@ export function validateContent(C = CONTENT) {
             const I = C.epic.ISLES.find(e => e.key === key), w = `reeflife.${key}`; if (!I) { bad(w, "is not an island"); continue; }
             const at = (q, v) => { if (!(Array.isArray(v) && v.length === 2 && Math.hypot(v[0], v[1]) < I.R)) bad(q, "must be a place on the island, [x, z]"); };
             const counts = (q, n) => { if (!(Array.isArray(n) && n.length === 2 && n.every(Number.isInteger) && n[0] >= 1 && n[1] >= 0 && n[1] <= n[0] && n[0] <= 400)) bad(`${q}.n`, "two whole numbers, the lower tier's no more"); };
-            for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hauled"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
+            for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hauled", "hammerhead"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
             (R.shark || []).forEach((g, i) => { const q = `${w}.shark[${i}]`; counts(q, g.n); num(`${q}.r`, g.r, 1500, I.R); if (!(g.to > g.from)) bad(q, "an arc from one bearing to a greater"); });
-            (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : R.fish[g.shoal])) bad(q, "flies over a train or a shoal of the island's"); });
+            (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : g.hammer !== undefined ? (R.hammerhead || [])[g.hammer] : R.fish[g.shoal])) bad(q, "flies over a school, a train or a shoal of the island's"); });
             const T = R.tracks; if (T) { at(`${w}.tracks`, T.at); num(`${w}.tracks.r`, T.r, 10, 300); int(`${w}.tracks.n`, T.n, 1, 20); }
             str(`${w}.lead.name`, R.lead.name); str(`${w}.lead.say`, R.lead.say); num(`${w}.lead.near`, R.lead.near, 50, 600);
         }
+    }
+
+    // the flying fish (src/life/flyfish.js): when they come, and how they fly
+    {
+        const F = C.flyfish.FLYFISH, two = (k, lo, hi) => { const v = F[k]; if (!(Array.isArray(v) && v.length === 2 && v[0] >= lo && v[1] >= v[0] && v[1] <= hi)) bad(`flyfish.${k}`, `two numbers from ${lo} to ${hi}, the smaller first`); };
+        num("flyfish.low", F.low, 2, 60); num("flyfish.fast", F.fast, 5, 100); num("flyfish.deep", F.deep, 1, 200); num("flyfish.first", F.first, 0, 30); str("flyfish.name", F.name);
+        two("every", 0.5, 120); two("n", 1, 100); two("lead", 0.2, 8); two("side", 3, 200); two("speed", 5, 60); two("height", 0.2, 10); two("air", 0.5, 30); two("size", 0.1, 3);
+        int("flyfish.most.high", F.most.high, 1, 500); int("flyfish.most.balanced", F.most.balanced, 1, F.most.high);
     }
 
     // how a crash looks: shares between 0 and 1, seconds and metres in their order, a number of puffs for both tables
@@ -1163,6 +1172,10 @@ export function validateContent(C = CONTENT) {
         const w = `isleview.${k}`; if (!C.epic.ISLES.some(e => e.key === k)) bad(w, "is not an island");
         if (v.ground && !["dune", "salt", "ash", "ice", "dry"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
         if (v.strip && !(v.strip.length === 3 && v.strip.every(c => c >= 0 && c <= 255))) bad(`${w}.strip`, "must be three numbers from 0 to 255");
+        if (v.runway) {
+            for (const c of ["base", "patch", "stone", "rut"]) if (!/^#[0-9a-f]{6}$/i.test(v.runway[c])) bad(`${w}.runway.${c}`, "must be a colour");
+            num(`${w}.runway.stones`, v.runway.stones, 0, 1);
+        }
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
         for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }
     }
