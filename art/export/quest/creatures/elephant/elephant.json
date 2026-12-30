@@ -55,7 +55,7 @@
  ],
  "material": "creatures.Plain",
  "atlas": "plain",
- "bones": 30,
+ "bones": 32,
  "bone_names": [
   "root",
   "hips",
@@ -67,6 +67,8 @@
   "neck2",
   "head",
   "jaw",
+  "ear_L",
+  "ear_R",
   "tail1",
   "tail2",
   "thigh_L",
@@ -99,7 +101,7 @@
    "node": "elephant_LOD0",
    "herd_node": null,
    "triangles": 7672,
-   "vertices": 4422,
+   "vertices": 4446,
    "to_m": 40
   },
   {
@@ -107,15 +109,15 @@
    "node": "elephant_LOD1",
    "herd_node": "elephant_herd_LOD1",
    "triangles": 2170,
-   "vertices": 1355,
+   "vertices": 1357,
    "to_m": 120
   },
   {
    "lod": 2,
    "node": "elephant_LOD2",
    "herd_node": "elephant_herd_LOD2",
-   "triangles": 616,
-   "vertices": 472,
+   "triangles": 614,
+   "vertices": 464,
    "to_m": 380
   },
   {
@@ -123,7 +125,7 @@
    "node": null,
    "herd_node": "elephant_herd_LOD3",
    "triangles": 180,
-   "vertices": 198,
+   "vertices": 183,
    "to_m": 2400
   }
  ],
@@ -165,7 +167,7 @@
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": -0.002
+    "lowest": 0.0
    }
   },
   {
@@ -212,20 +214,20 @@
   }
  ],
  "bone_texture": {
-  "width": 60,
+  "width": 64,
   "height": 539,
   "format": "RGBA32F, little endian, row 0 first",
-  "bytes": 517440
+  "bytes": 551936
  },
  "bounds_gltf": {
   "min": [
-   -2.089,
+   -1.092,
    0.0,
-   -2.616
+   -2.617
   ],
   "max": [
-   2.089,
-   4.267,
+   1.092,
+   4.074,
    4.18
   ]
  },

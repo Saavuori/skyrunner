@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 18,
-      "size": 188719
+      "version": 19,
+      "size": 188742
     },
     {
       "id": "creature.duckbill",
@@ -4989,8 +4989,8 @@
       "path": "creatures/river_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 28892
+      "version": 2,
+      "size": 32400
     },
     {
       "id": "creature.tex.river_normal",
@@ -5007,16 +5007,16 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 7392
+      "version": 2,
+      "size": 9830
     },
     {
       "id": "creature.tex.plain_color",
       "path": "creatures/plain_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 3,
-      "size": 160320
+      "version": 4,
+      "size": 170314
     },
     {
       "id": "creature.tex.plain_normal",
@@ -5024,8 +5024,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 3,
-      "size": 237486
+      "version": 4,
+      "size": 236662
     },
     {
       "id": "creature.tex.plain_orm",
@@ -5033,8 +5033,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 3,
-      "size": 23628
+      "version": 4,
+      "size": 24356
     },
     {
       "id": "creature.tortoise",
@@ -5185,24 +5185,24 @@
       "path": "creatures/elephant.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 284836
+      "version": 3,
+      "size": 296112
     },
     {
       "id": "creature.elephant.herd",
       "path": "creatures/elephant_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 118788
+      "version": 3,
+      "size": 117748
     },
     {
       "id": "creature.elephant.bones",
       "path": "creatures/elephant_bones.bin",
       "kind": "binary",
       "lazy": true,
-      "version": 2,
-      "size": 517440
+      "version": 3,
+      "size": 551936
     },
     {
       "id": "creature.giraffe",
