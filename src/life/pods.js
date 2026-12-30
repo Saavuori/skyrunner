@@ -63,7 +63,7 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
         const R = rng(h.seed ^ 0x5ea11fe), g = { id: h.id, species: h.species, k, R, home: { x: h.x, z: h.z }, x: h.x, z: h.z, hd: R() * TAU, all: [], whale, patrol: h.patrol || null, way: 0, lureT: 0, show: 4, state: "roam", t: 0, tired: 0, leapT: lerp(K.dolphin.leap.every, R()), callT: 2 + R() * 6, to: null, warned: 0 };
         const small = h.calf && n > 1 ? n - 1 : -1;
         for (let i = 0; i < n; i++) {
-            const a = left[i], young = i === small, r = k.herd.spacing_m; Object.assign(a, { group: g, R: rng((h.seed + i * 7919) | 0), i, gone: false, young, mother: null, shot: null, done: false, last: null, fade: 1, roll: 0, pitch: 0, turn: 0, deep: 0, peek: 0, peekT: 0, want: 0, flee: 0, v: k.speeds.swim, next: 1 + R() * 14, breaths: 0 });
+            const a = left[i], young = i === small, r = k.herd.spacing_m; Object.assign(a, { group: g, R: rng((h.seed + i * 7919) | 0), i, gone: false, young, mother: null, shot: null, after: 0, done: false, last: null, fade: 1, roll: 0, pitch: 0, turn: 0, deep: 0, peek: 0, peekT: 0, want: 0, flee: 0, v: k.speeds.swim, next: 1 + R() * 14, breaths: 0 });
             a.size = (young ? (whale ? 0.42 : 0.62) : 0.9 + a.R() * 0.18) * (a.k.ways.scale || 1); a.tone = 0.92 + a.R() * 0.16; a.lag = a.R();
             const s = slotOf(g, a); a.x = g.x + s.x; a.z = g.z + s.z; a.hd = g.hd; a.clip = a.k.clip.swim; a.frame = a.R() * a.clip.frames; a.sea = C.wave(a.x, a.z); a.herd.state = "water"; g.all.push(a);
             if (whale) { a.phase = "down"; a.deep = a.want = K[h.species].depth; }
@@ -125,11 +125,11 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
     // towards (tx, tz), at speed v: a turn no tighter than its own, and away from water too shallow for it
     function swim(a, tx, tz, v, dt) {
         const k = a.k, rad = k.turn_radius_m * a.size * (a.v > k.speeds.swim * 1.6 ? 1.6 : 1), most = Math.max(0.5, a.v) / rad * dt * (a.shot ? 0.25 : 1);
-        a.v += clamp(v - a.v, -dt * k.speeds.swim * 0.7, dt * k.speeds.swim * 0.9);
+        a.v += air(a) ? clamp(v - a.v, -dt * 8, dt * 8) : clamp(v - a.v, -dt * k.speeds.swim * 0.7, dt * k.speeds.swim * 0.9);
         let want = air(a) ? 0 : wrap(Math.atan2(tx - a.x, tz - a.z) - a.hd);      // (a leap holds its line)
         // the bottom ahead: turn to the deeper side in time
         const s = Math.sin(a.hd), c = Math.cos(a.hd), ahead = Math.max(3 * a.k.length_m, a.v * 3), fl = k.ways.floor;
-        if (C.ground(a.x + s * ahead, a.z + c * ahead) > -fl) { const q = h => C.ground(a.x + Math.sin(a.hd + h) * ahead, a.z + Math.cos(a.hd + h) * ahead), l = Math.min(q(0.9), q(1.7)), r = Math.min(q(-0.9), q(-1.7)); want = l < r ? 1.8 : -1.8; a.v = Math.min(a.v, Math.max(1, v * 0.7)); }
+        if (!air(a) && C.ground(a.x + s * ahead, a.z + c * ahead) > -fl) { const q = h => C.ground(a.x + Math.sin(a.hd + h) * ahead, a.z + Math.cos(a.hd + h) * ahead), l = Math.min(q(0.9), q(1.7)), r = Math.min(q(-0.9), q(-1.7)); want = l < r ? 1.8 : -1.8; a.v = Math.min(a.v, Math.max(1, v * 0.7)); }
         // (a body in water: it takes a moment to begin a turn and to end one, or a crowd's pushing would shake its head)
         a.turn += (clamp(want * dt * 3, -most, most) / Math.max(dt, 1e-4) - a.turn) * Math.min(1, dt * 5); const turn = a.turn * dt; a.hd = wrap(a.hd + turn);
         a.roll += (clamp(-turn / Math.max(dt, 1e-4) * 0.35, -0.4, 0.4) - a.roll) * Math.min(1, dt * 2);
@@ -246,12 +246,14 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
             }
             if (aside) { const h = Math.atan2(P.vx, P.vz), s = Math.sin(h), c = Math.cos(h), side = (a.x - P.x) * c - (a.z - P.z) * s >= 0 ? 1 : -1; x = a.x + c * side * 30; z = a.z - s * side * 30; vv = sp.fast * 1.3; }
             // ----- what it does -----
-            if (a.shot && a.done) { if (a.shot === "surface" || air(a)) a.next = lerp(K.dolphin.breath, a.R()) * (a.young ? 0.6 : 1) * (g.state === "visit" ? 0.8 : 1); a.shot = null; }
+            if (a.shot && a.done) { if (a.shot === "surface" || air(a)) a.next = lerp(K.dolphin.breath, a.R()) * (a.young ? 0.6 : 1) * (g.state === "visit" ? 0.8 : 1); if (air(a)) { a.pace = a.clip.speed_mps; a.after = 3; } a.shot = null; }
             // (the one that looks at the pilot stands in the water with its head out for some seconds, and turns to him)
             if (a.peekT > 0) { a.peekT -= dt; if (a !== g.guest || a.flee > 0) a.peekT = 0; }
             if (a.peekT > 0 || a.peek > 0) { a.peek = clamp((a.peek || 0) + (a.peekT > 0 ? dt : -dt) * 0.8, 0, 1); if (!(a.peek > 0) && a === g.guest) g.guest = null; }
             const c = a.shot ? a.clip.speed_mps : 0;
-            swim(a, x, z, a.peek > 0 ? 0.25 : a.shot ? Math.max(c * 0.8, Math.min(vv, c * 1.3)) : vv, dt);
+            // (out of a leap it goes on at the speed it leapt with, for a while)
+            if (!a.shot && a.after > 0) { a.after -= dt; vv = Math.max(vv, a.pace); }
+            swim(a, x, z, a.peek > 0 ? 0.25 : air(a) ? c : a.shot ? Math.max(c * 0.8, Math.min(vv, c * 1.3)) : vv, dt);
             if (a.peek > 0 && P) a.hd = wrap(a.hd + clamp(wrap(Math.atan2(P.x - a.x, P.z - a.z) - a.hd), -0.9 * dt, 0.9 * dt));
             offHull(a);
             if (!a.shot) {
@@ -261,8 +263,9 @@ export function makePods(art, C, { max = SEA_LIFE.tiers.high } = {}) {
                 if (hull < 2.6 && water > 4) a.want = Math.max(a.want, 1.2);
                 if (!a.flee && !(a.peek > 0) && a.deep < 0.12 && hull > 2.6) {
                     // leaps want deep water, room, and nothing coming
-                    const clear = water > 6 && !(danger && passes(P, a.x, a.z).d < 26) && !run && leapClear(a);
-                    if (leap > 0 && clear && !a.young && a.v > 2) { leap = 0; g.leaps--; g.nextLeap = 0.25 + 1.6 * a.R(); a.next = 6; shot(a, a.v > 5 ? "leap_low" : a.R() < 0.3 ? "leap_turn" : "leap"); }
+                    // (and it goes the way the school goes, with deep water where it will come down)
+                    const clear = water > 6 && Math.abs(wrap(a.hd - g.hd)) < 0.4 && C.ground(a.x + Math.sin(a.hd) * 14, a.z + Math.cos(a.hd) * 14) < -6 && !(danger && passes(P, a.x, a.z).d < 26) && !run && leapClear(a);
+                    if (leap > 0 && clear && !a.young && a.v > 2.1) { leap = 0; g.leaps--; g.nextLeap = 0.45 + 0.7 * a.R(); a.next = 6; const u = a.R(); shot(a, u < 0.2 ? "leap_low" : u > 0.9 ? "leap_turn" : "leap"); }
                     else if (g.state === "visit" && danger && clear && a.v > 3 && Math.hypot(P.x - a.x, P.z - a.z) < 170 && g.all.filter(air).length < 3 && a.R() < dt * 0.5) shot(a, a.R() < 0.5 ? "leap" : "leap_low");
                     else if (wantsUp && shown && busy < Math.max(2, Math.ceil(g.all.length / 3))) shot(a, "surface");
                 }
