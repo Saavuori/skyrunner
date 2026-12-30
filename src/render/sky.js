@@ -286,10 +286,18 @@ export function bakeEnv() {
     pmrem ||= new THREE.PMREMGenerator(renderer);
     baked = pmrem.fromScene(envScene, 0.02, 0.1, 100, { renderTarget: baked });
     scene.environment = baked.texture;
-    // (paint, glass and metal mirror the sky in its own colour: greyed, as the shade's light is, red paint and a canopy
-    // showed a dull sky. Into the same picture every time, from Medium up)
-    if (draw().clouds) { const k = uNeutral.value; uNeutral.value = 0; mirrored = pmrem.fromScene(envScene, 0.02, 0.1, 100, { renderTarget: mirrored }); uNeutral.value = k; mirrorEnv = mirrored.texture; }
+    bakeMirror();
 }
+// paint, glass and metal mirror the sky in its own colour (greyed, as the shade's light is, red paint and a canopy showed
+// a dull sky); in the hangar, its room. Into the same picture every time, from Medium up
+let mirrorOf = null;
+function bakeMirror() {
+    if (!draw().clouds && !mirrorEnv) return;
+    const k = uNeutral.value; uNeutral.value = 0;
+    mirrored = pmrem.fromScene(mirrorOf || envScene, mirrorOf ? 0.03 : 0.02, 0.1, 100, { renderTarget: mirrored });
+    uNeutral.value = k; mirrorEnv = mirrored.texture;
+}
+export function mirrorRoom(room) { mirrorOf = room; bakeMirror(); }
 // gives painted, glazed and metal things the sky in its own colour to mirror
 export function mirrors(list) { if (mirrorEnv) for (const m of list) if (m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial) m.envMap = mirrorEnv; return list; }
 // a first sky (fair, the start's sun) so the dome and the baked light have one before world/daytime.js sets the clock's

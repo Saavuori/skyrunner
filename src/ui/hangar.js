@@ -4,7 +4,7 @@ import { LIGHT_UNIT, camera, canvas, canvasTex, glowTex, lin, phys, renderer, sc
 import { PM, discMat, plane } from "../plane/model.js";
 import { REST, poseAircraft, showCockpit } from "../plane/aircraft.js";
 import { drawFrame } from "../render/post.js";
-import { OUT } from "../render/sky.js";
+import { OUT, mirrorRoom } from "../render/sky.js";
 import { dressPlane, dressed } from "../plane/upgrades.js";
 import { save, spanOf } from "../progress.js";
 import { frameOf } from "../plane/frame.js";
@@ -19,9 +19,10 @@ const hs = new THREE.Scene();
 OUT.scenes.push(hs);
 hs.background = lin("#15191d");
 const HG = { R: 16, L: 40, yaw: Math.PI - 0.45 };
+const room = new THREE.Scene();
 {
     // reflections: a dim room with bright lamps overhead and daylight through the door
-    const room = new THREE.Scene(), add = (geo, rgb, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), side: THREE.DoubleSide })); m.position.set(x, y, z); room.add(m); return m; };
+    const add = (geo, rgb, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), side: THREE.DoubleSide })); m.position.set(x, y, z); room.add(m); return m; };
     add(new THREE.BoxGeometry(34, 14, 40), [0.1, 0.105, 0.11], 0, 5, 0);
     for (const z of [-8, 0, 8]) add(new THREE.PlaneGeometry(5, 1.4), [7, 6.5, 5.8], 0, 10.5, z).rotation.x = Math.PI / 2;
     add(new THREE.PlaneGeometry(22, 8.5), [3.2, 3.6, 4.2], 0, 3.2, 19.8);
@@ -168,7 +169,7 @@ let wantFold = 0, foldT = 0;
 export const folding = () => wantFold > 0.5;
 export function foldWings(on) { wantFold = on ? 1 : 0; }
 export function enterHangar() {
-    hs.add(plane);
+    hs.add(plane); mirrorRoom(room);
     plane.position.set(0, Math.max(1.45, -(frameOf(save.plane).tyre || 0)), 0); plane.rotation.set(0, HG.yaw, 0); plane.updateMatrixWorld(true);
     // the parts at rest, the propeller still
     discMat.opacity = 0; wantFold = foldT = REST.fold = 0; poseAircraft(REST, 0); showCockpit(false);
@@ -177,7 +178,7 @@ export function enterHangar() {
     focusPoint(null, orbit.tgt);
 }
 export function leaveHangar() {
-    scene.add(plane); wantFold = foldT = REST.fold = 0;
+    mirrorRoom(null); scene.add(plane); wantFold = foldT = REST.fold = 0;
     focus = null; preview = false; dressPlane();
     camera.clearViewOffset(); projKey = ""; setViewW(0); fitView();
 }

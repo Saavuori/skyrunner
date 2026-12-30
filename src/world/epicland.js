@@ -152,15 +152,16 @@ export function islandUniforms(isle) {
     return { guano: isle.D.guano || null, at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !!isle.D.reef, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
-// how much of its light a point keeps: the mountains' shadow and how open its sky is
 // the ground's share of the light (l: the island's light picture, r: where the mountains keep the sun off, g: how open
 // the sky is): the first takes from the sun's light alone and the second from the sky's, so that hill shade stays lit by
 // the whole sky (painted into the colour it dimmed both, and inside the shadows' reach the sun's was taken twice)
 export function hillShade(m, U, l, own = null) {
     const open = mix(float(0.62), float(1), l.g);
     m.aoNode = own ? own.mul(open) : open;
-    m.contextNode = builtinShadowContext(mix(U.shade.sub(0.35).max(0), float(1), l.r), sun);
+    m.hill = mix(U.shade.sub(0.35).max(0), float(1), l.r);   // (kept for the caves, which let go of it deep inside)
+    m.contextNode = builtinShadowContext(m.hill, sun);
 }
+// for small things, which take it painted into their colour: how much of its light a point keeps (the mountains' shadow and how open its sky is)
 export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade.mul(0.5).add(0.5), float(1), l.r).mul(mix(float(0.62), float(1), l.g)); };
 const PAL = Object.fromEntries(Object.entries({ grass: "#5d7a35", grass2: "#43602a", fern: "#38561f", moss: "#5a6b2f", canopy: "#2f4c1d", canopy2: "#4c6d2b", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438", straw: "#948a4c" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
 const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
