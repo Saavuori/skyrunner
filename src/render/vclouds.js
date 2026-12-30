@@ -21,7 +21,7 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
 // (div: the march's pixels are a `div`th of the screen's each way, and more on a wide screen, held to about `wide`
 // across: what they cost goes with their number, and the temporal pass gathers the detail back)
-export const VC = { steps: 180, light: 3, div: 2, wide: 860, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
+export const VC = { steps: 180, light: 3, div: 2, wide: 1100, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -225,12 +225,12 @@ class CloudsNode extends THREE.Node {
                             // evening and morning (uWarm): the sunward side and the thin edges burn gold, the undersides
                             // catch rose and coral from the low sun, and the shade is violet with light in it
                             const low = CL.uWarm, under = clamp(h.mul(1.4), 0, 1).oneMinus(), toSun = pow(max(cosT, 0), 4);
-                            const gold = sunC.mul(exp(od.mul(-0.35))).mul(low).mul(toSun.mul(1.3).add(0.25));
-                            const rose = mix(sunC, vec3(1.0, 0.33, 0.3).mul(dot(sunC, vec3(0.45, 0.4, 0.15))), 0.65).mul(low).mul(under).mul(exp(od.mul(-0.2))).mul(0.75);
-                            const violet = mix(vec3(1), vec3(1.15, 0.95, 1.3), low).mul(low.mul(0.7).add(1));
-                            const Lc0 = sunL.mul(low.mul(1.1).add(1)).add(amb.mul(violet)).add(gold).add(rose);
+                            const gold = sunC.mul(exp(od.mul(-0.35))).mul(low).mul(toSun.mul(1.1).add(0.05));
+                            const rose = mix(sunC, vec3(1.0, 0.33, 0.3).mul(dot(sunC, vec3(0.45, 0.4, 0.15))), 0.65).mul(low).mul(under).mul(exp(od.mul(-0.7))).mul(0.45);
+                            const violet = mix(vec3(1), vec3(1.02, 0.9, 1.18), low);
+                            const Lc0 = sunL.mul(low.mul(0.3).add(1)).add(amb.mul(violet)).add(gold).add(rose);
                             // (never a black lump against the evening sky: at least a good part of the sky's own light behind)
-                            const Lc = max(Lc0, haze.mul(low.mul(0.45)));
+                            const Lc = max(Lc0, haze.mul(low.mul(0.3)));
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
