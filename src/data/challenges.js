@@ -12,7 +12,7 @@
 //   wx       { kind (data/weather.js), seed }; wind: { from (degrees), spd (m/s) }; clock: the hour
 //   limit    the run ends after this many seconds
 //   start    speed (m/s), throttle and flaps (notches) the run begins with, flying, trimmed to hold that speed
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const MEDALS = { bronze: 400, silver: 700, gold: 900 };
 export const MAX = 1000;
@@ -55,15 +55,18 @@ export const CHALLENGES = [
         time: [41, 68], miss: 4, each: 40,
     },
     {
-        id: "skim", v: 1, kind: "skim", name: "Sea skimmer", brief: "Stay below 8 m. Through the buoy pairs below 3 m doubles it.", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
+        id: "skim", v: 2, kind: "skim", name: "Sea skimmer", brief: "Keep your wheels on the water. Hold her deep for the star.", tag: "Ski the reef on your wheels: long and steady.", place: "Stillwater's reef",
         isle: "stillwater", ac: "runner", wx: { kind: "calm", seed: 37 }, wind: { from: 300, spd: 1.2 }, clock: 12, limit: 80,
         // the line to follow: smoothed through these points; wide: how far off it still counts (m); under: how low the
-        // wheels must be to score (m above the water)
+        // wheels must be to count at all (m above the water)
         line: [[-2650, -1420], [-2500, -1760], [-2220, -1970], [-2010, -2220]], wide: 25, under: 8,
         start: { back: 200, y: 18, speed: 34, throttle: 0.55 },
-        // points per metre along the line: base × (1 + height × how low under `under`), × a multiplier that grows from 1 to
-        // `mult` over `grow` metres flown under it; a wheel in the water costs `wet` points and the multiplier
-        rate: { base: 0.076, height: 3, mult: 4, grow: 400 }, wet: 40,
+        // points per metre along the line with the wheels on the water: base, × a multiplier that grows from 1 to `mult` over
+        // `grow` metres skied without leaving it (off it for longer than `gap` s it starts again); flown low without touching,
+        // only `low` of the base
+        rate: { base: 0.24, mult: 3, grow: 350, gap: 0.6, low: 0.25 },
+        // the bold: the tyres at least `from` m deep for `for` m without a break earns a star and `bonus` points
+        deep: { from: 0.075, for: 80, bonus: 100 },
         // the narrows: pairs of buoys `at` m along the line, `w` m to each side of it. Between them with the wheels below `under`
         // doubles what is scored for the next `for` m
         narrows: { at: [300, 580, 860], w: 8, under: 3, for: 160 },

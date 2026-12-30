@@ -6,7 +6,7 @@
 //
 // A step: { t: seconds since the start, dt: the step, p: { x, y, z } now, prev: before it, vel, fwd: the way the nose
 // points (x, z), wheels: how many are down, impact: the hardest sink onto them lately (m/s), drift: the sideways slide as
-// they met (m/s), h: the lowest wheel's height over the water (m), Infinity over land }
+// they met (m/s), h: the lowest wheel's height over the water (m), Infinity over land, wade: how deep the wheels are in it (m) }
 //
 // A result: { points, medal, measure: the thing done in its own words ("4 m from the line"), parts: [{ label, points (or
 // null), of }], note }
@@ -160,14 +160,13 @@ function gates(G) {
 
 // ---------- sea skimmer ----------
 function skim(G) {
-    const C = G.C, L = G.line, R = C.rate;
-    let pts = 0, far = 0, run = 0, low = 0, best = 1, touches = 0, lost = 0, wet = false, i = 1, done = null, mult = 1, scoring = false, boost = 0, passed = 0;
+    const C = G.C, L = G.line, R = C.rate, D = C.deep;
+    let pts = 0, far = 0, run = 0, longest = 0, skied = 0, off = 0, deepRun = 0, star = false, i = 1, done = null, mult = 1, scoring = false, boost = 0, passed = 0;
     const N = C.narrows, through = [];
-    const finish = note => done = result(pts, `${metres(low)} under ${C.under} m`, [
-        { label: `${metres(low)} flown low`, points: Math.round(pts) + lost, of: MAX },
-        ...(touches ? [{ label: `${touches} ${touches === 1 ? "splash" : "splashes"}`, points: -lost, of: 0 }] : []),
+    const finish = note => done = result(pts, `${metres(skied)} on the water`, [
+        { label: `${metres(skied)} skied, ${metres(longest)} unbroken`, points: Math.round(pts) - (star ? D.bonus : 0), of: MAX },
         { label: `${passed} of ${N.at.length} narrows`, points: null, of: 0 },
-        ...(best > 1.05 ? [{ label: `best ×${best.toFixed(1)}`, points: null, of: 0 }] : []),
+        ...(star ? [{ label: "★ deep but alive", points: D.bonus, of: D.bonus }] : []),
     ], note);
     // where p is along the line and how far off it, looked for round where it was last
     function where(p) {
@@ -180,29 +179,31 @@ function skim(G) {
         return { s: at, off: Math.sqrt(near) };
     }
     return {
-        get done() { return done; }, get mult() { return mult; }, get far() { return far; }, get scoring() { return scoring; }, get points() { return pts; }, through, get passed() { return passed; },
+        get done() { return done; }, get mult() { return mult; }, get far() { return far; }, get scoring() { return scoring; }, get points() { return pts; }, get star() { return star; }, through, get passed() { return passed; },
         step(s) {
             if (done) return done;
             const q = where(s.p), ds = clamp(q.s - far, 0, 2), was = far;
             far = Math.max(far, q.s);
             // past a pair of buoys: between them and low enough?
             const n = through.length;
-            if (n < N.at.length && was < N.at[n] && far >= N.at[n]) { const ok = q.off <= N.w && s.h > 0.03 && s.h < N.under; through.push(ok); if (ok) { passed++; boost = N.at[n] + N.for; } }
-            const near = q.off <= C.wide && q.s > 0, inWater = s.h <= 0.03;
-            if (inWater && !wet) { touches++; const cost = Math.min(pts, C.wet); pts -= cost; lost += cost; }
-            wet = inWater;
-            scoring = near && !wet && s.h < C.under;
-            if (scoring) {
-                run += ds; low += ds;
-                mult = 1 + (R.mult - 1) * Math.min(1, run / R.grow); best = Math.max(best, mult);
-                pts = Math.min(MAX, pts + ds * R.base * (1 + R.height * (1 - s.h / C.under)) * mult * (far < boost ? 2 : 1));
-            } else { run = 0; mult = 1; }
+            if (n < N.at.length && was < N.at[n] && far >= N.at[n]) { const ok = q.off <= N.w && s.h < N.under; through.push(ok); if (ok) { passed++; boost = N.at[n] + N.for; } }
+            const near = q.off <= C.wide && q.s > 0, deep = s.wade || 0, on = near && deep > 0;
+            // (a skip off the top of a wave does not break the run)
+            if (on) off = 0; else { off += s.dt; deepRun = 0; if (off > R.gap) { run = 0; mult = 1; } }
+            scoring = on || near && s.h < C.under;
+            if (on) {
+                run += ds; skied += ds; longest = Math.max(longest, run);
+                mult = 1 + (R.mult - 1) * Math.min(1, run / R.grow);
+                pts = Math.min(MAX, pts + ds * R.base * mult * (far < boost ? 2 : 1));
+                deepRun = deep >= D.from ? deepRun + ds : 0;
+                if (!star && deepRun >= D.for) { star = true; pts = Math.min(MAX, pts + D.bonus); }
+            } else if (scoring) pts = Math.min(MAX, pts + ds * R.base * R.low);
             if (far >= G.len - 1) finish("");
             else if (s.t > C.limit) finish("Out of time.");
             return done;
         },
-        crash() { return done || finish(wet ? "A wheel dug in. You keep what you had." : "You keep what you had."); },
-        hud() { return { main: `${Math.round(pts)}`, sub: scoring ? `×${mult.toFixed(1)}${far < boost ? " ×2" : ""}` : far >= G.len - 1 ? "" : `Get below ${C.under} m to score` }; },
+        crash() { return done || finish("She went in. You keep what you had."); },
+        hud() { return { main: `${Math.round(pts)}`, sub: scoring ? `${run > 0 ? `×${mult.toFixed(1)}` : "touch the water"}${far < boost ? " ×2" : ""}${star ? " ★" : ""}` : far >= G.len - 1 ? "" : "Get down to the water" }; },
     };
 }
 const KINDS = { spot, gates, skim };

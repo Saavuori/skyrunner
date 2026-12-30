@@ -63,12 +63,14 @@ async function pure(check) {
     }
     {
         const c = D.CHALLENGES.find(q => q.kind === "skim"), G = C.resolve(c, isle(c));
-        const fly = (h, dip = -1, speed = 33, off = 0) => { const r = C.makeRun(G), dt = 1 / 240; let s = -c.start.back, t = 0; while (!r.done) { t += dt; s += speed * dt; const a = C.lineAt(G.line, Math.max(0, Math.min(G.len, s))), p = { x: a.x + a.dx * Math.min(0, s) - a.dz * off, y: h + 1.55, z: a.z + a.dz * Math.min(0, s) + a.dx * off }; r.step({ t, dt, p, prev: p, vel: {}, fwd: {}, h: dip > 0 && s > dip && s < dip + 20 ? 0 : h }); } return r.done; };
-        const low = fly(4), high = fly(6), over = fly(20), dipped = fly(4, 450), slow = fly(4, -1, 26), threaded = fly(2.5), beside = fly(2.5, -1, 33, 12);
-        check("the skimmer counts metres along the line, more the lower, whatever the speed, and a wheel in the water costs", low.points > high.points && high.points > 0 && over.points === 0 && dipped.points < low.points && dipped.parts.some(p => /splash/.test(p.label)) && Math.abs(slow.points - low.points) <= 3,
-            `4 m ${low.points}, 6 m ${high.points}, 20 m ${over.points}, with a splash ${dipped.points}, slower ${slow.points}`);
+        const fly = (h, dip = -1, speed = 33, off = 0, deep = 0.04) => { const r = C.makeRun(G), dt = 1 / 240; let s = -c.start.back, t = 0; while (!r.done) { t += dt; s += speed * dt; const a = C.lineAt(G.line, Math.max(0, Math.min(G.len, s))), p = { x: a.x + a.dx * Math.min(0, s) - a.dz * off, y: h + 1.55, z: a.z + a.dz * Math.min(0, s) + a.dx * off }; r.step({ t, dt, p, prev: p, vel: {}, fwd: {}, h: dip > 0 && s > dip && s < dip + 60 ? 3 : h, wade: h > 0 || dip > 0 && s > dip && s < dip + 60 ? 0 : deep }); } return r.done; };
+        // (h 0: the wheels on the water)
+        const skied = fly(0), lifted = fly(0, 450), low = fly(2.5), high = fly(20), slow = fly(0, -1, 26), bold = fly(0, -1, 33, 0, 0.09);
+        check("the skimmer pays for the wheels on the water along the line, a long unbroken touch most; low flying a little, deep a star", skied.points > lifted.points && lifted.points > low.points && low.points > 0 && high.points === 0 && Math.abs(slow.points - skied.points) <= 3 && bold.points > skied.points && bold.parts.some(p => /deep but alive/.test(p.label)) && !skied.parts.some(p => /deep but alive/.test(p.label)),
+            `skied ${skied.points}, once lifted off ${lifted.points}, 2.5 m up ${low.points}, 20 m ${high.points}, slower ${slow.points}, deep ${bold.points}`);
+        const threaded = fly(0), beside = fly(0, -1, 33, 12), over = fly(4);
         const n = r => +r.parts.find(p => /narrows/.test(p.label)).label.split(" ")[0];
-        check("a pair of buoys passed between and low doubles the points for a while; too high or beside them, nothing", n(threaded) === c.narrows.at.length && n(low) === 0 && n(beside) === 0 && threaded.points > beside.points + 100, `${n(threaded)} threaded ${threaded.points}, beside them ${beside.points}, at 4 m ${n(low)} narrows`);
+        check("a pair of buoys passed between and low doubles the points for a while; too high or beside them, nothing", n(threaded) === c.narrows.at.length && n(over) === 0 && n(beside) === 0 && threaded.points > beside.points + 100, `${n(threaded)} threaded ${threaded.points}, beside them ${beside.points}, at 4 m ${n(over)} narrows`);
     }
     // the board
     {

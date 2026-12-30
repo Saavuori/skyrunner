@@ -1247,7 +1247,7 @@ export function validateContent(C = CONTENT) {
                 if (!Array.isArray(c.line) || c.line.length < 2) bad(`${w}.line`, "a line of two points or more"); else c.line.forEach((p, i) => near(`${w}.line[${i}]`, p));
                 num(`${w}.wide`, c.wide, 5, 200); num(`${w}.under`, c.under, 2, 50); num(`${w}.start.back`, c.start.back, 50, 1000); num(`${w}.start.y`, c.start.y, 3, 100);
                 const N = c.narrows; if (!Array.isArray(N.at) || N.at.some((s, i) => !(s > (i ? N.at[i - 1] : 0)))) bad(`${w}.narrows.at`, "distances along the line, rising"); num(`${w}.narrows.w`, N.w, 6, c.wide); num(`${w}.narrows.under`, N.under, 1.5, c.under); num(`${w}.narrows.for`, N.for, 20, 1000);
-                num(`${w}.rate.base`, c.rate.base, 0.001, 1); num(`${w}.rate.height`, c.rate.height, 0, 10); num(`${w}.rate.mult`, c.rate.mult, 1, 10); num(`${w}.rate.grow`, c.rate.grow, 10, 5000); num(`${w}.wet`, c.wet, 0, MAX);
+                num(`${w}.rate.base`, c.rate.base, 0.001, 1); num(`${w}.rate.low`, c.rate.low, 0, 1); num(`${w}.rate.mult`, c.rate.mult, 1, 10); num(`${w}.rate.grow`, c.rate.grow, 10, 5000); num(`${w}.rate.gap`, c.rate.gap, 0, 5); num(`${w}.deep.from`, c.deep.from, 0.01, 0.4); num(`${w}.deep.for`, c.deep.for, 5, 1000); num(`${w}.deep.bonus`, c.deep.bonus, 0, MAX);
             } else bad(`${w}.kind`, "is not a kind of challenge");
         }
         const R = C.records.RECORDS; unique("records", [...list, ...R].map(c => c.id));
