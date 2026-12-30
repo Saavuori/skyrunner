@@ -65,6 +65,12 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - Flocks over woods flew 14 m over the ground, inside the trees. Each now flies as high as its whole way round asks.
 - White birds keep their light on their shaded side.
 
+## Fly together, step 1: see each other (30 December 2026, version 154)
+
+- Up to 100 players in one sky through a small server of our own (`server/`, `docs/MULTIPLAYER.md`): aircraft, names, distances, dots on the maps, *Start beside*. No collisions, chat or accounts. Off until joined; without it the game plays as before, offline too.
+- For the headset game: nothing now; `src/data/net.js` and the message format if it should join later.
+
+
 ## Coasts (30 December 2026)
 
 - **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
