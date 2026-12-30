@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { uniform } from "./uniforms.js";
-import { SUN } from "./graphics.js";
 import { draw } from "./tier.js";
 
 // (the clouds lean with the wind's shear: m of the map's x, z for each m above the layer's base, render/vclouds.js)
@@ -17,7 +16,7 @@ export const SHEAR = [0.15, 0.06];
 //
 // Also here, as they are shared: the light the clouds are lit with (set by world/daytime.js), and the 3D noise the
 // volumetric clouds are carved from.
-export const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new THREE.Color(1, 1, 1)), uAmbC: uniform(new THREE.Color(0.62, 0.7, 0.82)), uL: uniform(SUN), uDark: uniform(1), uWarm: uniform(0), uNew: uniform(1), uBank: uniform(1) };
+export const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new THREE.Color(1, 1, 1)), uAmbC: uniform(new THREE.Color(0.62, 0.7, 0.82)), uL: uniform(SUN), uDark: uniform(1), uWarm: uniform(0) };
 
 const WIDE = draw().clouds, N = WIDE ? 512 : 256;
 // size: the square's side (m); at: its middle when it was drawn; shift: how far the clouds have drifted since (moved: since the next one was begun);
@@ -45,22 +44,6 @@ export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size),
 // middling, and a share of them (CF.tall, the weather's, more over land) stand tall with heaped heads. Round one, at a
 // few km, stand great towers (CF.towers); and over each big island its own group of tall cumulus, which turns slowly
 // about it instead of blowing away
-// With the sun low the new kinds make way for the small flat ones the sky had before them (their evening light is not
-// right yet): CF.fresh, from 1 at 34 degrees of sun to 0 at 24, thins the one set out of the map as it brings in the other
-const freshness = () => { if (window.__fresh !== undefined) return window.__fresh; const t = Math.min(1, Math.max(0, (SUN.y - 0.407) / (0.559 - 0.407))); return t * t * (3 - 2 * t); };
-// those: cell by cell as before, from the same numbers
-function oldCell(i, j) {
-    const r = rngF(cellSeed(i, j, 0x5eed)), thick = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3 * Math.sin(j * 0.6)) * Math.cos(j * 0.7 + i * 0.25), cell = [];
-    for (let k = 0; k < 3; k++) {
-        const big = r() ** 3, W = 130 + 620 * big, puffs = [], m = 4 + Math.floor(5 * r() + 9 * big), turn = r() * 6.283, at = [r() * CELL, r() * CELL], want = r() / (0.25 + 1.15 * thick), low = (r() - 0.5) * 90;
-        for (let q = 0; q < m; q++) {
-            const a = (r() - 0.5) * W, b = (r() - 0.5) * W * 0.55, edge = Math.max(0, 1 - Math.hypot(a, b * 1.6) / W * 1.7), s = (50 + W * 0.3 * (0.5 + r())) * (0.5 + 0.7 * edge);
-            puffs.push([a * Math.cos(turn) - b * Math.sin(turn), s * 0.2 + r() * W * 0.36 * edge, a * Math.sin(turn) + b * Math.cos(turn), s]);
-        }
-        cell.push({ at, want, low, c: cloud(puffs) });
-    }
-    return cell;
-}
 const CELL = 1900, SMALL = new Map(), BIG = 11000, TOWERS = new Map();
 const cellSeed = (i, j, k) => Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ k;
 // a tall cumulus `W` m wide and `H` m tall (as the cover map will make it), its foot at the cloud's height: a broad low
@@ -93,7 +76,6 @@ function smallClouds(list, cx, cz, half) {
         }
         if (c.g > 60) c.y = Math.max(c.y, c.g + 450);
     };
-    const fresh = CF.fresh = freshness();
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const key = i * 100003 + j;
         let cell = SMALL.get(key);
@@ -113,15 +95,6 @@ function smallClouds(list, cx, cz, half) {
             }
             SMALL.set(key, cell);
         }
-        if (fresh < 1) {
-            for (const q of cell.old ||= oldCell(i, j)) {
-                if (q.want > CF.fill) continue;
-                const c = q.c; c.x = i * CELL + q.at[0] + ax; c.z = j * CELL + q.at[1] + az; c.y = base + q.low; c.w = 1 - fresh;
-                rise(c);
-                out.push(c);
-            }
-        }
-        if (fresh <= 0) continue;
         for (const q of cell) {
             if (q.want > CF.fill * 1.5) continue;
             const x = i * CELL + q.at[0] + ax, z = j * CELL + q.at[1] + az;
@@ -130,7 +103,7 @@ function smallClouds(list, cx, cz, half) {
             const land = q.land ??= CF.ground && CF.ground(x, z) > 120 ? 1 : 0;
             if (q.want > CF.fill * (1 + 0.5 * land)) continue;
             const c = q.roll < CF.tall * (1 + 1.6 * land) ? q.tall : q.c;
-            c.x = x; c.z = z; c.y = base + q.low; c.w = fresh;
+            c.x = x; c.z = z; c.y = base + q.low;
             rise(c, c === q.tall ? 400 : 0);
             out.push(c);
         }
@@ -151,8 +124,7 @@ function smallClouds(list, cx, cz, half) {
         // (near an island it sinks away, gently: gone at once it popped)
         const near = Math.min(1, ...isles.map(q => (Math.hypot(c.x - q.X, c.z - q.Z) - q.R - 3000) / 2500));
         if (near <= 0.05) continue;
-        c.sy = near; c.k = 0.4 + 0.6 * near; c.w = fresh;
-        if (fresh <= 0) continue;
+        c.sy = near; c.k = 0.4 + 0.6 * near;
         out.push(c);
     }
     // the islands' own: over a mountain island tall heaps, over a low one (which would hardly be told from the sea,
@@ -168,8 +140,7 @@ function smallClouds(list, cx, cz, half) {
             });
         }
         for (const o of q.own) {
-            const c = o.c, a = o.a + turned; c.x = q.X + Math.sin(a) * o.d; c.z = q.Z + Math.cos(a) * o.d; c.y = base + (q.low ? 120 : 400); c.w = fresh;
-            if (fresh <= 0) continue;
+            const c = o.c, a = o.a + turned; c.x = q.X + Math.sin(a) * o.d; c.z = q.Z + Math.cos(a) * o.d; c.y = base + (q.low ? 120 : 400);
             rise(c, 450);
             out.push(c);
         }
@@ -194,10 +165,8 @@ function* drawing(list, cx, cz) {
     if (!Number.isFinite(lo)) lo = 650;
     const x0 = at[0] - half, z0 = at[1] - half;
     for (const c of all) {
-        const w = c.w ?? 1;
-        if (w < 0.02) continue;
         for (const [px, py, pz, s, round] of c.puffs) {
-            const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * (WIDE ? 1.5 : RISE) * (0.3 + 0.7 * w), r2 = r * r;
+            const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * (WIDE ? 1.5 : RISE), r2 = r * r;
             // (the base is noted a little beyond the puff too: the map is read smoothly, and beside a lifted cloud a bare
             // cell's base of nothing drew the rim down in threads to the lowest cloud's height)
             const far = r + 2 * t, i0 = Math.max(0, Math.floor((wx - far - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + far - x0) / t));
@@ -207,7 +176,7 @@ function* drawing(list, cx, cz) {
                 if (d2 >= 1) { if (d2 < f2 && !hgt[j * N + i]) lift[j * N + i] = c.y - lo; continue; }
                 const f = 1 - d2, k = j * N + i, g = round ? Math.min(1, f * 2.2) : f, v = g * g * (3 - 2 * g);
                 // puffs add up (two overlapping are more cloud than one), their tops domed
-                cov[k] = 1 - (1 - cov[k]) * (1 - v * 0.85 * w);
+                cov[k] = 1 - (1 - cov[k]) * (1 - v * 0.85);
                 const h = top * (WIDE && !round ? Math.pow(f, 0.75) : Math.sqrt(f));
                 if (h > hgt[k]) { hgt[k] = h; lift[k] = c.y - lo; }
                 if (c.y + h > hi) hi = c.y + h;
@@ -227,8 +196,6 @@ function* drawing(list, cx, cz) {
         if ((k & 65535) === 65535) yield;
     }
     cloudMap.needsUpdate = true;
-    // (a low island's lens of cloud comes back as its own gathering goes; where there are no volumetric clouds it stays)
-    CL.uNew.value = freshness(); CL.uBank.value = CF.vol ? 1 - CL.uNew.value : 1;
     const was = { cov: CF.cov, hgt: CF.hgt, lift: CF.lift, dark: CF.dark };
     Object.assign(CF, back); back = was;
     CF.at.set(at[0], at[1]); CF.shift.copy(CF.moved);

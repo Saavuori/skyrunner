@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The evening sky (30 December 2026)
+
+- The great cumulus stay as the sun goes down (the change-over to the small ones is gone): from 34 degrees of sun cream on the crests, gold at 10, peach and rose at 5, folds blue-violet, no thin pale outlines.
+- Shafts of light are still to come.
+- For the headset game: nothing to port (only drawn).
+
 ## The sky (version 149, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.

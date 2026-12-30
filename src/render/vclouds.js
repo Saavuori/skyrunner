@@ -24,7 +24,6 @@ import { CL, LIFT, SHEAR, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.j
 // as sharp as the whole, for a quarter of the rays)
 export const VC = { steps: 180, light: 3, div: 2, subAbove: 1500, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
 const SLOTS = [[0, 0], [1, 1], [1, 0], [0, 1]];
-const DBG = window.__dbg = { eve: uniform(0), key: uniform(1.6), soft: uniform(0.3), amb: uniform(1), haze: uniform(1) };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -110,6 +109,8 @@ class CloudsNode extends THREE.Node {
         });
         const halfDepth = this._halfDepth;
         const shear = y => vec2(SHEAR[0], SHEAR[1]).mul(max(y.sub(cfU.uBase), 0));
+        // how much it is evening (or early morning) for the clouds' light: by the sun's height
+        const evening = () => smoothstep(0.17, 0.56, CL.uL.y).oneMinus().mul(smoothstep(-0.07, 0.03, CL.uL.y));
         // the cloud's density at P (per metre); cheap: without the fine erosion (the light march's far samples)
         // t: how far P is along the ray, for how fine the erosion may be (a pixel there must not hold several of its
         // cells, or the edges turn to grain: the fine noise fades into a coarser one, then into none, with distance)
@@ -127,7 +128,7 @@ class CloudsNode extends THREE.Node {
             // (so the tops are heaped, never a plateau)
             const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
             // (a tall one is one body: its top is heaped less deeply, or it came apart into columns)
-            const tall = smoothstep(500, 1400, m.g.mul(TOPS)).mul(CL.uNew), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
+            const tall = smoothstep(500, 1400, m.g.mul(TOPS)), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
             // (a tall one's base is flat only roughly: ragged and soft, or seen edge on, over a mist on the heights, it was a sheet)
             const h = P.y.sub(base).add(lobe.sub(0.5).mul(tall.mul(130))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
@@ -151,7 +152,7 @@ class CloudsNode extends THREE.Node {
                 d = clamp(d.sub(er).div(er.oneMinus()), 0, 1);
                 // the base is thinner than the heads, which are packed with the most water
                 // (thin at the very rim, so that an edge is soft and not cut out)
-                d = pow(d, 0.75).mul(mix(float(1), smoothstep(0, 0.22, d), CL.uNew)).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
+                d = pow(d, 0.75).mul(smoothstep(0, 0.22, d)).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
             }
             // the shower clouds are denser
             return d.mul(VC.sigma).mul(m.a.mul(0.8).add(1));
@@ -233,19 +234,23 @@ class CloudsNode extends THREE.Node {
                             // the sky's light from above, dimmer towards the base; under a shower cloud darker still
                             // a tall cloud's belly is grey: much water stands over it. With the sun low the bellies and
                             // rims take its colour from the side
-                            const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus()).mul(CL.uNew);
+                            const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus());
                             const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.45).add(1)).add(topC.mul(0.06).mul(h));
-                            // the evening (below 34 degrees of sun): the low sun's light goes softly round and into a cloud, so that the
-                            // side towards it is warm, the body turns by degrees into a blue shade, and the rim is only a
-                            // little brighter (the sharp first octave on three samples drew thin pale outlines)
-                            const low = smoothstep(0.25, 0.56, L.y).oneMinus().mul(DBG.eve);
-                            const reach = exp(od.mul(DBG.soft).negate()), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
-                            const warmL = sunC.mul(reach.mul(0.9).add(0.08).add(rim)).mul(DBG.key);
-                            const Lc = mix(sunL.add(amb), warmL.add(amb.mul(vec3(0.8, 0.92, 1.22)).mul(DBG.amb)), low);
+                            // The evening, coming in from 34 degrees of sun: its light goes softly round and into a cloud, so that the
+                            // side towards it is warm (cream on the crests, then gold, then peach and rose), the folds turn by
+                            // degrees into a blue-violet shade, never grey, and the rim is only a little brighter (the sharp
+                            // first octave on three samples drew thin pale outlines). Gone again after dusk
+                            const low = evening();
+                            const reach = exp(od.mul(-0.5)), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
+                            const tint = mix(mix(mix(vec3(1), vec3(1, 0.9, 0.72), smoothstep(0.56, 0.4, L.y)), vec3(1, 0.8, 0.5), smoothstep(0.4, 0.17, L.y)), vec3(1, 0.82, 0.76), smoothstep(0.17, 0.08, L.y));
+                            const warmL = sunC.mul(tint).mul(reach.mul(0.9).add(0.08).add(rim)).mul(2.2);
+                            const shade = mix(amb, vec3(dot(amb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(1, 0.95, 1.5)), 0.55).mul(vec3(0.8, 0.9, 1.18)).mul(0.38);
+                            const Lc = mix(sunL.add(amb), warmL.add(shade), low);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
-                            const shown = mix(Lc.mul(VC.gain), haze, f.mul(mix(float(1), DBG.haze, smoothstep(0.25, 0.56, L.y).oneMinus().mul(DBG.eve))));
+                            // (less of the pale haze over them in the evening: it washed the colours out)
+                            const shown = mix(Lc.mul(VC.gain), haze, f.mul(low.mul(-0.6).add(1)));
                             // (inside a cloud the veil is laid on afterwards, evenly: what is near is thinned out here)
                             const a = exp(sig.mul(dt).mul(skyUniforms.uInCloud.mul(smoothstep(600, 200, t)).mul(-0.9).add(1)).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));

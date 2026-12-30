@@ -10,7 +10,7 @@ import { noiseTex, seaU, stirred } from "./sea.js";
 import { hullWater, wadeWater } from "./waterline.js";
 import { rng } from "../util.js";
 import { BANK, FAR, VIEW } from "../data/isleview.js";
-import { CF, CL } from "./cloudfield.js";
+import { CF } from "./cloudfield.js";
 import { fogDensity } from "./sky.js";
 import { lin } from "./graphics.js";
 import { SKYLIGHT } from "./sky.js";
@@ -332,7 +332,7 @@ function mistMesh(V, bank = null, falls = null) {
     // (over running lava the steam is lit orange from below once the day is going; aK.x has 2 added to it for those)
     c = c.add(vec3(0.9, 0.22, 0.03).mul(smoothstep(1.5, 2, vK.x)).mul(float(1).sub(smoothstep(0.1, 0.45, skyUniforms.uSun.y))).mul(smoothstep(1.4, 0.2, uv().y.add(vLife.mul(0.6)))).mul(0.8));
     asLight(m).colorNode = paintedLight(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
-    m.opacityNode = shape.mul(vK.z).mul(amount).mul(bank ? smoothstep(bank.base - 30, bank.base + 50, W.y).mul(CL.uBank) : soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
+    m.opacityNode = shape.mul(vK.z).mul(amount).mul(bank ? smoothstep(bank.base - 30, bank.base + 50, W.y) : soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;
     // (the clouds a little nearer the eye than they are, so a wall inside one is veiled by it and not cut through it)
     m.setupPositionView = () => modelViewMatrix.mul(vec4(positionLocal, 1)).xyz.mul(mix(float(1), float(0.96), smoothstep(3.4, 3.6, kind)));
@@ -377,7 +377,7 @@ export function watersFrame(V, cam, t, dt) {
     if (V.waters.spray) V.waters.spray.visible = V.waters.mist.visible;
     V.waters.falls.forEach(m => { m.visible = !!m.userData.made; });
     // (nothing of the bank is seen from near, nor in thick weather: its big cards are then not drawn at all)
-    if (V.waters.bank) V.waters.bank.visible = CL.uBank.value > 0.01 && V.near > BANK.near[0] - 500 && fogDensity.value < FAR.clear[1];
+    if (V.waters.bank) V.waters.bank.visible = !CF.vol && V.near > BANK.near[0] - 500 && fogDensity.value < FAR.clear[1];
     // the light as shown: the sun's and the sky's colours by the sun's height
     const s = V.U.sun.value.y, day = Math.min(1, Math.max(0, (s + 0.02) / 0.16)), night = V.U.night.value;
     dayK.value = night > 0.5 ? 0.06 : day;
