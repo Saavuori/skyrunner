@@ -116,7 +116,7 @@ function draped(out, is, x, z, hdg, w, l, step, lift, colour) {
 const ball = (out, M, rx, ry, rz, x, y, z, colour) => out.push(part(new THREE.SphereGeometry(1, 9, 7), colour, M.clone().multiply(at(x, y, z, 0, rx, ry, rz))));
 const rod = (out, M, r0, r1, len, x, y, z, colour, tilt = 0) => out.push(part(new THREE.CylinderGeometry(r1, r0, len, 7), colour, M.clone().multiply(new THREE.Matrix4().makeRotationZ(tilt).setPosition(x, y + len / 2, z))));
 // mown grass: two greens in stripes, no square quite like its neighbour
-const mown = (stripe, k) => _k.set(stripe ? "#4d7428" : "#587f2c").multiplyScalar(0.9 + ((Math.imul(k, 2654435761) >>> 24) / 255) * 0.2).getStyle();
+const mown = (stripe, k) => _k.set(stripe ? "#4d7428" : "#587f2c").multiplyScalar(0.96 + ((Math.imul(k, 2654435761) >>> 24) / 255) * 0.08).getStyle();
 // a person, standing: legs, a shirt, a head
 function person(out, M, x, z, shirt) {
     for (const s of [-1, 1]) rod(out, M, 0.09, 0.11, 0.8, x + s * 0.13, 0, z, "#3a3f52");
@@ -203,7 +203,7 @@ function build(is) {
     // the paddock's fence
     {
         const [x, z] = PADDOCK.at, R = PADDOCK.r;
-        draped(still, is, x, z, 0, R * 2, R * 2, 2.5, 0.08, (u, v, i, j) => hypot(u - 0.5, v - 0.5) > 0.49 ? null : mown((i + j) % 2, i * 7 + j * 13));
+        draped(still, is, x, z, 0, R * 2, R * 2, 2.5, 0.08, (u, v, i, j) => hypot(u - 0.5, v - 0.5) > 0.49 ? null : mown(1, i * 7 + j * 13));
         for (let i = 0; i < 40; i++) {
             const a = i / 40 * TAU, b = (i + 1) / 40 * TAU, px = x + dcos(a) * R, pz = z + dsin(a) * R, qx = x + dcos(b) * R, qz = z + dsin(b) * R, M = at(px, y(px, pz), pz, yawTo(qx - px, qz - pz));
             box(still, M, 0.22, 1.3, 0.22, 0, 0, 0, "#8a6b47");
@@ -227,9 +227,9 @@ function build(is) {
     {
         const g = [], M = new THREE.Matrix4();
         ball(g, M, 0.36, 0.34, 0.62, 0, 0.82, 0, "#ffffff");
-        rod(g, M, 0.16, 0.12, 0.5, 0, 0.9, 0.48, "#ffffff"); ball(g, M, 0.18, 0.18, 0.27, 0, 1.45, 0.66, "#ffffff"); ball(g, M, 0.11, 0.1, 0.13, 0, 1.39, 0.9, "#9a8a76");
+        rod(g, M, 0.19, 0.14, 0.26, 0, 0.88, 0.46, "#ffffff"); ball(g, M, 0.2, 0.19, 0.3, 0, 1.19, 0.68, "#ffffff"); ball(g, M, 0.12, 0.11, 0.14, 0, 1.12, 0.95, "#9a8a76"); ball(g, M, 0.04, 0.13, 0.05, 0, 0.97, 0.86, "#e8ddcc");
         for (const sx of [-1, 1]) {
-            rod(g, M, 0.045, 0.012, 0.34, sx * 0.09, 1.55, 0.6, "#cbbda0", -sx * 0.35); ball(g, M, 0.14, 0.04, 0.07, sx * 0.24, 1.48, 0.6, "#e8ddcc");
+            rod(g, M, 0.045, 0.012, 0.34, sx * 0.09, 1.3, 0.62, "#cbbda0", -sx * 0.35); ball(g, M, 0.14, 0.04, 0.07, sx * 0.25, 1.21, 0.62, "#e8ddcc");
             for (const sz of [-1, 1]) rod(g, M, 0.05, 0.09, 0.66, sx * 0.19, 0, sz * 0.38, "#7a6a58");
         }
         ball(g, M, 0.07, 0.14, 0.07, 0, 1.05, -0.62, "#ffffff");
@@ -384,7 +384,8 @@ function bay(is, r, low) {
         walkway(x, z0, x, z1, 3.4);
         box(g, M, 17, 0.25, 13, 0, 0, -5, "#a97f50");
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) { rod(g, M, 0.2, 0.2, 3.4, sx * 6.5, 0, -5 + sz * 4.5, "#6a4c30"); rod(g, M, 0.2, 0.2, 2.6, sx * 8, -2.4, -5 + sz * 6, "#6a4c30"); }
-        g.push(part(new THREE.ConeGeometry(10, 5.2, 14), "#9a7436", M.clone().multiply(at(0, 5.9, -5, Math.PI / 8))));
+        g.push(part(new THREE.ConeGeometry(10, 5.2, 14), "#6e5226", M.clone().multiply(at(0, 5.9, -5, Math.PI / 8))));
+        g.push(part(new THREE.ConeGeometry(6.4, 3.6, 14), "#8a6a32", M.clone().multiply(at(0, 7.6, -5, 0))));
         box(g, M, 6.5, 1.15, 1.1, 0, 0.25, -7, "#7a4c2a");
         for (let i = -2; i <= 2; i++) person(g, M.clone().multiply(at(0, 0.25, 0)), i * 2.3, -3.4 - (i & 1) * 1.6, ["#f5c33b", "#e8455a", "#ffffff", "#2f8fd0", "#3fae7a"][i + 2]);
         const lamps = [];
