@@ -24,6 +24,8 @@ export function makeIceLife(V) {
     const spec = COLONIES[V.isle.key]; if (!spec) return null;
     const P = { isle: { key: V.isle.key, X: V.isle.X, Z: V.isle.Z, D: { herds: [1], R: V.isle.D.R, seed: V.isle.D.seed } }, group: V.group, U: V.U, near: 1e9, dead: false, creatures: null, ice: [] };
     const X = V.isle.X, Z = V.isle.Z, ground = groundOf(V.isle.C);
+    P.ground = ground; P.todo = [];
+    for (const g of spec.groups) if (!g.floe) for (let x = g.x - g.rx * 2.4; x <= g.x + g.rx * 2.4; x += EVERY) for (let z = g.z - g.rz * 2; z <= g.z + g.rz * 2; z += EVERY) P.todo.push([x, z]);
     P.make = art => {
         const W = makeColony(art, { ground, sea: (x, z) => seaHeight(x + X, z + Z) }, spec, { tier: tier() === "low" ? "low" : "high" });
         P.ice = underfoot(V, W, ground, spec);
@@ -36,6 +38,8 @@ export function makeIceLife(V) {
 export function iceLifeFrame(V, cam, dt) {
     const P = V.iceLife; if (!P) return;
     P.near = V.near;
+    // (the ground under the crowds is looked up a few hundred places a frame, before it is wanted: making them then stops nothing)
+    if (P.creatures.state === "far" && V.near < 5000) for (let n = 0; n < 250 && P.todo.length; n++) { const [x, z] = P.todo.pop(); P.ground(x, z); }
     creaturesFrame(P, cam, dt);
     const W = P.creatures.W;
     if (W && W.lure && W.lure !== P.lured) { P.lured = W.lure; lureSea(W.lure.x + P.isle.X, W.lure.z + P.isle.Z); }
@@ -59,12 +63,14 @@ function splash(W, eye, events, X, Z) {
     }
 }
 
+// how far (x, z) is from the strip's middle line
+const offRun = (K, x, z) => { const dx = K.b[0] - K.a[0], dz = K.b[1] - K.a[1], u = Math.min(1, Math.max(0, ((x - K.a[0]) * dx + (z - K.a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - K.a[0] - dx * u, z - K.a[1] - dz * u); };
 // ---------- the snow under their feet, and the floe ----------
 // Snow laid over the ground where the crowd stands, soft and ragged at its edge, trodden grey and stained warm where they
 // are thickest and along their paths (from where they are when it is made). Vertex colours, their alpha the cover.
 function underfoot(V, W, ground, spec) {
     const out = [], X = V.isle.X, Z = V.isle.Z, seed = spec.seed;
-    const snow = [0.66, 0.72, 0.82], trod = [0.30, 0.28, 0.28], stain = [0.45, 0.27, 0.19], edge = [0.62, 0.76, 0.86];
+    const snow = [0.34, 0.41, 0.53], trod = [0.11, 0.10, 0.10], stain = [0.21, 0.13, 0.09], edge = [0.62, 0.76, 0.86];
     for (const g of W.groups) {
         // how thick the crowd is, on a 3 m grid
         const S = 3, thick = new Map(), key = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
@@ -74,8 +80,10 @@ function underfoot(V, W, ground, spec) {
             if (a.path) for (let u = 0; u <= 1; u += 0.1) add(a.path.p.x + (a.path.e.x - a.path.p.x) * u, a.path.p.z + (a.path.e.z - a.path.p.z) * u, 0.02);
         }
         const tint = (x, z) => {
-            const d = thick.get(key(x, z)) || 0, n = fbm(vnoise, x / 14, z / 14, { octaves: 3, seed }), m = fbm(vnoise, x / 7, z / 7, { octaves: 3, seed: seed + 5 });
-            const t = Math.min(0.85, Math.max(0, (d * 0.55 - 0.15) * (0.6 + 0.9 * n))), r = Math.min(0.8, Math.max(0, (m - 0.52) * 4) * Math.min(1, d * 0.8));
+            // (between the marks of the 3 m grid, or the patches would have steps)
+            const i = Math.floor(x / S), j = Math.floor(z / S), u = x / S - i, v = z / S - j, at = (a, b) => thick.get(a * 100003 + b) || 0;
+            const d = (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v, n = fbm(vnoise, x / 14, z / 14, { octaves: 3, seed }), m = fbm(vnoise, x / 7, z / 7, { octaves: 3, seed: seed + 5 });
+            const t = Math.min(0.9, Math.max(0, (d * 0.85 - 0.1) * (0.6 + 0.9 * n))), r = Math.min(0.45, Math.max(0, (m - 0.5) * 2.2) * Math.min(1, d * 0.7));
             // (wind ripples and drifts in the snow: blue in the hollows)
             const fine = 0.80 + 0.22 * fbm(vnoise, x / 9, z / 3.5, { octaves: 3, seed: seed + 11 }) + 0.14 * vnoise(x / 1.7, z / 1.7, seed + 9);
             return [0, 1, 2].map(i => (snow[i] * (1 - t) + trod[i] * t) * (1 - r) * fine + stain[i] * r);
@@ -97,7 +105,7 @@ function underfoot(V, W, ground, spec) {
             for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
                 const x = g.x - rx + i * 2 * rx / nx, z = g.z - rz + j * 2 * rz / nz, h = ground(x, z);
                 const q = Math.hypot((x - g.x) / g.rx, (z - g.z) / g.rz) + (fbm(vnoise, x / 16, z / 16, { octaves: 3, seed: seed + 2 }) - 0.5) * 1.3;
-                const a = Math.min(1, Math.max(0, (1.45 - q) / 0.45)) * Math.min(1, Math.max(0, (h - 0.15) / 0.7)) * (W.stands(g, x, z) || h > 0.2 ? 1 : 0);
+                const a = Math.min(1, Math.max(0, (1.45 - q) / 0.45)) * Math.min(1, Math.max(0, (h - 0.15) / 0.7)) * Math.min(1, Math.max(0, (offRun(spec.keep, x, z) - spec.keep.off + 8) / 6));
                 pos.push(x, Math.max(h, 0) + 0.16, z); col.push(...tint(x, z), a);
             }
             for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (col[a * 4 + 3] || col[b * 4 + 3] || col[c * 4 + 3] || col[d * 4 + 3]) idx.push(a, c, b, b, c, d); }

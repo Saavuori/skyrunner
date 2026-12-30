@@ -15,7 +15,7 @@ def clips(rig, Clip): return M.clips(rig, Clip)
 def paint(X):
     from creature_skin import hexc, mix
     f, z, x = X.f, X.z, X.x; one = np.ones((len(f), 3)); ft = np.isin(X.chart, ['foot', 'in_foot'])
-    down, pale, black, white = hexc('8b9099'), hexc('c3c4c6'), hexc('14161a'), hexc('eeeee8')
+    down, pale, black, white = hexc('aab0b8'), hexc('d8d9da'), hexc('14161a'), hexc('f4f4ee')
     ang = np.degrees(np.arctan2(np.abs(x), f - .005)); front = 1 - smooth(50, 100, ang)
     col = mix(down * one, pale[None], front * smooth(.75, .2, z) * .9)
     head = smooth(.875, .900, z); col = mix(col, black[None], head)
