@@ -72,11 +72,13 @@ function halve(a, W, H) {
 // box: how much of its square card each fills, half its width and its top, as shares of it; crown, high: where the crown stands
 // above: the pictures from above, one a plant (colours on the left half, normals on the right); the half `side` of two of
 // them side by side makes a further layer, after the others. box then has, for each of them too, how far its crown
-// reaches from its middle (a share of the square)
+// reaches from its middle (a share of the square), and by how much its card must be widened there (1 or more): a narrow
+// crown seen from above covers a third of what its tree does seen level (a spire), and the wood would go thin
 async function farTrees({ urls, gains, W, H, levels, stems, above = [], side = 0 }, get) {
     const layers = urls.length + Math.ceil(above.length / 2), data = new Uint8Array(W * H * 4 * layers), crown = [], high = [], box = [], all = urls.map(u => get(u, W, H)); for (const p of all) p.catch(() => {});   // (the first that fails is told of below)
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
+    const level = [];   // (the share of its two squares each covers, seen level)
     for (let i = 0; i < urls.length; i++) {
         const px = await all[i], k = gains ? gains[i] : null;
         if (gains) for (let o = 0; o < px.length; o += 4) for (let c = 0; c < 3; c++) px[o + c] = toS(toLin[px[o + c]] * k[c]);
@@ -84,6 +86,8 @@ async function farTrees({ urls, gains, W, H, levels, stems, above = [], side = 0
         let half = 0, top = 0;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { half = Math.max(half, Math.abs((x % H) + 0.5 - H / 2) + 0.5); top = Math.max(top, H - y); }
         box.push([half / H, top / H]);
+        let solid = 0; for (let o = 3; o < px.length; o += 4) if (px[o] > 127) solid++;
+        level.push(solid / (W * H));
         // (where the crown stands in the front and in the side view, from the card's middle, and half its width: a leaning palm's is all
         // to one side; and how high up it stands, and half its height, as shares of the card: a palm's is all at the top)
         const v = [0, 1].map(s => {
@@ -96,13 +100,15 @@ async function farTrees({ urls, gains, W, H, levels, stems, above = [], side = 0
     const tops = above.map(u => get(u, W, H)); for (const p of tops) p.catch(() => {});
     for (let i = 0; i < above.length; i++) {
         const px = await tops[i], k = gains ? gains[urls.length + i] : null, o0 = (urls.length + (i >> 1)) * W * H * 4 + (i & 1) * H * 4;
-        let half = 0;
+        let half = 0, solid = 0;
         for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) {
             const from = (y * W + side * H + x) * 4, to = o0 + (y * W + x) * 4;
             for (let c = 0; c < 4; c++) data[to + c] = k && c < 3 ? toS(toLin[px[from + c]] * k[c]) : px[from + c];
+            if (px[from + 3] > 127) solid++;
             if (px[from + 3] > 8) half = Math.max(half, Math.abs(x + 0.5 - H / 2) + 0.5, Math.abs(y + 0.5 - H / 2) + 0.5);
         }
-        box.push([half / H, 0]);
+        // (the width goes as the root of the area)
+        box.push([half / H, Math.sqrt(Math.min(7, Math.max(1, 1.2 * level[i] * H * H / Math.max(1, solid))))]);
     }
     return { data, crown, high, box, mips: levels ? cutoutMips(data, W, H, layers, { srgb: !!gains, stems }).slice(1) : null };
 }
