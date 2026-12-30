@@ -691,3 +691,14 @@ body.free #pMenu .card>#goals{order:5}
 body.free #pMenu .card>.ver{order:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 body.free #pMenu{overflow:auto}}
 @media (prefers-reduced-motion:reduce){#titleBg .slide{animation:none}}
+/* a phone held sideways: the title and the choices at the left, the two cards at the right, all in sight */
+@media (orientation:landscape) and (max-height:500px){
+body.free #pMenu .card{display:grid;grid-template-columns:1fr 1fr 1fr 1.6fr 1.6fr 1.6fr;grid-auto-rows:min-content;align-content:start;gap:6px;padding:8px 12px}
+body.free #pMenu .card>*{grid-column:1/4}
+body.free #pMenu .card>h1{grid-area:1/1/2/4;margin:0;font-size:30px}body.free #pMenu h1 span{display:inline;margin-left:8px;font-size:.42em}
+body.free #pMenu #bPlay{grid-column:1/4;grid-row:2;font-size:24px;padding:6px 12px}
+body.free #pMenu #bMapMenu{grid-area:3/1/4/2}body.free #pMenu #bChalMenu{grid-area:3/2/4/3}body.free #pMenu #bSet1{grid-area:3/3/4/4}
+body.free #pMenu .card>.picker{grid-area:1/4/8/7;align-self:start}
+body.free #pMenu .picker .startbtn{min-height:100px;max-height:160px;margin-top:4px}
+body.free #pMenu .picker .startbtn>span::after{font-size:11.5px}
+body.free #titleBg .tcap{display:none}}
