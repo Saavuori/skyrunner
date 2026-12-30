@@ -12,7 +12,7 @@
 //   wx       { kind (data/weather.js), seed }; wind: { from (degrees), spd (m/s) }; clock: the hour
 //   limit    the run ends after this many seconds
 //   start    speed (m/s), throttle and flaps (notches) the run begins with, flying, trimmed to hold that speed
-export const VERSION = 1;
+export const VERSION = 2;
 
 export const MEDALS = { bronze: 400, silver: 700, gold: 900 };
 export const MAX = 1000;
@@ -35,35 +35,45 @@ export const CHALLENGES = [
         off: 0.5,
     },
     {
-        id: "gates", v: 1, kind: "gates", name: "Gate run", brief: "Follow the canyon, fly through the gold gates.", tag: "Down the canyon to the sea, against the clock.", place: "The stone blades",
-        isle: "hacklestone", ac: "runner", wx: { kind: "calm", seed: 23 }, wind: { from: 250, spd: 2 }, clock: 17.2, limit: 75,
-        start: { at: [-800, -536], y: 168, hdg: 90, speed: 40, throttle: 0.35 },
-        // the gates, in order: middle, heading flown through, half width, and the opening's bottom and top
+        id: "gates", v: 2, kind: "gates", name: "Gate run", brief: "Through the needle's eye, round the great tooth, down the gorge and out to sea.", tag: "Through the stone and out to sea, against the clock.", place: "The stone blades",
+        isle: "hacklestone", ac: "runner", wx: { kind: "calm", seed: 23 }, wind: { from: 250, spd: 2 }, clock: 17.2, limit: 130,
+        start: { at: [-540, -198], y: 158, hdg: 101, speed: 36, throttle: 0.35 },
+        // the gates, in order: middle, heading flown through, half width, and the opening's bottom and top. Out of the sunken garden along its
+        // lane, through the needle's eye into the court, round the great tooth, down into the gorge and out to sea along the southern lane
         gates: [
-            { at: [-520, -535], hdg: 90, w: 14, y: [143, 167] },
-            { at: [-340, -548], hdg: 92, w: 14, y: [133, 157] },
-            { at: [-150, -515], hdg: 90, w: 14, y: [123, 147] },
-            { at: [40, -520], hdg: 88, w: 14, y: [103, 127] },
-            { at: [230, -530], hdg: 90, w: 13, y: [82, 106] },
-            { at: [420, -485], hdg: 94, w: 13, y: [60, 84] },
-            { at: [610, -498], hdg: 92, w: 13, y: [42, 66] },
-            { at: [800, -548], hdg: 100, w: 13, y: [28, 52] },
-            { at: [1000, -556], hdg: 92, w: 12, y: [12, 36] },
-            { at: [1180, -562], hdg: 90, w: 16, y: [5, 30] },
+            { at: [-370, -164], hdg: 101, w: 16, y: [146, 170] },
+            { at: [-230, -136], hdg: 97, w: 16, y: [146, 170] },
+            { at: [-100, -133], hdg: 91, w: 15, y: [148, 172] },
+            { at: [20, -133], hdg: 90, w: 15, y: [146, 170] },
+            { at: [110, -133], hdg: 90, w: 14, y: [144, 168] },
+            { at: [170, -133], hdg: 76, w: 10, y: [140, 164] },
+            { at: [330, -188], hdg: 81, w: 18, y: [134, 158] },
+            { at: [508, -186], hdg: 113, w: 18, y: [130, 154] },
+            { at: [620, -65], hdg: 144, w: 13, y: [122, 146] },
+            { at: [726, 118], hdg: 154, w: 16, y: [104, 128] },
+            { at: [818, 340], hdg: 142, w: 18, y: [82, 106] },
+            { at: [965, 427], hdg: 109, w: 18, y: [46, 70] },
+            { at: [1110, 443], hdg: 102, w: 12, y: [20, 44] },
+            { at: [1280, 496], hdg: 95, w: 16, y: [8, 32] },
+            { at: [1460, 474], hdg: 85, w: 16, y: [4, 28] },
+            { at: [1640, 465], hdg: 87, w: 22, y: [3, 27] },
         ],
         // seconds for full points and for none; seconds a missed gate costs; points a passed gate is worth if the run ends early
-        time: [41, 68], miss: 4, each: 40,
+        time: [60, 104], miss: 4, each: 25,
     },
     {
-        id: "skim", v: 1, kind: "skim", name: "Sea skimmer", brief: "Stay below 8 m. Through the buoy pairs below 3 m doubles it.", tag: "Stay low over the reef. Lower scores faster.", place: "Stillwater's reef",
+        id: "skim", v: 2, kind: "skim", name: "Sea skimmer", brief: "Keep your wheels on the water. Hold her deep for the star.", tag: "Ski the reef on your wheels: long and steady.", place: "Stillwater's reef",
         isle: "stillwater", ac: "runner", wx: { kind: "calm", seed: 37 }, wind: { from: 300, spd: 1.2 }, clock: 12, limit: 80,
         // the line to follow: smoothed through these points; wide: how far off it still counts (m); under: how low the
-        // wheels must be to score (m above the water)
-        line: [[-2650, -1420], [-2500, -1760], [-2220, -1970], [-2010, -2220]], wide: 25, under: 8,
-        start: { back: 200, y: 18, speed: 34, throttle: 0.55 },
-        // points per metre along the line: base × (1 + height × how low under `under`), × a multiplier that grows from 1 to
-        // `mult` over `grow` metres flown under it; a wheel in the water costs `wet` points and the multiplier
-        rate: { base: 0.076, height: 3, mult: 4, grow: 400 }, wet: 40,
+        // wheels must be to count at all (m above the water)
+        line: [[-2650, -1420], [-2437, -1686], [-2223, -1953], [-2010, -2220]], wide: 35, under: 8,
+        start: { back: 150, y: 5, speed: 34, throttle: 0.6 },
+        // points per metre along the line with the wheels on the water: base, × a multiplier that grows from 1 to `mult` over
+        // `grow` metres skied without leaving it (off it for longer than `gap` s it starts again); flown low without touching,
+        // only `low` of the base
+        rate: { base: 0.42, mult: 2, grow: 300, gap: 0.6, low: 0.5 },
+        // the bold: the tyres at least `from` m deep for `for` m without a break earns a star and `bonus` points
+        deep: { from: 0.045, for: 40, bonus: 80 },
         // the narrows: pairs of buoys `at` m along the line, `w` m to each side of it. Between them with the wheels below `under`
         // doubles what is scored for the next `for` m
         narrows: { at: [300, 580, 860], w: 8, under: 3, for: 160 },

@@ -4,6 +4,78 @@
   "wait": 20,
   "assets": [
     {
+      "id": "loading.ac-runner",
+      "path": "loading/ac-runner.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34700
+    },
+    {
+      "id": "loading.ac-bush",
+      "path": "loading/ac-bush.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34156
+    },
+    {
+      "id": "loading.ac-twin",
+      "path": "loading/ac-twin.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 33954
+    },
+    {
+      "id": "loading.ac-tide",
+      "path": "loading/ac-tide.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34640
+    },
+    {
+      "id": "loading.ac-jet",
+      "path": "loading/ac-jet.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34864
+    },
+    {
+      "id": "loading.ac-loop",
+      "path": "loading/ac-loop.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34402
+    },
+    {
+      "id": "loading.ac-swift",
+      "path": "loading/ac-swift.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34386
+    },
+    {
+      "id": "loading.ac-wind",
+      "path": "loading/ac-wind.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34560
+    },
+    {
+      "id": "loading.ac-haul",
+      "path": "loading/ac-haul.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 34024
+    },
+    {
       "id": "loading.home",
       "path": "loading/home.webp",
       "kind": "texture",
@@ -2607,8 +2679,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 17,
-      "size": 206397
+      "version": 18,
+      "size": 225060
     },
     {
       "id": "creature.duckbill",
@@ -4805,6 +4877,30 @@
       "size": 939520
     },
     {
+      "id": "creature.hippo",
+      "path": "creatures/hippo.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 257396
+    },
+    {
+      "id": "creature.hippo.herd",
+      "path": "creatures/hippo_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 101872
+    },
+    {
+      "id": "creature.hippo.bones",
+      "path": "creatures/hippo_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 455040
+    },
+    {
       "id": "creature.bluewhale",
       "path": "creatures/bluewhale.glb",
       "kind": "gltf",
@@ -5057,6 +5153,32 @@
       "size": 14322
     },
     {
+      "id": "creature.tex.plain_color",
+      "path": "creatures/plain_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 170314
+    },
+    {
+      "id": "creature.tex.plain_normal",
+      "path": "creatures/plain_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 236662
+    },
+    {
+      "id": "creature.tex.plain_orm",
+      "path": "creatures/plain_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 24356
+    },
+    {
       "id": "creature.tex.orcas_color",
       "path": "creatures/orcas_color.webp",
       "kind": "texture",
@@ -5107,6 +5229,32 @@
       "color": false,
       "version": 2,
       "size": 14044
+    },
+    {
+      "id": "creature.tex.river_color",
+      "path": "creatures/river_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 32400
+    },
+    {
+      "id": "creature.tex.river_normal",
+      "path": "creatures/river_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 43082
+    },
+    {
+      "id": "creature.tex.river_orm",
+      "path": "creatures/river_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 9830
     },
     {
       "id": "creature.tortoise",
@@ -5347,6 +5495,78 @@
       "lazy": true,
       "version": 1,
       "size": 411520
+    },
+    {
+      "id": "creature.elephant",
+      "path": "creatures/elephant.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 296112
+    },
+    {
+      "id": "creature.elephant.herd",
+      "path": "creatures/elephant_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 117748
+    },
+    {
+      "id": "creature.elephant.bones",
+      "path": "creatures/elephant_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 551936
+    },
+    {
+      "id": "creature.giraffe",
+      "path": "creatures/giraffe.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 296908
+    },
+    {
+      "id": "creature.giraffe.herd",
+      "path": "creatures/giraffe_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 108508
+    },
+    {
+      "id": "creature.giraffe.bones",
+      "path": "creatures/giraffe_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 585728
+    },
+    {
+      "id": "creature.zebra",
+      "path": "creatures/zebra.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 225124
+    },
+    {
+      "id": "creature.zebra.herd",
+      "path": "creatures/zebra_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 97284
+    },
+    {
+      "id": "creature.zebra.bones",
+      "path": "creatures/zebra_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 335040
     },
     {
       "id": "clouds.shapes",

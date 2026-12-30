@@ -63,7 +63,9 @@ export function riverShape(isle, r) {
             pos.push(x, q[2] + 0.02, z); wat.push(pooled(x, z) ? -0.05 : q[5] ? 1.4 * (1 - s ** 6) : (q[2] - C.ground(x, z)) * Math.min(1, Math.max(0, (q[2] - 0.25) / 0.9)), r.lava ? Math.min(0.8, Math.max(0, fall - 0.3) * 1.6) : Math.min(r.hot ? 0.4 : 1, near + Math.max(0, fall - 0.004) * 11), r.lava ? s * 1.05 : r.hot ? 3 + Math.abs(s) : 0, speed); flow.push(s * w, q[4]);
         }
     });
-    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; idx.push(p, q, s, q, t, s); }
+    // (nothing is drawn of it where it lies wholly inside a winding pool: its banks' foam showed as a straight white line across the water)
+    const under = []; for (let v = 0; v < pos.length; v += 3) under.push(pooled(pos[v], pos[v + 2]));
+    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; if (!(under[p] && under[q] && under[s])) idx.push(p, q, s); if (!(under[q] && under[t] && under[s])) idx.push(q, t, s); }
     // drawn whichever way the winding falls
     return shape(pos, wat, flow, idx, mouth);
 }

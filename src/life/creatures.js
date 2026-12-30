@@ -71,7 +71,7 @@ async function kitOf(c, mats) {
 // the lower neck, so the neck leads into the head without a kink. And where the neck starts: the middle of the
 // vertices that hang from both it and the chest
 function neckOf(c, bone, weight, n, position) {
-    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw|tongue|lid)/.test(b) ? 1 : b === "throat" ? (neck - 0.5) / neck : 0; return t * (2 - t); });
+    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw|tongue|lid|ear)/.test(b) ? 1 : b === "throat" ? (neck - 0.5) / neck : 0; return t * (2 - t); });
     const out = new Float32Array(n), root = B.indexOf("neck1"), at = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
         let on = 0, rest = 0;
@@ -226,7 +226,7 @@ export function creaturesFrame(V, cam, dt) {
     const events = []; for (let left = Math.min(dt, 0.25); left > 1e-5;) { const h = Math.min(left, 0.05); events.push(...W.step(h, P, eye)); left -= h; }
     if (P) { L.last += dt; if (L.last > 0.25) { L.last = 0; for (const id of W.seen(P)) L.seen.add(id); } }
     if (V.wants) for (const k of L.kinds.values()) if (k.load && V.wants(k.c.id)) k.load();
-    if (!V.wants) thrown(V, L, W, eye, dt);
+    if (!V.wants) thrown(V, L, W, eye, dt, events);
     (V.heard || voicesFrame)(V, W, eye, events, dt);
     // ----- who is drawn as what -----
     pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
@@ -279,7 +279,12 @@ export function creaturesFrame(V, cam, dt) {
     shade.me.visible = shade.n > 0; shade.me.geometry.instanceCount = shade.n; if (shade.n) send(shade.buf, shade.n * 8);
 }
 // The dust off a running herd and the spray where they wade (render/dust.js): from a few of each herd's animals in turn
-function thrown(V, L, W, eye, dt) {
+function thrown(V, L, W, eye, dt, events) {
+    // (one that calls from the water snorts spray with it)
+    for (const e of events) if (e.kind === "call" && SPECIES[e.a.id] && SPECIES[e.a.id].wallow) {
+        const a = e.a, w = V.isle.C.water(a.x, a.z), k = a.k.length_m * 0.45 * a.size;
+        if (w !== null && w > V.isle.C.ground(a.x, a.z) + 0.3) dust(8, HERD_DUST.water, a.x + Math.sin(a.hd) * k + V.isle.X, w + 0.6, a.z + Math.cos(a.hd) * k + V.isle.Z, { v: [0, 2.2, 0], out: 0.8, ground: w, size: a.size * 0.5 });
+    }
     for (const H of W.herds) {
         if (!SPECIES[H.id] || !SPECIES[H.id].many || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
         const C = V.isle.C, out = H.state === "flee";

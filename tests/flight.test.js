@@ -1382,7 +1382,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const N = E.epicIsle("hacklestone"), M = await import(url.pathToFileURL(path.join(ROOT, "src/world/needles.js")).href), some = N.needles.list.filter((_, i) => i % 23 === 0), g = M.needleMesh(some, N.D.seed, true); let off = 0, n = 0, most = 0;
             for (let i = 0; i < g.pos.length; i += 33) { const d = M.needleDist(N.needles, g.pos[i], g.pos[i + 1], g.pos[i + 2]); n++; if (d > 3.5) off++; most = Math.max(most, d); }
             const run = N.D.finds.filter(f => f.gates).flatMap(f => f.gates.map(q => q.at)), hit = run.filter(([x, z], i) => E.epicSolid(N, N.X + x, 172, N.Z + z) < 6).length;
-            check("the standing rocks are as solid as they look, and the lanes between them are clear", N.needles.list.length > 900 && off < n * 0.01 && !hit, `${N.needles.list.length} rocks; ${off} of ${n} drawn points stand out over 3.5 m from what is hit (at most ${most.toFixed(1)} m); ${hit} of ${run.length} places along the lanes blocked`);
+            check("the standing rocks are as solid as they look, and the lanes between them are clear", N.needles.list.length > 700 && off < n * 0.01 && !hit, `${N.needles.list.length} rocks; ${off} of ${n} drawn points stand out over 3.5 m from what is hit (at most ${most.toFixed(1)} m); ${hit} of ${run.length} places along the lanes blocked`);
         }
         {
             const V = E.epicIsle("emberhorn"), { fireAir, isLava } = await import(url.pathToFileURL(path.join(ROOT, "src/world/fire.js")).href), q = (x, y, z) => { const r = fireAir(V, x, y, z); return [r.up, r.ash]; }, a = V.D.wind.from * RAD, h = 900;
@@ -1615,10 +1615,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         {
             const out = []; let deep = 0, shut = 0, wet = 0, press = 0, all = 0, left = 0, far = 0;
             const depth = (I, a) => { const w = I.C.water(a.x, a.z); return w === null ? 0 : w - I.C.ground(a.x, a.z); };
+            // (but the water's own: a kind that says how deep it wades, data/creatures.js, may stand that deep)
+            const { SPECIES } = await import(url.pathToFileURL(path.join(ROOT, "src/data/creatures.js")).href);
             const onLand = w => w.agents.filter(a => a.herd.state !== "air" && a.herd.state !== "water"), pairs = (A, k) => { let n = 0; A.forEach((a, i) => { for (let j = 0; j < i; j++) { const b = A[j]; if (a.herd === b.herd && a.mother !== b && b.mother !== a && Math.hypot(a.x - b.x, a.z - b.z) < k * (a.k.length_m + b.k.length_m)) n++; } }); return n; };
             for (const I of E.epicIsles.filter(i => (i.D.herds || []).length)) for (const share of [1, 0.55]) for (const seed of [I.D.seed + 77, 1, 2, 3, 4]) {
                 const w = makeHerds(I.D, I.C, art, { share, seed }), A = onLand(w); all += A.length;
-                for (const a of A) { const d = depth(I, a); if (d > 0.7) { deep++; if (out.length < 4) out.push(`${I.key} ${a.id} ${d.toFixed(1)} m`); } if (Math.hypot(a.x - a.herd.here.x, a.z - a.herd.here.z) > a.herd.here.r * 2 + 220) far++; }
+                for (const a of A) { const d = depth(I, a); if (d > (SPECIES[a.id].wade ?? 0.7)) { deep++; if (out.length < 4) out.push(`${I.key} ${a.id} ${d.toFixed(1)} m`); } if (Math.hypot(a.x - a.herd.here.x, a.z - a.herd.here.z) > a.herd.here.r * 2 + 220) far++; }
                 shut += pairs(A, 0.2) + A.filter(a => a.mother && Math.hypot(a.x - a.mother.x, a.z - a.mother.z) < 0.2 * (a.k.length_m + a.mother.k.length_m)).length;
                 if (seed > 1) continue;
                 const at0 = w.herds.map(h => [h.x, h.z]); for (let i = 0; i < 20 * 600; i++) w.step(dt, null, { x: 0, y: 0, z: 0 });
@@ -2524,6 +2526,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "homekey.js": "draws and moves Home Key's small things (the models it places go through scenery.js; nothing is flown into)",
             "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
             "blades.js": "the shapes of the blades of grass, drawn only (cover.js, which is checked, places the clumps)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",

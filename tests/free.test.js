@@ -93,8 +93,12 @@ async function freeTest(browser, base, check, openGame) {
             out.got[id] = s.save.plane; out.stock[id] = Object.values(s.save.up).every(v => v === 0) && s.st.cargo === 0 && s.st.fuel === s.SP.cap;
         }
         F.plane("#pMenu", "runner");
-        // the island first and the aircraft under it, folded; both and Fly in sight together
-        out.order = [...document.querySelectorAll("#pMenu [data-unfold], #pMenu [data-crafts], #bPlay")].map(e => e.getBoundingClientRect()).every((r, i, a) => r.height >= 44 && r.top >= 0 && (!i || r.top >= a[i - 1].top));
+        // the island first and the aircraft under it, folded; both and Fly in sight together (the title screen: Fly stands over
+        // the two on a phone and beside them on a wide screen)
+        out.order = (() => {
+            const [start, craft, fly] = ["#pMenu [data-unfold]", "#pMenu [data-crafts]", "#bPlay"].map(q => document.querySelector(q).getBoundingClientRect());
+            return [start, craft, fly].every(r => r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight) && craft.top >= start.bottom - 1 && (fly.bottom <= start.top || fly.right <= start.left);
+        })();
         out.crafts = [...document.querySelectorAll("#pMenu .craft")].filter(e => e.checkVisibility()).length;
         out.starts = s.free.starts().map(([g, l]) => [g, l.length]);
         F.click("#pMenu [data-unfold]");
@@ -111,7 +115,7 @@ async function freeTest(browser, base, check, openGame) {
     });
     check("free flying is the game as it opens, with every aircraft to pick on a new save", first.free && first.panel === "pMenu" && first.all.length >= 4 && first.all.every(id => first.got[id] === id && first.stock[id]) && first.flying === "fly" && first.shown === "",
         `${first.all.join(", ")}: each picked from the unfolded aircraft, as built, tank full; then Fly → ${first.flying}`);
-    check("the island comes first in the chooser, the aircraft folded under it", first.order && !first.crafts && !first.lines, `start, aircraft, Fly in that order: ${first.order}; aircraft cards showing: ${first.crafts}; rows naming a strip's length: ${first.lines}`);
+    check("the island comes first in the chooser, the aircraft folded under it", first.order && !first.crafts && !first.lines, `Fly, then the place and the aircraft under it, all in one screen: ${first.order}; aircraft cards showing: ${first.crafts}; rows naming a strip's length: ${first.lines}`);
     check("the version is in sight in a phone's menu and in flight", /^Version \d+ /.test(first.ver[0]) && /^v\d+$/.test(first.ver[1]), first.ver.join("; "));
     check("the big islands come first in the list, the small ones folded under a line, and no hidden strip is named", first.starts[0].join() === "Big islands,11" && /^Dinosaur islandThe Blank: /.test(first.names[0]) && first.signs === first.names.length && !first.folded && !first.small && first.starts[1].join() === "Islands,7" && first.starts[2][1] === 14 && first.starts.slice(3).every(([g, n]) => g === "The mainland" && n === 1) && !first.hidden.length,
         `${first.starts.map(([g, n]) => `${g}: ${n}`).join("; ")}; hidden ones named: ${first.hidden.join(", ") || "none"}; first row "${first.names[0]}", ${first.signs} signs for ${first.names.length} rows, ${first.folded} folded ones showing, ${first.small} targets under 44 px`);

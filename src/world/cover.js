@@ -17,6 +17,7 @@ import { atHome, frame } from "./origin.js";
 import { splatWeights } from "./splat.js";
 import { inSight, sightsNear } from "./sights.js";
 import { FAMILIES, PALETTE } from "../data/biomes.js";
+import { APRON, FIELD } from "../data/homekey.js";
 import { BIOME_SETS, HEADS, ISLAND_SETS, KINDS, RULES, SETS } from "../data/groundcover.js";
 
 // the kinds by index (instances store the index), and each set's kinds and flowers as tables of weights
@@ -81,6 +82,10 @@ export function offStrip(rws, x, z) {
     for (const rw of rws) {
         const [a, c] = rwLocal(rw, x, z), half = rw.len / 2;
         if (Math.abs(a) < half + R.stripEnd && Math.abs(c) < rw.hw + R.strip) return false;
+        // (mown where one starts at home: data/homekey.js APRON.lawn)
+        if (rw.id === "home.strip.00" && a > APRON.lawn.along[0] - 15 && a < APRON.lawn.along[1] && Math.abs(c) < APRON.lawn.across[1]) return false;
+        // (nor on the games field)
+        if (rw.id === "home.strip.00" && hypot(x - FIELD.at[0], z - FIELD.at[1]) < FIELD.long * 0.6) return false;
         const e = c - rw.hw;
         if (e > A.across[0] && e < A.across[1] && a > A.along[0] && a < A.along[1]) return false;
     }

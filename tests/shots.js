@@ -279,12 +279,12 @@ function helpers() {
             put(); this.quiet();
         },
         // the nearest herd of a kind to (x, z) from the middle of Veilcrown, seen from `far` m off (the eye `up` m over it)
-        async herd(kind, x, z, far, up, { clock = 10, from = 0.6, secs = 6 } = {}) {
-            await this.isle([x + Math.sin(from) * far, -up, z + Math.cos(from) * far], [x, -1.5, z], { clock });
-            const s = window.__sky, W = s.epic.EL.views.get("veilcrown").creatures.W;
+        async herd(kind, x, z, far, up, { clock = 10, from = 0.6, secs = 6, key = "veilcrown" } = {}) {
+            await this.isle([x + Math.sin(from) * far, -up, z + Math.cos(from) * far], [x, -1.5, z], { clock, key });
+            const s = window.__sky, W = s.epic.EL.views.get(key).creatures.W;
             const H = W.herds.filter(h => h.id === kind).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
-            const E = s.epic.epicIsle("veilcrown"), y = Math.max(E.C.ground(H.x, H.z), 0), flat = Math.sqrt(far * far - up * up);
-            await this.isle([H.x + Math.sin(from) * flat, y + up, H.z + Math.cos(from) * flat], [H.x, y + 1.5, H.z], { clock, secs, hold: true });
+            const E = s.epic.epicIsle(key), y = Math.max(E.C.ground(H.x, H.z), E.C.water(H.x, H.z) ?? 0, 0), flat = Math.sqrt(far * far - up * up);
+            await this.isle([H.x + Math.sin(from) * flat, y + up, H.z + Math.cos(from) * flat], [H.x, y + 1.5, H.z], { clock, secs, hold: true, key });
             const c = s.freeCam.pos, d = H.all.map(a => Math.hypot(a.x + E.X - c.x, a.y - c.y, a.z + E.Z - c.z)).sort((p, q) => p - q);
             console.log(`${kind}: ${d.length} of the herd, nearest ${d[0] | 0} m, middle ${d[d.length >> 1] | 0} m`);
         },
@@ -564,6 +564,31 @@ const SCENES = [
     { name: "310-ember-sealions-90m", run: () => SH.isle([-2253 - 70, 35, 2985 + 50], [-2253, 2, 2990], { key: "emberhorn", secs: 3 }) },
     { name: "311-ember-shore-from-strip", run: () => SH.isle([-2600, 60, 2560], [-2000, 0, 3100], { key: "emberhorn", secs: 6 }) },
     { name: "312-ember-tortoises-90m", run: () => SH.isle([-2401 - 60, 75, 2590 + 60], [-2401, 8, 2590], { key: "emberhorn", secs: 3 }) },
+    { name: "320-high-hippo-22m", run: () => SH.herd("hippo", 360, 410, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "320-high-hippo-60m", run: () => SH.herd("hippo", 360, 410, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "320-high-hippo-150m", run: () => SH.herd("hippo", 360, 410, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "321-high-elephant-22m", run: () => SH.herd("elephant", -800, -800, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "321-high-elephant-60m", run: () => SH.herd("elephant", -800, -800, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "321-high-elephant-150m", run: () => SH.herd("elephant", -800, -800, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-22m", run: () => SH.herd("giraffe", 515, -860, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-60m", run: () => SH.herd("giraffe", 515, -860, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-150m", run: () => SH.herd("giraffe", 515, -860, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "323-high-zebra-22m", run: () => SH.herd("zebra", -1800, 300, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "323-high-zebra-60m", run: () => SH.herd("zebra", -1800, 300, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "323-high-zebra-150m", run: () => SH.herd("zebra", -1800, 300, 150, 45, { key: "highshade", from: 0.7 }) },
+    // Highshade's river horses: gaping (all set to call, then 1.6 s on), and rushing into the deep from a low pass
+    { name: "330-high-hippo-gape", run: async () => {
+        await SH.herd("hippo", 360, 410, 24, 8, { key: "highshade", from: 0.7, secs: 2 });
+        const W = __sky.epic.EL.views.get("highshade").creatures.W;
+        for (const a of W.agents) if (a.id === "hippo") a.cry = 0.05 + a.lag * 0.4;
+        for (let i = 0; i < 110; i++) { SH.step(); if (i % 6 === 0) await new Promise(r => setTimeout(r, 4)); }
+    } },
+    { name: "331-high-hippo-rush", run: async () => {
+        await SH.herd("hippo", 360, 410, 45, 18, { key: "highshade", from: 0.7, secs: 1 });
+        const s = __sky, st = s.st, E = s.epic.epicIsle("highshade"), y = E.C.water(360, 410) + 30;
+        for (let i = 0; i < 60 * 6; i++) { const t = i / 60; st.pos.set(E.X + 260 + 34 * t, y, E.Z + 410); st.vel.set(34, 0, 0); st.wheels = 0; st.parked = false; st.airT = 10; st.rpm = st.thr = 0.8; s.state = "fly"; SH.frames(1); if (i % 6 === 0) await new Promise(r => setTimeout(r, 3)); }
+        SH.quiet();
+    } },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
@@ -1124,7 +1149,7 @@ const SCENES = [
         { name: "free-dino-menu" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-unfold]"); SH.click('#pMenu [data-start^="epic.blank"]'); SH.frames(60); } },
         { name: "free-list" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-unfold]"); SH.frames(2); } },
         { name: "free-crafts" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-crafts]"); SH.frames(2); } },
-        { name: "free-map-pick" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-map]"); SH.frames(2); } },
+        { name: "free-map-pick" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#bMapMenu"); SH.frames(2); } },
         { name: "free-menu-tide" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-crafts]"); SH.click('#pMenu [data-plane="tide"]'); SH.frames(3); } },
         { name: "free-landed" + s, free: true, vp, run: () => { SH.free("landed"); } },
         { name: "free-change" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.click("#bChange"); SH.frames(2); } },
@@ -1191,6 +1216,19 @@ const SCENES = [
     { name: "435-cave-lamp-noon", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 12, fov: 66 }) },
     { name: "435-cave-lamp-eve", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 16.8, fov: 66 }) },
     // the stills behind the cover before a flight (--size=1920x1080 --gfx=ultra; made into assets/loading/ by hand, see docs/ARCHITECTURE.md)
+    // the aircraft's pictures on the title screen (made into assets/loading/ac-<id>.webp by tests/covers.js)
+    ...["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => ({ name: `cover-ac-${id}`, area: true, arg: id, run: async plane => {
+        const s = __sky; s.clock = 9.5; s.save.plane = plane; s.spec(); s.respawn(); s.dress(); s.setWeather("fair"); s.setWind(2, 1); document.body.classList.add("noui"); SH.frames(5);
+        const V = s.st.pos.constructor, at = s.st.pos.clone().add(new V(0, 0.6, 0)), from = new V(-7.5, 1.8, -9).multiplyScalar(plane === "haul" ? 1.9 : 1).applyQuaternion(s.st.q).add(s.st.pos);
+        s.freeCam = { pos: from, at, fov: 36 }; SH.frames(20);
+    } })),
+    // Veilcrown's river from the gorge in the evening, the stags at the water: the title screen's first picture
+    ...[[1.2, 200, 45, 17.4], [1.2, 320, 90, 17.6], [2.6, 240, 60, 17.4], [0.2, 240, 60, 17.5]].map(([from, far, up, clock], i) => ({ name: `cover-veil-river-${i + 1}`, area: true, arg: [from, far, up, clock], run: async ([from, far, up, clock]) => { document.body.classList.add("noui"); await SH.herd("stag", -2640, 802, far, up, { clock, from, secs: 3 }); } })),
+    // Home Key, over its north-east bay and over the harbour: its picture on the title screen and the cover
+    ...[["bay", [330, 75, -200], [190, 0, -420]], ["harbour", [-640, 70, 260], [-400, 0, 100]]].map(([n, p, at]) => ({ name: `cover-home-${n}`, area: true, arg: [p, at], run: async ([p, at]) => {
+        const s = __sky, V = s.st.pos.constructor; s.clock = 9.5; s.respawn(); s.setWeather("fair"); document.body.classList.add("noui"); s.freeCam = { pos: new V(...p), at: new V(...at), fov: 55 };
+        SH.frames(40); if (s.sceneryReady) await s.sceneryReady(60000); SH.frames(60);
+    } })),
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },

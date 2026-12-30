@@ -29,6 +29,8 @@ export const MEET = { veilcrown: {
     name: "Great stags", species: ["stag", "buffalo"], x: -3535, z: 735, near: 350,
 }, emberhorn: {
     name: "Sea lions", species: ["sealion", "tortoise"], x: -2253, z: 2985, near: 350,
+}, highshade: {
+    name: "Zebras", species: ["zebra", "elephant"], x: -2500, z: 2440, near: 350,
 }, blank: {
     name: "Dinosaurs", species: ["sauropod", "duckbill", "horned"], x: 1420, z: -190, near: 350,
     hosts: { say: "Long-necks graze beside the strip, ahead on your left.", haunt: { at: [2571, 212], r: 20, do: "graze" }, herd: { species: "sauropod", n: 3, least: 3, young: 1 } },
