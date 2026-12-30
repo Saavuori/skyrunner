@@ -1,14 +1,17 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cos, cross, float, fract, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { atan, attribute, cameraPosition, cos, cross, float, fract, length, max, mix, normalize, positionLocal, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { lin } from "../render/graphics.js";
 import { placeLife } from "./lifeplace.js";
+import { dropFlocks, flocksFrame, makeFlocks } from "./birdflocks.js";
 import { dropReefView, makeReefView, reefFrame } from "../life/reefview.js";
 import { lightAt, tallHaze } from "./epicland.js";
 import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
 import { isMade, made3 } from "./islemodels.js";
+import { BIRDS, KINDS } from "../data/birds.js";
+import { call, live } from "../life/voices.js";
 import { FLUSH, makeFlock, stepFlock } from "../life/flocks.js";
 import { tierOf } from "../render/tier.js";
 
@@ -55,8 +58,10 @@ export function wantPack() {
 export const packColour = tint => texture(pack.color, uv()).mul(vec4(attribute("aCol", "vec3").mul(tint || vec3(1)), 1));
 
 const uT = uniform(0);
+// where the aircraft is: the birds of src/data/birds.js part before it
+const uPlane = uniform(new THREE.Vector3(0, -1e5, 0));
 // aI: where (x, y, z) and heading; aJ: ring or reach (m), phase, speed (m/s), size
-function lifeMaterial(V, L, U) {
+function lifeMaterial(V, L, U, lod) {
     const I = attribute("aI", "vec4"), Jn = attribute("aJ", "vec4"), P = attribute("aPart", "vec4"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3");
     const ph = Jn.y, size = Jn.w, ring = Jn.x, is = v => float(1).sub(P.w.sub(v).abs().min(1)), wing = is(1).sub(is(2)), t = uT;
     // the moving parts, about their hinges
@@ -68,9 +73,21 @@ function lifeMaterial(V, L, U) {
     // a flushed flock: how far this one is from its roost (life/flocks.js aloft, the same sums); at roost the wings are folded down
     // (peel: how long a flock is in coming off its roost: a great one streams away)
     const flush = L.move === "flush", own = L.ribbon ? fract(ph.mul(1.618)) : fract(ph.mul(7.31)), peel = L.peel || FLUSH.spread, out = flush ? smoothstep(0, 1, U.up.sub(own.mul(peel)).div(FLUSH.rise)).mul(smoothstep(0, 1, U.down.sub(own.mul(FLUSH.spread)).div(FLUSH.settle)).oneMinus()) : null;
-    let flap = sin(t.mul(beat).add(ph.mul(9))).mul(amp).mul(beats).add(0.12);
+    const K = KINDS[L.model];
+    let flap = sin(t.mul(K ? K.hz * 6.2832 : beat).add(ph.mul(9))).mul(K ? K.amp : amp).mul(beats).add(0.12);
+    // (a flock beats nearly as one; a few beats and then the wings held: the pelican's and the stork's way)
+    if (K) {
+        const step = ph.mul(9);
+        flap = sin(t.mul(K.hz * 6.2832).add(step)).mul(K.amp).add(0.12);
+        if (K.glide) flap = flap.mul(fract(t.mul(K.hz / K.glide[1]).add(step.mul(0.02))).lessThan(K.glide[0] / K.glide[1]).select(float(1), float(0))).add(0.04);
+    }
+    // (a diver: how far down its stoop it is, its wings laid back)
+    const du = fract(t.div(11).add(fract(ph.mul(1.7)))), down = L.move === "plunge" ? smoothstep(0.8, 0.87, du).mul(smoothstep(0.89, 0.99, du).oneMinus()) : float(0);
+    if (L.move === "plunge") flap = mix(flap, float(-1.1), down);
     if (flush) flap = mix(float(-1.35), flap, smoothstep(0, 0.2, out));
     flap = flap.mul(wing);
+    // (the full shape bends at the wrist: the hand follows the arm a moment late, and is held a little arched in a glide)
+    const hinged = lod === "near" && K;
     // (a flamingo: its wings, built spread, lie back along its sides at rest; off the ground the neck stretches ahead and the legs trail)
     const pink = L.model === "flamingo", open = flush ? smoothstep(0, 0.12, out) : float(0);
     if (pink) {
@@ -81,7 +98,14 @@ function lifeMaterial(V, L, U) {
         const reach = open.mul(1.35), trail = open.mul(1.45);
         p = mix(p, P.xyz.add(turnX(p.sub(P.xyz), reach)), is(3)); n = mix(n, turnX(n, reach), is(3));
         p = mix(p, P.xyz.add(turnX(p.sub(P.xyz), trail)), is(4));
-    } else { p = P.xyz.add(turnZ(p.sub(P.xyz), flap)); n = turnZ(n, flap); }
+    } else {
+        if (hinged) {
+            const step = ph.mul(9), tip = attribute("aTip", "float"), hand = tip.abs().sign();
+            const bend = sin(t.mul(K.hz * 6.2832).add(step).sub(1.1)).mul(K.amp * 0.75).sub(0.08).mul(wing).mul(hand), W = vec3(tip, 0.03, 0);
+            p = mix(p, W.add(turnZ(p.sub(W), bend)), hand); n = turnZ(n, bend);
+        }
+        p = P.xyz.add(turnZ(p.sub(P.xyz), flap)); n = turnZ(n, flap);
+    }
     // (flamingos feed head down, many at a time)
     const crop = is(3).mul(sin(t.mul(0.9).add(ph)).mul(0.1).sub(pink ? smoothstep(0.1, 0.5, sin(t.mul(0.21).add(ph.mul(3)))).mul(2.2).mul(open.oneMinus()).negate() : smoothstep(0.86, 0.97, sin(t.mul(0.13).add(ph.mul(3)))).mul(1.0)));
     p = P.xyz.add(turnX(p.sub(P.xyz), crop)); n = turnX(n, crop);
@@ -106,6 +130,14 @@ function lifeMaterial(V, L, U) {
         // (loose: each strays that far from the thread of them, so that thousands read as smoke and not as a rope)
         if (L.loose) at = at.add(vec3(sin(ph.mul(23).add(t.mul(0.9))), sin(ph.mul(31).add(t.mul(1.3))).mul(0.7), cos(ph.mul(29).add(t.mul(0.7)))).mul(fract(ph.mul(3.7)).add(0.2).mul(L.loose).mul(gone.add(0.5))));
         hd = a.negate(); bank = float(-0.4);
+    } else if (L.move === "murmur") {
+        const q = vec3(fract(ph.mul(13.1)).sub(0.5), fract(ph.mul(7.7)).sub(0.5), fract(ph.mul(3.3)).sub(0.5)), u = normalize(q).mul(fract(ph.mul(29.3)).pow(0.4));
+        const x = u.x.mul(ring).mul(sin(t.mul(0.41).add(u.z.mul(2.5))).mul(0.95).add(1.1)), y = u.y.mul(ring).mul(0.4).mul(sin(t.mul(0.33).add(u.x.mul(3))).mul(0.7).add(1)), z = u.z.mul(ring).mul(cos(t.mul(0.29).add(u.y.mul(3))).mul(0.65).add(0.75));
+        const swirl = sin(t.mul(0.21)).mul(u.y.mul(2.2).add(x.div(ring).mul(0.6))), ct = cos(swirl), sw = sin(swirl);
+        const drift = vec3(sin(t.mul(0.13)).mul(130), sin(t.mul(0.23)).mul(26), sin(t.mul(0.17).add(1)).mul(100));
+        at = I.xyz.add(drift).add(vec3(x.mul(ct).sub(z.mul(sw)), y.add(x.mul(sin(t.mul(0.27)).mul(0.3))), x.mul(sw).add(z.mul(ct)))); hd = atan(cos(t.mul(0.13)).mul(17), cos(t.mul(0.17).add(1)).mul(17));
+    } else if (L.move === "escort") {
+        at = U.mid.add(vec3(0, sin(t.mul(0.45)).mul(2.2), 0)); hd = U.head; bank = sin(t.mul(0.3)).mul(0.35);
     } else if (L.move === "leap") {
         // a school round its ring together, each out of the water and in again: up over a third of the way, nose along the arc
         const a = ph.mul(0.1).add(t.mul(L.speed / L.ring[1])), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();
@@ -113,15 +145,21 @@ function lifeMaterial(V, L, U) {
     } else if (L.move === "swim") { const a = ph.add(t.mul(Jn.z).div(ring)); at = at.add(vec3(cos(a).mul(ring), sin(t.mul(1.3).add(ph)).mul(0.02), sin(a).mul(ring))); hd = a.negate(); }
     else if (L.move === "flutter") { at = at.add(vec3(sin(t.mul(0.5).add(ph)).mul(ring).add(sin(t.mul(2.3).add(ph.mul(4))).mul(0.4)), sin(t.mul(1.7).add(ph.mul(3))).mul(0.5), cos(t.mul(0.43).add(ph.mul(2))).mul(ring))); hd = t.mul(0.5).add(ph.mul(3)); }
     else if (L.move === "crawl") { const a = sin(t.mul(0.4).add(ph)); at = at.add(vec3(cos(I.w).mul(a), 0, sin(I.w).negate().mul(a)).mul(ring)); }
-    const lean = turnZ(p.mul(size), bank), c = cos(hd), s = sin(hd), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
-    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: L.move === "flutter" ? THREE.DoubleSide : THREE.FrontSide });
+    // (no bird lets the aircraft fly into it)
+    if (K) { const d = at.sub(uPlane), gap = length(d).max(0.1); at = at.add(d.div(gap).mul(float(34).sub(gap).max(0))); }
+    // a bird is drawn little larger than life near by, and grows with distance only as far as it needs to be told
+    const grown = K ? length(cameraPosition.sub(at)).div(K.span * 90).clamp(1.4, 3.2).mul(size.div(L.size || 1)) : size;
+    const lean = turnZ(p.mul(grown), bank), c = cos(hd), s = sin(hd), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: L.move === "flutter" || K ? THREE.DoubleSide : THREE.FrontSide });
     // gone beyond `far`, shrinking as they go
     const show = smoothstep(U.far, U.far.mul(0.85), length(cameraPosition.sub(at)));
     m.positionNode = at.add(turn(lean).mul(show));
     let col = isMade(L.model) ? attribute("aCol", "vec3") : packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
     // (a flamingo's crimson is under its folded wing: it shows as the wing opens, so that a flock flares as it goes up)
     if (pink) { const red = varying(float(1).sub(open).mul(is(1).add(is(2))).mul(attribute("aCol", "vec3").g.lessThan(0.06).select(float(1), float(0))).mul(attribute("aCol", "vec3").r.greaterThan(0.4).select(float(1), float(0)))); col = mix(col, vec3(0.92, 0.4, 0.37), red); }
-    m.colorNode = vec4(col.rgb.mul(varying(lightAt(V.U, at.xz))), 1);
+    m.colorNode = vec4(col.rgb.mul(V.U ? varying(lightAt(V.U, at.xz)) : float(1)), 1);
+    // (their colours hold in shade: from the air the red must be red)
+    if (K) m.emissiveNode = col.rgb.mul(0.16);
     if (L.model === "ray") m.side = THREE.DoubleSide;
     if (pink || L.model === "bat") m.side = THREE.DoubleSide;
     if (L.move === "flutter") { m.alphaTest = 0.5; m.opacityNode = col.a; }
@@ -132,6 +170,26 @@ function lifeMaterial(V, L, U) {
 import { cameraViewMatrix } from "three/tsl";
 const cameraViewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 
+// the loud ones are heard when near
+function cry(g, d, cam, dt) {
+    const K = KINDS[g.L.model]; if (!K || !K.call || !g.me.visible || d > g.L.r + 260 || !live()) return;
+    if (Math.random() < dt * 0.35) call(K.call[0], K.call[1], K.call[2], g.x - cam.x, 20 - Math.min(60, cam.y), g.z - cam.z, 320, 0.16);
+}
+// beside the aircraft over the open sea: it comes up from astern, and falls away again over land or high up
+function escortFrame(V, g, dt) {
+    const I = V.isle, sea = st.pos.y < 160 && !st.parked && I.C.ground(st.pos.x - I.X, st.pos.z - I.Z) < -2;
+    g.away = Math.min(1, Math.max(0, g.away + dt * (sea ? -0.09 : 0.14)));
+    const v = st.vel, h = Math.hypot(v.x, v.z) || 1, fx = v.x / h, fz = v.z / h, out = 21 + g.away * 240, back = -6 + g.away * 320;
+    g.me.visible = g.away < 0.98;
+    g.U.mid.value.set(st.pos.x - fz * out - fx * back, Math.max(3, st.pos.y - 3 + g.away * 30), st.pos.z + fx * out - fz * back);
+    g.U.head.value = Math.atan2(fx, fz);
+}
+// Home Key's birds (it is no authored island: world/homekey.js builds and drops these with its own things)
+export function homeBirds(group, ground) {
+    const V = { isle: { key: "home", X: 0, Z: 0, D: { seed: 5, life: [] }, C: { ground, water: () => null, lakes: [], rivers: [] } }, group, U: null, T: { trees: { imp: 4000 } }, near: 0, dead: false, life: { groups: [], on: true } };
+    wantPack().then(P => { if (P && !V.dead) build(V, V.life); });
+    return V;
+}
 export function makeLife(V) {
     const life = { groups: [], on: false };
     V.reef = makeReefView(V);
@@ -139,29 +197,51 @@ export function makeLife(V) {
     return life;
 }
 function build(V, life) {
-    V.isle.D.life.forEach((L, i) => {
-        const src = made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
+    life.flocks = makeFlocks(V);
+    [...V.isle.D.life, ...BIRDS[V.isle.key] || []].forEach((L, i) => {
+        if (L.move === "form" || L.move === "meet") return;   // (all in two meshes: birdflocks.js)
+        // (those that meet the aircraft are always the full shape)
+        const full = L.move === "escort" && made3("near:" + L.model);
+        const src = full || made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
         // (the lower tier has fewer of the great flocks: nLow)
-        const list = placeLife(V.isle, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
+        const seed = V.isle.D.seed + 900 + i + (KINDS[L.model] ? flight : 0), list = placeLife(V.isle, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, seed), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
-        g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
-        const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * (L.model === "bat" ? 2 : big), U = { stir: uniform(0), far: uniform(far) };
+        // (a bird's entry is laid again for every flight: room for the most it may then be)
+        const bird = KINDS[L.model], room = bird ? Math.ceil(L.n * 1.35) + 4 : n, I4 = new Float32Array(room * 4), J4 = new Float32Array(room * 4), K4 = new Float32Array(room * 3);
+        list.forEach((q, k) => { I4.set(q.slice(0, 4), k * 4); J4.set(q.slice(4, 8), k * 4); if (q.length > 8) K4.set(q.slice(8), k * 3); });
+        g.setAttribute("aI", new THREE.InstancedBufferAttribute(I4, 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(J4, 4)); g.instanceCount = n;
+        const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || KINDS[L.model] || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * (L.model === "bat" ? 2 : big), U = { head: uniform(0), stir: uniform(0), far: uniform(far) };
         const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
         // (over: where the flock wheels once it is up, if not above its roost: [x, y, z] from the island's middle)
         if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(L.over ? new THREE.Vector3(V.isle.X + L.over[0], L.over[1], V.isle.Z + L.over[2]) : new THREE.Vector3(...mid)); }
-        const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
+        if (L.move === "escort") U.mid = uniform(new THREE.Vector3(0, -1e5, 0));
+                const me = new THREE.Mesh(g, lifeMaterial(V, L, U, full ? "near" : null)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
-        V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
+        V.group.add(me);
+        life.groups.push({ L, me, i, U, far: far + L.r + (L.ring ? L.ring[1] : 0), away: 1, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
     });
 }
-export function dropLife(V) { if (V.reef) dropReefView(V.reef); for (const g of V.life.groups) g.me.material.dispose(); }
+// (birds are no part of the shared world: every take-off finds them a little otherwise)
+let flight = Math.floor(Math.random() * 100000), stood = false;
+function again(V, g) {
+    const geo = g.me.geometry, I4 = geo.attributes.aI, J4 = geo.attributes.aJ, K4 = geo.attributes.aK, list = placeLife(V.isle, g.L, V.isle.D.seed + 900 + g.i + flight).slice(0, I4.count);
+    list.forEach((q, k) => { I4.array.set(q.slice(0, 4), k * 4); J4.array.set(q.slice(4, 8), k * 4); if (K4) K4.array.set(q.slice(8), k * 3); });
+    geo.instanceCount = list.length; I4.needsUpdate = J4.needsUpdate = true; if (K4) K4.needsUpdate = true; g.flight = flight;
+}
+export function dropLife(V) { if (V.reef) dropReefView(V.reef); for (const g of V.life.groups) g.me.material.dispose(); dropFlocks(V.life.flocks); }
 export function lifeFrame(V, cam, t, dt) {
-    const life = V.life; uT.value = t % 7200;
+    const life = V.life; uT.value = t % 7200; uPlane.value.copy(st.pos);
     if (V.reef) reefFrame(V, cam, dt);
     if (life.ready && !life.on && V.near < 3000) { life.on = true; build(V, life); }
+    if (st.parked && !stood) flight = (flight + 7919) % 100000;
+    stood = st.parked;
+    if (life.flocks) flocksFrame(life.flocks, cam, dt, V.group);
     for (const g of life.groups) {
+        if (KINDS[g.L.model] && g.flight !== flight && st.parked && g.L.move !== "escort" && !g.F) again(V, g);
         // (some are only there at certain hours)
-        const d = Math.hypot(cam.x - g.x, cam.z - g.z), H = g.L.hours; g.me.visible = d < g.far && (!H || (clock > H[0] && clock < H[1]));
+        if (g.L.move === "escort") { escortFrame(V, g, dt); continue; }
+        const d = Math.hypot(cam.x - g.x, cam.z - g.z), H = g.L.hours;
+        cry(g, d, cam, dt); g.me.visible = d < g.far && (!H || (clock > H[0] && clock < H[1]));
         if (g.F) {
             stepFlock(g.F, g.L, g.me.visible ? Math.hypot(st.pos.x - g.mid[0], st.pos.y - g.mid[1], st.pos.z - g.mid[2]) : 1e9, dt);
             // (a flock turned back on its way down starts its rise where it is)

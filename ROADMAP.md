@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Birds of colour and habit, part 1 (30 December 2026)
+
+- Macaws, pelicans in lines, scarlet ibises, frigatebirds, diving terns, storks and vultures circling in warm air, puffins, cranes in skeins, egrets by the river horses, an albatross that glides beside the aircraft and a starling cloud over Home Key at dusk (`src/data/birds.js`). A flock goes up off the end of every strip.
+
 ## Two edges one saw (30 December 2026)
 
 - **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).
