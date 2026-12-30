@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, If, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, step, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
 import { lin } from "../render/graphics.js";
 import { noiseTex } from "../render/sea.js";
 import { VIEW } from "../data/isleview.js";
 import { reliefUv } from "./epicland.js";
+import { filmNode } from "../render/saltmirror.js";
 
 // ---------- the ground of the islands that are not green ----------
 // The authored islands' ground (world/epicland.js, world/epicground.js) is made for wet green mountains. An island of sand, salt, ash
@@ -19,6 +20,9 @@ export const border = Fn(([p]) => {
     for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const o = vec2(x, y), r = o.add(hash(i.add(o)).mul(0.8).add(0.1)).sub(f), d = dot(r, r).toVar(); b.assign(min(b, max(a, d))); a.assign(min(a, d)); }
     return b.sqrt().sub(a.sqrt());
 });
+
+// 1 on the stretch from 0 to L, easing out over 20 m at its ends
+const step0 = (t, L) => smoothstep(0, 20, t).mul(smoothstep(L, L - 20, t));
 
 export function skin(m, V, solid = false) {
     const K = skinOf(V.isle); if (!K) return m;
@@ -39,25 +43,107 @@ export function skin(m, V, solid = false) {
     };
 
     if (K.kind === "dry") recolour(K.grass, K.rock);
+    if (K.kind === "dry" && K.beds) {
+        // The beds of the rock, as a canyon has them (K.beds: [thickness in m, colour], from the sea up, over and over): a few thick cliff
+        // makers and packets of thin ones, colours near one another; broken by small faults where a bed jumps; dark varnish and pale streaks
+        // running down over them; and at the foot, fans of scree the colour of what lies above
+        const tall = K.beds.reduce((a, b) => a + b[0], 0), fault = step(0, dot(P, vec2(0.91, 0.41)).add(n(190, "g").mul(25)).sub(240)).mul(17).sub(step(0, dot(P, vec2(-0.34, 0.94)).sub(610)).mul(11)).add(step(0, dot(P, vec2(0.6, -0.8)).sub(1280)).mul(8));
+        const h = y.add(fault).add(n(520, "g").sub(0.5).mul(30)).add(n(47).sub(0.5).mul(3)), soft = fwidth(h).max(0.5);
+        const bedsAt = v => { const q = fract(v.div(tall)).mul(tall); let col = C(K.beds[0][1]), at = 0; for (let i = 1; i < K.beds.length; i++) { at += K.beds[i - 1][0]; col = mix(col, C(K.beds[i][1]), smoothstep(float(at).sub(soft), float(at).add(soft), q)); } return col; };
+        const steep = smoothstep(0.82, 0.62, up).mul(smoothstep(14, 30, y)), own = luminance(m.colorNode.rgb).div(shade.max(0.05)), light = clamp(own.div(0.28), 0.62, 1.28);
+        const along = mix(P.x, P.y, smoothstep(0.3, 0.7, G.x.abs().div(G.x.abs().add(G.z.abs()).max(0.01))));
+        const streak = texture(noiseTex, vec2(along.div(31), y.div(420))).r.mul(0.6).add(texture(noiseTex, vec2(along.div(9.3), y.div(150).add(0.3))).g.mul(0.4));
+        let rock = bedsAt(h).mul(n(2.7, "g").mul(0.16).add(n(61).mul(0.14)).add(0.85)).mul(light);
+        rock = mix(rock, rock.mul(vec3(0.5, 0.42, 0.4)), smoothstep(0.55, 0.68, streak).mul(n(230, "g", 0.4).mul(1.6).clamp(0, 1)).mul(0.8));
+        rock = mix(rock, rock.mul(1.2).add(0.03), smoothstep(0.42, 0.33, streak).mul(0.45));
+        put(rock, steep.mul(dry).mul(solid ? float(0.9) : float(1)), float(0.92));
+        if (!solid) {
+            const foot = smoothstep(95, 40, y.add(texture(noiseTex, vec2(along.div(120), 0.37)).r.sub(0.5).mul(110))).mul(smoothstep(12, 24, y)).mul(smoothstep(0.62, 0.74, up)).mul(smoothstep(0.93, 0.84, up));
+            put(mix(bedsAt(h.add(62)), C("#a98660"), float(0.35)).mul(n(1.6, "g").mul(0.35).add(n(7.1).mul(0.25)).add(0.72)), foot.mul(dry), float(0.96));
+        }
+        if (!solid) {
+            // the floor of the Cut: green along the water, dry gravel and sand further out
+            const low = smoothstep(34, 22, y).mul(smoothstep(0.86, 0.95, up)).mul(smoothstep(1.2, 2.5, y));
+            put(mix(C("#b09268"), C("#8d7454"), n(37, "g").mul(0.5).add(n(9.3).mul(0.5))), low.mul(0.8), float(0.95));
+            put(mix(C("#46682a"), C("#7c9440"), n(31, "g").mul(0.6).add(n(8.7).mul(0.4))).mul(n(4.9).mul(0.3).add(0.85)), low.mul(max(smoothstep(0.02, 0.4, silt), smoothstep(0.46, 0.6, n(120, "g", 0.7).mul(0.6).add(n(27).mul(0.4))))), float(0.9));
+            // on top, the plains are not one colour: gold, red earth, sage; and the ledges of the walls hang green
+            const flat = smoothstep(0.88, 0.96, up), top = flat.mul(smoothstep(225, 245, y)), a = n(1100, "g", 0.13), b = n(430, "r", 0.61);
+            put(mix(C("#a4522f"), C("#b9653c"), n(17)), top.mul(smoothstep(0.54, 0.6, a.mul(0.75).add(b.mul(0.25)))).mul(0.85), float(0.95));
+            put(mix(C("#7d8a4c"), C("#96a05c"), n(9)), top.mul(smoothstep(0.46, 0.4, a.mul(0.75).add(b.mul(0.25)))).mul(0.8), float(0.95));
+            const ledge = smoothstep(0.82, 0.93, up).mul(smoothstep(16, 30, y)).mul(smoothstep(232, 214, y));
+            put(mix(C("#3f5c23"), C("#6f8a36"), n(5.1, "g")).mul(n(1.7).mul(0.5).add(0.75)), ledge.mul(smoothstep(0.42, 0.58, n(173, "g", 0.31).mul(0.65).add(n(59, "r", 0.77).mul(0.35)))), float(0.9));
+        }
+    }
 
     if (K.kind === "dune") {
         const Gn = V.isle.D.woods.green, green = Gn ? smoothstep(Gn[2] - 60, Gn[2] + Gn[3] + 60, P.x.mul(Gn[0]).add(P.y.mul(Gn[1])).add(n(900, "g").sub(0.5).mul(420))) : float(0);
-        const sand = mix(C(K.sand), C(K.shade), n(640, "g").mul(0.6).add(n(57).mul(0.4)).sub(0.25).clamp(0, 1)).mul(n(9.1, "g").mul(0.1).add(n(1.7).mul(0.1)).add(0.9));
-        // the wind's ripples: long low ones, and the small ones at your feet
-        const way = V.isle.D.wind.from * Math.PI / 180, d = vec2(Math.sin(way), -Math.cos(way)), run = dot(P, d), wob = n(61, "g").mul(9).add(n(17).mul(3));
-        const r1 = sin(run.div(4.6).add(wob)).mul(0.055).mul(near(900)), r2 = sin(run.div(0.19).add(wob.mul(3.1))).mul(0.14).mul(near(70)), r = r1.add(r2).mul(silt.oneMinus());
-        const wet = max(smoothstep(0.15, 0.7, silt), smoothstep(1.1, 0.3, y));
-        put(sand.mul(mix(float(1), float(0.66), wet)).mul(r.mul(-1.2).add(1)), dry.mul(green.oneMinus()), mix(float(0.92), float(0.55), wet), solid ? null : bump(r.mul(d.x), r.mul(d.y)));
-        if (solid) m.colorNode = vec4(mix(C("#8d7a66"), C("#5f5043"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))).mul(shade), 1);
+        // The dunes read by their two sides: cream to windward, darker and rosier on the slip faces (the steep sides turned from the wind), so
+        // that every crest is a line between two tones; rose towards the tops; and a soft dark in the troughs, by how far a point lies under
+        // the ground round it (the relief map read at a coarse size: one look-up)
+        const from = V.isle.D.wind.from * Math.PI / 180, to = vec2(-Math.sin(from), Math.cos(from)), leeward = G.x.mul(to.x).add(G.z.mul(to.y));
+        const lee = max(smoothstep(0.2, 0.36, leeward), smoothstep(0.9, 0.84, up).mul(smoothstep(0.02, 0.2, leeward))), wind = smoothstep(0.02, 0.3, leeward.negate());
+        const under = solid ? float(0) : U.relief.sample(reliefUv(U, W.xz)).level(3.4).r.sub(y), trough = smoothstep(1, 26, under).mul(U.has), crest = smoothstep(3, 22, under.negate()).mul(U.has);
+        const high = smoothstep(14, 160, y.add(n(340, "g").sub(0.5).mul(60))), farAway = smoothstep(2500, 8000, dist);
+        const pale = mix(C(K.sand), C(K.shade), n(640, "g").mul(0.6).add(n(57).mul(0.4)).sub(0.25).clamp(0, 1));
+        let sand = mix(pale, C(K.rose), high.mul(0.55).add(n(1300).sub(0.5).mul(0.7)).add(high.mul(farAway).mul(0.6)).clamp(0, 1));
+        sand = mix(sand, sand.mul(1.1).add(0.015), wind.mul(0.6).add(crest.mul(0.4)));
+        sand = mix(sand, C(K.lee), lee.mul(mix(float(0.82), float(1), farAway)));
+        sand = sand.mul(trough.mul(0.3).oneMinus()).mul(n(9.1, "g").mul(0.1).add(n(1.7).mul(0.1)).add(0.9));
+        // The wind's ripples, in three sizes, bent along the dunes' flanks; each goes out before it is finer than the screen can hold. None
+        // on the slip faces, where the sand slides: there, thin streaks running down
+        const d = vec2(Math.sin(from), -Math.cos(from)), run = dot(P, d).add(y.mul(0.8)), wob = n(61, "g").mul(9).add(n(17).mul(3));
+        const wave = (long, w, much) => { const ph = run.div(long).add(w), c = sin(ph); return vec2(c, cos(ph)).mul(much).mul(smoothstep(2.2, 0.7, fwidth(ph))); };
+        const still = silt.oneMinus().mul(lee.oneMinus()), w1 = wave(4.6, wob, float(0.04)).mul(near(700)).mul(smoothstep(0.45, 0.68, n(340, "r", 0.21))), w2 = wave(1.15, wob.mul(0.8).add(n(19, "g").mul(3)), n(130, "g", 0.6).mul(0.08).add(0.025)).mul(still).mul(smoothstep(0.42, 0.66, n(210, "r", 0.47).mul(0.7).add(n(67, "g").mul(0.3)))).mul(near(420)), w3 = wave(0.3, wob.mul(1.6).add(n(5.3).mul(2)), float(0.13)).mul(still);
+        const r = w1.x.add(w2.x).add(w3.x), slope = w1.y.mul(0.5).add(w2.y.mul(0.6)).add(w3.y.mul(0.8));
+        const streak = lee.mul(near(700)).mul(n(3.6, "r", 0.3).mul(0.3).add(texture(noiseTex, vec2(dot(P, vec2(d.y.negate(), d.x)).div(9), y.div(47))).g.sub(0.5)));
+        sand = sand.mul(r.mul(-1.25).add(1)).mul(streak.mul(0.22).add(1));
+        // the flats between the dunes: dark gravel here, a crust of white salt there; and the tracks of those who cross them
+        const flat = smoothstep(0.955, 0.99, up).mul(smoothstep(22, 13, y)).mul(smoothstep(2.2, 4, y)).mul(silt.oneMinus());
+        const gravel = flat.mul(smoothstep(0.54, 0.62, n(230, "g", 0.37).mul(0.65).add(n(53).mul(0.35))));
+        const grit = n(1.3, "g").mul(0.6).add(n(0.37).mul(0.4));
+        sand = mix(sand, mix(C("#4f3d33"), C("#8d735a"), grit), gravel.mul(smoothstep(0.3, 0.55, grit.add(n(11).mul(0.4))).mul(0.55).add(0.08)));
+        const salty = flat.mul(smoothstep(0.67, 0.72, n(190, "r", 0.81).mul(0.7).add(n(27, "g").mul(0.3))));
+        sand = mix(sand, mix(C("#e9e6de"), C("#cfc6b2"), n(4.3).mul(1.4).sub(0.2)), salty);
+        if (!solid) {
+            let tracks = float(0);
+            for (const [x0, z0, x1, z1] of K.tracks || []) {
+                const a = vec2(x0, z0), along = vec2(x1 - x0, z1 - z0), L = Math.hypot(x1 - x0, z1 - z0), e = along.div(L), rel = P.sub(a), t = dot(rel, e);
+                const side = dot(rel, vec2(e.y.negate(), e.x)).add(n(83, "g", 0.1).sub(0.5).mul(34)), step = t.div(2.1), foot = floor(step).mod(2).mul(1.4).sub(0.7);
+                const dot1 = smoothstep(0.62, 0.3, length(vec2(side.sub(foot), fract(step).sub(0.5).mul(1.9))));
+                const line = smoothstep(1.3, 0.6, abs(side)).mul(0.3), seen = mix(dot1, line, smoothstep(90, 260, dist));
+                tracks = max(tracks, seen.mul(step0(t, L)));
+            }
+            sand = sand.mul(tracks.mul(near(900)).mul(0.4).oneMinus());
+        }
+        const wet = max(smoothstep(0.8, 0.98, silt), smoothstep(1.1, 0.3, y));
+        // (in the low sun a dune's shadow is deep and rose-brown, not grey: the colour under it is warmed by the sand all round)
+        const warm = mix(vec3(1.3, 0.92, 0.82), vec3(1), l.r);
+        put(sand.mul(mix(float(1), float(0.66), wet)).mul(warm), dry.mul(green.oneMinus()), mix(float(0.92), float(0.55), wet), solid ? null : bump(slope.mul(d.x), slope.mul(d.y)));
+        // (what the sand all round throws back into a face the sun does not reach: without it a dune against the light is grey)
+        if (!solid) m.emissiveNode = sand.mul(max(dot(G, U.sun), 0).mul(l.r).oneMinus()).mul(0.09).mul(dry).mul(green.oneMinus()).mul(U.night.oneMinus());
+        // the green round the water, in tufts and tongues; and the oases' own
+        if (!solid) {
+            let oasis = float(0); for (const [ox, oz, or] of V.isle.D.woods.oases || []) oasis = max(oasis, smoothstep(or * 1.25, or * 0.55, length(P.sub(vec2(ox, oz))).add(n(53).sub(0.5).mul(120))));
+            const tuft = n(27, "g").mul(0.55).add(n(6.1).mul(0.45)), rim = max(smoothstep(0.2, 0.75, silt.add(tuft.sub(0.5).mul(1.5)).add(n(83).sub(0.5).mul(1.1))).mul(smoothstep(0.97, 0.85, silt)), oasis.mul(smoothstep(0.3, 0.55, tuft.add(oasis.mul(0.3)))));
+            put(mix(C("#4c6630"), C("#8a8d52"), n(3.3, "g").mul(0.6).add(n(19).mul(0.4))).mul(n(1.1).mul(0.4).add(0.8)), rim.mul(dry).mul(smoothstep(0.75, 0.9, up)), float(0.9));
+        }
+        if (solid) {
+            // (the land map's own shade and bumps are the ground's: they blacken what stands on it)
+            m.aoNode = null; m.normalNode = bump(n(1.3).sub(0.5).mul(0.5), n(0.9, "g").sub(0.5).mul(0.5));
+            const wood = mix(C("#8d7a66"), C("#5f5043"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))), stone = mix(C("#d8b48c"), C("#a9785a"), n(3.1).mul(0.6).add(texture(noiseTex, vec2(P.x.add(P.y).div(9), y.div(2.1))).g.mul(0.6)).sub(0.1));
+            m.colorNode = vec4(mix(stone, wood, smoothstep(190, 150, length(P.sub(vec2(K.ship[0], K.ship[1]))))).mul(shade.max(0.45)), 1);
+        }
     }
 
     if (K.kind === "salt") {
         recolour(K.grass, K.rock);
         const r = length(P), plain = smoothstep(5.6, 4.35, y).mul(smoothstep(1.2, 2.2, y)).mul(smoothstep(K.r + 130, K.r - 60, r)), DR = K.dry;
-        // the wet part: a film over most of it, in great shallow lobes, none where the strip lies
-        const lobes = n(2300, "g").mul(0.62).add(n(790).mul(0.38)), film = solid ? float(0) : smoothstep(0.4, 0.47, lobes).mul(smoothstep(DR[2], DR[2] + 260, length(P.sub(vec2(DR[0], DR[1]))))).toVar();
-        const near1 = near(240), edge = fine ? border(P.div(1.35).add(n(23, "g").mul(0.6))).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.14, 0.02, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));
-        const salt = mix(C(K.salt), C(K.crust), smoothstep(0.5, 0.75, n(190, "g").mul(0.6).add(wide.mul(0.4))).mul(0.55)).mul(wide.mul(0.12).add(0.9)).mul(mix(float(1), float(1.06), ridge));
+        // the wet part (render/saltmirror.js lays its mirror on it), and none where the strip lies
+        const film = solid ? float(0) : filmNode(P, VIEW[V.isle.key].mirror).toVar();
+        const near1 = near(1100), edge = fine ? Fn(([p, f, d]) => { const e = float(1).toVar(); If(f.lessThan(0.8).and(d.lessThan(1100)), () => { e.assign(border(p)); }); return e; })(P.div(7.5).add(n(23, "g").mul(0.9)), film, dist).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.075, 0.015, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));
+        const salt = mix(C(K.salt), C(K.crust), smoothstep(0.5, 0.75, n(190, "g").mul(0.6).add(wide.mul(0.4))).mul(0.55)).mul(wide.mul(0.12).add(0.9)).mul(mix(float(1), float(1.16), ridge)).mul(mix(float(1), float(0.93), smoothstep(0.2, 0.6, edge).mul(n(13, "g")).mul(near1)));
+        // (solid rock on the flat is the salt towers: crusted white, darker in the hollows and at the foot)
+        if (solid) { const tufa = mix(C("#efe9dc"), C("#b9a98d"), n(5.3).mul(0.5).add(texture(noiseTex, vec2(P.x.add(P.y).div(23), y.div(2.7))).g).sub(0.35).clamp(0, 1)); m.aoNode = null; m.colorNode = vec4(mix(m.colorNode.rgb, tufa.mul(shade.max(0.55)).mul(mix(float(0.7), float(1), smoothstep(4, 12, y))), smoothstep(K.r + 100, K.r - 60, r)), 1); m.normalNode = bump(n(2.1).sub(0.5).mul(1.2), n(1.7, "g").sub(0.5).mul(1.2)); }
         // (under the film the salt is wet: darker, and what you see is mostly the sky on it)
         const flat = normalize(cameraViewMatrix.mul(vec4(normalize(vec3(n(2.9).sub(0.5).mul(0.012), 1, n(3.7, "g").sub(0.5).mul(0.012))), 0)).xyz), rough = bump(ridge.mul(wide.sub(0.5)).mul(0.9), ridge.mul(n(5.1).sub(0.5)).mul(0.9));
         put(mix(salt, salt.mul(vec3(0.5, 0.53, 0.56)), film), plain, mix(float(0.86), float(0.045), film), solid ? null : mix(rough, flat, film));

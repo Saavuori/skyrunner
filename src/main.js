@@ -22,7 +22,7 @@ import { plantMatch, sceneryFrame, sceneryReady, sceneryState, wantScenery } fro
 import { groundFiles } from "./world/ground.js";
 import { propsAtlas } from "./world/props.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
-import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
+import { appr, guideMat, landingSense, placeBeams, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, deck, forecast, placeCloud, rain, setCloudGround, setWeather, shafts, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, risingAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { LAMP, carryLamp, cockpit, discMat, landLight, plane } from "./plane/model.js";
@@ -399,11 +399,10 @@ function frame0(now) {
     const t = live(target());
     if (appr.n !== t.n) setAppr({ n: t.n, s: landingSense(t, st.pos.x, st.pos.z) });
     {
-        const rw = t.rw, Lx = rw.dx * appr.s, Lz = rw.dz * appr.s, h = rw.len / 2, fade = 0.3 + 0.7 * smooth(600, 3000, Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z));
-        beams[0].position.set(rw.x - Lx * h, 700, rw.z - Lz * h); beams[1].position.set(rw.x + Lx * h, 700, rw.z + Lz * h);
+        const rw = t.rw, Lx = rw.dx * appr.s, Lz = rw.dz * appr.s, h = rw.len / 2;
         // the beams mark a strip the pilot has seen: none over a place known only by rumour (src/discovery.js)
         const seen = level(save, t.id) >= SIGHTED;
-        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen && save.beams !== false && !active(); });
+        placeBeams(camera.position, [[rw.x - Lx * h, rw.z - Lz * h], [rw.x + Lx * h, rw.z + Lz * h]], seen && save.beams !== false && !active());
         placeGuide(t, appr.s);
         guideMat.uniforms.uTime.value = tt;
         guideMat.uniforms.uScale.value = rwGlowMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];

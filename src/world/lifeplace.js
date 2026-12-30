@@ -2,7 +2,7 @@
 // Pure (no three.js): world/wildlife.js draws them, tests/names.test.js counts them.
 // isle: its C, X, Z; L: the entry; each animal: [x, y, z, heading, reach, phase, speed, size] in the frame of the island's X, Z
 import { dcos, dsin, rng } from "./dmath.js";
-import { woodsAt } from "./epic.js";
+import { lakeOut, onStrip, woodsAt } from "./epic.js";
 import { landKind } from "./land.js";
 const LA = {};
 // where each of an entry's animals is: on the ground it asks for, in the air, or on the water
@@ -10,6 +10,25 @@ export function placeLife(isle, L, seed) {
     const C = isle.C, r = rng(seed), out = [], W = L.where;
     // (things that never move: one so far from the one before, or strewn about)
     if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + isle.X, C.ground(x, z) - 0.05, z + isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
+    // (along a winding water's edge, in clumps: rim is the id of a lake with a path, or of a river)
+    if (L.rim) {
+        const l = C.lakes.find(q => q.id === L.rim) || C.rivers.find(q => q.id === L.rim), B = l.P.box, m = (l.rmax || 40) * 1.4 + 10;
+        const outBy = (x, z) => { if (l.rmax !== undefined) return lakeOut(l, x, z, 40); const q = C.riverAt(l, x, z); return q.d - q.w; };
+        for (let tries = 0; out.length < L.n && tries < L.n * 90; tries++) {
+            const x = B[0] - m + r() * (B[2] - B[0] + 2 * m), z = B[1] - m + r() * (B[3] - B[1] + 2 * m), s = outBy(x, z), g = C.ground(x, z), level = l.rmax !== undefined ? l.level : C.riverAt(l, x, z).level;
+            if (s < -4 || s > 5 || g < level - 1.1 || g > level + 0.9) continue;
+            for (let k = 0; k < 7 && out.length < L.n; k++) { const a = x + (r() - 0.5) * 9, b = z + (r() - 0.5) * 9, h = C.ground(a, b); if (h > level - 1.1 && h < level + 0.9) out.push([a + isle.X, h - 0.05, b + isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.7 + r() * 0.7)]); }
+        }
+        return out;
+    }
+    // (tufts in patches on flat ground: r m round at)
+    if (L.move === "still" && L.patch) {
+        for (let tries = 0; out.length < L.n && tries < L.n * 8; tries++) {
+            const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d;
+            for (let k = 0, n = 2 + (r() * L.patch | 0); k < n && out.length < L.n; k++) { const u = x + (r() - 0.5) * 16, v = z + (r() - 0.5) * 16, h = C.ground(u, v); if (C.water(u, v) !== null || h < 2.5 || h > 24 || onStrip(C, u, v) || Math.abs(C.ground(u + 3, v) - h) > 0.5 || Math.abs(C.ground(u, v + 3) - h) > 0.5) continue; out.push([u + isle.X, h - 0.03, v + isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.6 + r() * 0.8)]); }
+        }
+        return out;
+    }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;

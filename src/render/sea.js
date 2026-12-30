@@ -12,8 +12,8 @@ import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon
 import { shelfAt } from "./shelf.js";
 import { SHELF } from "../data/shallows.js";
 import { SEALOOK } from "../data/graphics.js";
-import { clearColour, glassAt, reefEdge, rockAt } from "./clearwater.js";
-import { FLOOR, ROCK } from "../data/reef.js";
+import { glassAt, reefEdge, rockAt } from "./clearwater.js";
+import { ROCK } from "../data/reef.js";
 import { N as NWAVES, NS } from "../world/waves.js";
 
 // ---------- sea: the simulated waves (world/waves.js) drawn: their shape, their light, their foam, the shore ----------
@@ -120,7 +120,6 @@ export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uni
     WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
     uCenter: uniform(new THREE.Vector2()), trail: V4(NT), lines: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
 const uWA = uniformArray(seaU.WA), uWB = uniformArray(seaU.WB), uTrail = uniformArray(seaU.trail), uLines = uniformArray(seaU.lines), uRings = uniformArray(seaU.rings), uCells = uniformArray(seaU.cells);
-const V3 = a => vec3(a[0], a[1], a[2]);
 // GLSL's mat2(a, b, c, d) * q, with the matrix given column by column
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
 // The waves `list` (their numbers) at rest point p (relative to the texture origin), each weighted by wOf(its wavelength) and by what
@@ -334,12 +333,9 @@ const seaMaterial = ({ displace, waves }) => {
         const coral = smoothstep(0.6, 0.7, spots.add(thick)).mul(sstep(0.12, 0.35, t)).mul(sstep(1.02, 0.85, t));
         const sand = max(sstep(0.46, 0.03, t), smoothstep(0.47, 0.34, spots).mul(0.6));
         const flat = sstep(0.7, 0.88, t).mul(sstep(1.08, 0.98, t)).mul(G.reef);
-        // (the painted floor, and as deep as it is meant to be: pale sand by the shore and on the reef flat, the lagoon between;
-        // its colour is what clear water makes of it, by the same rule as over a floor that is really there)
-        const bed = mix(mix(mix(V3(FLOOR.patch), V3(FLOOR.sand), sand), V3(FLOOR.coral[1]), coral.mul(0.85)), V3(FLOOR.rubble), flat.mul(mix(0.45, 0.8, n3)));
-        const sunk = mix(mix(float(6.5), float(1.6), sand), float(1.3), flat).sub(coral.mul(1.5));
-        // (none of it round an island whose floor is really there: off a black beach no pale sand is painted)
-        body = mix(deep, clearColour(bed, sunk, lightHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(GL.g.oneMinus()).mul(0.94));
+        const c = mix(mix(mix(vec3(0.06, 0.38, 0.45), vec3(0.42, 0.74, 0.68), sand), vec3(0.07, 0.27, 0.29), coral.mul(0.75)), vec3(0.3, 0.45, 0.38), flat.mul(mix(0.45, 0.8, n3)));
+        // (none of it round an island whose floor is really there)
+        body = mix(deep, paintedLight(c).mul(dayHere), sstep(1.3, 0.96, t).pow(1.4).mul(G.on).mul(GL.g.oneMinus()).mul(0.94));
         // the swell on the reef: broken lines of white that run in over the edge, and lace behind them; none in the passes nor in the lee
         const out = t.sub(1).mul(G.width).add(n3.sub(0.5).mul(14)), wideAt = dist.mul(0.0012), ph = fract(out.div(30).add(S.uFxT.mul(0.13)).add(n1.mul(3)));
         const line1 = max(sstep(0.72, 0.96, ph), sstep(0.55, 0, ph).mul(0.5)).mul(sstep(wideAt.add(26), 8, out)).mul(sstep(-34, -8, out.add(wideAt)));
@@ -399,7 +395,7 @@ const seaMaterial = ({ displace, waves }) => {
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
-    const turq = clearColour(V3(FLOOR.sand), clamp(depth, 0.2, 7), lightHere);
+    const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
     // (the flat sea has no body to carry the strip: laid on here)
     const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.oneMinus()));
     const colS = displace ? colS0 : mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85));

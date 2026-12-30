@@ -3,10 +3,10 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { needleMesh } from "./needles.js";
-import { lakeShape, riverShape } from "./watershape.js";
+import { fallShape, lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -57,7 +57,7 @@ export function buildTile(key, x0, z0, size, n) {
 // how near fresh water the ground is: 1 under it, fading out 14 m from it (and a little above it)
 function wetness(C, x, z, h) {
     let w = 0;
-    for (const l of C.lakes) { const dx = x - l.x, dz = z - l.z; if (dx > l.rmax + 30 || dx < -l.rmax - 30 || dz > l.rmax + 30 || dz < -l.rmax - 30) continue; const d = hypot(dx, dz) - ringAt(l.T, ringPos(dx, dz)); w = Math.max(w, smooth(14, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
+    for (const l of C.lakes) { const d = lakeOut(l, x, z, 40), rim = C.D.woods.rims ? 34 : 14; if (d < rim) w = Math.max(w, smooth(rim, 1, d) * smooth(l.level + 4, l.level + 0.6, h)); }
     // (by lava: how much of its light the ground may catch, up the valley's walls)
     for (const r of C.rivers) if (r.lava) { const B = r.P.box; if (x < B[0] - 270 || x > B[2] + 270 || z < B[1] - 270 || z > B[3] + 270) continue; const q = C.riverAt(r, x, z), s = q.d - q.w; w = Math.max(w, smooth(260, 0, s) * smooth(260, 0, s) * smooth(q.level + 240, q.level + 60, h)); }
     for (const r of C.rivers) { const B = r.P.box; if (r.lava || x < B[0] - 90 || x > B[2] + 90 || z < B[1] - 90 || z > B[3] + 90) continue; const q = C.riverAt(r, x, z); w = Math.max(w, smooth(q.w + 13, q.w + 2, q.d) * smooth(q.level + 6, q.level + 1, h)); }
@@ -160,7 +160,17 @@ function giantAt(S, I, J, giants) {
     if (u01(hash2(i, j, S + 63)) >= giants * G.chance) return false;
     return Math.floor((i + 0.25 + 0.5 * u01(hash2(i, j, S + 64))) * c / STEP) === I && Math.floor((j + 0.25 + 0.5 * u01(hash2(i, j, S + 65))) * c / STEP) === J;
 }
-const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, UMBRELLA = 23, LA = {};
+// round a lagoon and in an oasis (woods.rims, woods.oases): 0 nothing here, 1 a bush, 2 a palm
+function greenRim(C, W, x, z, a, b, r) {
+    let d = 1e9; for (const l of C.lakes) d = Math.min(d, lakeOut(l, x, z, 60));
+    if (d < 3 || onStrip(C, x, z)) return 0;
+    for (const g of W.oases || []) if (hypot(x - g[0], z - g[1]) < g[2] * (0.75 + 0.5 * gnoise(x / 90, z / 90, 941))) return r < 0.62 ? 2 : r < 0.86 ? 1 : 0;
+    // (in clumps: here a thicket with its palms, there bare sand to the water)
+    const thick = smooth(0.02, 0.3, gnoise(x / 130, z / 130, C.D.seed + 947));
+    if (d > 48 || thick <= 0) return 0;
+    return r < W.rims.palm * thick * 3 ? 2 : d < 24 && r < W.rims.palm * 3 + W.rims.shrub * thick ? 1 : 0;
+}
+const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, UMBRELLA = 14, LA = {};
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
     let top = -1e9;
@@ -181,6 +191,7 @@ export function buildWoods(key, x0, z0, size, under) {
         if (wl !== null && h < wl + 0.2) continue;
         const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
         if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && !onStrip(C, x, z) && (!W.green || greenAt(C, x, z) > 0.4) && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
+        else if (W.rims && h < 40 && greenRim(C, W, x, z, a, b, r)) { kind = greenRim(C, W, x, z, a, b, r) > 1 ? palm[a * 4 | 0] : SR; sc = kind === SR ? 0.7 + b * 1.1 : 0.8 + b * 0.55; }
         else if (r < d) {
             let giants = W.giants;
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];
@@ -253,10 +264,23 @@ export function buildWoods(key, x0, z0, size, under) {
     // a dry table of umbrella trees, each at a polite distance from the next (W.stand; the headset game has trees of its own for it); in the
     // gorges and under the walls low bushes instead
     if (W.stand === "umbrella") for (let J = Math.floor(z0 / UMBRELLA); J * UMBRELLA < z0 + size; J++) for (let I = Math.floor(x0 / UMBRELLA); I * UMBRELLA < x0 + size; I++) {
-        const x = (I + 0.15 + 0.7 * u01(hash2(I, J, S + 80))) * UMBRELLA, z = (J + 0.15 + 0.7 * u01(hash2(I, J, S + 81))) * UMBRELLA; if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
-        const h = at(x, z), up = ny(x, z), a = u01(hash2(I, J, S + 82)), b = u01(hash2(I, J, S + 83)), thick = 0.62 + 0.75 * gnoise(x / 460, z / 460, S + 84), tree = h > 200 && up > 0.9;
-        if (h < 6 || up < 0.7 || C.water(x, z) !== null || onStrip(C, x, z) || a > (tree ? thick : 0.3) || held(x, z, 3)) continue;
-        const kind = tree ? UM : b < 0.7 ? SR : SF, sc = tree ? 0.75 + 0.5 * b * b : 0.6 + b * 0.6; if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        const x = (I + 1.3 * u01(hash2(I, J, S + 80)) - 0.15) * UMBRELLA, z = (J + 1.3 * u01(hash2(I, J, S + 81)) - 0.15) * UMBRELLA; if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size) continue;
+        const h = at(x, z), up = ny(x, z), a = u01(hash2(I, J, S + 82)), b = u01(hash2(I, J, S + 83)), c = u01(hash2(I, J, S + 88));
+        if (h < 5 || up < 0.7 || C.water(x, z) !== null || onStrip(C, x, z) || held(x, z, 3)) continue;
+        if ((W.clear || []).some(q => hypot(x - q[0], z - q[1]) < q[2])) continue;
+        // On the table: groves, thick and each of one kind, and open grass between with a tree by itself here and there. In the Cut: a ribbon
+        // of dark green and palms along the water, hanging gardens on the ledges, little else
+        let kind = -1, sc = 1, near = 1e9;
+        if (h < 150) for (const q of C.rivers) { const B = q.P.box; if (x < B[0] - 120 || x > B[2] + 120 || z < B[1] - 120 || z > B[3] + 120) continue; const p = C.riverAt(q, x, z); near = Math.min(near, p.d - p.w); }
+        const grove = smooth(0.17, 0.34, gnoise(x / 470, z / 470, S + 84) + 0.35 * gnoise(x / 130, z / 130, S + 85)), sort = gnoise(x / 820, z / 820, S + 89);
+        if (near < 75) { if (up > 0.82 && a < 0.62 * smooth(75, 10, near) && near > 5) { kind = b < 0.45 ? palm[c * 4 | 0] : b < 0.7 ? RF : SR; sc = kind === RF ? 0.7 + c * 0.6 : 0.8 + c * 0.7; } }
+        else if (h < 232) { if (up > 0.86 && a < 0.16 + 0.55 * smooth(0, 0.3, gnoise(x / 110, z / 110, S + 90))) { kind = b < 0.55 ? SR : b < 0.72 ? SF : b < 0.93 ? palm[c * 4 | 0] : RF; sc = kind === RF ? 0.55 + c * 0.4 : 0.7 + c * 0.9; } }
+        else if (up > 0.9) {
+            if (a < grove * 0.9) { kind = sort > 0.14 ? (b < 0.8 ? RF : SR) : sort < -0.14 ? (b < 0.6 ? SF : SR) : UM; sc = kind === UM ? 0.75 + 0.6 * c * c : kind === SF ? 1.6 + c * 1.6 : kind === SR ? 0.8 + c : 0.7 + c * 0.5; }
+            else if (a > 0.995) { kind = UM; sc = 1 + 0.8 * c; }
+            else if (a > 0.975) { kind = SR; sc = 0.5 + c * 0.6; }
+        }
+        if (kind < 0 || !clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2, z, sc, u01(hash2(I, J, S + 85)) * TAU, u01(hash2(I, J, S + 86)), u01(hash2(I, J, S + 87)), 0, 0]);
     }
     // the elders: trees by themselves, never thinned out
@@ -355,7 +379,7 @@ export function runJob(m, state) {
         case "caverock": return buildCaveRock(m.key, m.x0, m.z0);
         case "cavefloor": return buildCaveFloor(m.key, m.x0, m.z0) || { idx: new Uint32Array(0) };
         case "needles": { const { D, needles } = epicIsle(m.key); return needleMesh(needles.list.filter(r => r.x >= m.x0 && r.x < m.x0 + m.size && r.z >= m.z0 && r.z < m.z0 + m.size), D.seed, m.fine); }
-        case "water": { const I = epicIsle(m.key); return m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
+        case "water": { const I = epicIsle(m.key); return m.kind === "fall" ? fallShape(I, I.D.falls[m.i], m.sheets, m.mist) : m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
         case "heights": state[m.key] = m.H; return {};
         case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };
         default: throw new Error("unknown job " + m.what);

@@ -361,6 +361,9 @@ longnecks with young, two big herds of callers and one at the nests, two of ring
 dawnrunners, one cinderjaw, nine skysails, three merenecks. A Balanced phone draws 55% of each. Veilcrown has one family of
 longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word of what it is.
 
+Highshade's Long Cut has a river (`flat`: it lies in its own flats, no banks built up), winding pools for the animals (`woods.clear` keeps
+trees off their places) and beds of rock drawn by `world/isleskin.js` (`beds` in `data/isleview.js`).
+
 ## The light islands
 
 Three islands with few plants (`src/data/isles/`). 
@@ -368,6 +371,14 @@ Each has six finds.
 
 - **Stillwater** (`stillwater.js`): a ring of reef and sandbanks round calm water, with a round hole 320 m across. Thirty islets
   undercut by the sea are six shapes, turned and sized. The closed lake's bed must lie above the sea (level minus depth over 0), or the sea shows in it.
+- **Palesand** (`palesand.js`): a sand sea. The relief `dunes` (the low ones), over it `erg`: great star dunes, crescents and long crests,
+  each a crest line with a hollow side to windward and a slip face to leeward, held clear of the strips, the lagoons and the finds; and `spit`.
+  The lagoons are winding waters (a lake with a `path` of [x, z, half width] instead of a `ring`). `woods.green` is the line beyond which
+  plants grow of themselves (a belt on the west shore); `woods.rims` and `woods.oases` put palms and bushes round the water. The browser
+  draws the sand in two tones with ripples, gravel, salt and tracks (`world/isleskin.js`) and the sand blowing off the crests
+  (`render/inland.js`). A find's place is never moved.
+- **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn (`mirror` in `data/isleview.js`, `render/saltmirror.js`):
+  the ground under it is dry land, so one lands on it anywhere. Its salt towers are `solids`.
   Its animals are not in its `life` list but in `src/data/reeflife.js` (see docs/ARCHITECTURE.md, "A reef's animals"); eight finds, the last
   two being the schooner (a `shipwreck` prop) and the whale shark (`how: "see"`, seen through the reef's `met`).
 - **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line

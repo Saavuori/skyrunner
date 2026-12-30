@@ -21,6 +21,64 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Waterfalls (30 December 2026)
+
+Version 115.
+
+- **The falls** were flat blue sheets leaning on the cliffs. Now white, broken water that follows the rock down, jumps off ledges and fans into strands falling at two speeds, narrow at the lip and wide at the foot; mist where it strikes, foam and surf on the water at its foot, the rock round it wet and dark. The Veil, the Thread, The Blank's and Winterhark's falls, and the one in Lanternwell's cave.
+- **The rivers** read as sandy tracks with white stripes. Now green-blue pools and broken white riffles in turn, stones along the banks and in the shallows, and foam that goes with the current. Every island's rivers (one material).
+- For the headset game: `fallShape` (`src/world/watershape.js`), the falls' material and the running water's.
+
+## Highshade, a canyon to fly (30 December 2026)
+
+Version 114. The island was one look everywhere: yellow ground, the same umbrella tree evenly spaced, gorges like grey quarry walls.
+
+- **The Long Cut** is deep and winding all the way to a sheer bay at its head with a fall of 265 m: beds of rock of very different thickness
+  with faults, varnish and scree; three more arches' worth of stone to fly under (two new ones); a river that swings from wall to wall, broad
+  pools for hippos, and a braided mouth with reeds.
+- **On top:** groves apart from one another, open plains of gold, red earth and sage, single giants and one enormous tree.
+- Strips, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew.
+- For the headset game: Highshade's data, lakes with a `path`, rivers with `flat`, the woods' `clear`.
+
+## Skyglass, the mirror (30 December 2026)
+
+Version 113. The island promised a mirror and showed white salt: the film of water was only the salt's material made smooth, still half
+as bright as dry salt, so its own white swamped a faint reflection of a blurred sky without clouds or hills.
+
+- **A real mirror** (`src/render/saltmirror.js`): sky, cirrus and cumulus (from the cloud field), the hills (the relief map), and, drawn
+  again where their images are seen, the aeroplane, the salt towers and the flamingos. No second render of the scene. Low has sky and clouds.
+- **Salt towers** in four stands (solid), **brine pools** pink and green along the rim, salt flats' hexagons large enough to see on the dry parts,
+  **spray** off the wheels in the film.
+- Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
+- For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
+
+## Beams, blossom and far palms (30 December 2026)
+
+Version 110.
+
+- **The landing beams** were two opaque poles, 20 m and 10 m thick, across the view when one was near. Now slim soft shafts a few pixels wide at any distance, fading upwards, gone within 600 m of the eye and whole beyond 1.7 km; the lead-in lights on the ground show the way close in.
+- **Trees in flower** were flat pink blobs. Now blossom on about half their leaves, in clumps, softer in colour, keeping the leaves' light and shade; the far pictures the same.
+- **Far palms** were crowns floating over the sand, their trunks averaged away in the far picture's smaller copies. A trunk now stays at least a texel wide in every copy.
+
+## Palesand, a place to fly to (30 December 2026)
+
+Version 108. The island was one even sheet of cream with round pools.
+
+- **Great dunes:** star dunes to 245 m, fields of crescents and the long crests of the Wind's Staircase (`erg` in `src/world/epic.js`), cream to
+  windward and rose on the slip faces, soft dark in the troughs, ripples that follow the flanks, sand smoking off the crests.
+- **A pass** between the two highest opens on the great lagoon. Fourteen long, winding, turquoise lagoons (lakes with a `path`) replace the
+  fifty round ones, rimmed with grass, reeds and palms; an oasis; a sand spit and two bays on the coast; a colonnade half under the sand.
+- Gravel flats, salt crusts, tracks and tufts of dry grass on the ground between.
+- The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
+- For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
+  [-150, 3200] from the island's middle.
+## A mend: the other islands as they were (30 December 2026)
+
+Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left
+cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water, the floor, the rocks' foam and the calm
+round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
+colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
+
 ## Stillwater's reef comes alive (December 2026)
 
 - **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.

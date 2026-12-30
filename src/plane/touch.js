@@ -17,6 +17,7 @@ import { AIR } from "./aircraft.js";
 import { wadeRound, wadeSpot, wadeStroke } from "../render/waterline.js";
 import { skyUniforms } from "../render/sky.js";
 import { dust, dustFrame, dustNow } from "../render/dust.js";
+import { filmAt } from "../render/saltmirror.js";
 import { DROP as BEAD, throwPuffs } from "../render/puffs.js";
 import { seaRing, seaTrail, seaTrailBreak } from "../render/sea.js";
 import { sprayFrame, sprayNow, sprayOne, spraySend } from "../render/spray.js";
@@ -128,6 +129,7 @@ export function groundKind(x, z, h) {
     if (e) {
         const V = VIEW[e.key], G = V && V.ground, k = G && { dune: "sand", salt: "salt", dry: "dry", ash: "ash", ice: "snow" }[G.kind];
         // (ash and ice lie from some height up: below it the island is as green as the others)
+        if (V.mirror && h < V.mirror.level + 0.4 && filmAt(V.mirror, x - e.X, z - e.Z) > 0.4) return "film";
         if (k && (G.from === undefined || h > G.from)) return k;
         if (S.name === "bare rock") return "rock"; if (S.name === "loose stones") return "scree";
     }
