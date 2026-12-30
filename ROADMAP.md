@@ -185,6 +185,10 @@ round them are now Stillwater's alone (the islands with `reef` in their data), t
 colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
 
+## The Sea skimmer, turned round (30 December 2026)
+
+- Since the water carries a wheel, the Sea skimmer pays for skiing: metres on the water, a multiplier for an unbroken run, a little for flying low without touching, and a star for holding her deep and alive (`skim` in `src/data/challenges.js`, version 2: old scores are not compared with new ones). The computer pilots' scores were flown anew.
+
 ## Water you can see (30 December 2026)
 
 Version 117.

@@ -77,18 +77,27 @@ PILOTS.gates = skill => {
 };
 PILOTS.skim = skill => {
     const M = {};
-    const K = { pip: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, tansy: { h: 6, off: 10, v: 33, amp: 2.5 }, bram: { h: 3, off: 3, v: 33, amp: 1.2 }, ottilie: { h: 2.2, off: 1, v: 30, amp: 0.1 } }[skill];
+    // h: the height flown; on, of: the wheels are put to the water for the first `on` of every `of` seconds (deep: this far
+    // under it in the middle stretch)
+    const K = { pip: { h: 2, off: 10, v: 33, amp: 1, on: 5, of: 8 }, tansy: { h: 1.5, off: 8, v: 32, amp: 0.6, on: 7, of: 9 }, bram: { h: 1.5, off: 3, v: 32, amp: 0.3, on: 10, of: 11 }, ottilie: { h: 1.5, off: 1, v: 31, amp: 0, on: 1, of: 1, deep: 0.1 } }[skill];
     return (t, st, ctl) => {
         const R = window.__sky.challenges.run, G = R.G, L = G.line;
         let best = 1e18, k = 0; for (let i = 0; i < L.length; i++) { const d = (L[i].x - st.pos.x) ** 2 + (L[i].z - st.pos.z) ** 2; if (d < best) { best = d; k = i; } }
         let j = k; while (j < L.length - 1 && L[j].s < L[k].s + 100) j++;
         const a = L[j], b = L[Math.min(L.length - 1, j + 1)], before = L[Math.max(0, j - 1)], dx = b.x - before.x, dz = b.z - before.z, l = Math.hypot(dx, dz) || 1, w = Math.sin(t * 0.7) * K.off;
         const c = a => Math.max(-1, Math.min(1, a));
-        FLY(M, st, ctl, a.x - dz / l * w, 30, a.z + dx / l * w, K.v, { turn: 2.2 });
-        // the height held by the stick, gently near the water
-        const want = 1.55 + K.h + Math.sin(t * 1.1) * K.amp, vy = Math.max(-1.6, Math.min(2.5, (want - st.pos.y) * 0.4));
-        const acc = (st.vel.y - (M.sy ?? st.vel.y)) * 240; M.sy = st.vel.y;
-        ctl.e = Math.max(-0.4, Math.min(0.6, (vy - st.vel.y) * 0.12 - acc * 0.05 + 0.02));
-        st.thr = c(Math.max(0, 0.45 + (K.v - Math.hypot(st.vel.x, st.vel.z)) * 0.08));
+        FLY(M, st, ctl, a.x - dz / l * w, 30, a.z + dx / l * w, K.v, { turn: 2.6 });
+        // the height held by the stick; to the water at a metre a second, and then held there with a steady hand
+        const ski = K.on > 0 && t % K.of < K.on, deep = ski && K.deep && L[k].s > 420 && L[k].s < 560;
+        const want = ski ? deep ? 1.55 - K.deep : 1.45 : 1.55 + K.h + Math.sin(t * 1.1) * K.amp;
+        if (ski && st.pos.y < 2.4 && st.vel.y > -1) ctl.e = Math.max(-0.12, Math.min(0.5, (want - st.pos.y) * 0.8 - st.vel.y * 0.5));
+        else {
+            const vy = Math.max(-1.2, Math.min(2.5, (want - st.pos.y) * (ski ? 0.8 : 0.4))), acc = (st.vel.y - (M.sy ?? st.vel.y)) * 240;
+            ctl.e = Math.max(-0.4, Math.min(0.6, (vy - st.vel.y) * (ski ? 0.3 : 0.12) - acc * (ski ? 0.04 : 0.05) + 0.02));
+        }
+        M.sy = st.vel.y;
+        // (the water drags: more throttle while on it, and the wings kept near level)
+        if (ski && st.pos.y < 2.2) { const tilt = -new st.pos.constructor(1, 0, 0).applyQuaternion(st.q).y; if (Math.abs(tilt) > 0.3) ctl.a = c(ctl.a - 2.5 * (tilt - 0.3 * Math.sign(tilt))); }
+        st.thr = c(Math.max(0, (ski ? 0.7 : 0.45) + (K.v - Math.hypot(st.vel.x, st.vel.z)) * (ski ? 0.2 : 0.08)));
     };
 };

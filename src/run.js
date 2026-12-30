@@ -137,13 +137,13 @@ function overWater() {
     for (let i = 0; i < 3; i++) y = Math.min(y, _w.copy(wheelAt(i) || WHEELS[i].p).applyQuaternion(st.q).y + st.pos.y);
     return y - seaHeight(groundAt, st.pos.x, st.pos.z, st.t);
 }
-const sample = { t: 0, dt: 0, p: null, prev: new V3(), vel: null, fwd: new V3(), wheels: 0, impact: 0, drift: 0, h: Infinity };
+const sample = { t: 0, dt: 0, p: null, prev: new V3(), vel: null, fwd: new V3(), wheels: 0, impact: 0, drift: 0, h: Infinity, wade: 0 };
 // one physics step of the run, flown from (x, y, z)
 export function challengeStep(dt, x, y, z) {
     if (!run.id || run.over) return;
     run.t += dt;
     sample.p = st.pos; sample.vel = st.vel; sample.t = run.t; sample.dt = dt; sample.prev.set(x, y, z); sample.fwd.set(0, 0, -1).applyQuaternion(st.q);
-    sample.wheels = st.wheels; sample.impact = st.impact; sample.drift = st.drift;
+    sample.wade = st.wade; sample.wheels = st.wheels; sample.impact = st.impact; sample.drift = st.drift;
     sample.h = run.G.C.kind === "skim" ? overWater() : Infinity;
     const gate = run.R.next, pairs = run.R.through ? run.R.through.length : 0, r = run.R.step(sample);
     // (a short, quiet word at each gate: higher through it, lower past it)

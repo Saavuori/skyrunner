@@ -24,7 +24,7 @@ The **Challenges** button, on the menu and on the pause card, has three things t
 
 - **Spot landing.** Land on the striped line across Stillwater's sandbank strip. Points for how near the line the wheels first touch, how softly and how straight; running off the runway halves them. No medal comes without coming near the line.
 - **Gate run.** Down Hacklestone's canyon to the sea through gold gates, against the clock. A missed gate costs four seconds; it does not end the run.
-- **Sea skimmer.** Follow the floats along Stillwater's reef, as low as you dare: points count the metres you fly below 8 m, more the lower, up to four times over for staying there. Three pairs of buoys stand on the way: pass between a pair below 3 m and the points double for a while. A wheel in the water costs; digging it in ends the run and you keep what you had.
+- **Sea skimmer.** Ski Stillwater's reef on your wheels. Points count the metres you ski along the line, more the longer you stay on the water without leaving it (up to three times over); flying low without touching pays only a little. Between the three pairs of buoys, pass low and the points double for a while. Hold her deep, with the wheels well in, for a long stretch and stay alive: that earns the star.
 
 Each gives up to 1000 points, with bronze, silver and gold. **Try again** takes a second, and **Done** puts you back where you were: nothing done in a challenge counts towards anything else. The **scoreboard** keeps the ten best of each on this device, with your name (asked once) and the computer pilots to beat, and the totals add each name's best of the three. An exported save carries it.
 
