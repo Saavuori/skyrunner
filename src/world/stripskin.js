@@ -14,7 +14,8 @@ export function stripSkin(R, ground) {
     const key = JSON.stringify([R, ground]);
     if (made.has(key)) return made.get(key);
     const col = v => { const c = lin(v); return vec3(c.r, c.g, c.b); };
-    const g = new THREE.Color().setRGB(ground[0] / 255, ground[1] / 255, ground[2] / 255, THREE.SRGBColorSpace);
+    // (this project keeps three's colour management off: lin() is what makes a colour linear)
+    const g = new THREE.Color(ground[0] / 255, ground[1] / 255, ground[2] / 255).convertSRGBToLinear();
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     // (at: x across, y along, from the strip's middle; of: its half width and half length, and 1 where wheels run)
     const at = attribute("aAt", "vec2"), of = attribute("aOf", "vec3");

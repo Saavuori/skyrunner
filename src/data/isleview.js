@@ -39,9 +39,9 @@ export const VIEW = {
     choir: { runway: { base: "#5f7232", patch: "#8a8548", stone: "#a89c7c", rut: "#8a6b47", stones: 0.2 }, mark: { hood: "Green giants", say: "monkeys and dolphins", sign: [["#ffc935", "M-12 -4h4.5v16h-4.5zM-5 -13h4.5v25h-4.5zM2 -7h4.5v19h-4.5zM9 -11h4.5v23h-4.5z"]] } },
     veilcrown: { runway: { base: "#56702c", patch: "#7d8440", stone: "#9b9276", rut: "#7d5f3f", stones: 0.2 }, mark: { hood: "Green giants", say: "great falls, deer, birds", sign: [["#ffc935", "M-16 12L-10 -12L-4 -4V12zM16 12L10 -12L4 -4V12z"], ["#7fe0ff", "M-2 -7h4v19h-4z"]] } },
     blank: { runway: { base: "#6d7434", patch: "#99894a", stone: "#a99a78", rut: "#8d6943", stones: 0.2 }, mark: { hood: "Green giants", say: "long-necks and great herds", sign: [["#ffc935", "M-17 4L-9 0L-3 -3H3L5 -9L8 -15L13 -16L17 -13L16 -11H11L9 -5V3L7 12H3V5H-3L-4 12H-8V4L-12 6z"]] } },
-    stillwater: { runway: { base: "#cdb894", patch: "#e0d1b0", stone: "#efe6d2", rut: "#a98f68", stones: 0.7, edge: "coral" }, mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148] },
+    stillwater: { runway: { base: "#b39a74", patch: "#cbb690", stone: "#eee5d1", rut: "#86704f", stones: 0.7, edge: "coral" }, mark: { hood: "Sand and shallows", say: "rays and turtles", sign: [["#ffc935", "M-13 0a13 12 0 1 0 26 0a13 12 0 1 0 -26 0z", 4], ["#7fe0ff", "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"]] }, tufts: 0, map: { low: [239, 226, 184], high: [104, 158, 92], from: 3, to: 14 }, strip: [214, 192, 148] },
     palesand: {
-        runway: { base: "#c6b089", patch: "#d8c6a0", stone: "#9c8660", rut: "#9a8057", stones: 0.25 },
+        runway: { base: "#a48a62", patch: "#bda577", stone: "#7a6647", rut: "#735c3c", stones: 0.25 },
         bank: { n: 60, r: 5200, y: 950, h: 160, size: 1700, wide: 2.6, strength: 0.9, base: 720 },
         mark: { hood: "Sand and shallows", say: "dunes and flamingos", sign: [["#c79a46", "M-16 3L-6 -10L0 -3L8 -12L16 3z"], ["#ffc935", "M-16 13L-6 0L0 7L8 -2L16 13z"]] },
         ground: { kind: "dune", sand: "#d9ccb2", shade: "#bba884" }, map: { low: [244, 236, 216], high: [255, 250, 236], from: 3, to: 45, green: true }, tufts: 0, strip: [226, 214, 188],
@@ -53,7 +53,7 @@ export const VIEW = {
         ground: { kind: "salt", r: 3060, salt: "#d2cfc8", crust: "#ab9f8c", grass: "#8f7a55", rock: "#8a7358", dry: [1750, 1450, 620] }, map: { low: [250, 250, 248], high: [176, 146, 108], from: 5, to: 40 }, tufts: 0, strip: [226, 221, 210],
     },
     highshade: {
-        runway: { base: "#9a5a36", patch: "#b27545", stone: "#c9a77a", rut: "#6e3b24", stones: 0.3 },
+        runway: { base: "#8c5134", patch: "#a26a43", stone: "#c9a77a", rut: "#6e3b24", stones: 0.3 },
         mark: { hood: "Stone country", say: "gorges and umbrella trees", sign: [["#ffc935", "M-15 -2a15 11 0 0 1 30 0zM-2 -2h4v15h-4z"]] },
         ground: { kind: "dry", grass: "#b09a66", rock: "#cfc5b2" }, map: { low: [214, 196, 146], high: [128, 146, 88], from: 60, to: 260, rock: [206, 198, 180] }, strip: [158, 140, 96],
     },
@@ -67,7 +67,7 @@ export const VIEW = {
         props: [{ model: "cargo_coaster", at: [-1525, 3620], hdg: 62, y: 0.6, tilt: [0, 7] }, { model: "chapel", at: [3000, 1480], hdg: 210, y: -4.2 }, { model: "house_tin_cottage", at: [-338, 1026], hdg: 120 }, { model: "drums_cluster", at: [-324, 1040], hdg: 20 }], tufts: { to: 420 }, strip: [58, 54, 52],
     },
     winterhark: {
-        runway: { base: "#b9c2cc", patch: "#d6dde4", stone: "#6f6c68", rut: "#7d7a76", stones: 0.55 },
+        runway: { base: "#8f98a3", patch: "#b4bdc6", stone: "#56534f", rut: "#55524e", stones: 0.7 },
         mark: { hood: "Fire and ice", say: "a glacier and icebergs", sign: [["#d6eefa", "M-15 7L-7 -10L-2 0L4 -14L15 7z"], ["#7fe0ff", "M-15 12L-8 10L0 12L8 10L15 12", 2.5]] },
         ground: { kind: "ice", from: 420, to: 900 }, map: { low: [124, 118, 100], high: [246, 249, 252], from: 380, to: 820, rock: [98, 98, 104] }, tufts: 0, props: [{ model: "house_tin_cottage", at: [-306, 1800], hdg: 94 }, { model: "drums_cluster", at: [-318, 1812], hdg: 40 }], strip: [104, 100, 94],
     },
