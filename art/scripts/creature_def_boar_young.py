@@ -1,14 +1,15 @@
 # The boar's young: the same beast small, ginger with dark stripes from nose to tail, no tusks. Drawn at about half her size.
 import numpy as np
-import creature_def_boar as M
+import creature_def_boar as B
 from creature_def_boar import *      # noqa: F401,F403
+import creature_mammal as M
 from creature_core import smooth
 from creature_core import ball
 
-ID = 'boar_young'; EYE = dict(c=M.EYE['c'], r=M.EYE['r'] * 1.2)
+ID = 'boar_young'; EYE = dict(c=B.EYE['c'], r=B.EYE['r'] * 1.2)
 
 
-def hard(lod): return [p for p in M.hard(lod) if p[0] != 'tusk']
+def hard(lod): return [p for p in B.hard(lod) if p[0] != 'tusk']
 
 
 def paint(X):
@@ -28,4 +29,4 @@ def paint(X):
 def clips(rig, Clip): return M.clips(rig, Clip)
 
 
-CELL = (2048, 1024, 1024, 0, 1024, 1024); DATA = dict(M.DATA, name='Piglet', what='striped', mass_kg=20)
+CELL = (2048, 1024, 1024, 0, 1024, 1024); DATA = dict(B.DATA, name='Piglet', what='striped', mass_kg=20)

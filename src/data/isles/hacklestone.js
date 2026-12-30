@@ -37,5 +37,9 @@ export default {
     ],
     complete: { coins: 500, text: "All seven. On the ledge there is a new comb, and this one has all its teeth. Scratched along its back is a row of islands, and over the last of them the tooth of a much larger comb, standing by itself in the sea." },
     relics: [{ what: "stair", path: STAIR, wide: 2.6 }],
-    props: [], life: [],
+    props: [],
+    // eagles that ride the wind over the blades, large enough to be seen from the lanes
+    life: [
+        { model: "eagle_soaring", n: 7, at: [1100, 500], r: 350, y: [120, 240], abs: true, move: "circle", ring: [60, 170], speed: 14, stir: 260, size: 5 }, { model: "eagle_soaring", n: 9, at: [-300, 250], r: 500, y: [230, 360], abs: true, move: "circle", ring: [70, 200], speed: 14, stir: 280, size: 5 }, { model: "eagle_soaring", n: 6, at: [-1000, -250], r: 350, y: [60, 190], abs: true, move: "circle", ring: [50, 150], speed: 13, stir: 240, size: 5 },
+    ],
 };
