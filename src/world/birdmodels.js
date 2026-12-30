@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SHAPES } from "../data/birdshapes.js";
 
 // ---------- the shapes of the birds of src/data/birds.js ----------
 // Made here from a few faces each, in metres at true size (the flocks draw them a little larger). Nose along +z; the wings
@@ -53,4 +54,22 @@ export function birdShapes(Shape) {
         starling: bird({ span: 0.42, wing: 0.1, body: [0.2, 0.05], head: 0.035, beak: [0.05, 0.012, GOLD], c: INK, inner: INK, outer: INK, sweep: 0.8, tail: [0.07, 0.07, INK] }),
         egret: bird({ span: 1.3, wing: 0.3, body: [0.45, 0.1], head: 0.055, neck: 0.3, beak: [0.16, 0.02, GOLD], c: WHITE, inner: WHITE, outer: WHITE, tail: [0.14, 0.14, WHITE], legs: INK, legLong: 0.4 }),
     };
+}
+
+// ---------- the near shapes ----------
+// Made by art/scripts/birds_near.py: a whole bird with its wings' wrists. aTip: the wrist's x for a corner beyond it (0 short
+// of it). Normals are averaged; bill and the rear edge of the wing have their own corners and stay hard.
+export function nearShape(name) {
+    const S = SHAPES[name]; if (!S) return null;
+    const n = S.w.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), part = new Float32Array(n * 4), tip = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+        const w = +S.w[k], x = S.p[k * 3] / 1000, side = x < 0 ? -1 : 1;
+        for (let j = 0; j < 3; j++) { pos[k * 3 + j] = S.p[k * 3 + j] / 1000; col[k * 3 + j] = S.c[k * 3 + j] / 255; }
+        if (w % 4) { part.set([side * S.wrist[0], 0.03, 0, side > 0 ? 1 : 2], k * 4); if (w >= 4) tip[k] = side * S.wrist[1]; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aCol", new THREE.BufferAttribute(col, 3)); g.setAttribute("aPart", new THREE.BufferAttribute(part, 4)); g.setAttribute("aTip", new THREE.BufferAttribute(tip, 1));
+    g.setIndex(S.i); g.computeVertexNormals(); g.computeBoundingSphere();
+    // (no uv: with where, which way and whereabouts in the flock that would be a ninth buffer, and WebGPU draws from eight)
+    return g;
 }

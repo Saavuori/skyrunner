@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { birdShapes } from "./birdmodels.js";
+import { birdShapes, nearShape } from "./birdmodels.js";
+import { SHAPES } from "../data/birdshapes.js";
 
 // ---------- small things of the authored islands, made here ----------
 // What an island's `life` (src/data/epic.js) names and the pack of Blender models (world/wildlife.js) does not have: a flamingo, a ray,
@@ -147,6 +148,7 @@ const MAKE = {
     },
 };
 Object.assign(MAKE, birdShapes(Shape));
+for (const name in SHAPES) MAKE["near:" + name] = () => nearShape(name);
 const made = new Map();
 // the model of that name, or null
 export function made3(name) { if (!MAKE[name]) return null; if (!made.has(name)) made.set(name, MAKE[name]()); return made.get(name); }

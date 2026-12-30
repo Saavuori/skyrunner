@@ -87,7 +87,8 @@ export function formation(model, n, shape = SHAPE[model] || "line") {
     for (let i = 0; i < n; i++) {
         const rank = i + 1 >> 1, side = i % 2 ? 1 : -1, wave = ((i * 7) % 11 - 5) / 11;
         if (shape === "line") out.push([i * g * 0.9, (i % 5 < 3 ? i % 5 : 5 - i % 5) * g * 0.55 + wave * g * 0.3, wave * g * 0.25]);
-        else if (shape === "double") out.push([(i >> 1) * g, (i % 2) * g * 1.7 + wave * g * 0.2, wave * g * 0.15]);
+        // (pelicans: two files, wing tips almost touching)
+        else if (shape === "double") out.push([(i >> 1) * g * 0.62, (i % 2) * g * 0.66 + wave * g * 0.08, wave * g * 0.06]);
         else if (shape === "v") out.push([rank * g * 0.85, side * rank * g * 0.8, wave * g * 0.2]);
         else if (shape === "pairs") { const p = i >> 1; out.push([p * g * 2.6 + (i % 2) * 0.3, (i % 2) * g * 0.75 + ((p * 5) % 7 - 3) * g * 0.8, ((p * 3) % 5 - 2) * g * 0.4]); }
         else if (shape === "spiral") out.push([i * 17, 0, i * 3.6]);
@@ -115,17 +116,17 @@ const opening = key => {
 // A few flocks that come to the aircraft in the first minute, near enough for wings and beaks: [kind, how many, how, s after
 // take-off, which side].
 const MEET = {
-    home: [["ibis", 11, "rise", 2, 1], ["pelican", 8, "over", 14, -1], ["egret", 9, "cross", 32, 1], ["pelican", 6, "beside", 46, -1]],
+    home: [["ibis", 11, "rise", 2, 1], ["pelican", 8, "over", 14, -1], ["egret", 9, "cross", 32, 1], ["pelican", 6, "skim", 46, -1]],
     veilcrown: [["macaw", 8, "cross", 3, 1], ["egret", 9, "rise", 17, -1], ["macaw", 10, "beside", 32, 1], ["ibis", 13, "over", 50, -1]],
     blank: [["egret", 8, "rise", 2, -1], ["crane", 9, "over", 18, 1], ["vulture", 4, "cross", 38, -1]],
     choir: [["pelican", 7, "over", 3, 1], ["tern", 20, "rise", 20, -1], ["frigate", 5, "cross", 40, 1]],
     emberhorn: [["egret", 10, "rise", 2, 1], ["macaw", 8, "over", 18, -1], ["pelican", 7, "cross", 37, 1]],
     lanternwell: [["macaw", 8, "rise", 2, -1], ["egret", 9, "cross", 19, 1], ["macaw", 6, "over", 40, -1]],
-    stillwater: [["ibis", 20, "rise", 2, 1], ["pelican", 8, "beside", 16, -1], ["tern", 24, "cross", 34, 1], ["ibis", 15, "over", 50, -1]],
+    stillwater: [["ibis", 20, "rise", 2, 1], ["pelican", 8, "skim", 16, -1], ["tern", 24, "cross", 34, 1], ["ibis", 15, "over", 50, -1]],
     palesand: [["ibis", 13, "rise", 2, -1], ["stork", 7, "over", 18, 1], ["vulture", 4, "cross", 38, -1]],
     skyglass: [["ibis", 12, "cross", 4, -1], ["crane", 11, "beside", 18, 1], ["crane", 9, "over", 40, -1]],
     hacklestone: [["macaw", 10, "rise", 2, 1], ["stork", 7, "cross", 18, -1], ["vulture", 4, "over", 38, 1]],
-    winterhark: [["tern", 20, "rise", 2, -1], ["crane", 9, "cross", 17, 1], ["frigate", 5, "over", 36, -1]],
+    winterhark: [["puffin", 20, "cross", 4, -1], ["crane", 9, "cross", 17, 1], ["frigate", 5, "over", 36, -1]],
     highshade: [["ibis", 14, "rise", 2, 1], ["vulture", 5, "cross", 16, -1], ["ibis", 11, "beside", 30, 1], ["stork", 7, "over", 48, -1]],
 };
 const meetings = key => MEET[key].map(([model, n, how, when, side]) => ({ model, move: "meet", how, when, side, n, at: along(key, 500, 0), r: 1500, size: 1.4 }));

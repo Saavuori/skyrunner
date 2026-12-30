@@ -1176,6 +1176,10 @@ const SCENES = [
     { name: "462-birds-skyglass", run: () => SH.isle([1800, 70, 1400], [2200, 45, 820], { key: "skyglass", clock: 11, secs: 4 }) },
     { name: "463-birds-winterhark", run: () => SH.isle([-130, 45, 1500], [-180, 10, 1100], { key: "winterhark", clock: 11, secs: 4 }) },
     // (birds that meet the aircraft: it is flown that long along its way, so that they come to it)
+    { name: "485-birds-near-home", run: () => SH.meet("home", [-165, 102, 212], [-29, 100, 64], 21.5, 12) },
+    { name: "486-birds-near-veilcrown", run: () => SH.meet("veilcrown", [-3570, 46, 226], [-3550, 44, 424], 7, 11) },
+    { name: "487-birds-near-winterhark", run: () => SH.meet("winterhark", [-162, 51, 1785], [-158, 49, 1585], 9, 11) },
+    { name: "488-birds-near-highshade", run: () => SH.meet("highshade", [-2904, 103, 2581], [-2766, 101, 2725], 20, 11) },
     { name: "480-birds-meet-stillwater", run: () => SH.meet("stillwater", [2118, 100, 1941], [2246, 98, 1787], 23, 11) },
     { name: "481-birds-meet-highshade", run: () => SH.meet("highshade", [-2904, 103, 2581], [-2766, 101, 2725], 21, 11) },
     { name: "482-birds-meet-veilcrown", run: () => SH.meet("veilcrown", [-3570, 52, 226], [-3550, 50, 424], 8, 11) },
