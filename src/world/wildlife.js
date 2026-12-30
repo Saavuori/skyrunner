@@ -202,6 +202,8 @@ const MEETS = {
     cross: { lasts: 10, at: (s, side) => [44 - 0.6 * s, side * (20 * s - 100), 0.4 * s - 3] },
     // up from astern and along low over the water, far under the aircraft
     skim: { lasts: 13, at: (s, side, low) => [Math.min(46, 13 * s - 70), side * 26, Math.max(low + 2, -15) + Math.sin(s * 0.8)] },
+    // under the aircraft, from one side to the other (across at its own height they were hidden behind it)
+    under: { lasts: 10, at: (s, side, low) => [46 - s, side * (8 * s - 40), Math.max(low + 2, -11)] },
     // up from astern, past, and on ahead
     over: { lasts: 11, at: (s, side) => [12 * s - 60, side * 24, 2 + Math.sin(s * 0.7) * 2] },
     // up from astern, and along for a while

@@ -126,7 +126,7 @@ const MEET = {
     palesand: [["ibis", 13, "rise", 2, -1], ["stork", 7, "over", 18, 1], ["vulture", 4, "cross", 38, -1]],
     skyglass: [["ibis", 12, "cross", 4, -1], ["crane", 11, "beside", 18, 1], ["crane", 9, "over", 40, -1]],
     hacklestone: [["macaw", 10, "rise", 2, 1], ["stork", 7, "cross", 18, -1], ["vulture", 4, "over", 38, 1]],
-    winterhark: [["puffin", 20, "cross", 4, -1], ["crane", 9, "cross", 17, 1], ["frigate", 5, "over", 36, -1]],
+    winterhark: [["puffin", 24, "under", 4, -1], ["crane", 9, "cross", 17, 1], ["frigate", 5, "over", 36, -1]],
     highshade: [["ibis", 14, "rise", 2, 1], ["vulture", 5, "cross", 16, -1], ["ibis", 11, "beside", 30, 1], ["stork", 7, "over", 48, -1]],
 };
 const meetings = key => MEET[key].map(([model, n, how, when, side]) => ({ model, move: "meet", how, when, side, n, at: along(key, 500, 0), r: 1500, size: 1.4 }));
