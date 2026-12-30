@@ -40,6 +40,24 @@ class Shape {
 }
 const PINK = [0.78, 0.27, 0.25], PALE = [0.86, 0.46, 0.42], BLACK = [0.02, 0.018, 0.018], SALT = [0.62, 0.61, 0.58];
 const MAKE = {
+    // a white seabird with black wing tips, made for thousands of them: a few faces (the wings hinge at the shoulders, for
+    // wildlife.js to beat and fold them)
+    seabird() {
+        const s = new Shape(), white = [0.86, 0.87, 0.86], black = [0.015, 0.015, 0.018], tri = (P, c) => {
+            const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P.flat(), 3)); g.setIndex([0, 1, 2, 2, 1, 0]); g.computeVertexNormals();
+            for (let i = 0, N = g.attributes.normal; i < N.count; i++) N.setXYZ(i, 0, 1, 0);
+            s.put(g, c);
+        };
+        tri([[0, 0.02, 0.34], [-0.09, 0, 0], [0.09, 0, 0]], white); tri([[-0.09, 0, 0], [0, 0.01, -0.36], [0.09, 0, 0]], white);
+        for (const side of [-1, 1]) {
+            s.hinge = [side * 0.07, 0, 0, side < 0 ? 1 : 2];
+            tri([[side * 0.07, 0.01, 0.12], [side * 0.56, 0.02, 0.04], [side * 0.07, 0.01, -0.08]], white);
+            tri([[side * 0.56, 0.02, 0.04], [side * 0.62, 0.02, -0.06], [side * 0.07, 0.01, -0.08]], white);
+            tri([[side * 0.56, 0.02, 0.04], [side * 1.02, 0.01, -0.1], [side * 0.6, 0.02, -0.06]], black);
+            s.hinge = [0, 0, 0, 0];
+        }
+        return s.done();
+    },
     flamingo() {
         const s = new Shape();
         s.ball(0, 0.92, -0.02, 0.15, 0.16, 0.27, PINK).ball(0, 0.9, -0.27, 0.07, 0.06, 0.14, PALE, [0.5, 0, 0]);
