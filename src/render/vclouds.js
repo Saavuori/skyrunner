@@ -132,7 +132,8 @@ class CloudsNode extends THREE.Node {
                 const er = mix(curl, curl.oneMinus(), clamp(h.mul(4), 0, 1)).mul(strength.mul(0.5).add(0.5)).mul(VC.eat);
                 d = clamp(d.sub(er).div(er.oneMinus()), 0, 1);
                 // the base is thinner than the heads, which are packed with the most water
-                d = pow(d, 0.75).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
+                // (thin at the very rim, so that an edge is soft and not cut out)
+                d = pow(d, 0.75).mul(smoothstep(0, 0.22, d)).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
             }
             // the shower clouds are denser
             return d.mul(VC.sigma).mul(m.a.mul(0.8).add(1));
@@ -211,7 +212,10 @@ class CloudsNode extends THREE.Node {
                             const powder = mix(float(1), float(1).sub(exp(sig.mul(-90).sub(od.mul(1.5)))).mul(0.6).add(0.4), clamp(cosT.oneMinus().mul(0.6), 0, 1));
                             const sunL = sunC.mul(ms1).add(sunGrey.mul(ms2)).mul(powder).mul(4 * Math.PI * 0.95);
                             // the sky's light from above, dimmer towards the base; under a shower cloud darker still
-                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
+                            // a tall cloud's belly is grey: much water stands over it. With the sun low the bellies and
+                            // rims take its colour from the side
+                            const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus());
+                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.55).add(1)).add(topC.mul(0.06).mul(h)).add(sunC.mul(CL.uWarm).mul(clamp(h.oneMinus(), 0, 1)).mul(0.22));
                             const Lc = sunL.add(amb);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)

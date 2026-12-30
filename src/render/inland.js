@@ -10,6 +10,7 @@ import { noiseTex, seaU, stirred } from "./sea.js";
 import { hullWater, wadeWater } from "./waterline.js";
 import { rng } from "../util.js";
 import { BANK, FAR, VIEW } from "../data/isleview.js";
+import { CF } from "./cloudfield.js";
 import { fogDensity } from "./sky.js";
 import { lin } from "./graphics.js";
 import { SKYLIGHT } from "./sky.js";
@@ -349,7 +350,7 @@ export function watersFrame(V, cam, t, dt) {
     if (V.waters.spray) V.waters.spray.visible = V.waters.mist.visible;
     V.waters.falls.forEach(m => { m.visible = !!m.userData.made; });
     // (nothing of the bank is seen from near, nor in thick weather: its big cards are then not drawn at all)
-    if (V.waters.bank) V.waters.bank.visible = V.near > BANK.near[0] - 500 && fogDensity.value < FAR.clear[1];
+    if (V.waters.bank) V.waters.bank.visible = !CF.vol && V.near > BANK.near[0] - 500 && fogDensity.value < FAR.clear[1];
     // the light as shown: the sun's and the sky's colours by the sun's height
     const s = V.U.sun.value.y, day = Math.min(1, Math.max(0, (s + 0.02) / 0.16)), night = V.U.night.value;
     dayK.value = night > 0.5 ? 0.06 : day;

@@ -20,7 +20,7 @@ export const CL = { uTop: uniform(new THREE.Color(1, 1, 1)), uSunC: uniform(new 
 const WIDE = draw().clouds, N = WIDE ? 512 : 256;
 // size: the square's side (m); at: its middle when it was drawn; shift: how far the clouds have drifted since (moved: since the next one was begun);
 // base, top: the layer's lowest base and highest top (m), for the raymarch's slab; every: frames between redraws
-export const CF = { N, size: WIDE ? 32000 : 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), moved: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: WIDE ? 60 : 20, fill: 0, air: [0, 0], ground: null, dirty: true,
+export const CF = { N, tall: 0.18, towers: 2, isles: () => [], size: WIDE ? 32000 : 16000, at: new THREE.Vector2(1e9, 1e9), shift: new THREE.Vector2(), moved: new THREE.Vector2(), base: 650, top: 1200, mid: 800, frames: 0, every: WIDE ? 60 : 20, fill: 0, air: [0, 0], ground: null, dirty: true,
     cov: new Float32Array(N * N), hgt: new Float32Array(N * N), lift: new Float32Array(N * N), dark: new Float32Array(N * N) };
 const data = new Uint8Array(N * N * 4);
 export const cloudMap = new THREE.DataTexture(data, N, N);
@@ -37,37 +37,92 @@ const RISE = 1.8;
 // uWind: how far the air aloft has carried the clouds' fine shape (m, wrapped), for the noise
 export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size), uBase: uniform(650), uTop: uniform(1200), uMid: uniform(800), uWind: uniform(new THREE.Vector3()) };
 
-// The sky between the thirty clouds, and out to the horizon: small fair-weather cumulus, a few to every two kilometres of
-// air, from a hash of their place in it, so they drift with the rest and are the same when they come back into view. They
-// are only drawn (and cast shadows): the rising air is under the thirty. CF.fill: how many there are (0 to 1)
-const CELL = 1900, SMALL = new Map();
+// The sky between the thirty clouds, and out to the horizon: cumulus of several kinds, from a hash of their place in the
+// air, so they drift with the rest and are the same when they come back into view. They are only drawn (and cast
+// shadows): the rising air is under the thirty. CF.fill: how many there are (0 to 1). Most are small and flat, some
+// middling, and a share of them (CF.tall, the weather's, more over land) stand tall with heaped heads. Round one, at a
+// few km, stand great towers (CF.towers); and over each big island its own group of tall cumulus, which turns slowly
+// about it instead of blowing away
+const CELL = 1900, SMALL = new Map(), BIG = 14000, TOWERS = new Map();
+const cellSeed = (i, j, k) => Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ k;
+// a heap of puffs `W` m wide and `H` m tall (as the cover map will make it), its foot at the cloud's height; `n` puffs
+function heap(r, W, H, n, anvil = 0) {
+    const puffs = [], turn = r() * 6.283, c = Math.cos(turn), s = Math.sin(turn);
+    const put = (a, h, b, size) => puffs.push([a * c - b * s, Math.max(0, h / (WIDE ? 1.5 : RISE) - size * 0.42), a * s + b * c, size]);
+    for (let q = 0; q < n; q++) {
+        const t = (q + 0.5) / n, wide = W * 0.5 * (1 - 0.62 * t) * (0.55 + 0.45 * r());
+        put((r() - 0.5) * 2 * wide, H * (0.25 + 0.75 * t) * (0.8 + 0.2 * r()), (r() - 0.5) * 1.4 * wide, W * (0.34 - 0.12 * t) * (0.75 + 0.5 * r()));
+    }
+    // (a broad head spreading where the tower reaches the cold air)
+    for (let q = 0; q < anvil; q++) put((r() - 0.3) * W * 1.1, H * (0.9 + 0.1 * r()), (r() - 0.5) * W * 0.7, W * (0.26 + 0.16 * r()));
+    return puffs;
+}
+const cloud = puffs => ({ x: 0, y: 0, z: 0, sy: 1, k: 1, dark: 0, puffs });
 function smallClouds(list, cx, cz, half) {
     const out = [], base = list.reduce((s, c) => s + c.y, 0) / list.length, [ax, az] = CF.air;
     const i0 = Math.floor((cx - ax - half) / CELL), i1 = Math.ceil((cx - ax + half) / CELL), j0 = Math.floor((cz - az - half) / CELL), j1 = Math.ceil((cz - az + half) / CELL);
     if (SMALL.size > 4000) SMALL.clear();
+    // (clear of the hills, as the others are)
+    const rise = c => { if (CF.ground) { const g = CF.ground(c.x, c.z); if (g > 60) c.y = Math.max(c.y, g + 450); return g; } return 0; };
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const key = i * 100003 + j;
         let cell = SMALL.get(key);
         if (!cell) {
-            const r = rngF(Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x5eed), n = 3;
+            const r = rngF(cellSeed(i, j, 0x5eed)), n = 3;
             cell = [];
             // (they come in streets and gatherings, with clear air between)
             const thick = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3 * Math.sin(j * 0.6)) * Math.cos(j * 0.7 + i * 0.25);
             for (let k = 0; k < n; k++) {
-                const big = r() ** 3, W = 130 + 620 * big, puffs = [], m = 4 + Math.floor(5 * r() + 9 * big), turn = r() * 6.283, at = [r() * CELL, r() * CELL], want = r() / (0.25 + 1.15 * thick), low = (r() - 0.5) * 90;
+                const big = r() ** 2.6, W = 100 + 760 * big, puffs = [], m = 3 + Math.floor(5 * r() + 9 * big), turn = r() * 6.283, at = [r() * CELL, r() * CELL], want = r() / (0.25 + 1.15 * thick), low = (r() - 0.5) * 90, roll = r();
                 for (let q = 0; q < m; q++) {
                     const a = (r() - 0.5) * W, b = (r() - 0.5) * W * 0.55, edge = Math.max(0, 1 - Math.hypot(a, b * 1.6) / W * 1.7), s = (50 + W * 0.3 * (0.5 + r())) * (0.5 + 0.7 * edge);
-                    puffs.push([a * Math.cos(turn) - b * Math.sin(turn), s * 0.2 + r() * W * 0.36 * edge, a * Math.sin(turn) + b * Math.cos(turn), s]);
+                    puffs.push([a * Math.cos(turn) - b * Math.sin(turn), s * 0.2 + r() * W * (0.18 + 0.4 * big) * edge, a * Math.sin(turn) + b * Math.cos(turn), s]);
                 }
-                cell.push({ at, want, low, c: { x: 0, y: 0, z: 0, sy: 1, k: 1, dark: 0, puffs } });
+                const tw = 520 + 420 * r(), th = tw * (1.3 + 0.9 * r());
+                cell.push({ at, want, low, roll, c: cloud(puffs), tall: cloud(heap(r, tw, Math.min(th, 2000), 16)) });
             }
             SMALL.set(key, cell);
         }
-        for (const { at, want, low, c } of cell) {
-            if (want > CF.fill) continue;
-            c.x = i * CELL + at[0] + ax; c.z = j * CELL + at[1] + az; c.y = base + low;
-            // (clear of the hills, as the others are)
-            if (CF.ground) { const g = CF.ground(c.x, c.z); if (g > 60) c.y = Math.max(c.y, g + 450); }
+        for (const q of cell) {
+            const x = i * CELL + q.at[0] + ax, z = j * CELL + q.at[1] + az, g = CF.ground ? CF.ground(x, z) : 0, land = g > 120 ? 1 : 0;
+            if (q.want > CF.fill * (1 + 0.5 * land)) continue;
+            const c = q.roll < CF.tall * (1 + 1.6 * land) ? q.tall : q.c;
+            c.x = x; c.z = z; c.y = base + q.low;
+            rise(c);
+            out.push(c);
+        }
+    }
+    // the great towers: one to a square of BIG m at the most; none within 3 km of an island's shore, which they would hide
+    const isles = CF.isles();
+    const ti0 = Math.floor((cx - ax - half) / BIG), ti1 = Math.floor((cx - ax + half) / BIG), tj0 = Math.floor((cz - az - half) / BIG), tj1 = Math.floor((cz - az + half) / BIG);
+    for (let j = tj0; j <= tj1; j++) for (let i = ti0; i <= ti1; i++) {
+        const key = i * 100003 + j;
+        let t = TOWERS.get(key);
+        if (!t) {
+            const r = rngF(cellSeed(i, j, 0x70e2)), at = [(0.15 + 0.7 * r()) * BIG, (0.15 + 0.7 * r()) * BIG], want = r(), W = 1700 + 1000 * r();
+            TOWERS.set(key, t = { at, want, c: cloud(heap(r, W, 2200 + 600 * r(), 30, 12)) });
+        }
+        // (towers: how many stand in the 32 km square round one; a square of BIG m is a fifth of it)
+        if (t.want > CF.towers / 5) continue;
+        const c = t.c; c.x = i * BIG + t.at[0] + ax; c.z = j * BIG + t.at[1] + az; c.y = base;
+        if (isles.some(q => Math.hypot(c.x - q.X, c.z - q.Z) < q.R + 3000)) continue;
+        out.push(c);
+    }
+    // the islands' own: over a mountain island tall heaps, over a low one (which would hardly be told from the sea,
+    // src/data/isleview.js bank) a broad gathering of middling ones; they go round it, slowly, as the wind carries them on
+    const turned = Math.hypot(ax, az) / 9000;
+    for (const q of isles) {
+        if (Math.abs(q.X - cx) > half + q.R || Math.abs(q.Z - cz) > half + q.R) continue;
+        if (!q.own) {
+            const r = rngF(Math.imul(q.n, 2654435761) ^ 0x151e), n = q.low ? 8 : 5;
+            q.own = Array.from({ length: n }, (_, k) => {
+                const a = (k + 0.3 + 0.4 * r()) / n * 6.283, d = (q.low ? 0.1 + 0.7 * r() : 0.2 + 0.45 * r()) * q.R, tw = q.low ? 800 + 500 * r() : 650 + 550 * r();
+                return { a, d, c: cloud(heap(r, tw, q.low ? 500 + 300 * r() : 900 + 900 * r(), q.low ? 12 : 18)) };
+            });
+        }
+        for (const o of q.own) {
+            const c = o.c, a = o.a + turned; c.x = q.X + Math.sin(a) * o.d; c.z = q.Z + Math.cos(a) * o.d; c.y = base + (q.low ? 60 : 0);
+            rise(c);
             out.push(c);
         }
     }

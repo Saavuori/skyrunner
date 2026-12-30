@@ -119,18 +119,21 @@ export function skyFrame() {
 export const skyBaked = () => LUT.have;
 // the sky's light in direction d (unit vector): the table, by the angle from the sun's azimuth and the
 // height above the horizon, plus the sun's aureole (too sharp for the table)
-export const skyColor = Fn(([d]) => {
+// (halo: how much of the sun's sharp glow goes with it; the haze takes less, or a mountain under a low sun wore a
+// bright upright bar)
+const skyWith = Fn(([d, halo]) => {
     const sl = max(length(U.uSun.xz), 1e-4), dl = max(length(d.xz), 1e-4);
     const u = acos(clamp(dot(d.xz.div(dl), U.uSun.xz.div(sl)), -1, 1)).div(Math.PI);
     const v = sqrt(asin(clamp(d.y, 0, 1)).div(Math.PI / 2));
     const c = texture(skyLUT, vec2(u.mul((SV.W - 1) / SV.W).add(0.5 / SV.W), v.mul((SV.H - 1) / SV.H).add(0.5 / SV.H))).rgb;
     const s = max(dot(d, U.uSun), 0);
-    return mix(c.add(U.uAureole.mul(pow(s, 1500).mul(1.6).add(pow(s, 70).mul(0.12)))), U.uGround, smoothstep(-0.25, 0, d.y).oneMinus());
+    return mix(c.add(U.uAureole.mul(pow(s, 1500).mul(1.6).add(pow(s, 70).mul(0.12))).mul(halo)), U.uGround, smoothstep(-0.25, 0, d.y).oneMinus());
 });
+export const skyColor = Fn(([d]) => skyWith(d, float(1)));
 // aerial perspective: far things fade into the sky just above the horizon in their own direction,
 // so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
 // Inside a cloud the haze turns the cloud's own grey-white: uFogTint (rgb, and how much) is set by world/weather.js.
-export const hazeColor = Fn(([d]) => mix(skyColor(normalize(vec3(d.x, max(d.y, 0), d.z))), U.uFogTint.xyz, U.uFogTint.w));
+export const hazeColor = Fn(([d]) => mix(skyWith(normalize(vec3(d.x, max(d.y, 0), d.z)), float(0.3)), U.uFogTint.xyz, U.uFogTint.w));
 // the haze's density: set by the weather and the rain
 export const fogDensity = uniform(0.0001);
 // how much of a thing `d` metres away is haze: real air's (AIR in src/data/graphics.js), or on Low the plain fog's square alone
