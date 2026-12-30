@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { birdShapes } from "./birdmodels.js";
 
 // ---------- small things of the authored islands, made here ----------
 // What an island's `life` (src/data/epic.js) names and the pack of Blender models (world/wildlife.js) does not have: a flamingo, a ray,
@@ -145,6 +146,7 @@ const MAKE = {
         return s.done();
     },
 };
+Object.assign(MAKE, birdShapes(Shape));
 const made = new Map();
 // the model of that name, or null
 export function made3(name) { if (!MAKE[name]) return null; if (!made.has(name)) made.set(name, MAKE[name]()); return made.get(name); }

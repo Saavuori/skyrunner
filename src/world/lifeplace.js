@@ -56,10 +56,32 @@ export function placeLife(isle, L, seed) {
         for (let i = 0; i < L.n; i++) { const a = (i + 0.35 * r()) / L.n * 6.2832, d = L.r * (0.9 + 0.22 * r()), x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d; out.push([x + isle.X, C.ground(x, z) - 0.15, z + isle.Z, a + 1.57 + (r() - 0.5), 1, 0, 1, (L.size || 1) * (0.6 + r() * 0.9)]); }
         return out;
     }
+    // (skeins: flocks of uneven size, each going round its own ring; the fourth number is the place in the skein)
+    if (L.move === "v" || L.move === "line") {
+        while (out.length < L.n) {
+            const u = r(), size = Math.min(L.n - out.length, L.of[0] + Math.floor(u * u * (L.of[1] - L.of[0] + 1))), a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d;
+            const y = Math.max(0, C.ground(x, z)) + L.y[0] + r() * (L.y[1] - L.y[0]), ring = L.ring[0] + r() * (L.ring[1] - L.ring[0]), ph = r() * 6.2832, speed = L.speed * (0.9 + r() * 0.2);
+            for (let k = 0; k < size; k++) out.push([x + isle.X, y, z + isle.Z, k, ring, ph, speed, L.size * (0.9 + r() * 0.2)]);
+        }
+        return out;
+    }
+    // (a tower in warm air, a cloud, and the one that keeps the aircraft company)
+    if (L.move === "column" || L.move === "murmur" || L.move === "escort") {
+        const foot = L.move === "escort" ? 0 : Math.max(0, C.ground(L.at[0], L.at[1]));
+        for (let i = 0; i < L.n; i++) {
+            const x = L.at[0] + (r() - 0.5) * L.r, z = L.at[1] + (r() - 0.5) * L.r, ring = L.ring ? L.ring[0] + r() * (L.ring[1] - L.ring[0]) : 1;
+            out.push([x + isle.X, foot + (L.y ? L.y[0] : 0), z + isle.Z, L.y ? L.y[1] - L.y[0] : 0, ring, r() * 6.2832, (L.speed || 1) * (0.85 + r() * 0.3), (L.size || 1) * (0.85 + r() * 0.3)]);
+        }
+        return out;
+    }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
-        if (L.move === "flush") {
+        if (L.move === "plunge") {
+            if (L.wet && C.ground(x, z) > -0.8) continue;
+            reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]); y = L.y[0] + r() * (L.y[1] - L.y[0]);
+        }
+        else if (L.move === "flush") {
             reach = L.ring[0] + r() * (L.ring[1] - L.ring[0]);
             // (in the trees, or wading: where there is a tree's height to sit at, or water shallow enough to stand in)
             if (L.roost === "water") { if (wl === null || wl - C.ground(x, z) > 0.9) continue; y = wl - 0.15; }
