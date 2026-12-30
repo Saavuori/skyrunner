@@ -48,6 +48,12 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - The great gatherings stand in the open near the usual ways; zebras are larger, stand close and raise dust; deer share Lanternwell with the boar,
   goats Emberhorn, horses Highshade.
 
+## The Blank's dinosaurs (30 December 2026, version 137)
+
+- The great animals are at the largest of their kinds, and walk the slower for it (`SPECIES` in `src/data/creatures.js`): long-necks `scale` 1.45 (33 m long, 15 m high), their young 1.6 (13 m), duckbills 1.55 (13 m), three-horns 1.37 (10 m), armoured 1.45 (9 m), hunter 1.3 (14 m); runners are drawn 3.6 times as far (`far`). Every kind has two `coats` and each herd a colour of its own (`hue`).
+- Six meetings along the way from the runway, each on open ground 60 to 140 m beside it, with quiet stretches between: a long-neck family, duckbills, three-horns, a lone old giant, a pack with a hunter, a great gathering (`meet0` to `meet5` in `src/data/epic.js`); herds may give `spread`, `calves`, `hue` and `size`.
+- Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them, and lines of sight kept free of trees from the way to the herds (`vistas`, `inVista` in `src/world/epic.js`); the dinosaurs are paler, so they stand out.
+- For the headset game: all of the above; it copies these numbers.
 ## Animals seen from the air (30 December 2026, version 136)
 
 - From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.
