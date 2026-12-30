@@ -583,6 +583,9 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   (`HERD_DUST`, drawn by `render/dust.js`).
 - **Emberhorn's** (`tortoise`, `sealion`: `creature_def_tortoise.py`, `creature_def_sealion.py`). `many` makes a herd step less often the farther it is from the
   eye; `sea` lets it stand in the surf, and a herd with `surf` (a haunt's name) gallops there from a low aircraft and hauls out again after half a minute or so.
+- **Highshade's** (`hippo`, `elephant`, `giraffe`, `zebra`). Per species: `wade` (how deep it goes), `wallow` (the depths it stands at in a `wallow` haunt), `deep`
+  (how deep it rushes), `yawn`, `file` (walks one behind another), `calves`, `salute` (all call as one as an aircraft passes; a herd with `yawns: true` again and
+  again).
 - **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the
   ground) or wades (`roost: "water"`) until the aircraft is within `wake` m, goes up bird by bird, circles and settles. The shader works each bird's way out from two
   numbers a flock (seconds since it went up, and since it began to come down).

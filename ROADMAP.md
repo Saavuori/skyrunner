@@ -1979,6 +1979,12 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - **Veilcrown:** more stag herds (all round the island's ordinary way, not only at the strips), white birds between them, wider antlers, the river giant out on the sandbank.
 - The herds far off are moved less often, which more than halves what the animals cost.
 
+## Highshade's animals (version 127)
+
+- River horses in pods in the shallow margins of the deep pools, half under, that gape and snort and rush into the deep from a low pass; a great bull that yawns at you.
+- Elephants in a line with their calves over the river plain, trunks up as one passes, and an old tusker by the elder tree.
+- Giraffes above the umbrella trees of the groves, and zebras by the hundred that run like water over the table.
+
 ## Next
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
