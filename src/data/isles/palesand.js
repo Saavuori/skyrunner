@@ -134,10 +134,10 @@ export default {
     haunts: {
         east: { at: [1550, 3550], r: 220, do: "graze" }, east2: { at: [1350, 3300], r: 140, do: "graze" },
         west: { at: [-150, 3200], r: 260, do: "graze" }, west2: { at: [250, 3450], r: 200, do: "graze" },
-        // the ends of one long crest of the Wind's Staircase, walked in a line
-        crest_south: { at: [-1330, -3300], r: 30, do: "rest" }, crest_north: { at: [-1250, -2000], r: 30, do: "rest" },
+        // the horns of the great crescent dune: its sharp crest is walked in a line
+        crest_south: { at: [-1436, 2800], r: 30, do: "rest" }, crest_north: { at: [-1728, 2200], r: 30, do: "rest" },
     },
-    trails: [["crest_south", [-1290, -2650], "crest_north"]],
+    trails: [["crest_south", [-1476, 2700], [-1496, 2600], [-1492, 2500], [-1548, 2400], [-1616, 2300], "crest_north"]],
     herds: [{ species: "camel", n: 14, haunts: ["east", "east2"] }, { species: "camel", n: 18, haunts: ["west", "west2"] }, { species: "camel", n: 11, haunts: ["west2"] }, { species: "camel", n: 16, haunts: ["crest_south", "crest_north"], file: true, rest: [4, 12] }],
     props: [],
     // for the animals' developer: camels at [1550, 3550] (500 m of flat open sand kept clear of dunes), and at [-150, 3200] (600 m); more

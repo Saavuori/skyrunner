@@ -213,6 +213,14 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         // (file: one behind the other, as camels walk)
         const rows = H.all.filter(a => !a.mother); rows.forEach((a, i) => { if (q.file) { const gap = a.k.herd.spacing_m * 0.8 * (a.k.ways.scale || 1); a.slot = { row: i, x: (R() - 0.5) * 1.5, z: -i * gap }; return; } const gap = Math.max(a.k.herd.spacing_m * 0.85, a.k.length_m * 0.8) * (a.k.ways.scale || 1); a.slot = { row: Math.floor(i / 3), x: ((i % 3) - 1) * gap * 0.9 + (R() - 0.5) * gap * 0.3, z: -Math.floor(i / 3) * gap + (R() - 0.5) * gap * 0.4 }; });
         W.herds.push(H);
+        // (a file is strung out along its way from the first, already walking)
+        if (q.file && q.haunts.length > 1) {
+            const path = [{ x: H.here.x, z: H.here.z }, ...way(q.haunts[0], q.haunts[1])], gap = -rows[1]?.slot.z || 8;
+            const at = d => { for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = Math.hypot(b.x - a.x, b.z - a.z); if (d <= l) return { x: a.x + (b.x - a.x) * d / l, z: a.z + (b.z - a.z) * d / l, hd: Math.atan2(b.x - a.x, b.z - a.z), i }; d -= l; } const e = path[path.length - 1]; return { x: e.x, z: e.z, hd: 0, i: path.length - 1 }; };
+            const head = gap * rows.length + 30, h = at(head);
+            rows.forEach((a, i) => { const p = at(head - i * gap); a.x = p.x; a.z = p.z; a.hd = p.hd; footing(a, true); a.y = a.foot.h; });
+            Object.assign(H, { x: h.x, z: h.z, hd: h.hd, state: "travel", next: q.haunts[1], route: path.slice(h.i), leg: 0, hurry: 0 });
+        }
         return H;
     }
     function depart(H, to, hurry = 0) {

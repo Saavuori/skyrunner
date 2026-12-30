@@ -111,15 +111,16 @@ export default {
         { id: "bats", name: "The Evening Smoke", at: [-700, -450], how: "near", r: 520, below: 620, hours: [17.7, 19.7], coins: 90, hint: "Just after sunset, smoke stands over Lanternwell, and nothing down there is burning.", text: "Not smoke. Every one of them turns left at the top. The lamplighters asked why, for a whole month, and wrote down: 'Habit.'" },
     ],
     complete: { coins: 600, text: "All eight. In the lamplighters' box there is one lamp left, full, with a label on it: 'For whoever comes in last. Please leave it burning.'" },
-    // wild boar in the meadows off both ends of the strip and on towards the well: sows and boars with their striped young
+    // wild boar in families, sows with their striped young: on the short grass beside the strip, off both its ends, and out from the
+    // cave's mouth
     haunts: {
-        north: { at: [-1000, -2200], r: 110, do: "graze" }, far: { at: [-600, -2180], r: 120, do: "graze" },
-        south: { at: [-1990, -1300], r: 130, do: "graze" }, low: { at: [-1820, -1170], r: 120, do: "graze" }, fork: { at: [-700, -1600], r: 100, do: "graze" },
+        beside: { at: [-1425, -1835], r: 70, do: "graze" }, across: { at: [-1580, -2070], r: 70, do: "graze" },
+        north: { at: [-1000, -2200], r: 110, do: "graze" }, south: { at: [-1990, -1300], r: 130, do: "graze" }, mouth: { at: [-790, -950], r: 70, do: "graze" },
     },
     props: [], trails: [], perches: [], bare: [], glow: [],
     herds: [
-        { species: "boar", n: 12, young: 16, haunts: ["north"] }, { species: "boar", n: 9, young: 10, haunts: ["far"] },
-        { species: "boar", n: 12, young: 14, haunts: ["south", "low"] }, { species: "boar", n: 8, young: 9, haunts: ["low"] }, { species: "boar", n: 7, young: 8, haunts: ["fork"] },
+        { species: "boar", n: 8, young: 16, haunts: ["beside"] }, { species: "boar", n: 9, young: 18, haunts: ["across"] },
+        { species: "boar", n: 10, young: 20, haunts: ["north"] }, { species: "boar", n: 9, young: 16, haunts: ["south"] }, { species: "boar", n: 8, young: 14, haunts: ["mouth"] },
     ],
     life: [
         // thousands of bats, out of the well at dusk, round once and away to the west in one long smoke (move "stream"; to: where they are gone)

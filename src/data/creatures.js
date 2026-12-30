@@ -37,8 +37,8 @@ export const SPECIES = {
     tortoise: { many: true, scale: 2.25, step: 0.85, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
     sealion: { many: true, sea: true, bulls: 1.5, scale: 1.3, step: 0.9, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
     // Lanternwell's wild boar and her striped young (art/scripts/creature_def_boar.py, creature_def_boar_young.py)
-    boar: { many: true, nerve: "bolt", rest: [35, 90], still: [3, 11], tilt: 0.9, see: 240, feet: 4, neck: [0.6, 1.8], scale: 1.9, step: 0.95, leash: 130, over: 0.5, voice: { kind: "grunt", hz: 130, secs: 0.8 } },
-    boar_young: { many: true, nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.05, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
+    boar: { many: true, nerve: "bolt", rest: [35, 90], still: [3, 11], tilt: 0.9, see: 240, feet: 4, neck: [0.6, 1.8], scale: 2.85, step: 0.95, leash: 130, over: 0.5, voice: { kind: "grunt", hz: 130, secs: 0.8 } },
+    boar_young: { many: true, nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.6, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
     // Skyglass's wild horses (art/scripts/creature_def_horse.py); coats: from dark bay to pale dun
     horse: { many: true, nerve: "bolt", splash: true, greys: [0.42, 0.43, 0.47], rest: [30, 90], still: [4, 14], tilt: 0.6, see: 300, feet: 4, neck: [1.0, 1.6], scale: 1.6, step: 0.9, leash: 320, over: 1.0, coats: [[0.55, 0.48, 0.46], [1.75, 1.7, 1.55]], voice: { kind: "horn", hz: 420, secs: 1.4 } },
     // Hacklestone's goats (art/scripts/creature_def_goat.py)
