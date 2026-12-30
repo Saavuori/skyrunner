@@ -134,8 +134,10 @@ function lifeMaterial(V, L, U) {
         const swirl = sin(t.mul(0.21)).mul(u.y.mul(2.2).add(x.div(ring).mul(0.6))), ct = cos(swirl), sw = sin(swirl);
         const drift = vec3(sin(t.mul(0.13)).mul(130), sin(t.mul(0.23)).mul(26), sin(t.mul(0.17).add(1)).mul(100));
         at = I.xyz.add(drift).add(vec3(x.mul(ct).sub(z.mul(sw)), y.add(x.mul(sin(t.mul(0.27)).mul(0.3))), x.mul(sw).add(z.mul(ct)))); hd = atan(cos(t.mul(0.13)).mul(17), cos(t.mul(0.17).add(1)).mul(17));
-    } else if (L.move === "escort") {
-        at = U.mid.add(vec3(0, sin(t.mul(0.45)).mul(2.2), 0)); hd = U.head; bank = sin(t.mul(0.3)).mul(0.35);
+    } else if (L.move === "escort" || L.move === "pace") {
+        // (in a V behind the first)
+        const rank = I.w.add(1).mul(0.5).floor(), side = I.w.mod(2).mul(2).sub(1).mul(rank).mul(3.4), back = rank.mul(3.8), fx = sin(U.head), fz = cos(U.head);
+        at = U.mid.add(vec3(fz.negate().mul(side).sub(fx.mul(back)), sin(t.mul(1.1).sub(I.w.mul(0.4))).mul(1.2), fx.mul(side).sub(fz.mul(back)))); hd = U.head; bank = sin(t.mul(0.3)).mul(L.move === "pace" ? 0.06 : 0.35);
     } else if (L.move === "leap") {
         // a school round its ring together, each out of the water and in again: up over a third of the way, nose along the arc
         const a = ph.mul(0.1).add(t.mul(L.speed / L.ring[1])), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();
@@ -173,9 +175,14 @@ function cry(g, d, cam, dt) {
 }
 // beside the aircraft over the open sea: it comes up from astern, and falls away again over land or high up
 function escortFrame(V, g, dt) {
-    const I = V.isle, sea = st.pos.y < 160 && !st.parked && I.C.ground(st.pos.x - I.X, st.pos.z - I.Z) < -2;
-    g.away = Math.min(1, Math.max(0, g.away + dt * (sea ? -0.09 : 0.14)));
-    const v = st.vel, h = Math.hypot(v.x, v.z) || 1, fx = v.x / h, fz = v.z / h, out = 21 + g.away * 240, back = -6 + g.away * 320;
+    const I = V.isle, pace = g.L.move === "pace";
+    // (a pacing skein: off the strip for a quarter of a minute, once a take-off)
+    if (st.parked) g.ran = 0;
+    const near = pace && !st.parked && st.wheels === 0 && st.airT > 3 && (g.ran || 0) < 16 && Math.hypot(st.pos.x - g.x, st.pos.z - g.z) < 1100;
+    if (near) g.ran = (g.ran || 0) + dt;
+    const sea = pace ? near : st.pos.y < 160 && !st.parked && I.C.ground(st.pos.x - I.X, st.pos.z - I.Z) < -2;
+    g.away = Math.min(1, Math.max(0, g.away + dt * (sea ? (pace ? -0.3 : -0.09) : 0.14)));
+    const v = st.vel, h = Math.hypot(v.x, v.z) || 1, fx = v.x / h, fz = v.z / h, out = (pace ? -18 : 21) + g.away * (pace ? -240 : 240), back = -6 + g.away * 320;
     g.me.visible = g.away < 0.98;
     g.U.mid.value.set(st.pos.x - fz * out - fx * back, Math.max(3, st.pos.y - 3 + g.away * 30), st.pos.z + fx * out - fz * back);
     g.U.head.value = Math.atan2(fx, fz);
@@ -203,7 +210,7 @@ function build(V, life) {
         const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
         // (over: where the flock wheels once it is up, if not above its roost: [x, y, z] from the island's middle)
         if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(L.over ? new THREE.Vector3(V.isle.X + L.over[0], L.over[1], V.isle.Z + L.over[2]) : new THREE.Vector3(...mid)); }
-        if (L.move === "escort") U.mid = uniform(new THREE.Vector3(0, -1e5, 0));
+        if (L.move === "escort" || L.move === "pace") U.mid = uniform(new THREE.Vector3(0, -1e5, 0));
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
         V.group.add(me); life.groups.push({ L, me, U, far: far + L.r + (L.ring ? L.ring[1] : 0), away: 1, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
@@ -216,7 +223,7 @@ export function lifeFrame(V, cam, t, dt) {
     if (life.ready && !life.on && V.near < 3000) { life.on = true; build(V, life); }
     for (const g of life.groups) {
         // (some are only there at certain hours)
-        if (g.L.move === "escort") { escortFrame(V, g, dt); continue; }
+        if (g.L.move === "escort" || g.L.move === "pace") { escortFrame(V, g, dt); continue; }
         const d = Math.hypot(cam.x - g.x, cam.z - g.z), H = g.L.hours;
         cry(g, d, cam, dt); g.me.visible = d < g.far && (!H || (clock > H[0] && clock < H[1]));
         if (g.F) {

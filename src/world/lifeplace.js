@@ -65,9 +65,21 @@ export function placeLife(isle, L, seed) {
         }
         return out;
     }
+    // (small flocks at given places [x, y, z]: an equal share at each, round its own ring, never inside the hill)
+    if (L.spots) {
+        for (let i = 0; i < L.n; i++) {
+            const [x, y, z] = L.spots[i % L.spots.length], ring = L.ring[0] + r() * (L.ring[1] - L.ring[0]), g = Math.max(C.ground(x, z), C.ground(x + ring, z), C.ground(x - ring, z), C.ground(x, z + ring), C.ground(x, z - ring));
+            out.push([x + isle.X, Math.max(y, g + 12) + L.y[0] + r() * (L.y[1] - L.y[0]), z + isle.Z, 0, ring, r() * 6.2832, L.speed * (0.85 + r() * 0.3), L.size * (0.85 + r() * 0.3)]);
+        }
+        return out;
+    }
     // (a tower in warm air, a cloud, and the one that keeps the aircraft company)
-    if (L.move === "column" || L.move === "murmur" || L.move === "escort") {
-        const foot = L.move === "escort" ? 0 : Math.max(0, C.ground(L.at[0], L.at[1]));
+    if (L.move === "escort" || L.move === "pace") {
+        for (let i = 0; i < L.n; i++) out.push([isle.X, 0, isle.Z, i, 1, r() * 6.2832, 1, (L.size || 1) * (0.85 + r() * 0.3)]);
+        return out;
+    }
+    if (L.move === "column" || L.move === "murmur") {
+        const foot = Math.max(0, C.ground(L.at[0], L.at[1]));
         for (let i = 0; i < L.n; i++) {
             const x = L.at[0] + (r() - 0.5) * L.r, z = L.at[1] + (r() - 0.5) * L.r, ring = L.ring ? L.ring[0] + r() * (L.ring[1] - L.ring[0]) : 1;
             out.push([x + isle.X, foot + (L.y ? L.y[0] : 0), z + isle.Z, L.y ? L.y[1] - L.y[0] : 0, ring, r() * 6.2832, (L.speed || 1) * (0.85 + r() * 0.3), (L.size || 1) * (0.85 + r() * 0.3)]);
