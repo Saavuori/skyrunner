@@ -403,9 +403,9 @@ function frame0(now) {
         }
         p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
-    waterFrame(dt); seaSoundFrame(dt);
+    waterFrame(state === "paused" ? 0 : dt); seaSoundFrame(dt);
     touchFrame(state === "paused" ? 0 : dt, state, (x, z) => freshLevel(x, z) ?? seaHeight(groundAt, x, z, seaT));
-    tickFx(dt);
+    tickFx(state === "paused" ? 0 : dt);
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
     scanFrame(dt, rainAt(camera.position.x, camera.position.y, camera.position.z).k, wx.grey > 0.4 ? 0.5 : 0);

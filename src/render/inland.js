@@ -112,12 +112,15 @@ export function sharedWater(V) {
     return m;
 }
 export function waterMaterial(V, cave = null) {
-    const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
+    const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time, tau = attribute("aTau", "float");
     const depth = a.x, broken = a.y, hot = clamp(a.z, 0, 1), tar = clamp(a.z.negate(), 0, 1), creek = smoothstep(2.4, 2.8, a.z), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
     const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k), out = attribute("aMouth", "float");
     // still water: two slow ripple layers, catspaws of wind between glassy patches; running water: ripples carried along
     const paws = smoothstep(0.42, 0.7, texture(noiseTex, f.div(610).add(t.mul(0.004))).r), run = smoothstep(0.02, 0.5, speed);
     const still = rip(f.div(19).add(vec2(t.mul(0.011), t.mul(-0.007))), 0.05).add(rip(f.div(61).add(vec2(t.mul(-0.004), t.mul(0.006))), 0.045)).mul(paws.mul(1.3).add(0.12));
+    // where a running water's drift lies along it: by the time the water takes (world/watershape.js), in metres at 3 m/s, so
+    // that it runs as fast as the water does everywhere and, however long one looks, is never drawn out or squeezed. Still water: its place
+    const along = k => speed.greaterThan(0.01).select(tau.sub(t.mul(k)).mul(3), f.y), fy = along(1);
     // two phases of the same ripples, each fading out before it is stretched, so the flow never tears
     const ph = fract(t.mul(0.6)), ph2 = fract(t.mul(0.6).add(0.5)), fl = p => vec2(f.x.div(9), f.y.sub(speed.mul(p.div(0.6)).mul(1)).div(14));
     // (two sizes of ripple, the second turned a little: one alone repeats down a river as a lattice)
@@ -173,14 +176,14 @@ export function waterMaterial(V, cave = null) {
     const flows = run.mul(max(hot, tar).oneMinus()), riffle = smoothstep(0.5, 0.66, texture(noiseTex, vec2(0.31, f.y.div(540))).r.add(texture(noiseTex, vec2(f.y.div(170), 0.77)).g.sub(0.5).mul(0.5))).mul(flows);
     const pool = smoothstep(0.25, 1.7, depth).mul(riffle.mul(0.75).oneMinus());
     const body = mix(mix(mix(o.shallow, o.shallowRun, run), mix(o.deep, vec3(0.015, 0.13, 0.15), run), mix(smoothstep(float(0.3), o.deepEnd, depth), pool, run)), warm(), hot);
-    const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.12).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.12).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), fy.div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     // (a river is never a glass: it shows more of its own colour than of the sky; in a cave it is clear and nearly black: all one sees in it is what it mirrors, and the green floor where the sun reaches it)
     let c = cave ? mix(paintedLight(mix(vec3(0.004, 0.022, 0.026), vec3(0.02, 0.15, 0.14).mul(smoothstep(3, 0.2, depth).add(0.25)), cave.sun(W))).mul(cave.light()), mirror, fres) : mix(paintedLight(own), mirror, fres.mul(run.mul(0.3).oneMinus()));
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
     c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK).mul(craft.oneMinus()));
     // white water: streaks running with the flow, foam along the banks and round the fall's foot
-    const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(61))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
+    const s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(61))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), along(1.2).add(f.x.mul(0.3)).div(41))).g;
     // (torn into lace, or it is paint)
     const lace = texture(noiseTex, vec2(f.x.add(fy.mul(0.23)).div(5.3), fy.sub(f.x.mul(0.31)).div(11.9))).r.mul(0.55).add(texture(noiseTex, vec2(f.x.sub(fy.mul(0.4)).div(1.9), fy.add(f.x.mul(0.4)).div(3.3)).add(0.3)).g.mul(0.45));
     const foaming = creek.mul(0.55).oneMinus();
@@ -236,7 +239,7 @@ function waterMesh(V, r) {
     return m;
 }
 function fill(m, r) {
-    const g = m.geometry; g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3)); g.setAttribute("aWater", new THREE.BufferAttribute(r.wat, 4)); g.setAttribute("aFlow", new THREE.BufferAttribute(r.flow, 2)); g.setAttribute("aMouth", new THREE.BufferAttribute(r.mouth, 1)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.computeBoundingSphere();
+    const g = m.geometry; g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3)); g.setAttribute("aWater", new THREE.BufferAttribute(r.wat, 4)); g.setAttribute("aFlow", new THREE.BufferAttribute(r.flow, 2)); g.setAttribute("aMouth", new THREE.BufferAttribute(r.mouth, 1)); g.setAttribute("aTau", new THREE.BufferAttribute(r.tau, 1)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.computeBoundingSphere();
     m.userData.made = m.visible = true;
 }
 export const riverMesh = (V, r) => { const m = waterMesh(V, riverShape(V.isle, r)); m.name = "river " + r.id; return m; };

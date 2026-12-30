@@ -671,7 +671,10 @@ function farSmall() {
     for (const V of EL.views.values()) fine(V);
 }
 
+// the waters', steam's and smoke's own clock: it runs only while the game does (dt is 0 while paused)
+let waterClock = 0;
 export function epicFrame(cam, t, dt, quiet = false, nose = null) {
+    waterClock += dt;
     unshow();
     farSmall();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
@@ -707,7 +710,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
         // the sun as the light map and the water see it
-        V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
+        V.U.sun.value.copy(LIGHT); V.U.time.value = waterClock % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
         V.U.shade.value = 0.46 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
         for (const s of V.solids) s.visible = d < ROCKS;
         lightFrame(V);
