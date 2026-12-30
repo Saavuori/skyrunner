@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Dolphins beside you (30 December 2026, version 148)
+
+Over Stillwater's lagoon the dolphins now race the aircraft for some seconds, 40 to 80 m to the side, and fall behind; their spray stays where it was struck. A meeting at the surface is looked for in many places before it is given up, so that mantas breach and fish burst out also beside a sandbank or the strip. On Low each shoal has more fish.
+
 ## Stillwater's lagoon alive (30 December 2026, version 147)
 
 The owner: "the lagoon looks still quite dead, there should be plenty of life in the corals". Shoals of every size over the lagoon (hundreds of glints and dark slivers in one changing shape, parted by an aircraft going over), meetings under the water beside the usual ways (mantas in file, rays, turtles, sharks, dugongs, a whale shark), meetings at the surface brought to the pilot's way by the director (mantas breaching, a boiling feeding ball with plunging terns, dolphins, fish bursting out), flamingos, ibises, terns, seals and crabs on the white banks that go up as one comes, and the coral gathered into larger reefs. Home Key's bay has the shoals too. All of it moves in the shaders; one draw a kind; some 55,000 triangles (`src/world/lagoon.js`, `lagoonview.js`, `lagoonshows.js`, `pool.js`, `src/data/lagoon.js`).

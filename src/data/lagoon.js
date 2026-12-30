@@ -51,7 +51,7 @@ export const GATHERING = { n: 15 };
 export const LAGOON = {
     // one shoal in each square of `spacing` m of shallow water near the eye, one large group in each of `every` m; small
     // (Home Key's bay, a circle of its own): closer set
-    spacing: 200, spacingSmall: 70, every: 330, everySmall: 55, lowStep: 1.55, fishLow: 0.45,
+    spacing: 200, spacingSmall: 70, every: 330, everySmall: 55, lowStep: 1.55, fishLow: 1.2,
     // coral things on the bed by each shoal, and the fish that jump there
     bed: { anemone: 7, clam: 3, star: 4 }, jumpers: 3, meetingReach: 1600,
     // what is made is the squares (m) round the eye, and dropped again beyond them: shoals, bed and jumpers in the small
