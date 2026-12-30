@@ -602,7 +602,8 @@ not drawn; they could use this material once the streamed tiles cut their beds.
 
 A lake may be a winding water instead of a ring (`path`: [x, z, half width]; `world/epic.js lakesOf`, `lakeOut`, and its own mesh in
 `world/watershape.js`); lagoons of one level join. **The mirror of salt** (`render/saltmirror.js`, VIEW `mirror`) is a sheet of its own over
-Skyglass: the sky, the cloud field and the relief map (`landMirror`), and images of the aeroplane, the towers and the flamingos (their own
+Skyglass: the sky, the cloud field and the relief map (`landMirror`) worked into a strip as the camera's image under the water sees them, a slice a
+frame, which the sheet reads once; and images of the aeroplane, the towers and the flamingos (their own
 meshes, each vertex laid on the water where its image is seen). A sand sea's great dunes are the relief op `erg` (crest lines, `ergRidges`).
 
 ## Wheels in water
