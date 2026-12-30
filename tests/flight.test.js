@@ -18,8 +18,10 @@ const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
 const { namesTest } = require("./names.test.js");
 const { reefTest } = require("./reef.test.js");
+const { flyfishTest } = require("./flyfish.test.js");
 const { solidsTest } = require("./solids.test.js");
 const { wildlifeTest } = require("./wildlife.test.js");
+const { iceLifeTest } = require("./icelife.test.js");
 const { challengesTest } = require("./challenges.test.js");
 const { recordsTest } = require("./records.test.js");
 const { loadingTest } = require("./loading.test.js");
@@ -1580,6 +1582,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     await seaLifeTest(check);
     await namesTest(check);
     await reefTest(check);
+    await flyfishTest(check);
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {
@@ -4477,6 +4480,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("wildlife")) {
     // Veilcrown's herds and flocks, in Node: tests/wildlife.test.js
     await wildlifeTest(check);
+    }
+    if (section("icelife")) {
+    // Winterhark's penguins and orcas, in Node: tests/icelife.test.js
+    await iceLifeTest(check);
     }
 
     if (section("challenges")) {
