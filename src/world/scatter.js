@@ -1,4 +1,6 @@
 import { PI, TAU, datan2, dcos, dsin, hash2, hypot, legacyNoise as noise, rng, smooth, u01 } from "./dmath.js";
+import { ISLAND as HOME_ISLAND } from "../data/homekey.js";
+import { homeKeep } from "./homeplan.js";
 import { rwLocal, rwBlend } from "./islands.js";
 import { BOATS, FLORA, FLORA_TYPES, FORMS, HOUSES, LANDMARKS, LANDMARK_RULES, PLANTS, ROCKS, ROCK_TYPES, STANDS, UNDERGROWTH, VILLAGES, VILLAGE_RULES } from "../data/scenery.js";
 import { KINDS as BIOME_KINDS } from "../data/biomes.js";
@@ -159,6 +161,9 @@ export function placeSettlements(is, G) {
             n++;
         }
     }
+    // Home Key has places of its own besides (world/homeplan.js): the scattered plants and rocks keep out of them
+    if (!is.rw || is.easy || is.epic || is.gen || is.n !== HOME_ISLAND) return out;
+    out.keep.push(...homeKeep(is));
     return out;
 }
 function landmarkSpot(is, G, where, r, keep, seaward) {

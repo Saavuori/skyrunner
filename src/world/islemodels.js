@@ -119,6 +119,11 @@ const MAKE = {
         for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.35 + 0.4 * ((i * 5) % 9) / 9, x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.12; s.tube([[x, -0.1, z, 0.03], [x * 2.6, h * 0.7, z * 2.6, 0.018], [x * 4.6, h, z * 4.6, 0.003]], i % 3 ? [0.34, 0.27, 0.1] : [0.2, 0.22, 0.07], 3); }
         return s.done();
     },
+    // a great stone lying on its side, half sunk
+    fallstone() {
+        const s = new Shape(), pale = [0.5, 0.42, 0.29], dim = [0.34, 0.28, 0.2];
+        return s.box(0, 0.8, 0, 6.2, 1.7, 2.1, pale, [0.05, 0.02, 0.07]).box(2.6, 0.7, 0.5, 2.1, 1.3, 1.9, dim, [0.1, 0.5, -0.12]).box(-2.9, 0.6, -0.3, 1.6, 1.2, 1.5, dim, [-0.2, -0.3, 0.2]).done();
+    },
     post() { const s = new Shape(), w = [0.2, 0.175, 0.145]; return s.box(0, 0.62, 0, 0.11, 1.5, 0.1, w, [0.03, 0.2, 0.05]).box(0, 1.02, 0.06, 0.13, 0.025, 0.02, [0.1, 0.08, 0.07]).done(); },
     salt_ring() {
         const s = new Shape(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, k = i % 3 ? 1 : 1.45; s.put(new THREE.ConeGeometry(3.4, 2.6, 14, 3), SALT, s.at(Math.sin(a) * 115, 1.1 * k, -Math.cos(a) * 115, k)); }

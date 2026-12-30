@@ -15,6 +15,7 @@ import { wantAsset } from "../assets.js";
 import { growth, inSight, placesOf } from "./sights.js";
 import { KINDS as UNDER_KINDS } from "../data/biomes.js";
 import { tierOf } from "../render/tier.js";
+import { homeDress, homeDrop, homeFrame, isHome } from "./homekey.js";
 
 // ---------- the island scenery from assets/env/: what to load, when, and putting it in the world ----------
 // world/vegetation.js builds each island's terrain (and its procedural palms and bushes) at once, then hands the island
@@ -119,6 +120,7 @@ export function sceneryDrop(is) {
     dropProps(is);
     if (is.afOwner) dropProps(is.afOwner);
     SC.boats = SC.boats.filter(b => b.is !== is);
+    if (isHome(is)) homeDrop();
     is.sceneGrid = null;
 }
 // one island at a time, between frames
@@ -141,8 +143,11 @@ function pump() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
 function place(is, G) {
     const S = placeSettlements(is, G);
+    // Home Key has more to it than the others (world/homekey.js)
+    const home = isHome(is);
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
     // (they stand on the ground as it is drawn)
+    const own = home && homeDress(is, (model, x, y, z, yaw, size) => S.props.push({ model, x, y, z, yaw, size }), (model, x, z, yaw, ph) => { const b = { model, x, z, yaw, ph }; S.boats.push(b); return b; });
     const stand = L => { for (let i = 0; i < L.x.length; i++) L.y[i] += landLift(is, L.x[i], L.z[i]); };
     stand(plants); stand(rocks);
     // what would stand in the way of a place to come upon (world/sights.js) is left out, after all the chances are drawn, so
@@ -152,7 +157,8 @@ function place(is, G) {
     leave(plants, () => 1.6); leave(rocks, i => 1.5 * rocks.s[i]);
     is.scenery = { plants: plants.x.length, rocks: rocks.x.length, props: S.props.length, boats: S.boats.length, villages: S.villages.map(v => ({ x: Math.round(v.x), z: Math.round(v.z), houses: v.n })), landmarks: S.props.filter(p => p.landmark).map(p => ({ model: p.model, x: Math.round(p.x), z: Math.round(p.z) })) };
     floraAdd(is, plants);
-    shadeTrees(is, G, plants);
+    // (and the shade under what Home Key plants by hand, world/homekey.js)
+    shadeTrees(is, G, own ? Object.fromEntries(Object.entries(own).map(([k, v]) => [k, plants[k].concat(v)])) : plants);
     // the undergrowth (bushes, logs, stones, saplings), drawn with the streamed ground's (world/biomeflora.js)
     const under = scatterUnder(is, G, S.keep, (h, ny, x, z, out) => splatWeights(is, h, ny, x, z, out));
     leave(under, () => 0.7); stand(under);
@@ -170,14 +176,15 @@ function place(is, G) {
         ask(name);
     });
     for (const p of S.props) {
-        _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(Y, p.yaw), _s.setScalar(1));
+        _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(Y, p.yaw), _s.setScalar(p.size || 1));
         p.item = addProp(is, p.model, _m);
         ask(p.model);
     }
     for (const b of S.boats) {
         _m.compose(_p.set(b.x, 0, b.z), _q.setFromAxisAngle(Y, b.yaw), _s.setScalar(1));
         const item = addProp(is, b.model, _m);
-        SC.boats.push({ is, item, x: b.x, z: b.z, yaw: b.yaw, ph: b.ph });
+        // (the boat itself goes in, so that one that sails can be moved: world/homekey.js)
+        SC.boats.push(Object.assign(b, { is, item }));
         ask(b.model);
     }
 }
@@ -196,6 +203,7 @@ export function sceneryFrame(cam, t) {
         _b.compose(_p.set(b.x, y, b.z), _q, _s.setScalar(1));
         moveProp(b.item, _b);
     }
+    homeFrame(cam, t);
     propsFrame(cam);
 }
 // for tests and the stats: what has arrived and what is drawn

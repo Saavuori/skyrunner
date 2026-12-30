@@ -2,7 +2,7 @@
 // Plain data, no logic. What each animal is (its size, speeds, clips, senses, voice) comes with its art, in
 // assets/creatures/creatures.json; an island says which live there and where (src/data/epic.js herds, haunts, trails);
 // this says how they go about it (src/world/herds.js) and what each graphics tier draws (src/world/creatures.js).
-export const VERSION = 6;
+export const VERSION = 7;
 
 // The species, by their art's names, and the ways each differs from the rest:
 //   nerve   how it takes an aircraft: "calm" bunches and calls, walks off only from a very low pass; "stand" turns to face
@@ -16,6 +16,11 @@ export const VERSION = 6;
 //   many: true for those that live in many herds: the far ones are moved less often; sea: true for one that goes into the sea
 //           (a herd with surf: a haunt's name gallops there from a low aircraft and hauls out again)
 //   bulls: every ninth is this much larger again
+//   wade: how deep it goes (m); wallow: the depths it stands at in a haunt that says wallow; deep: how deep it goes when it
+//           runs to its surf; yawn: the share of its still moments spent calling is from 0.86 to this; file: walks one behind
+//           another; calves: every fifth is this much smaller; salute: all call as one as an aircraft passes (a herd with
+//           yawns: true does too, again and again)
+//   tall: keeps its head up, grazing seldom
 //   over: the deepest it runs across when it flees (2.4; on the way back it wades as deep as any)
 //   see     how near (m) an aircraft must come to have seen one, for the finds
 //   neck    how far (radians) the head and neck turn to either side to watch something, and how fast (radians a second)
@@ -36,6 +41,11 @@ export const SPECIES = {
     // Emberhorn's own (creature_def_tortoise.py, creature_def_sealion.py)
     tortoise: { many: true, scale: 2.25, step: 0.85, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
     sealion: { many: true, sea: true, bulls: 1.5, scale: 1.3, step: 0.9, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
+    // Highshade's own (creature_def_hippo.py, creature_def_elephant.py, creature_def_giraffe.py, creature_def_zebra.py)
+    hippo: { many: true, nerve: "bolt", rest: [120, 300], still: [4, 14], tilt: 0.4, see: 240, feet: 4, neck: [0.5, 0.9], scale: 1.3, step: 0.9, wade: 2.2, wallow: [1.55, 2.15], deep: 2.6, yawn: 0.98, voice: { kind: "horn", hz: 90, secs: 2.2 } },
+    elephant: { many: true, nerve: "calm", rest: [30, 80], still: [5, 14], tilt: 0.3, see: 420, feet: 4, neck: [0.4, 0.5], step: 0.95, wade: 1.3, file: true, calves: 0.55, salute: true, voice: { kind: "horn", hz: 210, secs: 2.4 } },
+    giraffe: { many: true, tall: true, nerve: "calm", rest: [60, 160], still: [6, 18], tilt: 0.3, see: 500, feet: 4, neck: [0.5, 0.6], scale: 1.12, calves: 0.7, voice: { kind: "grunt", hz: 90, secs: 1.0 } },
+    zebra: { many: true, nerve: "bolt", rest: [30, 90], still: [4, 12], tilt: 0.7, see: 320, feet: 4, neck: [1.0, 1.7], scale: 1.15, leash: 200, calves: 0.65, voice: { kind: "bark", hz: 300, secs: 0.9 } },
     // Lanternwell's wild boar and her striped young (art/scripts/creature_def_boar.py, creature_def_boar_young.py)
     boar: { many: true, nerve: "bolt", rest: [35, 90], still: [3, 11], tilt: 0.9, see: 240, feet: 4, neck: [0.6, 1.8], scale: 2.85, step: 0.95, leash: 130, over: 0.5, voice: { kind: "grunt", hz: 130, secs: 0.8 } },
     boar_young: { many: true, nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.6, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
@@ -167,6 +177,8 @@ export const SEA_LIFE = {
         { id: "home.sea.dolphin.ne", species: "dolphin", at: [1685, -1414], n: 6 },
         { id: "home.sea.dolphin.sw", species: "dolphin", at: [-1500, 2200], n: 10 },
         { id: "home.sea.dolphin.e", species: "dolphin", at: [2900, 100], n: 9 },
+        // (right under the climb-out, off the end of the north-east bay)
+        { id: "home.sea.dolphin.climb", species: "dolphin", at: [600, -560], n: 8 },
     ],
     clear: { low: 16, fast: 9, dolphin: 9, whale: 34, boat: 30, rise: 170, leap: 12, hull: 2.3, run: 22 },
     boats: { fishing_boat: [5.5, 0.4], sailing_yacht: [6.3, 0], ferry: [14, 1.9], cargo_coaster: [23, 2.8] },

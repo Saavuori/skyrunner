@@ -109,6 +109,24 @@
     "orcacow"
    ]
   },
+  "creatures.River": {
+   "color": "river_color.webp",
+   "normal": "river_normal.webp",
+   "orm": "river_orm.webp",
+   "used_by": [
+    "hippo"
+   ]
+  },
+  "creatures.Plain": {
+   "color": "plain_color.webp",
+   "normal": "plain_normal.webp",
+   "orm": "plain_orm.webp",
+   "used_by": [
+    "elephant",
+    "giraffe",
+    "zebra"
+   ]
+  },
   "creatures.Boars": {
    "color": "boars_color.webp",
    "normal": "boars_normal.webp",
@@ -10198,6 +10216,1042 @@
      0.0,
      0.0,
      -3.2
+    ]
+   }
+  },
+  {
+   "id": "hippo",
+   "name": "River horse",
+   "kind": "hippopotamus",
+   "what": "the great bathers of the deep pools",
+   "length_m": 4.6,
+   "height_m": 2.1,
+   "hip_height_m": 1.4,
+   "mass_kg": 3200,
+   "speeds": {
+    "walk": 0.95,
+    "run": 3.6
+   },
+   "herd": {
+    "min": 4,
+    "max": 20,
+    "young": 0,
+    "spacing_m": 5
+   },
+   "habitat": [
+    "pool",
+    "river bank"
+   ],
+   "diet": "grazes",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 220,
+    "wake_m": 180,
+    "flee_m": 80,
+    "foot_notice_m": 30,
+    "foot_flee_m": 10
+   },
+   "group_speed_variation": 0.1,
+   "turn_radius_m": 2.6,
+   "behaviour": "Lies in the pools with eyes and ears out; gapes and bellows when an aircraft comes near.",
+   "sounds": [
+    {
+     "id": "call",
+     "what": "a honking bellow",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 900
+    },
+    {
+     "id": "step",
+     "what": "heavy feet",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 120
+    }
+   ],
+   "material": "creatures.River",
+   "atlas": "river",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "hippo.glb",
+    "herd": "hippo_herd.glb",
+    "bones": "hippo_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "hippo_LOD0",
+     "herd_node": null,
+     "triangles": 6860,
+     "vertices": 3922,
+     "to_m": 28
+    },
+    {
+     "lod": 1,
+     "node": "hippo_LOD1",
+     "herd_node": "hippo_herd_LOD1",
+     "triangles": 1864,
+     "vertices": 1165,
+     "to_m": 85
+    },
+    {
+     "lod": 2,
+     "node": "hippo_LOD2",
+     "herd_node": "hippo_herd_LOD2",
+     "triangles": 504,
+     "vertices": 423,
+     "to_m": 260
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "hippo_herd_LOD3",
+     "triangles": 130,
+     "vertices": 144,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 8.0,
+     "fps": 15.0,
+     "frames": 120,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 121
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 7.0,
+     "fps": 15.0,
+     "frames": 105,
+     "speed_mps": 0.0,
+     "fade_s": 1.0,
+     "texture_row": 121,
+     "texture_rows": 106,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.25,
+     "fps": 30.4,
+     "frames": 38,
+     "speed_mps": 0.95,
+     "stride_m": 1.188,
+     "fade_s": 0.35,
+     "texture_row": 227,
+     "texture_rows": 39,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.66,
+     "fps": 30.303,
+     "frames": 20,
+     "speed_mps": 3.6,
+     "stride_m": 2.376,
+     "fade_s": 0.35,
+     "texture_row": 266,
+     "texture_rows": 21,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.0
+     },
+     "note": "a heavy trot"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 6.0,
+     "fps": 15.0,
+     "frames": 90,
+     "speed_mps": 0.0,
+     "fade_s": 0.7,
+     "texture_row": 287,
+     "texture_rows": 91,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 4.0,
+     "fps": 24.0,
+     "frames": 96,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 378,
+     "texture_rows": 96,
+     "note": "starts and ends in the idle pose; the great yawn and bellow, the mouth wide open"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 474,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 455040
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.789,
+     0.0,
+     -1.861
+    ],
+    "max": [
+     0.789,
+     1.976,
+     2.74
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.245,
+     1.745,
+     1.96
+    ],
+    "eye_R": [
+     -0.245,
+     1.745,
+     1.96
+    ],
+    "mouth": [
+     0.0,
+     1.12,
+     2.54
+    ],
+    "chest": [
+     0.0,
+     1.28,
+     0.7
+    ],
+    "tail_tip": [
+     0.0,
+     0.95,
+     -1.84
+    ]
+   }
+  },
+  {
+   "id": "elephant",
+   "name": "Umbrella elephant",
+   "kind": "elephant",
+   "what": "the walking hills of the river plain",
+   "length_m": 6.6,
+   "height_m": 4.2,
+   "hip_height_m": 3.2,
+   "mass_kg": 9000,
+   "speeds": {
+    "walk": 1.35,
+    "run": 3.2
+   },
+   "herd": {
+    "min": 8,
+    "max": 30,
+    "young": 0,
+    "spacing_m": 8
+   },
+   "habitat": [
+    "river plain",
+    "water",
+    "open table"
+   ],
+   "diet": "grazes and browses",
+   "senses": {
+    "notice_m": 450,
+    "look_m": 350,
+    "wake_m": 280,
+    "flee_m": 60,
+    "foot_notice_m": 60,
+    "foot_flee_m": 15
+   },
+   "group_speed_variation": 0.08,
+   "turn_radius_m": 4,
+   "behaviour": "Walks its way in a line. An aircraft that passes low gets spread ears, raised trunks and a trumpet.",
+   "sounds": [
+    {
+     "id": "call",
+     "what": "a trumpet",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 2000
+    },
+    {
+     "id": "step",
+     "what": "soft heavy feet",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 120
+    }
+   ],
+   "material": "creatures.Plain",
+   "atlas": "plain",
+   "bones": 32,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "ear_L",
+    "ear_R",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "elephant.glb",
+    "herd": "elephant_herd.glb",
+    "bones": "elephant_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "elephant_LOD0",
+     "herd_node": null,
+     "triangles": 7672,
+     "vertices": 4446,
+     "to_m": 40
+    },
+    {
+     "lod": 1,
+     "node": "elephant_LOD1",
+     "herd_node": "elephant_herd_LOD1",
+     "triangles": 2170,
+     "vertices": 1357,
+     "to_m": 120
+    },
+    {
+     "lod": 2,
+     "node": "elephant_LOD2",
+     "herd_node": "elephant_herd_LOD2",
+     "triangles": 614,
+     "vertices": 464,
+     "to_m": 380
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "elephant_herd_LOD3",
+     "triangles": 180,
+     "vertices": 183,
+     "to_m": 2400
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 9.6,
+     "fps": 15.0,
+     "frames": 144,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 145
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 8.4,
+     "fps": 15.0,
+     "frames": 126,
+     "speed_mps": 0.0,
+     "fade_s": 1.44,
+     "texture_row": 145,
+     "texture_rows": 127,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.4,
+     "fps": 30.0,
+     "frames": 42,
+     "speed_mps": 1.35,
+     "stride_m": 1.89,
+     "fade_s": 0.42,
+     "texture_row": 272,
+     "texture_rows": 43,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.95,
+     "fps": 29.474,
+     "frames": 28,
+     "speed_mps": 3.2,
+     "stride_m": 3.04,
+     "fade_s": 0.42,
+     "texture_row": 315,
+     "texture_rows": 29,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     },
+     "note": "a fast shuffling walk"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 7.2,
+     "fps": 15.0,
+     "frames": 108,
+     "speed_mps": 0.0,
+     "fade_s": 0.84,
+     "texture_row": 344,
+     "texture_rows": 109,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.6,
+     "fps": 23.889,
+     "frames": 86,
+     "speed_mps": 0.0,
+     "fade_s": 0.48,
+     "texture_row": 453,
+     "texture_rows": 86,
+     "note": "starts and ends in the idle pose; head thrown back, the trunk up, trumpeting"
+    }
+   ],
+   "bone_texture": {
+    "width": 64,
+    "height": 539,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 551936
+   },
+   "bounds_gltf": {
+    "min": [
+     -1.092,
+     0.0,
+     -2.617
+    ],
+    "max": [
+     1.092,
+     4.074,
+     4.18
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.475,
+     3.22,
+     2.7
+    ],
+    "eye_R": [
+     -0.475,
+     3.22,
+     2.7
+    ],
+    "mouth": [
+     0.0,
+     2.4,
+     2.95
+    ],
+    "chest": [
+     0.0,
+     2.85,
+     1.05
+    ],
+    "tail_tip": [
+     0.0,
+     1.4,
+     -2.52
+    ]
+   }
+  },
+  {
+   "id": "giraffe",
+   "name": "Table giraffe",
+   "kind": "giraffe",
+   "what": "the tallest thing on the open table",
+   "length_m": 5.3,
+   "height_m": 9.2,
+   "hip_height_m": 3.6,
+   "mass_kg": 2400,
+   "speeds": {
+    "walk": 1.45,
+    "run": 5.5
+   },
+   "herd": {
+    "min": 3,
+    "max": 16,
+    "young": 0,
+    "spacing_m": 9
+   },
+   "habitat": [
+    "umbrella groves",
+    "open table"
+   ],
+   "diet": "browses the umbrella trees",
+   "senses": {
+    "notice_m": 600,
+    "look_m": 450,
+    "wake_m": 300,
+    "flee_m": 80,
+    "foot_notice_m": 80,
+    "foot_flee_m": 25
+   },
+   "group_speed_variation": 0.1,
+   "turn_radius_m": 3.5,
+   "behaviour": "Watches from far off over the trees; canters away from a low pass.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "long soft strides",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 80
+    },
+    {
+     "id": "call",
+     "what": "a low cough",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 200
+    }
+   ],
+   "material": "creatures.Plain",
+   "atlas": "plain",
+   "bones": 32,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "neck3",
+    "neck4",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "giraffe.glb",
+    "herd": "giraffe_herd.glb",
+    "bones": "giraffe_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "giraffe_LOD0",
+     "herd_node": null,
+     "triangles": 6990,
+     "vertices": 4102,
+     "to_m": 40
+    },
+    {
+     "lod": 1,
+     "node": "giraffe_LOD1",
+     "herd_node": "giraffe_herd_LOD1",
+     "triangles": 1932,
+     "vertices": 1269,
+     "to_m": 120
+    },
+    {
+     "lod": 2,
+     "node": "giraffe_LOD2",
+     "herd_node": "giraffe_herd_LOD2",
+     "triangles": 552,
+     "vertices": 416,
+     "to_m": 380
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "giraffe_herd_LOD3",
+     "triangles": 152,
+     "vertices": 167,
+     "to_m": 2400
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 10.8,
+     "fps": 15.0,
+     "frames": 162,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 163
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 9.6,
+     "fps": 15.0,
+     "frames": 144,
+     "speed_mps": 0.0,
+     "fade_s": 1.68,
+     "texture_row": 163,
+     "texture_rows": 145,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.7,
+     "fps": 30.0,
+     "frames": 51,
+     "speed_mps": 1.45,
+     "stride_m": 2.465,
+     "fade_s": 0.42,
+     "texture_row": 308,
+     "texture_rows": 52,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 1.0,
+     "fps": 30.0,
+     "frames": 30,
+     "speed_mps": 5.5,
+     "stride_m": 5.5,
+     "fade_s": 0.42,
+     "texture_row": 360,
+     "texture_rows": 31,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     },
+     "note": "the slow-looking gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 7.2,
+     "fps": 15.0,
+     "frames": 108,
+     "speed_mps": 0.0,
+     "fade_s": 0.84,
+     "texture_row": 391,
+     "texture_rows": 109,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.0,
+     "fps": 24.0,
+     "frames": 72,
+     "speed_mps": 0.0,
+     "fade_s": 0.48,
+     "texture_row": 500,
+     "texture_rows": 72,
+     "note": "starts and ends in the idle pose; a low cough"
+    }
+   ],
+   "bone_texture": {
+    "width": 64,
+    "height": 572,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 585728
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.698,
+     0.026,
+     -1.908
+    ],
+    "max": [
+     0.698,
+     9.138,
+     3.69
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.165,
+     8.46,
+     3.0
+    ],
+    "eye_R": [
+     -0.165,
+     8.46,
+     3.0
+    ],
+    "mouth": [
+     0.0,
+     7.95,
+     3.52
+    ],
+    "chest": [
+     0.0,
+     4.15,
+     0.85
+    ],
+    "tail_tip": [
+     0.0,
+     1.75,
+     -1.8
+    ]
+   }
+  },
+  {
+   "id": "zebra",
+   "name": "Table zebra",
+   "kind": "zebra",
+   "what": "the striped runners of the open table",
+   "length_m": 3.2,
+   "height_m": 2.4,
+   "hip_height_m": 1.55,
+   "mass_kg": 480,
+   "speeds": {
+    "walk": 1.35,
+    "run": 9.0
+   },
+   "herd": {
+    "min": 20,
+    "max": 70,
+    "young": 0,
+    "spacing_m": 4
+   },
+   "habitat": [
+    "open table"
+   ],
+   "diet": "grazes",
+   "senses": {
+    "notice_m": 450,
+    "look_m": 320,
+    "wake_m": 250,
+    "flee_m": 150,
+    "foot_notice_m": 60,
+    "foot_flee_m": 30
+   },
+   "group_speed_variation": 0.14,
+   "turn_radius_m": 2.4,
+   "behaviour": "A low pass sends the whole herd running like water over the table.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "drumming hoofs",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 200
+    },
+    {
+     "id": "call",
+     "what": "a barking bray",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 900
+    }
+   ],
+   "material": "creatures.Plain",
+   "atlas": "plain",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "zebra.glb",
+    "herd": "zebra_herd.glb",
+    "bones": "zebra_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "zebra_LOD0",
+     "herd_node": null,
+     "triangles": 6694,
+     "vertices": 3955,
+     "to_m": 24
+    },
+    {
+     "lod": 1,
+     "node": "zebra_LOD1",
+     "herd_node": "zebra_herd_LOD1",
+     "triangles": 1770,
+     "vertices": 1168,
+     "to_m": 75
+    },
+    {
+     "lod": 2,
+     "node": "zebra_LOD2",
+     "herd_node": "zebra_herd_LOD2",
+     "triangles": 478,
+     "vertices": 345,
+     "to_m": 240
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "zebra_herd_LOD3",
+     "triangles": 128,
+     "vertices": 138,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 5.6,
+     "fps": 15.0,
+     "frames": 84,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 85
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 4.9,
+     "fps": 14.898,
+     "frames": 73,
+     "speed_mps": 0.0,
+     "fade_s": 0.7,
+     "texture_row": 85,
+     "texture_rows": 74,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.05,
+     "fps": 30.476,
+     "frames": 32,
+     "speed_mps": 1.35,
+     "stride_m": 1.418,
+     "fade_s": 0.24,
+     "texture_row": 159,
+     "texture_rows": 33,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.017
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.5,
+     "fps": 30.0,
+     "frames": 15,
+     "speed_mps": 9.0,
+     "stride_m": 4.5,
+     "fade_s": 0.24,
+     "texture_row": 192,
+     "texture_rows": 16,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.017
+     },
+     "note": "a bounding gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.2,
+     "fps": 15.0,
+     "frames": 63,
+     "speed_mps": 0.0,
+     "fade_s": 0.49,
+     "texture_row": 208,
+     "texture_rows": 64,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.28,
+     "texture_row": 272,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a call from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 349,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 335040
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.41,
+     -0.022,
+     -1.319
+    ],
+    "max": [
+     0.41,
+     2.505,
+     1.912
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.108,
+     2.14,
+     1.47
+    ],
+    "eye_R": [
+     -0.108,
+     2.14,
+     1.47
+    ],
+    "mouth": [
+     0.0,
+     1.74,
+     1.78
+    ],
+    "chest": [
+     0.0,
+     1.46,
+     0.54
+    ],
+    "tail_tip": [
+     0.0,
+     0.8,
+     -1.27
     ]
    }
   },

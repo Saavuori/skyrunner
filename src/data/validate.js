@@ -938,7 +938,7 @@ export function validateContent(C = CONTENT) {
             for (const [id, h] of Object.entries(haunts)) { pt(`${w}.haunts.${id}`, h.at); num(`${w}.haunts.${id}.r`, h.r, 20, 2000); if (!["graze", "drink", "rest", "swim", "wallow"].includes(h.do)) bad(`${w}.haunts.${id}.do`, `${h.do} is not something they do`); }
             for (const [i, t] of (I.trails || []).entries()) { if (typeof t[0] !== "string" || typeof t[t.length - 1] !== "string") bad(`${w}.trails[${i}]`, "runs from a haunt to a haunt"); t.forEach((p, j) => { if (typeof p === "string") { if (!haunts[p]) bad(`${w}.trails[${i}][${j}]`, `${p} is not a haunt`); } else pt(`${w}.trails[${i}][${j}]`, p); }); }
             for (const [i, h] of (I.herds || []).entries()) {
-                const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.surf && !(S.sea && haunts[h.surf])) bad(`${k}.surf`, "is for one that goes into the sea, and is a haunt"); if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);
+                const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.surf && !((S.sea || S.wade) && haunts[h.surf])) bad(`${k}.surf`, "is for one that goes into the water, and is a haunt"); if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);
                 int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 30);
                 if (h.haunts) { if (!h.haunts.length) bad(k, "needs a haunt"); for (const q of h.haunts) if (!haunts[q]) bad(k, `${q} is not a haunt`); } else { pt(`${k}.at`, h.at); if (h.rings) h.rings.forEach((q, j) => { pt(`${k}.rings[${j}]`, q); num(`${k}.rings[${j}].r`, q[3], 60, 1500); }); else num(`${k}.r`, h.r, 50, 3000); }
             }
@@ -1247,7 +1247,7 @@ export function validateContent(C = CONTENT) {
                 if (!Array.isArray(c.line) || c.line.length < 2) bad(`${w}.line`, "a line of two points or more"); else c.line.forEach((p, i) => near(`${w}.line[${i}]`, p));
                 num(`${w}.wide`, c.wide, 5, 200); num(`${w}.under`, c.under, 2, 50); num(`${w}.start.back`, c.start.back, 50, 1000); num(`${w}.start.y`, c.start.y, 3, 100);
                 const N = c.narrows; if (!Array.isArray(N.at) || N.at.some((s, i) => !(s > (i ? N.at[i - 1] : 0)))) bad(`${w}.narrows.at`, "distances along the line, rising"); num(`${w}.narrows.w`, N.w, 6, c.wide); num(`${w}.narrows.under`, N.under, 1.5, c.under); num(`${w}.narrows.for`, N.for, 20, 1000);
-                num(`${w}.rate.base`, c.rate.base, 0.001, 1); num(`${w}.rate.height`, c.rate.height, 0, 10); num(`${w}.rate.mult`, c.rate.mult, 1, 10); num(`${w}.rate.grow`, c.rate.grow, 10, 5000); num(`${w}.wet`, c.wet, 0, MAX);
+                num(`${w}.rate.base`, c.rate.base, 0.001, 1); num(`${w}.rate.low`, c.rate.low, 0, 1); num(`${w}.rate.mult`, c.rate.mult, 1, 10); num(`${w}.rate.grow`, c.rate.grow, 10, 5000); num(`${w}.rate.gap`, c.rate.gap, 0, 5); num(`${w}.deep.from`, c.deep.from, 0.01, 0.4); num(`${w}.deep.for`, c.deep.for, 5, 1000); num(`${w}.deep.bonus`, c.deep.bonus, 0, MAX);
             } else bad(`${w}.kind`, "is not a kind of challenge");
         }
         const R = C.records.RECORDS; unique("records", [...list, ...R].map(c => c.id));
