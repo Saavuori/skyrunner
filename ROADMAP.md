@@ -15,7 +15,7 @@ Rules for every step:
 
 ## Far islands are no white smears (30 December 2026)
 
-- A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: half from 4 to 15 km; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
+- A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: from 4 to 15 km dark ground keeps about two thirds to five sixths of it (more at its foot, so an island sits in the air), pale sand and snow half, and sand is warmed a little; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
 - For the headset game: the same two numbers, if it draws its far islands with this haze.
 
 ## Coasts (30 December 2026)
