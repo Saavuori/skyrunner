@@ -1,9 +1,5 @@
 import * as THREE from "three";
-<<<<<<< HEAD
-import { Fn, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, step, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
-=======
-import { Fn, If, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
->>>>>>> claude/desert-skyglass
+import { Fn, If, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, step, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
 import { lin } from "../render/graphics.js";
 import { noiseTex } from "../render/sea.js";
 import { VIEW } from "../data/isleview.js";
