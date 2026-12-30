@@ -72,8 +72,8 @@ def paint(X):
     from creature_common import hardpaint
     z, f, d = X.z, X.f, X.dorsal; c = X.chart; n = len(z)
     dome, r, edge = X.scales(np.where(z > 4.6, .34, np.where(z > 1.6, .48, .20)), 5)
-    cream = mix(hexc('f0e2ba') * np.ones((n, 3)), hexc('dcc692')[None], X.noise(.4, 3)); patch = mix(hexc('8a4a1e') * np.ones((n, 3)), hexc('64300f')[None], r)
-    k = smooth(.22, .34, edge) * smooth(.5, 1.6, z + .5 * (X.noise(.3, 2) - .5))
+    cream = mix(hexc('e2c07c') * np.ones((n, 3)), hexc('c9a262')[None], X.noise(.4, 3)); patch = mix(hexc('6e3413') * np.ones((n, 3)), hexc('471e08')[None], r)
+    k = smooth(.10, .22, edge) * smooth(.5, 1.6, z + .5 * (X.noise(.3, 2) - .5))
     col = mix(cream, patch, k); col = mix(col, hexc('f4ead0')[None], (1 - smooth(-.85, -.45, d)) * (z > 2.6) * .7)
     col = mix(col, hexc('5a3a1c')[None], (c == 'neck') * smooth(.75, .97, d))           # the mane
     col = mix(col, hexc('2a1c10')[None], (c == 'tuft') * (1 - smooth(2.0, 2.4, z)) + X.near(0, 3.62, 8.08, .16) * .8)

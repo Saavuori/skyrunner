@@ -161,7 +161,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     function linger(a, dt) {
         a.v = 0; a.wait -= dt;
         if (a.wait > 0 && !(a.clip.loop === false && a.done)) return;
-        const S = a.k.ways.still, r = R(), H = a.herd, rest = H.q.pale || (haunt(H.at) && haunt(H.at).do === "rest");      // (the great pale one holds its head up)
+        const S = a.k.ways.still, r = R(), H = a.herd, rest = a.k.ways.tall || H.q.pale || (haunt(H.at) && haunt(H.at).do === "rest");      // (the great pale one holds its head up)
         a.wait = lerp(S, R());
         if (r < (rest ? 0.12 : 0.56)) setClip(a, "graze");
         else if (r < 0.8) setClip(a, "idle");
