@@ -14,6 +14,10 @@ There is nothing you have to do. The arrow at the top points to the nearest stri
 
 The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, how hard you hit decides whether the aircraft stays whole or comes apart and burns, and one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. **And the wheels can ski.** Fast enough (from about 55 knots in the Island Runner, more or less by each aircraft's stall) the water pushes the tyres back up: set her down flat on the sea, a lagoon or a river and she rides on her main wheels, throwing spray, for as long as you keep the power on. Ease the stick to sit lighter or deeper; touching flat never crashes, but it costs speed. Push her nose in, dive into it, bank into it or catch a wing and it ends. **Too slow and she sinks:** as the speed goes the water lets her in, the spray grows, and unless power comes back at once she goes under. **Shallow water is another matter, even on wheels.** Where the sand shows through clear water close off a beach, arrive as slowly as it will fly, nose high, on the main wheels with a little power, and you stand upright in the sea and can taxi out; nose first and you go over onto your back. In deep water the aeroplane floats a moment, then sinks. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
 
+While the game loads, and before a flight whose place is not all there yet, a picture of the place fills the screen with
+its name, what there is to see, a bar that shows what is being made ready and a line of help. The flight begins when the ground, the trees and the animals near the
+runway are there. If it takes long, the game says so.
+
 ## Challenges
 
 The **Challenges** button, on the menu and on the pause card, has three things to try, each twenty seconds to a minute long. Every one starts in the air, with the same aircraft, wind, weather and hour for everybody.
@@ -70,14 +74,14 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 
-- **Seen from the air:** a cave in Lanternwell with the sky in its black water, a glacier that calves at Winterhark, arches of stone on Hacklestone, bubbling tar on the Blank and a ship in Palesand's dunes.
+- **Seen from the air:** a cave in Lanternwell with the sky in its black water, a glacier that calves at Winterhark, arches of stone on Hacklestone and bubbling tar on the Blank.
 - **Emberhorn**, a volcano that is awake: a river of lava with a black crust that drifts and splits, a lake of fire in the crater, sulphur and steam round the vents, a hot spring ringed in blue, green and gold, black beaches. Where the lava meets the sea it boils. Warm air over the lava lifts you; the smoke chokes the engine, so turn out of it.
 - **Lanternwell**, a green table with a cave right through it. Fly down the well, along the hall under the island where the plants shine, and out by a gate over the sea. There is a gravel bank in there to land on.
 - **Winterhark**, a fjord with a glacier at its head, icebergs (one has a hole to fly through) and northern lights after dark.
 - **Hacklestone**, ranks of stone blades with narrow lanes between them.
 - **Veilcrown**, a drowned crater with a lake and waterfalls, full of animals: herds of great crown stags on the meadows beside the strips and down on the gorge floor, giant buffalo with crescent horns wading in the shallows, white egrets that rise from the trees as you come, herons, and eagles that ride the air off the walls. A herd gallops off from a low pass, shows its white rumps and throws up dust, and is back at its meadow a few minutes later. Look for the two pale stags that stand alone, taller than a house: one by the river mouth, one in the lake. And **the Stone Choir**, a bay of stone pillars whose tops and ledges are white with seabirds: they go up in clouds as you come by. Golden monkeys sit about its beaches and dolphins leap between the pillars.
 - **Skyglass**, a plain of salt under a film of water that mirrors the sky, best when the sun is low.
-- **Palesand**, white dunes with rain lying between them. **Highshade**, a dry table of umbrella trees and deep gorges. **Stillwater**, a ring of reef round a dark round hole.
+- **Palesand**, a sand sea: dunes over 200 m high with sharp crests that smoke in the wind, and turquoise lagoons winding between them. Head east from its strip and fly the pass between the two highest to the great lagoon; further on are an oasis of palms, a ship in the sand, a row of old columns and a long spit into the sea. **Highshade**, a dry table of umbrella trees and deep gorges. **Stillwater**, a ring of reef round a dark round hole.
 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
@@ -93,7 +97,7 @@ The map doesn't show everything. Land at a new strip and you may hear of a place
 
 ## Landing
 
-- **Two beams** stand over the runway the arrow points to: a bright gold one over the end to land on and a pale one over the far end. Line them up, the bright one nearer, and you are on the runway's line. Flashing lights lead you in.
+- **Two soft beams** stand over the runway the arrow points to: a gold one over the end to land on and a pale one over the far end. Line them up, the gold one nearer, and you are on the runway's line. They are for finding the strip from afar and fade away as you come near (within about a kilometre and a half); from there the flashing lights on the ground lead you in.
 - **The round map** at the top right draws the runway the way it lies, with the wind. On final a line of text gives the runway, the wind and the speed to fly.
 - Come in at the speed the game gives: just under 60 knots in the Island Runner, about 50 in the Bush Runner and the Tide Runner, a little over 60 in the Twin Runner, 65 in the Jet Runner, 55 in the Loop Runner, 65 in the Swift Runner, 60 in the Haul Runner, 50 in the Wind Runner (sailing with its engine off it opens its air brakes by itself in line with a runway, as much as it takes to come down there). Two red and two white lights beside the runway mean the right slope. Close the throttle over the runway and ease back just before the wheels touch. The flaps set themselves on the way down.
 - **Stopping is yours.** There is no automatic brake: as soon as the wheels touch, hold the brake (**Space**; the **Brake** button on a phone; **A** on a gamepad). The sooner and longer you hold it, the shorter you stop; without it the aircraft rolls on for hundreds of metres, on a short strip off its end. It works at any throttle, so you can also stand on the brakes, open up and let go for a short take-off. Once stopped with the throttle closed, the parking brake holds you until you add power.

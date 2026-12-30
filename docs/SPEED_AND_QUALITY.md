@@ -144,6 +144,10 @@ On Ultra it took 14 to 17 s from opening the page to the menu, the main thread b
 - **Islands ahead of time.** Parked, paused or in a menu, islands up to 62 km off are made, up to ten held in all (`BUILD` in `data/epic.js`), and each of their materials is drawn once (`warm` in `world/epicland.js`). On the way to one, no frame over 50 ms; before, five of 90 to 107.
 - A ground's shader reads its scans from two stacks, not more: a card need allow only 16 samplers in a shader, and with the scans in five stacks it was refused.
 
+- **What moves while the game is busy must move by `transform` or `opacity`** (the loading bar): anything that changes layout stops with the page's thread. A
+  shader asked of the driver in three.js's own way stops the compositor too, so under the cover before a flight nothing is (`PIPES.covered`): from
+  dozens of such pipelines a start on the dinosaur island to 3.
+
 ## A light must never come or go
 
 A crash stood still for 1.4 to 5 s, and starting again after it for up to 9. It was not the explosion: the landing light hung in the aircraft, the aircraft is hidden after a crash, and

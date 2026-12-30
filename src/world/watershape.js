@@ -1,9 +1,11 @@
+import { lakeOut } from "./epic.js";
 // ---------- the shapes of an authored island's lakes and rivers ----------
 // Pure (no three.js): made in the island's worker (world/epicgen.js), drawn by render/inland.js. isle: { X, Z, D, C }.
 // position, aWater (depth, broken by a fall, what it is, speed) and aFlow of each point; idx: the triangles
 const gauss = (x, w) => Math.exp(-x * x / (w * w));
 const shape = (pos, wat, flow, idx) => ({ pos: Float32Array.from(pos), wat: Float32Array.from(wat), flow: Float32Array.from(flow), idx: Uint32Array.from(idx) });
 export function lakeShape(isle, l) {
+    if (l.P) return windingShape(isle, l);
     const C = isle.C;
     const A = l.tar ? 96 : l.hot ? 28 : 112, R = l.hot ? 8 : 26, pos = [], wat = [], flow = [], idx = [], X = isle.X, Z = isle.Z;
     const falls = isle.D.falls;
@@ -13,6 +15,22 @@ export function lakeShape(isle, l) {
         pos.push(x, l.level, z); wat.push(r === R ? -0.05 : l.level - C.ground(x, z), br, l.tar ? -1 - q : l.lava ? q : l.hot ? 1 + q : 0, 0); flow.push(x + X, z + Z);
     }
     for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const n = (a + 1) % A, p = r * A + a, q = r * A + n, s = p + A, t = q + A; idx.push(p, q, s, q, t, s); }
+    return shape(pos, wat, flow, idx);
+}
+// a winding water: the squares of STEP m that lie over it or at its edge
+function windingShape(isle, l) {
+    const C = isle.C, STEP = 13, B = l.P.box, m = l.rmax * 1.5 + 30, x0 = B[0] - m, z0 = B[1] - m, nx = Math.ceil((B[2] + m - x0) / STEP), nz = Math.ceil((B[3] + m - z0) / STEP);
+    const pos = [], wat = [], flow = [], idx = [], at = new Map(), X = isle.X, Z = isle.Z, inside = new Int8Array((nx + 1) * (nz + 1));
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) inside[j * (nx + 1) + i] = lakeOut(l, x0 + i * STEP, z0 + j * STEP, 60) < 16 ? 1 : 0;
+    const vert = (i, j) => {
+        const k = j * (nx + 1) + i; let v = at.get(k);
+        if (v === undefined) { const x = x0 + i * STEP, z = z0 + j * STEP, s = lakeOut(l, x, z, 60); at.set(k, v = pos.length / 3); pos.push(x, l.level, z); wat.push(s > 12 ? -0.05 : l.level - C.ground(x, z), 0, 0, 0); flow.push(x + X, z + Z); }
+        return v;
+    };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const k = j * (nx + 1) + i; if (!(inside[k] || inside[k + 1] || inside[k + nx + 1] || inside[k + nx + 2])) continue;
+        const p = vert(i, j), q = vert(i + 1, j), s = vert(i, j + 1), t = vert(i + 1, j + 1); idx.push(p, s, q, q, s, t);
+    }
     return shape(pos, wat, flow, idx);
 }
 export function riverShape(isle, r) {

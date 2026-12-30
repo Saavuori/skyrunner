@@ -84,6 +84,18 @@ const MAKE = {
         s.tube([[0, 1.9, 0, 0.15], [0.55, 1.95, 0.05, 0.18], [0.82, 2.3, 0.06, 0.19], [0.86, 3.4, 0.06, 0.18], [0.86, 3.8, 0.06, 0.1]], green, 12, ribs);
         return s.tube([[0, 1.4, 0, 0.14], [-0.5, 1.5, -0.12, 0.17], [-0.72, 1.85, -0.16, 0.18], [-0.74, 2.7, -0.16, 0.17], [-0.74, 3, -0.16, 0.09]], green, 12, ribs).done();
     },
+    // a clump of reeds: blades leaning out, some with their brown heads
+    reed() {
+        const s = new Shape(), green = [0.13, 0.2, 0.055], dry = [0.32, 0.27, 0.11];
+        for (let i = 0; i < 17; i++) { const a = i * 2.4, d = 0.1 + 0.55 * ((i * 7) % 17) / 17, h = 1.1 + 1.1 * ((i * 5) % 11) / 11, x = Math.cos(a) * d, z = Math.sin(a) * d, lx = x * 0.55, lz = z * 0.55; s.tube([[x, -0.3, z, 0.035], [x + lx * 0.4, h * 0.6, z + lz * 0.4, 0.028], [x + lx, h, z + lz, 0.004]], i % 4 ? green : dry, 3); if (i % 5 === 0) s.ball(x + lx * 0.85, h * 0.9, z + lz * 0.85, 0.045, 0.16, 0.045, [0.12, 0.07, 0.035]); }
+        return s.done();
+    },
+    // a tuft of dry grass
+    tuft() {
+        const s = new Shape();
+        for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.35 + 0.4 * ((i * 5) % 9) / 9, x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.12; s.tube([[x, -0.1, z, 0.03], [x * 2.6, h * 0.7, z * 2.6, 0.018], [x * 4.6, h, z * 4.6, 0.003]], i % 3 ? [0.34, 0.27, 0.1] : [0.2, 0.22, 0.07], 3); }
+        return s.done();
+    },
     post() { const s = new Shape(), w = [0.2, 0.175, 0.145]; return s.box(0, 0.62, 0, 0.11, 1.5, 0.1, w, [0.03, 0.2, 0.05]).box(0, 1.02, 0.06, 0.13, 0.025, 0.02, [0.1, 0.08, 0.07]).done(); },
     salt_ring() {
         const s = new Shape(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, k = i % 3 ? 1 : 1.45; s.put(new THREE.ConeGeometry(3.4, 2.6, 14, 3), SALT, s.at(Math.sin(a) * 115, 1.1 * k, -Math.cos(a) * 115, k)); }

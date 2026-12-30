@@ -29,7 +29,40 @@ Version 118.
 - **Winterhark's glacier** (`render/icecliff.js`): a broken cliff with blue clefts, pillars, notches and leaning towers, meltwater mouths, fallen ice at its foot, and a fall every minute with a splash and spreading foam. Its line is the ground's own (`iceFace`, `iceNotch` in `world/epic.js`).
 - **Hacklestone's fallen blades** are arches of rock with legs down into the walls and teeth along the crown (`world/needles.js`, drawn and hit from the same shape).
 - **The Blank's tar** is black and glossy, heaves in slow domes, has a dried rim, old bones in it and a skin of splashes and plates round it.
-- **Palesand's ship** was drawn pure black (the land map's normal on her was not a number); she is silvered wood with sand drifted against her.
+- **Palesand's ship** has sand drifted against her.
+
+## Beams, blossom and far palms (30 December 2026)
+
+Version 110.
+
+- **The landing beams** were two opaque poles, 20 m and 10 m thick, across the view when one was near. Now slim soft shafts a few pixels wide at any distance, fading upwards, gone within 600 m of the eye and whole beyond 1.7 km; the lead-in lights on the ground show the way close in.
+- **Trees in flower** were flat pink blobs. Now blossom on about half their leaves, in clumps, softer in colour, keeping the leaves' light and shade; the far pictures the same.
+- **Far palms** were crowns floating over the sand, their trunks averaged away in the far picture's smaller copies. A trunk now stays at least a texel wide in every copy.
+
+## Palesand, a place to fly to (30 December 2026)
+
+Version 108. The island was one even sheet of cream with round pools.
+
+- **Great dunes:** star dunes to 245 m, fields of crescents and the long crests of the Wind's Staircase (`erg` in `src/world/epic.js`), cream to
+  windward and rose on the slip faces, soft dark in the troughs, ripples that follow the flanks, sand smoking off the crests.
+- **A pass** between the two highest opens on the great lagoon. Fourteen long, winding, turquoise lagoons (lakes with a `path`) replace the
+  fifty round ones, rimmed with grass, reeds and palms; an oasis; a sand spit and two bays on the coast; a colonnade half under the sand.
+- Gravel flats, salt crusts, tracks and tufts of dry grass on the ground between.
+- The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
+- For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
+  [-150, 3200] from the island's middle.
+
+## Nothing stands still (29 December 2026)
+
+Version 109.
+
+- **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
+- **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
+  for *Back to last airstrip*, a change of place and the challenges. The flight begins when the ground, the trees, the
+  scenery and the animals near by are there.
+- **Honest when it is slow**: after 20 s it says it is still working; if nothing comes, it offers *Try again* and *Lower
+  graphics*. A file that fails never leaves the bar standing.
+- Fewer shaders hold the graphics driver while a flight is made ready.
 
 ## Emberhorn's fire and warm water (30 December 2026)
 
@@ -43,6 +76,7 @@ Version 118.
 
 - **Seabirds by the thousand** roost on the tops and ledges of the Nave's pillars (about 3,600; 1,300 on Low) and go up in clouds as the aircraft comes, to wheel round their pillar. A few faces each, shaped here.
 - **Golden monkeys** as tall as a house in troops on the beaches under the pillars and on the open ground; **dolphins** of six metres leaping in five schools, two of them along the run through the Nave; larger turtles.
+
 ## A mend: the other islands as they were (30 December 2026)
 
 Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left

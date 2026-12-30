@@ -57,7 +57,7 @@ function approachCue(t) {
     if (shower) cues.push(`<span class="w">shower near the field</span>`);
     cues.push(`<span>fly ${approachKt(MASS + st.cargo)} kt</span>`);
     setCue(cues.join(" "), t);
-    if (novice(2)) final = { n: t.n, text: `${save.beams !== false ? "Line up the two gold beams and follow" : "Follow"} the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}` };
+    if (novice(2)) final = { n: t.n, text: `Follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}` };
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 // The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,

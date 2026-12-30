@@ -39,7 +39,7 @@ function make(cap) {
     m.colorNode = mix(lightU.uShade.mul(1.6), lightU.uFlat, float(0.6).add(through.mul(0.4)).add(own.x.mul(0.2))).mul(vec3(0.36, 0.4, 0.43)).mul(float(1).add(through.mul(drop).mul(1.2)));
     m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.oneMinus().mul(age.mul(0.6).add(1))).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
-    return { me, buf, cap, next: 0, until: 0, warm: 3, from: -1, n: 0 };
+    return { me, buf, cap, next: 0, until: 0, warm: 10, from: -1, n: 0 };
 }
 // once a frame, before any are thrown; cap: the most in the air at once
 export function sprayFrame(dt, cap, carry) {
@@ -47,8 +47,9 @@ export function sprayFrame(dt, cap, carry) {
     if (!S) S = make(cap);
     CARRY.value.copy(carry);
     T.value += dt; if (T.value > 3000 && S.until <= T.value) { T.value = 0; dropSpray(); }
-    // (there, though nothing shows, for its first few seconds, so that its shader is ready before the first touch)
-    S.warm = Math.max(0, S.warm - dt); S.me.visible = S.until > T.value || S.warm > 0; S.me.geometry.instanceCount = S.me.visible ? S.cap : 0;
+    // (there, though nothing shows, for its first few frames, so that its shader is asked for before the first touch; no longer, or it is one
+    // object more for a phone to draw)
+    S.warm = Math.max(0, S.warm - 1); S.me.visible = S.until > T.value || S.warm > 0; S.me.geometry.instanceCount = S.me.visible ? S.cap : 0;
 }
 // one piece from (x, y, z) going (vx, vy, vz); half: its half width, grow: how much it gains, hold: the air's, thick: how much it
 // hides, sheet: a torn sheet rather than a drop, level: the water's height, ago: thrown this long ago (s)

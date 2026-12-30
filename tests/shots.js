@@ -1161,6 +1161,8 @@ const SCENES = [
     { name: "434-cave-water-eve", run: () => SH.isle([330,34,188], [60,0,110], { key: "lanternwell", clock: 16.8, fov: 62 }) },
     { name: "435-cave-lamp-noon", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 12, fov: 66 }) },
     { name: "435-cave-lamp-eve", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    // the stills behind the cover before a flight (--size=1920x1080 --gfx=ultra; made into assets/loading/ by hand, see docs/ARCHITECTURE.md)
+    { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },
     { name: "420-ember-cone-dusk", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 18.1 }) },

@@ -20,7 +20,8 @@ const asked = new URLSearchParams(location.search).get("assets");
 // only a manifest from this site: a link can't make the game load someone else's files
 const MANIFEST = asked && new URL(asked, location.href).origin === location.origin ? asked : DEFAULT;
 // what the loading screen shows: required files done (loaded or given up) out of required files
-export const loading = { done: 0, total: 0, failed: [], late: [], manifest: null };
+// (asked: the files somebody has asked for that are still on their way: the cover before a flight waits for those near by)
+export const loading = { done: 0, total: 0, failed: [], late: [], manifest: null, asked: new Set() };
 // got: what has arrived (null for a failure); want: a promise for every file in the manifest, kept when it settles
 const got = new Map(), want = new Map(), begin = new Map(), urls = new Map();
 let listed = null, starter = null, parsedOk;
@@ -32,7 +33,12 @@ export const getAsset = id => got.has(id) ? got.get(id) : null;
 export const whenAsset = async id => { await parsed; return want.get(id) || null; };
 // the same, but a background file is fetched now rather than in its turn: for what the player needs next (the
 // aircraft just picked in the hangar)
-export const wantAsset = async id => { await parsed; if (starter) starter(id); return want.get(id) || null; };
+export const wantAsset = async id => {
+    await parsed; if (starter) starter(id);
+    const p = want.get(id);
+    if (p && !got.has(id)) { loading.asked.add(id); p.then(() => loading.asked.delete(id)); }
+    return p || null;
+};
 // What the menu waits for comes first and alone: among five hundred files of scenery the aircraft's model took its 15 s and more to come over an ordinary
 // line, and the menu waited out its time. The others start when these are in, or FIRST_MS after they could first be asked for
 // (the loaders have to come first: on a slow computer they took all of that time, and the scenery went ahead). Say which before loadAssets
