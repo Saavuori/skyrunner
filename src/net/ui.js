@@ -45,11 +45,15 @@ function sharedSky() {
 let was = "off";
 export function netFrame(dt) {
     if (NET.state === "off") return;
+    const from = performance.now();
     setLook(save.plane, save.up);
     tell();
     sharedSky();
     if (NET.offset !== null) viewFrame(NET.peers, performance.now() - NET.offset - DELAY * 1000, st.pos, state === "paused" ? 0 : dt, performance.now() / 1000, state === "fly");
+    cost.ms += performance.now() - from; cost.frames++;
 }
+// its own share of the processor (tests; what drawing the others takes of three.js is not in it)
+const cost = { ms: 0, frames: 0 };
 // (put away: told at once, after the game has paused itself; no more frames come)
 document.addEventListener("visibilitychange", () => { if (NET.state === "on") setTimeout(() => tell(true), 0); });
 
@@ -94,4 +98,4 @@ if (address()) {
     };
 }
 // for tests
-export const netInfo = () => ({ state: NET.state, note: NET.note, id: NET.id, name: nameText(NET.name), peers: NET.peers.size });
+export const netInfo = () => ({ state: NET.state, note: NET.note, id: NET.id, name: nameText(NET.name), peers: NET.peers.size, ms: cost.ms / Math.max(1, cost.frames), reset: (cost.ms = cost.frames = 0) });
