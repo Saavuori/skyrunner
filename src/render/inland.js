@@ -81,6 +81,17 @@ export function landMirror(V, W, R, mirror, own = null) {
 // islands' lakes, come into sight as one climbs, were jolts. They differ by numbers and two maps alone, so those are the
 // drawn mesh's own (userData.water, waterValues) and the material is one: written once.
 const WATERS = new Map();
+// an island's uniforms and maps, read from the mesh being drawn (its userData[key].U)
+function islandOfMesh(key) {
+    // (stand-ins until a mesh is drawn, as the islands' own begin with: world/epicland.js islandUniforms)
+    const still = (data, type) => { const t = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat, type); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+    const per = (first, get) => ofObject(first).onObjectUpdate(({ object }) => get(object.userData[key]));
+    const map = (t, name) => texture(t).onObjectUpdate(({ object }) => object.userData[key].U[name].value);
+    return {
+        at: per(new THREE.Vector2(), w => w.U.at.value), size: per(1, w => w.U.size), has: per(0, w => w.U.has.value), sun: per(new THREE.Vector3(0, 1, 0), w => w.U.sun.value), time: per(0, w => w.U.time.value),
+        relief: map(still(new Uint16Array(4), THREE.HalfFloatType), "relief"), light: map(still(new Uint8Array([255, 255, 0, 255]), THREE.UnsignedByteType), "light"),
+    };
+}
 export function waterValues(V) {
     const own = (VIEW[V.isle.key] || {}).water, col = (c, d) => new THREE.Color().setRGB(...(c || d));
     return { U: V.U, shallow: col(own && own.shallow, [0.27, 0.5, 0.38]), shallowRun: col(own && own.shallow, [0.2, 0.37, 0.31]), deep: col(own && own.deep, [0.035, 0.19, 0.175]), deepEnd: own ? 7 : 16, murk: own && own.murk ? 0.96 : 0.4 };
@@ -89,14 +100,8 @@ export function sharedWater(V) {
     const key = `${V.T.mirror}|${!!(V.land && draw().air)}`;
     let m = WATERS.get(key);
     if (!m) {
-        // (stand-ins until a mesh is drawn, as the islands' own begin with: world/epicland.js islandUniforms)
-        const still = (data, type) => { const t = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat, type); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+        const U = islandOfMesh("water");
         const per = (first, get) => ofObject(first).onObjectUpdate(({ object }) => get(object.userData.water));
-        const map = (t, name) => texture(t).onObjectUpdate(({ object }) => object.userData.water.U[name].value);
-        const U = {
-            at: per(new THREE.Vector2(), w => w.U.at.value), size: per(1, w => w.U.size), has: per(0, w => w.U.has.value), sun: per(new THREE.Vector3(0, 1, 0), w => w.U.sun.value), time: per(0, w => w.U.time.value),
-            relief: map(still(new Uint16Array(4), THREE.HalfFloatType), "relief"), light: map(still(new Uint8Array([255, 255, 0, 255]), THREE.UnsignedByteType), "light"),
-        };
         const of = { shallow: per(new THREE.Color(), w => w.shallow), shallowRun: per(new THREE.Color(), w => w.shallowRun), deep: per(new THREE.Color(), w => w.deep), deepEnd: per(16, w => w.deepEnd), murk: per(0.4, w => w.murk) };
         m = waterMaterial({ U, T: V.T, land: V.land, own: of });
         m.userData.shared = true;
@@ -312,14 +317,26 @@ function mistMesh(V, bank = null, falls = null) {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute("aC", new THREE.InstancedBufferAttribute(C, 4)); g.setAttribute("aK", new THREE.InstancedBufferAttribute(K, 4)); g.instanceCount = n;
-    const U = V.U, aC = attribute("aC", "vec4"), aK = attribute("aK", "vec4"), t = U.time, ph = aK.x, kind = aK.y, corner = attribute("position", "vec3");
+    let m = MISTS.get(!!bank);
+    if (!m) { MISTS.set(!!bank, m = mistMaterial(!!bank)); m.userData.shared = true; }
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 4; me.name = bank ? "bank" : "mist";
+    me.userData.mist = { U: V.U, blow: blowOf(V), R: V.isle.D.R, base: bank ? bank.base : 0 };
+    V.group.add(me);
+    return me;
+}
+const MISTS = new Map();
+const blowOf = V => { const a = (V.isle.D.wind ? V.isle.D.wind.from : 0) * Math.PI / 180; return new THREE.Vector2(-Math.sin(a), Math.cos(a)); };
+// one for every island's mists, one for every bank: what differs is the drawn mesh's own (userData.mist)
+function mistMaterial(bank) {
+    const U = islandOfMesh("mist"), per = (first, get) => ofObject(first).onObjectUpdate(({ object }) => get(object.userData.mist)), own = { blow: per(new THREE.Vector2(0, 1), w => w.blow), R: per(1, w => w.R), base: per(0, w => w.base) };
+    const aC = attribute("aC", "vec4"), aK = attribute("aK", "vec4"), t = U.time, ph = aK.x, kind = aK.y, corner = attribute("position", "vec3");
     const is = v => float(1).sub(clamp(kind.sub(v).abs(), 0, 1)), spray = is(0), dawn = is(1), steam = is(2), cap = is(3), still = is(6), sand = is(7);
     // (a plume runs out downwind from its crest, over and over)
-    const blow = (V.isle.D.wind ? V.isle.D.wind.from : 0) * Math.PI / 180, flown = fract(t.mul(0.16).add(ph));
+    const flown = fract(t.mul(0.16).add(ph));
     // spray and steam rise and thin out, over and over; mist and cloud drift a little
     const life = fract(t.mul(mix(float(0.11), float(0.075), steam)).add(ph)), moving = max(spray, steam);
     const drift = vec3(t.mul(0.05).add(ph.mul(40)).sin().mul(aC.w.mul(0.16)), 0, t.mul(0.043).add(ph.mul(71)).cos().mul(aC.w.mul(0.16)));
-    const mid = aC.xyz.add(drift.mul(moving.oneMinus()).mul(still.oneMinus()).mul(sand.oneMinus())).add(vec3(float(-Math.sin(blow)).mul(flown.mul(95)), flown.mul(9), float(Math.cos(blow)).mul(flown.mul(95))).mul(sand)).add(vec3(life.mul(aC.w).mul(0.35), life.mul(aC.w).mul(mix(float(0.35), float(1.1), steam)), life.mul(aC.w).mul(-0.12)).mul(moving));
+    const mid = aC.xyz.add(drift.mul(moving.oneMinus()).mul(still.oneMinus()).mul(sand.oneMinus())).add(vec3(own.blow.x.mul(flown.mul(95)), flown.mul(9), own.blow.y.mul(flown.mul(95))).mul(sand)).add(vec3(life.mul(aC.w).mul(0.35), life.mul(aC.w).mul(mix(float(0.35), float(1.1), steam)), life.mul(aC.w).mul(-0.12)).mul(moving));
     const size = aC.w.mul(mix(float(1), life.mul(0.9).add(0.55), moving)).mul(mix(float(1), flown.mul(1.5).add(0.35), sand)), toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), up = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     m.positionNode = mid.add(right.mul(corner.x.mul(size).mul(aK.w))).add(up.mul(corner.y.mul(size)));
@@ -338,7 +355,7 @@ function mistMesh(V, bank = null, falls = null) {
     const gust = texture(noiseTex, vec2(q.x.mul(1.7).sub(t.mul(0.21)), q.y.mul(2.2)).add(vK.x.mul(4.7))).r, wisp = texture(noiseTex, vec2(q.x.mul(3.9).sub(t.mul(0.34)), q.y.mul(3.6)).add(vK.x.mul(9.1))).g, plume = smoothstep(0.5, 0.0, length(q.add(vec2(0, q.x.mul(q.x).mul(0.5))))).mul(smoothstep(0.3, 0.75, gust.mul(0.3).add(wisp.mul(0.2)).add(n1.mul(0.55)))).mul(1.3);
     const shape = mix(mix(torn, puff, cloud), plume, float(1).sub(clamp(vK.y.sub(7).abs(), 0, 1)));
     // (a low island's bank: only in clear weather, gone as one comes near or over it)
-    const clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), off = length(cameraPosition.xz.sub(U.at)).sub(V.isle.D.R), stand = clear.mul(smoothstep(BANK.near[0], BANK.near[1], off));
+    const clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), off = length(cameraPosition.xz.sub(U.at)).sub(own.R), stand = clear.mul(smoothstep(BANK.near[0], BANK.near[1], off));
     const amount = kOf(0).add(kOf(1).mul(mistU.dawn)).add(kOf(2).mul(mistU.steam)).add(kOf(3).mul(mistU.cap)).add(kOf(4)).add(kOf(5).mul(mistU.door)).add(kOf(6).mul(stand)).add(kOf(7).mul(smoothstep(0, 0.2, vFlown)).mul(smoothstep(1, 0.45, vFlown)).mul(0.32).mul(smoothstep(0.35, 0.65, texture(noiseTex, vec2(t.mul(0.021).add(vK.x.mul(0.23)), vK.x)).r)));
     // soft where it meets the ground, and thin right in front of the eye
     // (the ground a little to each side and behind too: a card must be gone before it reaches a wall)
@@ -357,16 +374,15 @@ function mistMesh(V, bank = null, falls = null) {
     c = mix(c, vec3(0.93, 0.955, 0.975).mul(mix(skyShown, vec3(luminance(skyShown)), 0.7).mul(0.78).add(0.07).add(sunShown.mul(l.r.mul(0.55).add(pow(into, 6).mul(0.3))))), kOf(0).mul(0.85));
     c = mix(c, vec3(0.93, 0.84, 0.72).mul(skyShown.mul(0.45).add(sunShown.mul(l.r.mul(0.5).add(0.15).add(pow(into, 5).mul(0.25))))), kOf(7));
     // (the bank's underside is in its own shade, and warm from the white ground below)
-    if (bank) { const t = lin(BANK.tint), under = smoothstep(bank.base + 260, bank.base, W.y); c = c.mul(mix(vec3(1), vec3(t.r, t.g, t.b).mul(BANK.shade), under)); }
+    if (bank) { const t = lin(BANK.tint), under = smoothstep(own.base.add(260), own.base, W.y); c = c.mul(mix(vec3(1), vec3(t.r, t.g, t.b).mul(BANK.shade), under)); }
     // (over running lava the steam is lit orange from below once the day is going; aK.x has 2 added to it for those)
     c = c.add(vec3(0.9, 0.22, 0.03).mul(smoothstep(1.5, 2, vK.x)).mul(float(1).sub(smoothstep(0.1, 0.45, skyUniforms.uSun.y))).mul(smoothstep(1.4, 0.2, uv().y.add(vLife.mul(0.6)))).mul(0.8));
     asLight(m).colorNode = paintedLight(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
-    m.opacityNode = shape.mul(vK.z).mul(amount).mul(bank ? smoothstep(bank.base - 30, bank.base + 50, W.y) : soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
+    m.opacityNode = shape.mul(vK.z).mul(amount).mul(bank ? smoothstep(own.base.sub(30), own.base.add(50), W.y) : soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;
     // (the clouds a little nearer the eye than they are, so a wall inside one is veiled by it and not cut through it)
     m.setupPositionView = () => modelViewMatrix.mul(vec4(positionLocal, 1)).xyz.mul(mix(float(1), float(0.96), smoothstep(3.4, 3.6, kind)));
-    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 4; me.name = bank ? "bank" : "mist"; V.group.add(me);
-    return me;
+    return m;
 }
 
 // ask: a piece from the island's workers (world/epicland.js): the shapes of a big island's waters take 60 ms, a jerk in flight
@@ -380,7 +396,7 @@ export function makeWaters(V, ask) {
     if (V.isle.D.fire) { W.fire = makeFire(V, { sun: sunShown, sky: skyShown }); [...C.lakes, ...C.rivers].forEach((q, i) => { if (q.lava) { W.meshes[i].material = W.fire.lava; W.meshes[i].renderOrder = 0; } }); }
     return W;
 }
-export function dropWaters(V) { dropMirror(V); for (const m of [...(V.wmat.userData.shared ? [] : [V.wmat]), V.fmat, V.waters.mist.material, ...(V.waters.spray ? [V.waters.spray.material] : []), ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
+export function dropWaters(V) { dropMirror(V); for (const m of [...(V.wmat.userData.shared ? [] : [V.wmat]), V.fmat, ...[V.waters.mist, V.waters.spray, V.waters.bank].filter(q => q && !q.material.userData.shared).map(q => q.material)]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
 
 // ---------- the sound of it ----------
 // a roar for the falls (low noise) and a rush for the rivers (higher), as loud as the nearest is near
