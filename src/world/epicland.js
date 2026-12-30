@@ -105,7 +105,7 @@ function pumpHere() {
 // weather an island far off comes through less of it still (src/data/isleview.js FAR), so that its shape can be told
 const farWeight = d => smoothstep(FAR.from, FAR.to, d);
 const HZ0 = 120, HZ = 1100;
-export const tallHaze = (() => {
+const tall = thinned => {
     const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
     const lo = min(yc, yp), hi = max(yc, yp), here = float(1).div(max(yc.sub(300), 0).div(700).add(1));
     // (level with the eye the mean is the thinning at that height: 1 there drew a bright line across the mountains, 8 m tall)
@@ -114,10 +114,13 @@ export const tallHaze = (() => {
     const far = positionView.z.negate(), clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), share = mix(float(FAR.low), float(FAR.haze), smoothstep(0, FAR.foot, positionWorld.y));
     // (and in the middle distance, in clear weather, less of it: FAR.thin)
     const mid = smoothstep(FAR.band[0], FAR.band[1], far).mul(smoothstep(FAR.band[2], FAR.band[3], far).oneMinus()).mul(clear);
-    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear)))).mul(mix(float(FAR.thin[0]), float(FAR.thin[1]), smoothstep(0, FAR.foot, positionWorld.y)).mul(mid).oneMinus());
+    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear)))).mul(mix(float(FAR.thin[0]), float(FAR.thin[1]), smoothstep(0, FAR.foot, positionWorld.y)).mul(mid).mul(thinned ? 1 : 0).oneMinus());
     // (and wholly into the haze before the camera's reach ends, or it would be cut there in full view)
     return mix(h, float(1), smoothstep(cameraFar.mul(FAR.fade[0]), cameraFar.mul(FAR.fade[1]), far));
-})();
+};
+export const tallHaze = tall(true);
+// (the cloud banks and mists are the sky's: none of their haze is taken off)
+export const skyHaze = tall(false);
 // far off, white sand and rock are no brighter than the air round them lets them be: a land's light, not paper's
 const farDim = c => {
     const seen = positionWorld.sub(cameraPosition), sky = luminance(hazeColor(normalize(seen))).mul(FAR.white), lum = max(luminance(c), 0.0001);
