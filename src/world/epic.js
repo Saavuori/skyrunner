@@ -724,15 +724,16 @@ export function compile(D) {
                 h = shore + (h - shore) * k; shoreK = Math.min(shoreK, smooth(0, 12, s));
             }
         }
+        let inRiver = false;
         for (const r of rivers) {
             const B = r.P.box, m = 420;
             if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue;
             pathAt(r.P, x, z, pt);
             const w = pt.w, d = pt.d;
             if (d > 400) continue;
-            if (d < w) { const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (D.whole && !inLake && h < bed) h += (bed - h) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; continue; }
+            if (d < w) { inRiver = true; const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (D.whole && !inLake && h < bed) h += (bed - h) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; continue; }
             // (a river leaving a lake has no banks in it)
-            if (inLake) continue;
+            if (inLake || inRiver) continue;   // (nor across another of its arms)
             // the banks: just above the water, a flat strip, then the walls
             const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, s2 = s + 13 * gnoise(x / 60, z / 60, S0 + 12) + 6 * gnoise(x / 23, z / 23, S0 + 13);
             const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;

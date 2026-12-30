@@ -272,13 +272,13 @@ export function buildWoods(key, x0, z0, size, under) {
         // of dark green and palms along the water, hanging gardens on the ledges, little else
         let kind = -1, sc = 1, near = 1e9;
         if (h < 150) for (const q of C.rivers) { const B = q.P.box; if (x < B[0] - 120 || x > B[2] + 120 || z < B[1] - 120 || z > B[3] + 120) continue; const p = C.riverAt(q, x, z); near = Math.min(near, p.d - p.w); }
-        const grove = smooth(-0.02, 0.22, gnoise(x / 330, z / 330, S + 84)), sort = gnoise(x / 820, z / 820, S + 89);
+        const grove = smooth(0.17, 0.34, gnoise(x / 470, z / 470, S + 84) + 0.35 * gnoise(x / 130, z / 130, S + 85)), sort = gnoise(x / 820, z / 820, S + 89);
         if (near < 75) { if (up > 0.82 && a < 0.62 * smooth(75, 10, near) && near > 5) { kind = b < 0.45 ? palm[c * 4 | 0] : b < 0.7 ? RF : SR; sc = kind === RF ? 0.7 + c * 0.6 : 0.8 + c * 0.7; } }
         else if (h < 232) { if (up > 0.86 && a < 0.16 + 0.55 * smooth(0, 0.3, gnoise(x / 110, z / 110, S + 90))) { kind = b < 0.55 ? SR : b < 0.72 ? SF : b < 0.93 ? palm[c * 4 | 0] : RF; sc = kind === RF ? 0.55 + c * 0.4 : 0.7 + c * 0.9; } }
         else if (up > 0.9) {
             if (a < grove * 0.9) { kind = sort > 0.14 ? (b < 0.8 ? RF : SR) : sort < -0.14 ? (b < 0.6 ? SF : SR) : UM; sc = kind === UM ? 0.75 + 0.6 * c * c : kind === SF ? 1.6 + c * 1.6 : kind === SR ? 0.8 + c : 0.7 + c * 0.5; }
-            else if (a > 0.985) { kind = UM; sc = 0.9 + 0.7 * c; }
-            else if (a > 0.955) { kind = SR; sc = 0.5 + c * 0.6; }
+            else if (a > 0.995) { kind = UM; sc = 1 + 0.8 * c; }
+            else if (a > 0.975) { kind = SR; sc = 0.5 + c * 0.6; }
         }
         if (kind < 0 || !clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2, z, sc, u01(hash2(I, J, S + 85)) * TAU, u01(hash2(I, J, S + 86)), u01(hash2(I, J, S + 87)), 0, 0]);
