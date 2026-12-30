@@ -9,6 +9,11 @@ import { SHAPES } from "../life/reefshapes.js";
 import { underWater } from "../render/clearwater.js";
 import { make } from "./lagoon.js";
 import { rng } from "./dmath.js";
+import { coralAt, grassAt } from "./reefmask.js";
+import { noiseTex } from "../render/sea.js";
+import { scene } from "../render/graphics.js";
+import { st } from "../flight/physics.js";
+import { tierOf } from "../render/tier.js";
 
 // the time, and the aircraft: where (in the frame the game is in) and how much it is minded (0 high or far, 1 low over them)
 const U = { t: uniform(0), x: uniform(0), z: uniform(0), mind: uniform(0) };
@@ -179,7 +184,8 @@ function sandMaterial() {
 // ----- one lagoon: made a little at a time, then shown and moved -----
 const shapes = {};
 const shapeOf = kind => shapes[kind] || (shapes[kind] = kind === "dugong" ? dugongShape() : SHAPES[kind](true));
-export function lagoonView(scene, L, { low = false } = {}) {
+export function lagoonView(L) {
+    const low = !!tierOf({ high: false, balanced: true }, "reef");
     const plan = make(L, { low }), group = new THREE.Group(); group.name = "lagoon life"; group.visible = false;
     group.position.set(L.X, 0, L.Z); scene.add(group);
     const sectors = [], S = LAGOON.sector;
@@ -248,8 +254,9 @@ export function lagoonView(scene, L, { low = false } = {}) {
     let work = null;
     const V = {
         group, plan,
-        // cam: the eye in the frame the game is in; craft: the aircraft, { x, y, z }; t: seconds
-        frame(cam, craft, t, on = true) {
+        // cam: the eye in the frame the game is in
+        frame(cam, on = true) {
+            const craft = st.pos, t = performance.now() / 1000;
             if (!done) {
                 // (placed first, then built, a square a frame: nothing waits on it)
                 if (!work) { const till = performance.now() + 2; let ready = false; while (!ready && performance.now() < till) ready = plan.more(); if (ready) work = build(); return; }
@@ -273,3 +280,17 @@ export function lagoonView(scene, L, { low = false } = {}) {
 }
 const bedShapes = {};
 const shapeCache = (what, B) => bedShapes[what] || (bedShapes[what] = B.shape());
+
+// ----- an authored island's lagoon (those with `reef` in their data), made when first come near -----
+const made = new Map();
+let shown = null;
+export function lagoonFrame(isle, cam) {
+    let V = isle ? made.get(isle.key) : null;
+    if (isle && !V) {
+        const R = isle.D.reef, noise = (u, v, out) => noiseTex.userData.at(u, v, out);
+        made.set(isle.key, V = lagoonView({ X: isle.X, Z: isle.Z, R: isle.D.R, seed: isle.D.seed + 77, ground: (x, z) => isle.C.ground(x, z), coral: (x, z, d) => coralAt(R, noise, x, z, d), grass: (x, z, d) => grassAt(R, noise, x, z, d) }));
+    }
+    if (shown && shown !== V) shown.group.visible = false;
+    shown = V;
+    if (V) V.frame(cam);
+}

@@ -12,6 +12,7 @@ import { floorPaint, seaPatch, underWater } from "../render/clearwater.js";
 import { dropReefView, makeReefView, reefFrame } from "../life/reefview.js";
 import { islandUniforms } from "./epicland.js";
 import { HEAD_SHAPES } from "./reefheads.js";
+import { lagoonView } from "./lagoonview.js";
 import { FLOOR } from "../data/reef.js";
 import { craftShape } from "../flight/hit.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -87,7 +88,7 @@ export function homeDress(is, add, boat) {
 }
 export function homeDrop() {
     seaPatch(0, 0, 1, 0);
-    if (H.reef) { dropReefView(H.reef.V.reef); H.reef = null; }
+    if (H.reef) { dropReefView(H.reef.V.reef); H.reef.life.drop(); H.reef = null; }
     H.solids = [];
     floraDrop(H.planted);
     if (!H.group) return;
@@ -384,11 +385,14 @@ function reef(is, low) {
     const V = { isle, group, U: islandUniforms(isle), near: 0, reef: null };
     V.reef = makeReefView(V);
     H.reef = { V, group, far: low ? REEF.farLow : REEF.far };
+    // (and the lagoon's life over it: shoals, the large ones, the bright things on the bed)
+    H.reef.life = lagoonView({ X: 0, Z: 0, R: 600, only: [REEF.at[0], REEF.at[1], REEF.r], seed: 640, ground: (x, z) => reefBed(is, x, z), coral: () => 1, grass: () => 0 });
 }
 // the reef's frame: the sea's clear patch, and the animals
 function reefMoves(cam, dt) {
     const Q = H.reef, [x, z] = REEF.at, d = hypot(cam.x - x, cam.z - z), on = atHome() && d < Q.far;
     Q.group.visible = on;
+    Q.life.frame(cam, on);
     seaPatch(x, z, REEF.r, on ? 1 : 0);
     if (!on) return;
     Q.V.near = Math.max(0, d - REEF.r);
