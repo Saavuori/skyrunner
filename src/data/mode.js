@@ -5,7 +5,7 @@
 //                    record of its own (src/free.js); the full game's saves are not touched.
 //   MODE.free false  the full game
 // To try the other one without changing this: ?mode=full or ?mode=free in the address. Bump VERSION when it changes.
-export const VERSION = 10;
+export const VERSION = 11;
 
 export const MODE = { free: true };
 
@@ -27,6 +27,8 @@ export const OFF_CHART = { main: [7, 8, 9, 10, 11, 12, 13, 14], easy: [14] };
 // river and stay there
 export const MEET = { veilcrown: {
     name: "Great stags", species: ["stag", "buffalo"], x: -3535, z: 735, near: 350,
+}, emberhorn: {
+    name: "Sea lions", species: ["sealion", "tortoise"], x: -2253, z: 2985, near: 350,
 }, blank: {
     name: "Dinosaurs", species: ["sauropod", "duckbill", "horned"], x: 1420, z: -190, near: 350,
     hosts: { say: "Long-necks graze beside the strip, ahead on your left.", haunt: { at: [2571, 212], r: 20, do: "graze" }, herd: { species: "sauropod", n: 3, least: 3, young: 1 } },

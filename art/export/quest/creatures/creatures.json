@@ -82,6 +82,15 @@
     "buffalo"
    ]
   },
+  "creatures.Cinder": {
+   "color": "textures/cinder_color.png",
+   "normal": "textures/cinder_normal.png",
+   "orm": "textures/cinder_orm.png",
+   "used_by": [
+    "tortoise",
+    "sealion"
+   ]
+  },
   "creatures.Penguins": {
    "color": "textures/penguins_color.png",
    "normal": "textures/penguins_normal.png",
@@ -6750,7 +6759,7 @@
      "node": "stag_LOD2",
      "herd_node": "stag_herd_LOD2",
      "triangles": 648,
-     "vertices": 517,
+     "vertices": 518,
      "to_m": 240
     },
     {
@@ -6854,13 +6863,13 @@
    },
    "bounds_gltf": {
     "min": [
-     -0.86,
+     -1.24,
      0.005,
      -1.141
     ],
     "max": [
-     0.86,
-     3.37,
+     1.24,
+     3.42,
      1.755
     ]
    },
@@ -7156,6 +7165,532 @@
      0.0,
      0.72,
      -1.68
+    ]
+   }
+  },
+  {
+   "id": "tortoise",
+   "name": "Cinder tortoise",
+   "kind": "giant tortoise",
+   "what": "the old grazer of the green slopes",
+   "length_m": 3.9,
+   "height_m": 2.1,
+   "hip_height_m": 1.0,
+   "mass_kg": 1800,
+   "speeds": {
+    "walk": 0.45,
+    "run": 0.85
+   },
+   "herd": {
+    "min": 6,
+    "max": 30,
+    "young": 0,
+    "spacing_m": 7
+   },
+   "habitat": [
+    "green slopes",
+    "open ground",
+    "beach"
+   ],
+   "diet": "grazes",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 220,
+    "wake_m": 180,
+    "flee_m": 40,
+    "foot_notice_m": 20,
+    "foot_flee_m": 3
+   },
+   "group_speed_variation": 0.1,
+   "turn_radius_m": 2.0,
+   "behaviour": "Fears little. Lifts its head on its long neck to watch an aircraft go by and goes back to grazing.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "a slow heavy tread",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 80
+    },
+    {
+     "id": "call",
+     "what": "a long low groan",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 600
+    },
+    {
+     "id": "crop",
+     "what": "tearing grass",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Cinder",
+   "atlas": "cinder",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "tortoise/tortoise.glb",
+    "herd": "tortoise/tortoise_herd.glb",
+    "bones": "tortoise/tortoise_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "tortoise_LOD0",
+     "herd_node": null,
+     "triangles": 6978,
+     "vertices": 4010,
+     "to_m": 30
+    },
+    {
+     "lod": 1,
+     "node": "tortoise_LOD1",
+     "herd_node": "tortoise_herd_LOD1",
+     "triangles": 1886,
+     "vertices": 1206,
+     "to_m": 95
+    },
+    {
+     "lod": 2,
+     "node": "tortoise_LOD2",
+     "herd_node": "tortoise_herd_LOD2",
+     "triangles": 500,
+     "vertices": 404,
+     "to_m": 300
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "tortoise_herd_LOD3",
+     "triangles": 130,
+     "vertices": 136,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 10.8,
+     "fps": 15.0,
+     "frames": 162,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 163
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 9.6,
+     "fps": 15.0,
+     "frames": 144,
+     "speed_mps": 0.0,
+     "fade_s": 1.44,
+     "texture_row": 163,
+     "texture_rows": 145,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.7,
+     "fps": 30.0,
+     "frames": 51,
+     "speed_mps": 0.45,
+     "stride_m": 0.765,
+     "fade_s": 0.42,
+     "texture_row": 308,
+     "texture_rows": 52,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 1.15,
+     "fps": 29.565,
+     "frames": 34,
+     "speed_mps": 0.85,
+     "stride_m": 0.977,
+     "fade_s": 0.42,
+     "texture_row": 360,
+     "texture_rows": 35,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     },
+     "note": "as fast as it goes"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 7.2,
+     "fps": 15.0,
+     "frames": 108,
+     "speed_mps": 0.0,
+     "fade_s": 0.84,
+     "texture_row": 395,
+     "texture_rows": 109,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.48,
+     "texture_row": 504,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a long groan from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 581,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 557760
+   },
+   "bounds_gltf": {
+    "min": [
+     -1.099,
+     0.0,
+     -1.603
+    ],
+    "max": [
+     1.099,
+     2.06,
+     2.251
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.14,
+     1.385,
+     1.98
+    ],
+    "eye_R": [
+     -0.14,
+     1.385,
+     1.98
+    ],
+    "mouth": [
+     0.0,
+     1.22,
+     2.12
+    ],
+    "chest": [
+     0.0,
+     0.95,
+     0.65
+    ],
+    "tail_tip": [
+     0.0,
+     0.55,
+     -1.7
+    ]
+   }
+  },
+  {
+   "id": "sealion",
+   "name": "Ember sea lion",
+   "kind": "sea lion",
+   "what": "the barking crowd of the black beaches",
+   "length_m": 3.2,
+   "height_m": 1.7,
+   "hip_height_m": 0.6,
+   "mass_kg": 520,
+   "speeds": {
+    "walk": 0.7,
+    "run": 1.9
+   },
+   "herd": {
+    "min": 10,
+    "max": 60,
+    "young": 0,
+    "spacing_m": 3
+   },
+   "habitat": [
+    "beach",
+    "rocks",
+    "surf"
+   ],
+   "diet": "fish",
+   "senses": {
+    "notice_m": 350,
+    "look_m": 250,
+    "wake_m": 200,
+    "flee_m": 140,
+    "foot_notice_m": 30,
+    "foot_flee_m": 10
+   },
+   "group_speed_variation": 0.15,
+   "turn_radius_m": 1.2,
+   "behaviour": "Lies and barks on the black beach; a low pass sends the whole colony galloping into the surf, and it hauls out again after.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "flippers slapping",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 60
+    },
+    {
+     "id": "call",
+     "what": "barking",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 900
+    }
+   ],
+   "material": "creatures.Cinder",
+   "atlas": "cinder",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "sealion/sealion.glb",
+    "herd": "sealion/sealion_herd.glb",
+    "bones": "sealion/sealion_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "sealion_LOD0",
+     "herd_node": null,
+     "triangles": 6400,
+     "vertices": 3698,
+     "to_m": 24
+    },
+    {
+     "lod": 1,
+     "node": "sealion_LOD1",
+     "herd_node": "sealion_herd_LOD1",
+     "triangles": 1738,
+     "vertices": 1122,
+     "to_m": 75
+    },
+    {
+     "lod": 2,
+     "node": "sealion_LOD2",
+     "herd_node": "sealion_herd_LOD2",
+     "triangles": 478,
+     "vertices": 393,
+     "to_m": 240
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "sealion_herd_LOD3",
+     "triangles": 130,
+     "vertices": 132,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 6.3,
+     "fps": 14.921,
+     "frames": 94,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 95
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 6.3,
+     "fps": 14.921,
+     "frames": 94,
+     "speed_mps": 0.0,
+     "fade_s": 0.9,
+     "texture_row": 95,
+     "texture_rows": 95,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.0,
+     "fps": 30.0,
+     "frames": 30,
+     "speed_mps": 0.7,
+     "stride_m": 0.7,
+     "fade_s": 0.32,
+     "texture_row": 190,
+     "texture_rows": 31,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.62,
+     "fps": 30.645,
+     "frames": 19,
+     "speed_mps": 1.9,
+     "stride_m": 1.178,
+     "fade_s": 0.32,
+     "texture_row": 221,
+     "texture_rows": 20,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.008
+     },
+     "note": "a galumphing bound"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 5.4,
+     "fps": 15.0,
+     "frames": 81,
+     "speed_mps": 0.0,
+     "fade_s": 0.63,
+     "texture_row": 241,
+     "texture_rows": 82,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 2.6,
+     "fps": 23.846,
+     "frames": 62,
+     "speed_mps": 0.0,
+     "fade_s": 0.36,
+     "texture_row": 323,
+     "texture_rows": 62,
+     "note": "starts and ends in the idle pose; barking with its head thrown up, 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 385,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 369600
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.857,
+     0.01,
+     -1.53
+    ],
+    "max": [
+     0.857,
+     1.704,
+     1.44
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.115,
+     1.6,
+     1.17
+    ],
+    "eye_R": [
+     -0.115,
+     1.6,
+     1.17
+    ],
+    "mouth": [
+     0.0,
+     1.42,
+     1.32
+    ],
+    "chest": [
+     0.0,
+     0.8,
+     0.4
+    ],
+    "tail_tip": [
+     0.0,
+     0.16,
+     -1.55
     ]
    }
   },

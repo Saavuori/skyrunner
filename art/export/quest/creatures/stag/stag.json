@@ -123,7 +123,7 @@
    "node": "stag_LOD2",
    "herd_node": "stag_herd_LOD2",
    "triangles": 648,
-   "vertices": 517,
+   "vertices": 518,
    "to_m": 240
   },
   {
@@ -227,13 +227,13 @@
  },
  "bounds_gltf": {
   "min": [
-   -0.86,
+   -1.24,
    0.005,
    -1.141
   ],
   "max": [
-   0.86,
-   3.37,
+   1.24,
+   3.42,
    1.755
   ]
  },

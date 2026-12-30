@@ -66,6 +66,9 @@ async function namesTest(check) {
     // known to be nowhere since before this check (their ground rule finds no room): take each off the list when it is mended
     const KNOWN = ["highshade crab at -1700,3900"];
     const fresh = none.filter(q => !KNOWN.includes(q)), mended = KNOWN.filter(q => !none.includes(q));
+    // the Stone Choir's promise: its pillars are full of birds
+    const choir = E.epicIsle("choir"), birds = choir.D.life.reduce((n, L, i) => n + (L.model === "seabird" ? placeLife(choir, L, choir.D.seed + 900 + i).length : 0), 0);
+    check("thousands of seabirds sit on the Stone Choir's pillars", birds > 2500, `${birds} of them`);
     check("every island's animals are placed somewhere (none asks for ground it has not got)", !fresh.length && !mended.length, `${rows.length} groups; known to be empty: ${KNOWN.join("; ")}${fresh.length ? "; NEWLY empty: " + fresh.join("; ") : ""}${mended.length ? "; no longer empty, take off the list: " + mended.join("; ") : ""}`);
     if (process.argv.includes("--list")) console.log(rows.join("\n"));
 }

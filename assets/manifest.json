@@ -2607,8 +2607,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 17,
-      "size": 220889
+      "version": 18,
+      "size": 230435
     },
     {
       "id": "creature.duckbill",
@@ -2691,7 +2691,7 @@
       "path": "creatures/goats_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
+      "version": 1,
       "size": 51316
     },
     {
@@ -5133,8 +5133,8 @@
       "path": "creatures/meadow_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 3,
-      "size": 91234
+      "version": 5,
+      "size": 92726
     },
     {
       "id": "creature.tex.meadow_normal",
@@ -5142,8 +5142,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 144356
+      "version": 3,
+      "size": 132838
     },
     {
       "id": "creature.tex.meadow_orm",
@@ -5151,8 +5151,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 19554
+      "version": 3,
+      "size": 18930
     },
     {
       "id": "creature.tex.penguins_color",
@@ -5207,30 +5207,30 @@
       "size": 13426
     },
     {
-      "id": "creature.tex.boars_color",
-      "path": "creatures/boars_color.webp",
+      "id": "creature.tex.cinder_color",
+      "path": "creatures/cinder_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 92132
+      "version": 2,
+      "size": 101020
     },
     {
-      "id": "creature.tex.boars_normal",
-      "path": "creatures/boars_normal.webp",
+      "id": "creature.tex.cinder_normal",
+      "path": "creatures/cinder_normal.webp",
       "kind": "texture",
       "lazy": true,
       "color": false,
       "version": 1,
-      "size": 245484
+      "size": 236022
     },
     {
-      "id": "creature.tex.boars_orm",
-      "path": "creatures/boars_orm.webp",
+      "id": "creature.tex.cinder_orm",
+      "path": "creatures/cinder_orm.webp",
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 14776
+      "version": 2,
+      "size": 14044
     },
     {
       "id": "creature.tex.camels_color",
@@ -5259,6 +5259,56 @@
       "size": 7894
     },
     {
+      "id": "creature.tex.boars_color",
+      "path": "creatures/boars_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 92132
+    },
+    {
+      "id": "creature.tex.boars_normal",
+      "path": "creatures/boars_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 245484
+    },
+    {
+      "id": "creature.tex.boars_orm",
+      "path": "creatures/boars_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 14776
+    },
+    {
+      "id": "creature.tortoise",
+      "path": "creatures/tortoise.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 282804
+    },
+    {
+      "id": "creature.tortoise.herd",
+      "path": "creatures/tortoise_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 102676
+    },
+    {
+      "id": "creature.tortoise.bones",
+      "path": "creatures/tortoise_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 557760
+    },
+    {
       "id": "creature.searock",
       "path": "creatures/searock.glb",
       "kind": "gltf",
@@ -5283,20 +5333,44 @@
       "size": 192
     },
     {
+      "id": "creature.sealion",
+      "path": "creatures/sealion.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 229192
+    },
+    {
+      "id": "creature.sealion.herd",
+      "path": "creatures/sealion_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 96932
+    },
+    {
+      "id": "creature.sealion.bones",
+      "path": "creatures/sealion_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 369600
+    },
+    {
       "id": "creature.stag",
       "path": "creatures/stag.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 233632
+      "version": 3,
+      "size": 233172
     },
     {
       "id": "creature.stag.herd",
       "path": "creatures/stag_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 127988
+      "version": 3,
+      "size": 128036
     },
     {
       "id": "creature.stag.bones",
@@ -5455,7 +5529,7 @@
       "path": "creatures/camel.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
+      "version": 1,
       "size": 227084
     },
     {
@@ -5471,7 +5545,7 @@
       "path": "creatures/camel_bones.bin",
       "kind": "binary",
       "lazy": true,
-      "version": 2,
+      "version": 1,
       "size": 350400
     },
     {
