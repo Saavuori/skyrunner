@@ -13,7 +13,6 @@ let G = null, due = 0;
 const AT = 0.42;   // (m before the eye)
 function make(most) {
     const g = new THREE.InstancedBufferGeometry(), buf = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
-    buf.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute("gA", buf); g.instanceCount = 0;
     // gA: where (x, y before the eye, m), half width (m), how much is left (0 to 1)
@@ -25,7 +24,7 @@ function make(most) {
     m.colorNode = mix(mix(lightU.uFlat.mul(0.28), lightU.uShade.mul(0.35), rim), lightU.uFlat.mul(0.85), lit).mul(vec3(0.94, 0.98, 1));
     m.opacityNode = body.mul(mix(float(0.2), float(0.5), rim).add(lit.mul(0.45))).mul(left);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 9; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "drops on the glass"; scene.add(me);
-    return { me, buf, most, list: [], warm: 3 };
+    return { me, buf, most, list: [], warm: 4 };
 }
 // once a frame: how hard the spray is flying (0: none), the speed (m/s), the graphics' share
 export function glassFrame(dt, spraying, V, share) {
@@ -33,8 +32,8 @@ export function glassFrame(dt, spraying, V, share) {
     if (!G) G = make(P.most);
     const L = G.list, seat = cam.mode === "cockpit";
     if (!seat) L.length = 0;
-    // (drawn though empty for a moment at first, so that its shader is ready)
-    G.warm = Math.max(0, G.warm - dt);
+    // (drawn though empty for its first few frames, so that its shader is ready)
+    G.warm = Math.max(0, G.warm - 1);
     const tall = Math.tan(camera.fov * Math.PI / 360) * AT, wide = tall * camera.aspect;
     if (seat && spraying > 0 && dt > 0) {
         due += dt * P.rate * spraying * share;
