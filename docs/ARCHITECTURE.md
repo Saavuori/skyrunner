@@ -26,7 +26,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 
 | Area | Module | What it does |
 | --- | --- | --- |
-| Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
+| Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen's steps and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
 | | `version.js` | The version on screen: `BUILD`, `DATE`, `NEWS`; `askNewer()` reads the number in the site's `sw.js` and offers a reload. |
 | | `util.js` (7) | `$`, vector aliases; re-exports `clamp`, `smooth`, `noise`, `fbm` and `rng` from `world/dmath.js`. |
 | Game flow | `game.js` (319) | The state machine (below), spawning on a strip (`spawnOn`, and `prepareLeg` for everything but the plane's place), arrival and pay, opening and leaving the ground operations hub (`openHub`, `departHub`, `parkFromHub`, `parkedOn`), crashes, the menu (settings, save slots, export and import), the service-worker registration. |
@@ -47,6 +47,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `devmode.js` (68) | Developer mode's map and travel: every home place whatever has been found (`homePlaces`), the ground's height anywhere (`groundOver`, `safeHeight`), and the home islands built near the aircraft (`landNear`, `landFrame`, through `extraLand` in `world/airfield.js`). The teleports themselves are in `game.js`, their buttons in `ui/atlas.js` and `ui/geomap.js`. |
 | Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `pay.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js`, `biomes.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), the crate and the landing rewards (`missions.js`), what a delivery pays and how hard each strip is to land on (`pay.js`), island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (425) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
+| Loading | `ui/loading.js` | The cover before a flight ("Loading" below). |
 | Assets | `assets.js` (90) | Reads `assets/manifest.json`, loads models and textures (glTF with Draco, meshopt and KTX2; WebP), drives the loading screen, never blocks the game. |
 | World | `world/dmath.js` (258) | The deterministic maths (pure): `dsin`, `dcos`, `dtan`, `datan`, `datan2`, `dexp`, `dlog`, `dpow`, `hypot`; integer hashes (`mix32`, `hash2`, `hash3`, `hashStr`, `hashNum`); the generators (`rng`, the game's mulberry32, and `sfc32`) and the named streams (`stream`); value and gradient noise, `fbm`, domain `warp`; 3D gradient noise on the sphere (`gnoise3`, `fbm3`, `ridged3`); the home archipelago's noise (`legacyNoise`, `legacyFbm`). |
 | | `world/planet.js` (134) | World identity (`WORLD_ID`, `worldStream`), cube-sphere tile IDs (`encodeTile`, `decodeTile`, `tileKey`, `neighbours`, `parentTile`, `childTiles`), tiles to the sphere and back, flat local frames (`localFrame`, `homeFrame`). Pure. |
@@ -77,11 +78,11 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `world/homekey.js` | Home Key's own dressing (`data/homekey.js`): what the scenery places there besides, and its small moving things (drawn only) |
 | | `world/scatter.js` (229) | Placement, pure (no three.js): the island's height grid with a distance-to-shore field (`makeGrid`), plants and rocks by the rules in `data/scenery.js` (a jittered grid per rule, clumped by noise, off the strips, out of every approach's 2° obstacle slope, clear of buildings), villages along gentle coast with a jetty, boats, canoes and a lighthouse, and landmarks by island type. Seeded from the island's own hash, so the same every visit. |
 | | `world/envkit.js` (140) | Takes a Blender model apart once into a kit: geometry per level of detail and material (merged, plain floats, RGBA colours), moving parts (the windsock's sock) in their own frame, named anchors; the plants share their materials across files. Foliage cut-outs get `keepCover`: an opacity node that scales the alpha up by a quarter per mip level down, so leaves and fronds do not erode to nothing far away (the renderer copies node properties from plain materials onto the node materials it makes). |
-| | `world/flora.js` (298) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds break up into bare trunks), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's plain albedo scaled by its gain in `data/scenery.js` so it matches the lit model; on High lit by the impostors' own normal pictures, so a far crown is rounded and sunlit on one side, on Balanced by one normal leaning up, with its own gains), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`). Its impostor texture array, quad and material are shared with `world/biomeflora.js` (`impostorArray`, `impostorGeometry`, `impostorMaterial`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
+| | `world/flora.js` (298) | Every plant of every built island in one set of `BatchedMesh`es: per material, a near band (full model, casting shadows on High) and a middle band (decimated model; the palms keep their full model, out to the tier's `whole` distance, since their decimated fronds break up into bare trunks), refilled from a 64 m cell grid whenever the camera moves 8 m; beyond, one instanced quad per plant showing its impostor (front or side picture by the view angle, in a texture array, each picture's plain albedo scaled by its gain in `data/scenery.js` so it matches the lit model; on High lit by the impostors' own normal pictures, so a far crown is rounded and sunlit on one side, on Balanced by one normal leaning up, with its own gains), thinned with distance like the old forests. Nine draws for all the plants in view, plus one. The foliage's alpha test keeps its coverage far off (`keepCover` in `envkit.js`), and a palm's far picture keeps its trunk a texel wide at every mip (`cutoutMips`' `stems`, `render/pixelwork.js`). A tree in flower (`BLOOM` in `data/scenery.js`) has blossom on part of its leaves only, in clumps (`blossomAt`, `envkit.js`; the far picture likewise). Its impostor texture array, quad and material are shared with `world/biomeflora.js` (`impostorArray`, `impostorGeometry`, `impostorMaterial`). `impostorProbe` draws one impostor alone for `plantMatch` (`world/scenery.js`), which the tests use to hold each impostor to its model's colour and size. |
 | | `world/props.js` (337) | Everything else from `assets/env/` (airfield buildings, PAPI housings, edge-light fittings, houses, boats, rocks, landmarks): one `BatchedMesh` per material of each model for all its copies, full model near, decimated further, nothing beyond the tier's far distance; each batch culled by a sphere round its live copies, and casting shadows only with a copy within 220 m. On Balanced (`props.atlas`) the baked maps of every opaque prop material go into one texture-array atlas (colour and metalness, normal, roughness and occlusion), so all those props share a few batches (one per side and shadow setting) instead of one per material; moving copies (boats, the sock) updated each frame within `props.animate`; lamp materials brighten at dusk. `mergedProps` merges copies that never move into one mesh per material (the settlements' houses and airfield buildings). |
 | | `world/vegetation.js` (152) | Builds an island's mesh (with its splat weights) and the procedural palms, bushes and forests (instanced; hidden once the Blender plants are in), then hands the island to `world/scenery.js`; each frame thins far forests, drops palm trunks past 2.5 km and an airfield's detail group past 7 km (High) or 5 km (Balanced). |
 | | `world/airfield.js` (334) | Runways, markings, lights, buildings, windsocks, the parked sister plane (the Blender hangar, terminal, tower, fuel tank, windsock, PAPI housings and edge-light fittings as props once loaded, the procedural ones until then; the strips are built again when the models arrive); the strip and its lights in one group, everything else in a `detail` group that is merged (`render/batch.js`) and dropped far away; PAPI and threshold bulbs instanced; one runway-number material for every strip. The unpaved strips (every generated one, and the home islands' grass) share a material a surface whose picture is evened out to white, coloured per vertex from `STRIP_LOOK` (`data/scenery.js`) and, on generated land, the ground's colour round the strip (`fields.js` `groundColour`, from the biome); the grass's mowing stripes are the vertices' colours, blended across each stripe. `refreshLand` builds the islands near you and drops the rest. |
-| | `world/beacons.js` (82) | Which end to land on and take off from, the gold beams and the lead-in lights to the next strip. |
+| | `world/beacons.js` (82) | Which end to land on and take off from, the two beams (slim camera-facing shafts, gone within 600 m of the eye and whole beyond 1.7 km: `placeBeams`) and the lead-in lights to the next strip. |
 | | `world/weather.js` | Cumulus clouds (where they are; drawn as baked puffs where the volumetric clouds don't run: lit by each puff's baked normal, thin edges letting the sun through, flat bases; frustum-culled, with bounds padded by the largest puff), towering cumulus over showers, the stratus sheet (`deck`), where the clouds sit (a seeded stream per weather), their drift with the wind aloft and the white-out inside one (`inCloud`, `cloudFrame`), the per-flight forecast, showers (cells, shafts, rain). |
 | | `world/daytime.js` | The clock, sun and moon, the sky asked of `render/sky.js` for the sun's height, the camera's height and the weather, the sunlight's colour and strength through the air (the atmosphere's transmittance), the sky light, the clouds' light, night lighting, rain and air movement at a point (`airAt`). |
 | The authored islands | `data/epic.js`, `world/epic.js` | Each authored island as plain data, and the small deterministic functions that turn it into heights, fresh water, solid rock (arches, roofs) and forest density; its places in the shape the rest of the game uses for an island. Pure. See "The Sleeping Isles". |
@@ -93,7 +94,9 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
 | | `challenges.js`, `run.js`, `board.js` | The challenges: their rules (pure), flying one, and the scoreboard on this device ("Challenges" below). `ui/challenges.js`, `ui/medals.js` and `render/course.js` show them; their courses are in `data/challenges.js`. |
 | The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| Winterhark's penguins | `data/icelife.js`, `life/colony.js`, `life/iceview.js` | The colony: how it behaves (no drawing, runs in Node), and the view that draws it with `life/creatures.js`, lays the snow and the floe and throws the splashes. |
 | A reef's animals | `data/reeflife.js`, `life/reef.js`, `life/reefshapes.js`, `life/reefview.js`, `life/near.js` | Mantas, rays, turtles, sharks, shoals, seabirds and a whale shark on an island listed in `REEFS` (Stillwater). `reef.js` is the behaviour with no drawing (fixed 1/30 s steps, its own streams of chance, the ground kept on a 6 m grid, the groups made one a frame); `reefshapes.js` makes the models in code; `reefview.js` draws one instanced draw a kind, shadows for the big ones and the stirred sand, and is hung on the island by `world/wildlife.js`. Not solid. `near.js` answers which animals are near (every kind of animal registers there). |
+| The flying fish | `data/flyfish.js`, `life/flyfish.js`, `life/flyfishview.js` | Bouts of flying fish beside an aircraft skimming deep water: the behaviour with no drawing, one instanced draw, splashes; started from `main.js` after the open sea. |
 | The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | What is solid | `data/solids.js`, `flight/hit.js`, `solids.js` | The trees and the great animals as the aircraft meets them. The data: the rules, each aircraft, plant and animal as capsules (the plants' and animals' measured by the headset game's `tools/make-solids.py`). `hit.js`, pure, follows each fixed step in pieces of 15 cm (the core's `Hitter.cs`: keep them alike). `solids.js` lists what is near once a frame, from what is drawn: `floraNear`, `biomeFloraNear`, `creaturesNear`. Stepped and felt in `tick.js`. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
@@ -245,6 +248,31 @@ With `FREE` false nothing below runs. With it true:
   (`guideTo`) and *Start from here*; `#mapOver` starts from the other side of the ocean.
 - **Texts** differ where they would name something that isn't there; in `index.html`, `.full-only` and `.free-only`.
 
+## Loading
+
+One bar, `window.__bar`, written in `index.html` with its styles, so it is on screen before the style sheet, the fonts and
+any script. It moves by `transform` alone (a sheen, and a creep towards the next known point), which the compositor carries
+on while the page's own thread is busy; it never goes back, and after 20 s without a step it offers *Try again* and *Lower
+graphics* (after 20 s in all it says it is still working). Two users:
+
+- **The loading screen** (`#pLoad`): modules as they arrive (`modulepreload`), the engine, the aircraft, the first look.
+- **The cover before a flight** (`#veil`, `ui/loading.js`): pressing Fly, *Back to last airstrip*, *Fly* on the change-place
+  card or a challenge puts it up in the next frame (`press()`), over everything, and only two frames later does the flight's
+  work begin. It has the place's name, sign and a line, and opens when the island's ground and trees are there, the scenery
+  and the animals near by are in and no shader is on its way; the aircraft stands meanwhile. A big island is waited for
+  however one comes to it (`spawnOn`), other places when the player starts a flight (`arm()`). It always opens: after 8 s
+  with nothing on the way (a file failed for good), at the latest after 20 to 45 s, or by *Fly anyway*.
+
+Both wear one look (`.cover` in `index.html`): a full-screen picture that drifts closer, the place's name, a wide bar
+with a small aircraft at the head of what is done, the step and the per cent, and a line of help changing every 4 s; all of what moves
+is CSS, so it goes on while the page's thread is busy. The pictures are stills from the game, `assets/loading/<island>.webp`
+(1920 wide, about 220 kB) and `first.webp` (1280 wide, about 55 kB, in the page's first load): scenes of `tests/shots.js`, made anew
+with `node tests/covers.js <work folder> [island ...]`. They are fetched when the menu stands; until one is in, the cover
+is plain blue.
+
+While the cover stands the view is not seen, so even what has been drawn waits for a new shader from the driver's thread
+(`PIPES.covered`, `render/engine.js`): asked for the other way it holds everything that goes to the card, the bar too.
+
 ## Challenges
 
 `data/challenges.js` holds the three courses as plain data, each place in its island's own frame. `challenges.js` has the
@@ -252,8 +280,8 @@ rules, pure, fed one sample per physics step (`resolve()` puts a course where it
 `run.js` flies one: `progress.js` `practice(true)` swaps the live save for a copy and makes `persist()` a no-op, so nothing
 reaches the slot however the challenge is left; from the pause menu it also snapshots the flight (`st`, weather, clock,
 frame, track) and puts it back. `tick.js` calls `challengeStep` after each step and skips discovery, arrival and messages;
-`game.js` sends a crash to the challenge's card. `main.js` `groundWait` holds the start until the island and everything
-round it is drawn (`EL.want` in `world/epicland.js` makes the island ready from the list). `render/course.js` draws the line,
+`game.js` sends a crash to the challenge's card. The cover before a flight ("Loading" below) holds the start until the island
+and everything round it is drawn (`EL.want` in `world/epicland.js` makes the island ready from the list). `render/course.js` draws the line,
 gates and floats (a draw or two each), `ui/challenges.js` the cards (`#pChal`) and the line in flight.
 
 The scoreboard (`board.js`) is a record of its own, `skyrunner-v2-board` `{ version, name, told, entries }`, apart from the
@@ -477,6 +505,8 @@ says when a map is due. `render/shapes.js` draws the leaf batches' depth first a
 stone over the ground's own material, near, far and solid rock alike. `render/fire.js` is lava (a material for a lake's or river's mesh), the smoke and the glowing seam, and
 `world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/ice.js` draws floes, the broken front
 and the aurora. `world/needles.js` has one shape for the standing rocks, for the mesh and for `epicSolid`. `world/islemodels.js` makes the small models the pack lacks.
+What stands or runs in a lake or river says so to its shader in `aWater.z` (`world/watershape.js`): 0 water, 1 to 2 a hot pool (middle to rim),
+3 to 4 a warm stream (middle to banks), under 0 tar, and for lava how far across or out it is.
 
 **A cave** (`world/cave.js` is the hollow): `cavegen.js` meshes the rock and the floor in the workers, with the daylight at every corner; `caveview.js` draws them, and on the floor a view of its own
 (river, woods, glow, life). `epic.js setRoof`, called before each physics step, says whether the aircraft is under the roof: then `epicH` and `epicWater` answer with the cave's floor for everybody. The walls are
@@ -545,6 +575,8 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
+
+**Winterhark's penguins** (`life/colony.js`) are some 700 agents of the same shape as the herds' animals, so `life/creatures.js` draws them by level of detail in a few instanced draws. `life/iceview.js` makes the view beside the island's own (in `world/epicland.js`), looks the ground up a few hundred places a frame before it is wanted, lays stained snow where they stand, and tells the orcas (`lureSea`) where they went in. The orcas are two kinds of the open sea with a home of their own that has a `patrol`; such a pod takes no notice of the strips' landing water.
 
 **The dolphins and the whales** live in the open sea, not on an island. They are drawn by `life/creatures.js` like the others; the rest is their own:
 
@@ -621,6 +653,12 @@ filtered noise, as loud as the nearest is near. To the flight model a lake is fl
 freshLevel`): floats ride it as a calm sea, and wheels wade in it as in the sea ("Wheels in water"). Wakes, the floats' lines and rings (`seaTrail`,
 `seaRing`) are drawn by the lakes' material too (`stirred` in `render/sea.js`). The generated world's rivers and lakes (`world/drainage.js`) are still
 not drawn; they could use this material once the streamed tiles cut their beds.
+
+A lake may be a winding water instead of a ring (`path`: [x, z, half width]; `world/epic.js lakesOf`, `lakeOut`, and its own mesh in
+`world/watershape.js`); lagoons of one level join. **The mirror of salt** (`render/saltmirror.js`, VIEW `mirror`) is a sheet of its own over
+Skyglass: the sky, the cloud field and the relief map (`landMirror`) worked into a strip as the camera's image under the water sees them, a slice a
+frame, which the sheet reads once; and images of the aeroplane, the towers and the flamingos (their own
+meshes, each vertex laid on the water where its image is seen). A sand sea's great dunes are the relief op `erg` (crest lines, `ergRidges`).
 
 ## Wheels in water
 

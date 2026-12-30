@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, clamp, diffuseColor, dot, float, floor, fract, int, length, max, min, mix, normalize, smoothstep, specularColor, specularColorBlended, specularF90, step, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform, uniformArray } from "../render/uniforms.js";
 import { scene } from "../render/graphics.js";
 import { shaped, together } from "../render/shapes.js";
 import { SHADOWS, lightU, throughLeaf } from "../render/sky.js";
 import { BLOOM, PLANTS, TIERS } from "../data/scenery.js";
-import { conform, kit, leafGlow } from "./envkit.js";
+import { blossomAt, brightness, conform, kit, leafGlow } from "./envkit.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { assetUrl, getAsset } from "../assets.js";
 import { LOOK_NEW } from "../render/surfaces.js";
@@ -107,7 +107,7 @@ const plantGain = (p, k) => lookGain(PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp
 export async function impostorWork(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
     const big = full("trees"), W = big ? 512 : 256, H = big ? 256 : 128, urls = await Promise.all(names.map(p => assetUrl("env.imp." + p + suffix)));
     if (urls.some(u => !u)) return null;
-    try { return { ...await pix({ what: "far", urls, gains: gain ? names.map(p => gainOf(p, gain) || [1, 1, 1]) : null, W, H, levels: ENGINE.layerMips }), W, H, gain, n: names.length }; }
+    try { return { ...await pix({ what: "far", urls, gains: gain ? names.map(p => gainOf(p, gain) || [1, 1, 1]) : null, W, H, levels: ENGINE.layerMips, stems: names.map(p => /palm/.test(p)) }), W, H, gain, n: names.length }; }
     catch (e) { console.warn(`scenery: a far tree's picture is missing (${e.message})`); return null; }
 }
 // both of a set: the colours, and the normals where the tier draws them and all are there
@@ -238,10 +238,19 @@ export function impostorMaterial(arr, nArr, U) {
     const look = pick(arr, false);
     // the pictures are the plants' plain colour: lit like the trees (the gain brings each to its model's mean colour)
     // (the leaves are what is greener than it is red, or a flame tree's red: they and the wood each have the tree's own
-    // colour. One in flower, its leaves many times as bright: only what is surely a leaf, not the moss on its bark)
+    // colour. One in flower, its blossom in clumps as its model has them (envkit.js blossomAt): only on what is surely a
+    // leaf, not the moss on its bark)
     const vL = U.own ? varying(attribute("aL", "vec4")) : null, gr = look.g.div(max(look.r, 0.001)), petals = vL ? step(3, vL.x) : 0;
-    const leafy = vL ? max(smoothstep(mix(1.1, 1.3, petals), mix(1.35, 1.55, petals), gr), smoothstep(0.5, 0.62, gr).oneMinus()) : null;
-    m.colorNode = vec4(look.rgb.mul(uGain).mul(vL ? mix(vec3(vL.w), vL.xyz, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
+    const leafy = vL ? max(smoothstep(mix(1.1, 1.15, petals), mix(1.35, 1.4, petals), gr), smoothstep(0.5, 0.62, gr).oneMinus()) : null;
+    const lit = look.rgb.mul(uGain);
+    let own = vL ? vL.xyz : null;
+    if (vL) {
+        // (the blossom's clumps by the place on the card and the tree's own number; red over 3 in vL: in flower)
+        const q = vec3(vUv.x.mul(7).add(varying(aQ.z).mul(37)), vUv.y.mul(6), vUv.x.mul(4).sub(vUv.y.mul(3)));
+        const flower = blossomAt(q, fract(floor(q.x.mul(2.3)).mul(0.371).add(floor(q.y.mul(2.3)).mul(0.557))), BLOOM.farCover);
+        own = mix(vL.xyz, mix(vec3(1), vL.xyz.mul(brightness(lit)).div(max(lit, vec3(0.001))), flower).mul(BLOOM.farDim), petals);
+    }
+    m.colorNode = vec4(lit.mul(vL ? mix(vec3(vL.w), own, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
     // (in the shadow of the hills it doesn't)
     const sunny = inLandLight(m, C, false, true);

@@ -18,10 +18,13 @@ const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
 const { namesTest } = require("./names.test.js");
 const { reefTest } = require("./reef.test.js");
+const { flyfishTest } = require("./flyfish.test.js");
 const { solidsTest } = require("./solids.test.js");
 const { wildlifeTest } = require("./wildlife.test.js");
+const { iceLifeTest } = require("./icelife.test.js");
 const { challengesTest } = require("./challenges.test.js");
 const { recordsTest } = require("./records.test.js");
+const { loadingTest } = require("./loading.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -1360,7 +1363,9 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 for (let t = -60; t <= 60; t += 5) for (const c of [-8, 0, 8]) for (const v of [-8, 0, 8]) { const x = f.at[0] + nx * t - nz * c, z = f.at[1] + nz * t + nx * c; if (C.ground(x, z) > y + v || E.epicSolid(isle, X + x, y + v, Z + z) < 0) { bad.push(`the gate ${f.id} is blocked ${t} m along`); t = 1e9; break; } }
             }
             for (const r of C.rivers) for (let i = 0; i < r.P.n; i++) { const [x, z, lv] = r.P.a.subarray(i * 5, i * 5 + 3); wet++; if (C.ground(x, z) > lv - 0.2) bad.push(`the river ${r.id} runs dry at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
-            for (const l of C.lakes) for (let b = 0; b < 360; b += 10) { const r = l.T[b * 2] + (l.hot ? 1 : l.soft ? 3 : 12), x = l.x + Math.sin(b * RAD) * r, z = l.z - Math.cos(b * RAD) * r; wet++; if (l.rings && C.rivers.some(q => Math.hypot(q.path[0][0] - x, q.path[0][1] - z) < 60)) continue; if (C.ground(x, z) < l.level - 0.1 && C.water(x, z) === null) bad.push(`the lake ${l.id} leaks at ${b}°`); if (C.ground(l.x, l.z) > l.level) bad.push(`the lake ${l.id} is dry`); }
+            // (a winding water: just outside its shore all along it, held; and its line wet)
+            for (const l of C.lakes) if (l.P) for (let i = 0; i < l.P.n; i++) { const [x, z] = l.P.a.subarray(i * 5, i * 5 + 2); wet++; if (C.water(x, z) === null || C.ground(x, z) > l.level - 0.3) bad.push(`the lake ${l.id} is dry at ${x.toFixed(0)}, ${z.toFixed(0)}`); for (let a = 0; a < 360; a += 30) for (let r = 10; r < 900; r += 10) { const u = x + Math.sin(a * RAD) * r, v = z - Math.cos(a * RAD) * r; if (C.water(u, v) === null) { if (C.ground(u, v) < l.level - 0.1) bad.push(`the lake ${l.id} leaks at ${u.toFixed(0)}, ${v.toFixed(0)}`); break; } } }
+            for (const l of C.lakes) if (!l.P) for (let b = 0; b < 360; b += 10) { const r = l.T[b * 2] + (l.hot ? 1 : l.soft ? 3 : 12), x = l.x + Math.sin(b * RAD) * r, z = l.z - Math.cos(b * RAD) * r; wet++; if (l.rings && C.rivers.some(q => Math.hypot(q.path[0][0] - x, q.path[0][1] - z) < 60)) continue; if (C.ground(x, z) < l.level - 0.1 && C.water(x, z) === null) bad.push(`the lake ${l.id} leaks at ${b}°`); if (C.ground(l.x, l.z) > l.level) bad.push(`the lake ${l.id} is dry`); }
         }
         check("the authored islands hold together: strips level with a clear way in, gates open, water in its bed", !bad.length, bad.length ? [...new Set(bad)].slice(0, 6).join("; ") : `${strips} strips, ${gates} gates, ${wet} points along the water`);
         // Lanternwell's cave: down the well, along the hall and out by the sea gate with room on every side; the ground asked for is the cave's floor while
@@ -1577,6 +1582,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     await seaLifeTest(check);
     await namesTest(check);
     await reefTest(check);
+    await flyfishTest(check);
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {
@@ -4370,7 +4376,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 return !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend;
             });
             // (what the menu waits for: over an ordinary line it took 17 s among all the scenery)
-            { const other = order.findIndex(q => /^ask (?!manifest|aircraft\/runner)/.test(q)), got = order.indexOf("got aircraft/runner.glb"); check("the aircraft comes before the scenery, and the menu with it", got >= 0 && other > got, `${order.slice(0, Math.max(6, other + 1)).join(", ").slice(0, 400)}`); }
+            // (loading/first.webp is the loading screen's own picture, asked for by the page itself: not the scenery)
+            { const other = order.findIndex(q => /^ask (?!manifest|aircraft\/runner|loading\/first)/.test(q)), got = order.indexOf("got aircraft/runner.glb"); check("the aircraft comes before the scenery, and the menu with it", got >= 0 && other > got, `${order.slice(0, Math.max(6, other + 1)).join(", ").slice(0, 400)}`); }
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
@@ -4475,6 +4482,10 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // Veilcrown's herds and flocks, in Node: tests/wildlife.test.js
     await wildlifeTest(check);
     }
+    if (section("icelife")) {
+    // Winterhark's penguins and orcas, in Node: tests/icelife.test.js
+    await iceLifeTest(check);
+    }
 
     if (section("challenges")) {
     // the challenges and the scoreboard: tests/challenges.test.js
@@ -4484,6 +4495,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("records")) {
     // the records that count by themselves: tests/records.test.js
     await recordsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
+    }
+
+    if (section("loading")) {
+    // the loading screen and the cover before a flight: tests/loading.test.js
+    await loadingTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame, via === "installed Chrome");
     }
 
     if (section("free")) {

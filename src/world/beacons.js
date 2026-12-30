@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { landH, rwElevAt } from "./islands.js";
 import { SURF } from "./jobs.js";
-import { lightSprites, lin, scene } from "../render/graphics.js";
-import { srgbOut } from "../render/sky.js";
-import { attribute, float, fract, length, max, mix, modelViewMatrix, positionView, screenDPR, select, smoothstep, step, uv, vec3, vec4 } from "three/tsl";
+import { lightSprites, scene } from "../render/graphics.js";
+import { asLight, srgbOut } from "../render/sky.js";
+import { attribute, exp, float, fract, length, materialOpacity, max, mix, modelViewMatrix, positionView, screenDPR, select, smoothstep, step, uv, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 
 // ---------- finding the next airstrip and its direction from far away ----------
@@ -37,13 +37,31 @@ export function landingSense(t, fx, fz) {
 // the runway number painted at the end you land on: your heading on final, in tens of degrees
 export const rwyNum = (t, s) => String(Math.round(((Math.atan2(t.rw.dx * s, -t.rw.dz * s) * 180 / Math.PI + 360) % 360) / 10) || 36).padStart(2, "0");
 export let appr = { n: -1, s: 1 };
-// (both sides in one draw: a plain colour looks the same whichever side is blended first)
-// two gold beams, a bright one over the end to land on and a pale one over the far end: line them up and you are on the runway's line
-const beamGeo = new THREE.CylinderGeometry(1, 1, 1600, 16, 1, true);
-export const beams = [["#ffb31a", 10, 0.42], ["#fff1c4", 5, 0.3]].map(([c, r, o]) => {
-    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: lin(c), transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false, forceSinglePass: true }));
-    m.scale.set(r, 1, r); m.userData.o = o; scene.add(m); return m;
+// two soft shafts of light, a gold one over the end to land on and a pale one over the far end: line them up and you are on
+// the runway's line. They are for finding a strip from afar, so they are thin at any distance (a few pixels wide), fade
+// away above and at their sides, and are gone before one comes near: from some 1.6 km they give way to the lights on the
+// ground (below), which show the way from there
+const beamGeo = new THREE.PlaneGeometry(2, 1600);
+// each: its colour (linear light), its width against the distance from it, its narrowest and widest half width (m)
+export const beams = [[[2.4, 1.15, 0.12], 0.0034, 7, 90, 0.7], [[1.7, 1.45, 1.0], 0.0022, 5, 60, 0.45]].map(([c, per, least, most, peak]) => {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true });
+    const across = uv().x.sub(0.5).mul(2), soft = exp(across.mul(across).mul(-4)).sub(Math.exp(-4));
+    m.colorNode = vec3(...c);
+    m.opacityNode = materialOpacity.mul(soft).mul(smoothstep(0.3, 1, uv().y).oneMinus());
+    const beam = new THREE.Mesh(beamGeo, asLight(m));
+    beam.userData = { per, least, most, peak }; scene.add(beam); return beam;
 });
+export const BEAM_NEAR = [600, 1700];   // m from the eye: nothing of a beam nearer than the first, all of it beyond the second
+// every frame: over the two ends of the strip, turned to the eye, as wide as its distance asks
+export function placeBeams(eye, ends, show) {
+    beams.forEach((b, i) => {
+        const [x, z] = ends[i], dx = eye.x - x, dz = eye.z - z, d = Math.hypot(dx, dz), U = b.userData;
+        const k = Math.min(1, Math.max(0, (d - BEAM_NEAR[0]) / (BEAM_NEAR[1] - BEAM_NEAR[0])));
+        b.material.opacity = U.peak * k * k * (3 - 2 * k);
+        b.visible = show && k > 0;
+        b.position.set(x, 700, z); b.rotation.y = Math.atan2(dx, dz); b.scale.x = Math.min(U.most, Math.max(U.least, d * U.per));
+    });
+}
 // lead-in lights: bars of gold lights along the extended centre line, with a white flash running towards the runway
 // every second, plus the runway's edge, threshold and end lights; all kept a few pixels wide however far away
 export const guideMat = (() => {

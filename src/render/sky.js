@@ -212,10 +212,9 @@ const hash3 = p => fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))).mul(43758.54
 // and below the horizon the light that comes back off the ground and the sea (uBounce)
 const uBounce = uniform(new THREE.Color(0.2, 0.2, 0.17)), uNeutral = uniform(DL.neutral);
 export const skyBounce = uBounce.value;
-function skyMaterial(env) {
-    const colorNode = Fn(() => {
-    const d = normalize(positionLocal), c = skyColor(d).toVar();
-    const s = dot(d, U.uSun);
+// the high cirrus laid over the sky's colour c in direction d: the dome's, and what a mirror shows of it (render/saltmirror.js)
+export const cirrusOver = Fn(([d, sky]) => {
+    const c = sky.toVar(), s = dot(d, U.uSun);
     // cirrus, lit by the sun (brighter looking towards it) and the sky's own light from below
     If(U.uCirrus.greaterThan(0.001).and(d.y.greaterThan(0.005)), () => {
         const p = d.xz.div(d.y.add(0.07)).mul(0.22).add(U.uCirrusOff).toVar();
@@ -230,6 +229,13 @@ function skyMaterial(env) {
         const lit = mix(U.uCirrusShade, U.uCirrusLit, smoothstep(0.35, 0.85, n2)).add(U.uCirrusLit.mul(pow(max(s, 0), 12).mul(0.8)));
         c.assign(mix(c, lit, k));
     });
+    return c;
+});
+function skyMaterial(env) {
+    const colorNode = Fn(() => {
+    const d = normalize(positionLocal), c = skyColor(d).toVar();
+    const s = dot(d, U.uSun);
+    c.assign(cirrusOver(d, c));
     if (env) {
         // (the eye takes most of the sky's blue out of the shade, as it does indoors by a lamp: so do we)
         const g = mix(c, uBounce, smoothstep(0.02, -0.06, d.y));

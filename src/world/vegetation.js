@@ -89,7 +89,7 @@ export function drawnH(is, x, z) {
 export function buildLand(is) {
     // a strip on an authored island: its ground and forest are drawn by world/epicland.js
     // (nothing at all marks one that nobody made)
-    if (is.epic) { const grp = new THREE.Group(); if (!is.unmarked) grp.add(buildRunway(is, { groundColour: (VIEW[is.epic.key] || {}).strip || [86, 108, 58], sister: false, models: is.sub ? ["windsock"] : ["windsock", "fuel_tank"], lights: !is.sub })); scene.add(grp); is.mesh = grp; SHORE.dirty = true; return; }
+    if (is.epic) { const grp = new THREE.Group(); if (!is.unmarked) grp.add(buildRunway(is, { groundColour: (VIEW[is.epic.key] || {}).strip || [86, 108, 58], stripLook: (VIEW[is.epic.key] || {}).stripLook, stripEdge: (VIEW[is.epic.key] || {}).stripEdge, sister: false, models: is.sub ? ["windsock"] : ["windsock", "fuel_tank"], lights: !is.sub })); scene.add(grp); is.mesh = grp; SHORE.dirty = true; return; }
     const hq = full(), size = is.R * 2.7, seg = Math.min(hq ? 200 : 140, Math.round(size / (hq ? 8.5 : 12)));
     const g = new THREE.PlaneGeometry(size, size, seg, seg);
     g.rotateX(-Math.PI / 2);
