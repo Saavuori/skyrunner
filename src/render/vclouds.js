@@ -112,7 +112,15 @@ class CloudsNode extends THREE.Node {
         // t: how far P is along the ray, for how fine the erosion may be (a pixel there must not hold several of its
         // cells, or the edges turn to grain: the fine noise fades into a coarser one, then into none, with distance)
         const density = (P, cheap, t = null) => {
-            const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5)), q = P.sub(cfU.uWind);
+            const q = P.sub(cfU.uWind);
+            // the lobes: a Worley noise of cells about a hundred metres across, which swells the heap where a cell is
+            // and pinches it between them, up its sides and over its top (else the cover map's smooth domes show)
+            const qd = q.mul(vec3(1, 1.4, 1)), fb = e => e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
+            const wl = texture3D(noise, qd.div(VC.detail * 4)), lobe = fb(wl);
+            // (the map is one picture seen from above: read straight down, everything in it stood upright, and its walls
+            // showed against the sun as thin upright scratches. So a column leans with the wind's shear, and is read a
+            // little aside by a noise that changes with the height)
+            const m = texture(cloudMap, P.xz.add(shear(P.y)).add(wl.gb.sub(0.35).mul(160)).sub(cfU.uAt).div(cfU.uSize).add(0.5));
             // the cloud's top here: the cover map's dome, raised into towers and lowered between them by a slow noise
             // (so the tops are heaped, never a plateau)
             const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
