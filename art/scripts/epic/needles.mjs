@@ -113,7 +113,7 @@ for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (HIGH[o.kin
 // a ring of tall slender blades round the court and the garden, open where their lane comes in and goes out
 for (const [x, z, r] of [COURT, GARDEN]) for (let k = 0; k < 22; k++) { const a = k / 22 * 360; if (Math.abs(Math.cos(a * RAD)) > 0.86) continue; put("spire", x + Math.cos(a * RAD) * (r + 16), z + Math.sin(a * RAD) * (r + 16), 360 * rnd(960, k, 0), 0.85 + 0.55 * rnd(960, k, 1)); }
 // needles' eyes across the wide lanes: two blades that lean together over one's head
-for (const [i, u, s] of [[9, -380, 1.25], [5, -600, 1.3], [3, 520, 1.2]]) { const z = mid(i, u); clearAt(u, z, 30 * s); put("eye", u, z, 90 - slope(i, u), s); }
+for (const [i, u, s] of [[9, -380, 1.25], [5, -600, 1.3], [4, 660, 1.6]]) { const z = mid(i, u); clearAt(u, z, 30 * s); put("eye", u, z, 90 - slope(i, u), s); }
 // and the one tooth the comb is known by, three times the others' height
 { const x = -170, z = vOf(8, -170); clearAt(x, z, 44); put("spire", x, z, 40, 3.3); }
 
