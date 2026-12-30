@@ -55,8 +55,9 @@ export class Peer {
         const A = a.here, B = b.here;
         if (!A || !B) return false;
         const P = this.pos, V = this.v, Q = this.q, last = S[S.length - 1];
-        // fading: a while after the last word of it (longer for the far ones, told seldom), unless it stands put away
-        const parked = (last.flags & F.hidden) && (last.flags & F.ground), quiet = (T - last.t) / 1000, hold = last.full ? 1.5 : 5;
+        // fading: a while after the last word of it (longer for the far ones, told seldom, and for one parked, which tells
+        // only once a second), unless it stands put away
+        const parked = (last.flags & F.hidden) && (last.flags & F.ground), quiet = (T - last.t) / 1000, hold = last.full && !(last.flags & F.parked) ? 1.5 : 5;
         this.alpha = parked ? 1 : Math.max(0, Math.min(1, 1 - (quiet - hold) / 1.5));
         if (this.alpha <= 0) return false;
         if (a !== b) {
