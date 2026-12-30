@@ -38,6 +38,10 @@ function wave(x, z) {
     let L = OPEN; if (groundAt(x, z) > -20) { const k = Math.floor(x / 16) + ":" + Math.floor(z / 16); L = near.get(k); if (!L) near.set(k, L = localSea(SEAS, groundAt, x, z, {})); }
     return seaAt(SEAS, L, x, z, T, _o).h;
 }
+// the water's height at (x, z) of the frame the game is in (for what else swims: src/life/iceview.js)
+export const seaHeight = (x, z) => wave(x, z);
+// something stirs at (x, z) of the frame: a pod on patrol near by goes to look (the orcas and the penguins)
+export function lureSea(x, z) { const V = SEALIFE.V, W = SEALIFE.W; if (V && W) W.lure(x - V.isle.X, z - V.isle.Z); }
 // ----- the boats at anchor within reach of the animals near (they are the home islands') -----
 const boats = (x, z) => !atHome() ? [] : SC.boats.filter(b => Math.hypot(b.x - x, b.z - z) < 5000).map(b => { const [half, wide] = SEA_LIFE.boats[b.item.model] || [14, 2]; return { x: b.x, z: b.z, hd: b.yaw, half, wide }; });
 const lane = (x, z) => { for (const is of land) if (is.rw && inLane(is.rw, x, z)) return true; for (const q of genRw) { const rw = q.rw || q; if (rw.dx !== undefined && inLane(rw, x, z)) return true; } return false; };
@@ -46,14 +50,14 @@ function open() {
     const isle = { key: "sea", X: 0, Z: 0, D: { herds: [1], R: 1e7, seed: 1 } }, V = { isle, group, U: null, dead: false, near: 0 };
     const C = { ground: (x, z) => bottom(x + isle.X, z + isle.Z), wave: (x, z) => wave(x + isle.X, z + isle.Z), lane: (x, z) => lane(x + isle.X, z + isle.Z), boats: (x, z) => boats(x + isle.X, z + isle.Z).map(b => ({ ...b, x: b.x - isle.X, z: b.z - isle.Z })), homes: (x, z) => homesNear(frame, x + isle.X, z + isle.Z, 5600).map(h => ({ ...h, x: h.x - isle.X, z: h.z - isle.Z })) };
     V.make = art => makePods(art, C, { max: seaTier() });
-    V.wants = id => { const W = V.creatures.W; return W && W.groups.some(g => g.species === id); };
+    V.wants = id => { const W = V.creatures.W; return W && W.groups.some(g => g.species === id || g.k.ways.mate === id); };
     V.heard = (v, W, eye, events, dt) => { seaHeard(v, W, eye, events); wet(W, isle, eye, events, dt); };
     V.creatures = makeCreatures(V); return V;
 }
 function close() { const V = SEALIFE.V; if (!V) return; V.dead = true; dropCreatures(V); V.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); scene.remove(V.group); SEALIFE.V = null; dropSpray(); JETS.length = 0; }
 
 // ---------- breath, splashes, rings ----------
-const JETS = [], HOLE = { dolphin: 0.87, humpback: 3.3, bluewhale: 5.8 }, _p = {};
+const JETS = [], HOLE = { dolphin: 0.87, orca: 4.6, orcacow: 4.1, humpback: 3.3, bluewhale: 5.8 }, _p = {};
 // a place on the animal: `on` metres ahead of its middle, on its line
 // (a body that stands up out of the water reaches less far along it)
 function spot(a, W, on, out) {
@@ -100,6 +104,12 @@ function wet(W, isle, eye, events, dt) {
             continue;
         }
         // the breath stands as high as `h`: the air stops it within a few tenths of a second, and it hangs and drifts
+        // (an orca's is a quick burst of fine mist, thin, and gone in two or three seconds on the wind)
+        if (a.k.ways.fine) {
+            spot(a, W, HOLE[a.id], _p); const v = j.h * 2.3 * (1 - 0.7 * Math.min(1, j.t / j.T));
+            puff(n, _p.x + X, Math.max(_p.y + a.k.height_m * 0.42 * a.size, a.sea + 0.05), _p.z + Z, { v: [wind[0] * 0.8, v, wind[1] * 0.8], out: v * 0.12, wide: 0.02 * j.h, size: 0.025 * j.h + 0.05, grow: 0.14 * j.h, life: j.secs, hold: 2.1, fall: 1.1, thick: 0.19, wind, sea: a.sea });
+            continue;
+        }
         spot(a, W, HOLE[a.id], _p); const w = a.k.whale, hold = w ? 2.1 : 4, y = Math.max(_p.y + a.k.height_m * 0.42 * a.size, a.sea + 0.05), tall = a.id === "bluewhale", go = Math.min(1, j.t / j.T), g = 1 - 0.85 * (tall ? go : Math.pow(go, 1.7)), v = j.h * hold * 1.15 * g, up = g * g;
         // (narrow at the blowhole, wide and ragged above; a blue whale's stands as a column; the wind takes it)
         puff(n, _p.x + X, y, _p.z + Z, { v: [Math.sin(a.hd) * a.v * 0.5, v, Math.cos(a.hd) * a.v * 0.5], out: v * (tall ? 0.02 + 0.07 * up : 0.03 + 0.2 * up), wide: 0.03 * j.h, size: 0.05 * j.h + 0.05, grow: (0.13 + (tall ? 0.05 : 0.21) * up) * j.h, life: tall ? 5 : w ? 3 : j.secs, hold, fall: w ? 0.9 : 1.2, thick: w ? 0.4 : 0.3, wind, sea: a.sea });
@@ -126,5 +136,7 @@ export function shiftSeaLife(A, F, turn) {
     const V = SEALIFE.V; if (!V) return; const I = V.isle, X = I.X, Z = I.Z, m = mapPoint(A, F, X, Z); I.X = Math.round(m.x); I.Z = Math.round(m.z);
     if (SEALIFE.W) SEALIFE.W.move((x, z) => { const p = mapPoint(A, F, x + X, z + Z); return { x: p.x - I.X, z: p.z - I.Z }; }, turn);
 }
+// the sea's bottom and its surface at (x, z), for what else lives in it (flyfishview.js)
+export { bottom as seaBottom, wave as seaWave };
 // the animal met at (x, y, z) of the frame, within r metres (tick.js)
 export function seaLifeAt(x, y, z, r) { const V = SEALIFE.V, W = SEALIFE.W; const a = V && W && W.groups.length ? W.hit(x - V.isle.X, y, z - V.isle.Z, r) : null; return a ? { a, k: a.k, wx: a.x + V.isle.X, wz: a.z + V.isle.Z } : null; }

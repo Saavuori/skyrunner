@@ -86,6 +86,7 @@ import * as sights from "./world/sights.js";
 import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
 import { LIFE, pointOf } from "./life/creatures.js";
 import { SEALIFE, openSeaFrame, shiftSeaLife } from "./life/opensea.js";
+import { flyfishFrame, shiftFlyfish } from "./life/flyfishview.js";
 import * as CREATURES from "./data/creatures.js";
 import { nearbyFrame, views as nearbyViews } from "./life/nearby.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
@@ -155,6 +156,7 @@ export function reanchor(F) {
     syncSea(wind, wx.kind, wx.gust); seaAfter(st.pos.x, st.pos.z); shiftSeaFx(mp);
     setFrame(F);
     shiftSeaLife(A, F, turn);
+    shiftFlyfish((x, z) => mapPoint(A, F, x, z), turn);
     SHORE.dirty = true;
 }
 // is a built (authored) island within km of home-frame point (x, z)?
@@ -411,6 +413,7 @@ function frame0(now) {
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
+    flyfishFrame(camera.position, state === "paused" ? 0 : dt);
     nearbyFrame(camera.position, state === "paused" ? 0 : dt);
     // (not of those only made ready from afar)
     { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }

@@ -330,6 +330,8 @@ function helpers() {
             // (the great animals' files, where some live here: src/life/creatures.js)
             const V = key === "home" ? s.nearby.get("isle 0") : s.epic.EL.views.get(key), L = V && V.creatures;
             for (let i = 0; i < 600 && L && (L.state === "asked" || (L.state === "on" && [...L.kinds.values()].some(k => !k.kit))); i++) { step(); await new Promise(r => setTimeout(r, 25)); }
+            const I = V && V.iceLife && V.iceLife.creatures;
+            for (let i = 0; i < 600 && I && (I.state === "far" && V.near < 2500 || I.state === "asked" || (I.state === "on" && [...I.kinds.values()].some(k => !k.kit))); i++) { step(); await new Promise(r => setTimeout(r, 25)); }
             for (let i = 0; i < 40 + secs * 60; i++) { step(); if (i % 4 === 0) await new Promise(r => setTimeout(r, 5)); }
             this.quiet(); this.step = step;
         },
@@ -551,13 +553,24 @@ const SCENES = [
     // the island screen at the start
     { name: "01-menu", run: () => { SH.frames(90); } },
     // on the home strip, engine running, about to roll
+    // Emberhorn's colonies and tortoises
+    // (a low pass along the beach, `secs` of it, the camera staying: the colony gallops into the surf)
+    { name: "313-ember-sealions-rush", run: async () => {
+        await SH.isle([-2253 - 45, 24, 2985 + 75], [-2253, 0, 3010], { key: "emberhorn", secs: 1 });
+        const s = __sky, st = s.st, E = s.epic.epicIsle("emberhorn");
+        for (let i = 0; i < 60 * 13; i++) { const t = i / 60; st.pos.set(E.X - 2560 + 34 * t * 0.83, 28, E.Z + 2750 + 34 * t * 0.56); st.vel.set(28, 0, 19); st.wheels = 0; st.parked = false; st.airT = 10; st.rpm = st.thr = 0.8; s.state = "fly"; SH.frames(1); if (i % 6 === 0) await new Promise(r => setTimeout(r, 3)); }
+        SH.quiet();
+    } },
+    { name: "310-ember-sealions-90m", run: () => SH.isle([-2253 - 70, 35, 2985 + 50], [-2253, 2, 2990], { key: "emberhorn", secs: 3 }) },
+    { name: "311-ember-shore-from-strip", run: () => SH.isle([-2600, 60, 2560], [-2000, 0, 3100], { key: "emberhorn", secs: 6 }) },
+    { name: "312-ember-tortoises-90m", run: () => SH.isle([-2401 - 60, 75, 2590 + 60], [-2401, 8, 2590], { key: "emberhorn", secs: 3 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
     { name: "303-veil-stags-60m", run: () => SH.herd("stag", -3535, 735, 60, 30, { from: -0.3 }) },
     { name: "304-veil-stags-150m", run: () => SH.herd("stag", -3535, 735, 150, 55) },
-    { name: "307-veil-giant-150m", run: () => SH.herd("stag", -3600, 1060, 100, 25, { from: 3.0 }) },
-    { name: "308-veil-giant-400m", run: () => SH.herd("stag", -3600, 1060, 400, 90, { from: -1.9 }) },
+    { name: "307-veil-giant-150m", run: () => SH.herd("stag", -3712, 1022, 150, 35, { from: 3.0 }) },
+    { name: "308-veil-giant-400m", run: () => SH.herd("stag", -3712, 1022, 400, 90, { from: 3.1 }) },
     { name: "306-veil-gorge-stags-90m", run: () => SH.herd("stag", -2640, 802, 90, 35, { from: 1.2 }) },
     { name: "305-veil-buffalo-150m", run: () => SH.herd("buffalo", 950, -120, 150, 55, { from: -2.2 }) },
     { name: "02-runway", run: () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair"); SH.fly(3, { ShiftLeft: true }); } },
@@ -1132,6 +1145,22 @@ const SCENES = [
     { name: "405-winterhark-fjord", run: () => SH.isle([-60, 60, -900], [-60, 40, -2000], { key: "winterhark", clock: 11 }) },
     { name: "406-winterhark-gate", run: () => SH.isle([140, 16, 780], [190, 16, 520], { key: "winterhark", clock: 11 }) },
     { name: "407-winterhark-night", run: () => SH.isle([0, 120, -600], [0, 900, -3500], { key: "winterhark", clock: 23 }) },
+    // Winterhark's penguins and orcas (--only=420-*): taking off past the colony, low by it as they pour in, calm from 60 and 150 m, and the pod
+    ...[["420-winterhark-climbout", [-162, 30, 1500], [-112, 2, 1290], -16, 2.5], ["421-winterhark-scatter", [-150, 30, 1430], [-70, 0, 1310], -16, 8], ["422-winterhark-colony", [-215, 60, 1440], [-90, 4, 1335], 0, 2],
+        ["423-winterhark-150m", [-240, 150, 1560], [-80, 0, 1100], 0, 2], ["424-winterhark-floe", [-150, 45, 880], [-40, 0, 750], 0, 2], ["427-winterhark-evening", [-150, 30, 1430], [-70, 0, 1310], -16, 8, 18.2]].map(([name, p, t, plane, secs, clock = 11]) => ({ name, run: a => SH.isle(a[0], a[1], { key: "winterhark", clock: a[4], plane: a[2], secs: a[3] }), arg: [p, t, plane, secs, clock] })),
+    // (the camera by the orcas, wherever they have got to; "leap": one of them in the air)
+    ...[["425-winterhark-orcas", 45, false], ["426-winterhark-orca-leap", 16, true]].map(([name, up, leap]) => ({ name, arg: [up, leap], run: async ([up, leap]) => {
+        const s = window.__sky; await SH.isle([-160, 60, 600], [0, 0, 0], { key: "winterhark", clock: 11, secs: 3 });
+        const E = s.epic.epicIsle("winterhark"), W = s.sealife.W, I = s.sealife.V.isle, g = W.groups.find(q => q.species === "orca"); if (!g) { console.log("sight no orcas: " + W.groups.map(q => q.species)); return; }
+        for (let i = 0; i < 300 && !g.all.some(a => a.phase === "up" && a.deep < 0.3); i++) SH.step();
+        const bull = g.all[0], lx = bull.x + I.X - E.X, lz = bull.z + I.Z - E.Z, d = up > 30 ? 80 : 42;
+        await SH.isle([lx - d, up, lz + d * 0.55], [lx, 0, lz], { key: "winterhark", clock: 11, hold: true, fov: 62 });
+        if (leap) { W.shot(bull, "breach"); for (let i = 0; i < Math.round(60 * 1.9); i++) SH.step(); }
+        console.log("sight orcas " + g.all.map(a => [Math.round(a.x + I.X - E.X), Math.round(a.z + I.Z - E.Z), +a.y.toFixed(1), a.phase]).join(" "));
+    } })),
+    // the flamingos (--only=43x): standing, going up as the aircraft comes, from high, at sunset, and by a Palesand lagoon
+    ...[["430-flamingos-stand", "skyglass", [-1700, 34, 1820], [-1470, 4, 2090], 0, 1, 11], ["431-flamingos-rise", "skyglass", [-1650, 40, 1870], [-1420, 14, 2120], -14, 7, 11], ["432-flamingos-150m", "skyglass", [-1900, 150, 1500], [-1300, 4, 2150], -14, 9, 11],
+        ["433-flamingos-evening", "skyglass", [-1650, 35, 1870], [-1420, 12, 2120], -14, 7, 17.9], ["434-flamingos-lagoon", "palesand", [-300, 60, 330], [-20, 8, 490], -14, 6, 11]].map(([name, key, p, t, plane, secs, clock]) => ({ name, arg: [key, p, t, plane, secs, clock], run: a => SH.isle(a[1], a[2], { key: a[0], clock: a[5], plane: a[3], secs: a[4] }) })),
     { name: "408-hacklestone-lane", run: () => SH.isle([-640, 188, 302], [-330, 182, 300], { key: "hacklestone", clock: 13 }) },
     { name: "409-hacklestone-west", run: () => SH.isle([-1500, 40, -330], [-900, 60, -240], { key: "hacklestone", clock: 17 }) },
     { name: "410-skyglass-mirror", run: () => SH.isle([600, 16, 300], [-820, 34, 540], { key: "skyglass", clock: 17.2 }) },
@@ -1212,7 +1241,7 @@ const SCENES = [
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await page.addInitScript(m => { window.__skyMode = m; }, mode);
     page.on("pageerror", e => errors.push(e.message));
-    page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); else if (m.text().startsWith("sight ")) console.log(m.text()); });
+    page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); else if (m.text().startsWith("sight ") || m.type() === "warning" && m.text().startsWith("creatures")) console.log(m.text()); });
     // --gfx=low, medium, high or ultra: that tier from the start (Low fetches its own, smaller files); High without it, never Auto
     const GFX = (args.find(a => a.startsWith("--gfx=")) || "--gfx=high").slice(6);
     await page.addInitScript(g => localStorage.setItem("skyrunner-v2", JSON.stringify({ version: 13, slot: 0, gfx: g })), GFX);
