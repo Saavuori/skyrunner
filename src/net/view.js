@@ -176,12 +176,22 @@ function pose(m, p) {
 
 // ---- names ----
 const labels = [];
+// whether the ground stands between the eye and a player (their name is then not written over the hill that hides
+// them): the line looked along against the ground's height, a step every 40 m or so
+function hidden(p) {
+    const e = camera.position, dx = p.pos[0] - e.x, dy = p.pos[1] + 2 - e.y, dz = p.pos[2] - e.z, n = Math.min(48, Math.ceil(p.view / 40));
+    for (let i = 1; i < n; i++) { const t = i / n; if (groundAt(e.x + dx * t, e.z + dz * t) > e.y + dy * t) return true; }
+    return false;
+}
+let turn = 0;   // (one name a frame is looked at, in turn)
+const named = [];
 function label(i, p, x, y) {
     let l = labels[i];
     if (!l) { l = labels[i] = { el: document.createElement("div"), text: "" }; tags.appendChild(l.el); }
     const text = `${nameText(p.name)} · ${p.dist < 1000 ? Math.round(p.dist / 10) * 10 + " m" : (p.dist / 1000).toFixed(1) + " km"}`;
     if (text !== l.text) l.el.textContent = l.text = text;
     l.el.hidden = false;
+    l.el.style.opacity = p.behind ? 0 : 1;
     l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
 }
 
@@ -276,14 +286,19 @@ export function viewFrame(peers, T, me, tt, show) {
 
     // names, over the near ones in view
     let n = 0;
+    named.length = 0;
     if (show) {
         const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
         for (const p of here) {
             if (n >= FAR.tags || p.dist > FAR.tag) continue;
             _v.set(p.pos[0], p.pos[1] + 2.6 - dropAt(p.view), p.pos[2]).project(camera);
             if (_v.z > 1 || Math.abs(_v.x) > 0.98 || Math.abs(_v.y) > 0.98) continue;
+            named.push(p);
+            // (a name just come into view is looked at at once, not written over a hill until its turn)
+            if (p.behind === undefined) p.behind = hidden(p);
             label(n++, p, (_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h);
         }
+        if (named.length) { const p = named[turn++ % named.length]; p.behind = hidden(p); }
     }
     for (let i = n; i < labels.length; i++) labels[i].el.hidden = true;
 }
