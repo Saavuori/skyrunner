@@ -72,6 +72,8 @@ function wetness(C, x, z, h) {
 function worn(C, x, z) {
     let w = 0;
     for (const p of C.strips) { if (p.unmarked) continue; const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; w = Math.max(w, smooth(50, 10, a) * smooth(p.hw + 40, p.hw + 8, c > 0 ? c - 60 : -c)); }
+    // (where the herds graze: short pale grass, its edge all in tongues and bays)
+    for (const g of C.D.grazed || []) { const d = hypot(x - g[0], z - g[1]); if (d < g[2] * 1.9) w = Math.max(w, smooth(g[2] * 1.15, g[2] * 0.35, d + g[2] * (0.5 * gnoise(x / 47, z / 47, 91) + 0.3 * gnoise(x / 15, z / 15, 92)))); }
     return w;
 }
 
@@ -86,7 +88,7 @@ const tp = {};
 function trail(C, x, z) { let w = 0; for (const { P, B } of trailsOf(C)) { if (x < B[0] - 14 || x > B[2] + 14 || z < B[1] - 14 || z > B[3] + 14) continue; const d = pathAt(P, x, z, tp).d + 3 * gnoise(x / 19, z / 19, 78); w = Math.max(w, 0.75 * smooth(8, 2.5, d)); } return w; }
 // round the great herds' meadows (a haunt that says plain) no bush is in flower: at a distance a tawny animal is taken for one
 const meadow = (C, x, z) => Object.values(C.D.haunts || {}).some(q => q.plain && hypot(x - q.at[0], z - q.at[1]) < q.r + 60);
-export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
+export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const g of C.D.grazed || []) { const d = hypot(x - g[0], z - g[1]); if (d < g[2]) w = Math.max(w, 0.7 * smooth(0.2, 0.55, gnoise(x / 11, z / 11, 93) + 0.5 * gnoise(x / 4, z / 4, 94)) * smooth(1, 0.35, d / g[2])); } for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
 
 // ---------- the relief map ----------
 // Rows j0..j1 of an N × N picture of the whole island (2R across): height, the normal's x and z, canopy. The far ground's

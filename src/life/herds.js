@@ -203,7 +203,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     const place = id => { const h = hx(id), d = haunt(id).do; return { ...h, wet: d === "wallow", shore: d === "drink" || d === "wallow" ? shoreOf(id) : null }; };
     function makeHerd(q) {
         tune({ id: q.species, q, at: q.haunts[0] });
-        const n = Math.max(q.least || 1, Math.round(q.n * share)), H = { q, id: q.species, all: [], at: q.haunts[0], here: place(q.haunts[0]), state: "rest", t: 0, rest: lerp(SPECIES[q.species].rest, R()), route: null, x: 0, z: 0, v: 0, hd: 0, stay: !!q.stay, alarm: 0, looked: -99 };
+        const n = Math.max(q.least || 1, Math.round(q.n * share)), H = { q, id: q.species, all: [], at: q.haunts[0], here: place(q.haunts[0]), state: "rest", t: 0, rest: lerp(q.rest || SPECIES[q.species].rest, R()), route: null, x: 0, z: 0, v: 0, hd: 0, stay: !!q.stay, alarm: 0, looked: -99 };
         H.x = H.here.x; H.z = H.here.z;
         for (let i = 0; i < n; i++) { const a = animal(q.species, H, H.x, H.z), s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = { x: s.x, z: s.z }; if (s.hd !== null) a.hd = s.hd; a.goal = null; a.lead = i === 0; footing(a, true); a.y = a.foot.h; stand(a, 1); setClip(a, R() < 0.6 ? "graze" : "idle"); a.fade = 1; a.last = null; }
         for (let i = 0; i < Math.round((q.young || 0) * (share < 1 ? 0.7 : 1)); i++) { const m = H.all[i % n], a = animal("sauropod_young", H, m.x, m.z), s = nearest(H, a, m.x, m.z, 5, 90); if (s) { a.x = s.x; a.z = s.z; } a.mother = m; a.side = i % 2 ? 1 : -1; footing(a, true); a.y = a.foot.h; a.fade = 1; }
@@ -243,7 +243,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         if (H.leg + 1 >= H.route.length) arrive(H);
     }
     function arrive(H) {
-        H.at = H.next; H.here = place(H.at); H.state = "rest"; H.rest = H.at === H.q.surf ? 35 + R() * 25 : lerp(SPECIES[H.id].rest, R()); H.t = 0; H.hurry = 0;
+        H.at = H.next; H.here = place(H.at); H.state = "rest"; H.rest = H.at === H.q.surf ? 35 + R() * 25 : lerp(H.q.rest || SPECIES[H.id].rest, R()); H.t = 0; H.hurry = 0;
         for (const a of H.all) if (!a.mother) { const s = spot(H, a); a.goal = { x: s.x, z: s.z, hd: s.hd }; a.wait = 0; }
     }
     function restHerd(H, dt) {

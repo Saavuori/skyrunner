@@ -240,7 +240,7 @@ export function creaturesFrame(V, cam, dt) {
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
         a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
         // (a great one is seen, and in detail, that much further off)
-        const big = SPECIES[a.id] && SPECIES[a.id].scale ? a.size : 1, far = Math.min(T.far, k.c.lods[3].to_m * T.lod * big);
+        const big = SPECIES[a.id] && SPECIES[a.id].scale ? a.size : (SPECIES[a.id] && SPECIES[a.id].far) || 1, far = Math.min(T.far, k.c.lods[3].to_m * T.lod * big);
         // (nothing is seen of one deep under the water)
         if (a.d > far || (a.sea !== undefined && a.sea - a.y > SEA_LIFE.sight + k.c.height_m)) { a.d = 1e9; continue; }
         a.show = Math.min(1, (far - a.d) / (far * 0.12));
