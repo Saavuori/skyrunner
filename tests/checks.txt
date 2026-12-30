@@ -469,6 +469,13 @@ the same flight sets the same record at 30, 60 and 144 frames a second
 developer mode records nothing; the switch hides the counting line and the record still counts; a new best is cheered
 the name is asked on the pause card after the first record, never in the air, and the record takes it
 no page errors with the records counting
+the loading bar is there and moving before the style sheet and the game have come
+a loading that fails or stands still says so and offers to try again
+pressing Fly for an island that is not there yet brings its name, its sign and the bar, and the aircraft stands
+the cover opens when the island's ground and trees are there
+the cover opens also when the island's files are missing
+from the press on Fly the screen is never still for long
+the loading screens raise no errors
 free flying is the game as it opens, with every aircraft to pick on a new save
 the version is in sight in a phone's menu and in flight
 the big islands come first in the list, the small ones folded under a line, and no hidden strip is named

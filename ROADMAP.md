@@ -52,6 +52,7 @@ as bright as dry salt, so its own white swamped a faint reflection of a blurred 
 - Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
 - For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
 
+
 ## Beams, blossom and far palms (30 December 2026)
 
 Version 110.
@@ -72,6 +73,28 @@ Version 108. The island was one even sheet of cream with round pools.
 - The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
 - For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
   [-150, 3200] from the island's middle.
+
+
+## Nothing stands still (29 December 2026)
+
+Version 109.
+
+- **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
+- **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
+  for *Back to last airstrip*, a change of place and the challenges. The flight begins when the ground, the trees, the
+  scenery and the animals near by are there.
+- **Honest when it is slow**: after 20 s it says it is still working; if nothing comes, it offers *Try again* and *Lower
+  graphics*. A file that fails never leaves the bar standing.
+- Fewer shaders hold the graphics driver while a flight is made ready.
+
+## Emberhorn's fire and warm water (30 December 2026)
+
+Version 107.
+
+- **Lava** (`render/fire.js`): a black crust in drifting rafts, open along a wandering middle and where it falls, closed and cracked at the banks, with a trembling surface near by. Clinker levees stand along both banks, part of the ground (`world/epic.js`). The rock beside it glows from dusk, and the steam where it meets the sea is lit orange.
+- **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
+- **The hot spring** has the colours of a real one, from blue over the vent to rust at the rim, a rim of sinter, and a winding stream of its own in place of the pale stripe.
+
 ## A mend: the other islands as they were (30 December 2026)
 
 Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left

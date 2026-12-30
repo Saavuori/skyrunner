@@ -14,6 +14,10 @@ There is nothing you have to do. The arrow at the top points to the nearest stri
 
 The fuel never runs out, so you can stay up for as long as you like, and land wherever you like: on a runway, a meadow or the water. If you crash, how hard you hit decides whether the aircraft stays whole or comes apart and burns, and one tap puts you back on the runway. Low over the sea, a wing tip may just brush a wave: it throws up spray and costs some speed. Any deeper is a crash. **And the wheels can ski.** Fast enough (from about 55 knots in the Island Runner, more or less by each aircraft's stall) the water pushes the tyres back up: set her down flat on the sea, a lagoon or a river and she rides on her main wheels, throwing spray, for as long as you keep the power on. Ease the stick to sit lighter or deeper; touching flat never crashes, but it costs speed. Push her nose in, dive into it, bank into it or catch a wing and it ends. **Too slow and she sinks:** as the speed goes the water lets her in, the spray grows, and unless power comes back at once she goes under. **Shallow water is another matter, even on wheels.** Where the sand shows through clear water close off a beach, arrive as slowly as it will fly, nose high, on the main wheels with a little power, and you stand upright in the sea and can taxi out; nose first and you go over onto your back. In deep water the aeroplane floats a moment, then sinks. So is a tree: leaves only brush the wings and cost a little speed, but a trunk or a thick branch ends the flight, and so does one of the great animals. At a walking pace on the ground they only stop you.
 
+While the game loads, and before a flight whose place is not all there yet, a picture of the place fills the screen with
+its name, what there is to see, a bar that shows what is being made ready and a line of help. The flight begins when the ground, the trees and the animals near the
+runway are there. If it takes long, the game says so.
+
 ## Challenges
 
 The **Challenges** button, on the menu and on the pause card, has three things to try, each twenty seconds to a minute long. Every one starts in the air, with the same aircraft, wind, weather and hour for everybody.
@@ -70,7 +74,7 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 **Ten more big islands** are in the list and on the map, each with things hidden on it:
 
-- **Emberhorn**, a volcano that is awake: a river of lava, a lake of fire in the crater, black beaches where colonies of great sea lions bark and gallop into the surf as you pass, giant tortoises grazing on the green slopes, iguanas sunning by the water and white birds wheeling along the shore. Warm air over the lava lifts you; the smoke chokes the engine, so turn out of it.
+- **Emberhorn**, a volcano that is awake: a river of lava with a black crust that drifts and splits, a lake of fire in the crater, sulphur and steam round the vents, a hot spring ringed in blue, green and gold. On its black beaches colonies of great sea lions bark and gallop into the surf as you pass, giant tortoises graze on the green slopes, iguanas sun by the water and white birds wheel along the shore. Where the lava meets the sea it boils. Warm air over the lava lifts you; the smoke chokes the engine, so turn out of it.
 - **Lanternwell**, a green table with a cave right through it. Fly down the well, along the hall under the island where the plants shine, and out by a gate over the sea. There is a gravel bank in there to land on.
 - **Winterhark**, a fjord with a glacier at its head, icebergs (one has a hole to fly through) and northern lights after dark.
 - **Hacklestone**, ranks of stone blades with narrow lanes between them.
