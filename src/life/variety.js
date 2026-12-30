@@ -56,7 +56,7 @@ export function varied(D, C) {
     // ground or a wood's crowns between, so that from there there is always one to see
     function beside(list) {
         const way = WAYS[D.key]; if (!way || !(D.places || []).length) return;
-        const path = [[D.places[0].x, D.places[0].z], ...way], big = list.filter(q => q.varied && q.n >= 7 && !q.surf && !q.file && !plan[q.species].keep).sort((a, b) => b.n - a.n);
+        const path = [[D.places[0].x, D.places[0].z], ...way], big = list.filter(q => q.varied && q.n >= 7 && !q.surf && !q.file && !q.walks && !plan[q.species].keep).sort((a, b) => b.n - a.n);
         const at = d => { for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l, (b[0] - a[0]) / l, (b[1] - a[1]) / l]; d -= l; } return null; };
         const sight = (p, x, z) => {
             const y = Math.max(h0(p[0], p[1]), 0) + 91, to = h0(x, z) + 2, ex = x - p[0], ez = z - p[1], n = Math.ceil(Math.hypot(ex, ez) / 16);
@@ -87,6 +87,9 @@ export function varied(D, C) {
         const all = (D.herds || []).filter(q => q.species === id && !own(q)), list = [];
         for (const [count, a, b, as] of P.groups) for (let i = 0; i < count; i++) list.push({ n: between(a, b), as });
         list.sort((a, b) => b.n - a.n);
+        // (where the data says the kind wanders: as many groups as the island had herds on the move take those herds' rounds, so
+        // that there are still animals walking from place to place; the great one stays where it is met)
+        const walk = P.walks ? all.filter(q => q.haunts.length > 1 && !q.stay) : [];
         const base = all.length ? [...new Set(all.flatMap(q => q.haunts))] : P.near.filter(h => haunts[h]);
         if (!base.length) continue;
         // (those of the water keep to their pools and beaches: the biggest to the first written, the odd ones by them)
@@ -109,9 +112,10 @@ export function varied(D, C) {
             const d = doing(does, haunts[at].at);
             const herd = { species: id, n: g.n, haunts: [at], varied: true, as: g.as, doing: d, tints: P.tints, tight: P.tight, green: P.green };
             if (surf) herd.surf = surf;
+            if (i && walk.length) { herd.haunts = [...walk.shift().haunts]; herd.walks = true; delete herd.file; }
             // (one that walks in line has somewhere to walk to)
             if (d === "file" && !P.keep) { const to = base.find(h => h !== at && haunts[h].do === "drink" && dry(haunts[at].at, haunts[h].at)) || place([at], g.n, low); if (to && dry(haunts[at].at, haunts[to].at)) { herd.haunts = [at, to]; herd.file = true; } }
-            if (all.length && all[0].stay || P.stay) herd.stay = true;
+            if ((all.length && all[0].stay || P.stay) && !herd.walks) herd.stay = true;
             if (all.length && all[0].leash !== undefined) herd.leash = all[0].leash;
             herds.push(herd);
         });

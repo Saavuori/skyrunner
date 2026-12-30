@@ -75,10 +75,10 @@ const ANY = ["front", "crescent", "clump", "line", "pairs", "ring"], SMALL = ["f
 export const GROUPS = {
     // The Blank's dinosaurs (the herds placed by hand under the ways a pilot takes give their size, so they stay as written)
     blank: {
-        sauropod: { groups: [[1, 8, 9, "great"], [1, 4, 4, "troop"], [2, 2, 2, "pair"], [3, 1, 1, "bull"]], does: { any: ["line", "front", "clump"], bull: ["front"], great: ["file", "crescent"] } },
-        duckbill: { groups: [[1, 30, 36, "great"], [1, 14, 16, "troop"], [3, 4, 8, "family"], [3, 1, 2, "few"]], does: { any: ANY } },
-        horned: { groups: [[1, 12, 14, "great"], [1, 5, 6, "family"], [3, 1, 2, "few"]], does: { any: ANY, few: ["pairs", "front", "dust"] } },
-        runner: { groups: [[1, 14, 16, "pack"], [2, 5, 7, "few"]], does: { any: ["clump", "line", "front", "ring"] } },
+        sauropod: { walks: true, groups: [[1, 8, 9, "great"], [1, 4, 4, "troop"], [2, 2, 2, "pair"], [3, 1, 1, "bull"]], does: { any: ["line", "front", "clump"], bull: ["front"], great: ["file", "crescent"] } },
+        duckbill: { walks: true, groups: [[1, 30, 36, "great"], [1, 14, 16, "troop"], [3, 4, 8, "family"], [3, 1, 2, "few"]], does: { any: ANY } },
+        horned: { walks: true, groups: [[1, 12, 14, "great"], [1, 5, 6, "family"], [3, 1, 2, "few"]], does: { any: ANY, few: ["pairs", "front", "dust"] } },
+        runner: { walks: true, groups: [[1, 14, 16, "pack"], [2, 5, 7, "few"]], does: { any: ["clump", "line", "front", "ring"] } },
     },
     veilcrown: {
         stag: { tints: [3, 1], groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [2, 20, 26, "troop"], [9, 10, 20, "hinds"], [28, 1, 4, "few"]], does: { any: ANY, great: ["clump"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
