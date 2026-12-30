@@ -14,6 +14,13 @@ Rules for every step:
 The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins.
 
 
+## Birds, part 2, and up from the crowns (30 December 2026, version 146)
+
+- Hornbills, bee-eaters, hoopoes, falcons, swifts, skuas, swans, and at dusk owls and nightjars. Swifts tear round in tight parties, skuas chase puffins and terns, the nightjar hunts low in zigzags.
+- Over the woods of Veilcrown, Lanternwell and The Blank macaws and hornbills burst from the crowns ahead of the aircraft, when the director of meetings gives the birds a turn (`src/world/birdflocks.js`). Lanternwell and The Blank run a director for this alone.
+- Flocks over woods flew 14 m over the ground, inside the trees. Each now flies as high as its whole way round asks.
+- White birds keep their light on their shaded side.
+
 ## Coasts (30 December 2026)
 
 - **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
