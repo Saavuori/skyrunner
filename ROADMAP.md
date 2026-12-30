@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The evening sky (version 158, 30 December 2026)
+
+- The great cumulus stay as the sun goes down (the change-over to the small ones is gone): from 34 degrees of sun cream on the crests, gold at 10, peach and rose at 5, folds blue-violet, no thin pale outlines.
+- Shafts of light are still to come.
+- For the headset game: nothing to port (only drawn).
+
 ## Names that can be read (30 December 2026, version 157)
 
 - Flying together, the others' names no longer lie on one another or on your own aircraft, are sized by the screen and have a soft dark edge; beyond 1 km they are smaller. At most four on a phone, eight on a big screen.
