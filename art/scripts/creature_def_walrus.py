@@ -20,8 +20,8 @@ EYE = dict(c=(.19, 1.38, .93), r=.03); LOOK = (1, .5, .2)
 def hard(lod):
     out = eyeball(EYE, lod, PARTS)
     if lod < 4:
-        thick = [1, 1.1, 1.4, 2.0][lod]
-        v, f, t = horn([(.075, 1.52, .66), (.095, 1.62, .48), (.11, 1.66, .28), (.12, 1.66, .12)], [.038 * thick, .03 * thick, .019 * thick, 0], [7, 5, 4, 3][lod], [6, 4, 3, 2][lod]); out.append(('tusk', 'tooth', 'head', v, orient(v, f), t))
+        thick = [1.8, 2.0, 2.5, 3.4][lod]
+        v, f, t = horn([(.085, 1.52, .68), (.115, 1.66, .48), (.14, 1.74, .26), (.155, 1.76, .03)], [.038 * thick, .03 * thick, .019 * thick, 0], [7, 5, 4, 3][lod], [6, 4, 3, 2][lod]); out.append(('tusk', 'tooth', 'head', v, orient(v, f), t))
     return out
 
 
@@ -43,10 +43,10 @@ def paint(X):
     from creature_skin import hexc, mix
     from creature_common import hardpaint
     f, d, c = X.f, X.dorsal, X.chart; n = len(f)
-    col = mix(hexc('8a5a44') * np.ones((n, 3)), hexc('5e3c30')[None], X.noise(.45, 3)); col = mix(col, hexc('b07a66')[None], (1 - smooth(-.7, 0, d)) * .7)
-    folds = X.folds(f, .11, 6, 3); col = col * (1 - .28 * folds)[:, None]
-    col = mix(col, hexc('c09a80')[None], (c == 'head') * smooth(1.42, 1.52, f)); col = mix(col, hexc('4a3028')[None], np.isin(c, ['ffl', 'in_ffl', 'fluke', 'in_fluke']) * .7)
-    col = col * (.85 + .3 * X.noise(.035, 3))[:, None]; h = .006 * X.noise(.04, 3) - .012 * folds
+    col = mix(hexc('b8857a') * np.ones((n, 3)), hexc('916258')[None], X.noise(.45, 3)); col = mix(col, hexc('d6a096')[None], (1 - smooth(-.7, 0, d)) * .7)
+    folds = X.folds(f, .14, 6, 3); col = col * (1 - .48 * folds)[:, None]
+    col = mix(col, hexc('d8b09a')[None], (c == 'head') * smooth(1.42, 1.52, f)); col = mix(col, hexc('4a3028')[None], np.isin(c, ['ffl', 'in_ffl', 'fluke', 'in_fluke']) * .7)
+    col = col * (.85 + .3 * X.noise(.035, 3))[:, None]; h = .012 * X.noise(.05, 3) - .035 * folds
     return hardpaint(X, np.clip(col, 0, 1), h, np.full(n, .75), '1a0c06', hornc=('e6dcc0', 'f4eedc'))
 
 

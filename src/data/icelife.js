@@ -22,7 +22,7 @@ export const COLONIES = {
             { id: "seals1", animal: "seal", x: -250, z: 560, rx: 18, rz: 14, n: 11, low: 5, chicks: 0, creches: 0, files: 0, floe: 0.6 },
             { id: "seals2", animal: "seal", x: -95, z: 360, rx: 22, rz: 16, n: 14, low: 6, chicks: 0, creches: 0, files: 0, floe: 0.6 },
             { id: "seals3", animal: "seal", x: -230, z: 110, rx: 20, rz: 15, n: 12, low: 5, chicks: 0, creches: 0, files: 0, floe: 0.6 },
-            { id: "walrus", animal: "walrus", x: -72, z: 2020, rx: 20, rz: 62, n: 44, low: 18, chicks: 0, creches: 0, files: 0, stay: true },
+            { id: "walrus", animal: "walrus", x: -72, z: 2020, rx: 20, rz: 62, n: 44, low: 18, chicks: 0, creches: 0, files: 0, stay: true, surf: 3 },
         ],
         // files: how many of each group's adults walk to the water and back in single file; slide: and toboggan
         files: 0.2, slide: 0.05,

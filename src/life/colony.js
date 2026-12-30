@@ -111,7 +111,18 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
             Object.assign(a, { path, u, dir: R() < 0.5 ? 1 : -1, slide: R() < spec.slide / spec.files * 0.6 });
             a.home = { x: path.p.x, z: path.p.z }; along(a);
         }
-        for (let i = walkers; i < adults; i++) { const p = place(g); if (p && kinds.has(who)) make(g, who, p.x, p.z, "stand"); }
+        for (let i = walkers; i < adults; i++) {
+            const p = place(g); if (!p || !kinds.has(who)) continue;
+            const a = make(g, who, p.x, p.z, "stand");
+            // (some of the heavy ones hold their heads up)
+            if (g.stay && R() < 0.3) { a.up = true; setClip(a, "flap", 0.2 + 0.15 * R()); a.frame = R() * a.clip.frames; }
+        }
+        // and a few lie out in the surf off the crowd
+        for (let i = 0, n = 0; i < 400 && n < (g.surf || 0) && kinds.has(who); i++) {
+            const x = g.x + (R() - 0.5) * g.rx * 5, z = g.z + (R() - 0.5) * g.rz * 1.4, h = height(x, z);
+            if (h > -0.3 || h < -0.9 || g.all.some(o => Math.abs(o.x - x) < g.space && Math.abs(o.z - z) < g.space)) continue;
+            const a = make(g, who, x, z, "stand"); a.y = h; a.up = true; a.wet = true; setClip(a, "flap", 0.2 + 0.2 * R()); n++;
+        }
     }
     // the lines in the water
     for (const [j, L] of spec.porpoise.entries()) {
@@ -199,10 +210,11 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         a.v = 0;
         switch (a.mode) {
         case "stare":
-            if (g.quiet > spec.scare.calm) { a.mode = "stand"; setClip(a, "idle"); a.t = a.R() * 9; }
+            if (g.quiet > spec.scare.calm) { a.mode = "stand"; setClip(a, a.up ? "flap" : "idle", a.up ? 0.25 : 1); a.t = a.R() * 9; }
             break;
         case "stand": {
             a.t -= dt; a.pitch = 0;
+            if (a.up) break;
             if (a.to) { setClip(a, "walk"); if (go(a, a.to.x, a.to.z, 0.55 * a.size, dt)) { a.to = null; a.t = 4 + a.R() * 22; setClip(a, "idle"); } break; }
             if (a.clip === a.k.clip.call && !a.done) break;
             if (a.clip !== a.k.clip.idle) setClip(a, "idle");
