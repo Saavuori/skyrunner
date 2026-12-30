@@ -34,16 +34,23 @@ export function makePools(make) {
     let chosen = "";
     return {
         pools,
-        // the parts near enough to the eye, copied where the choice is not the one there already
-        show(cells, ex, ez) {
+        // the parts near enough to the eye and before it (fx, fz: which way it looks), copied where the choice is not the one
+        // there already. A part with `near: [m, pool]` goes to that pool's finer shape while its square is so near
+        show(cells, ex, ez, fx, fz) {
             const near = []; let key = "";
             for (const [name, c] of cells) {
-                const d = Math.hypot(c.x - ex, c.z - ez);
-                c.parts.forEach((p, i) => { if (d < p.far + c.size * 0.6) { near.push({ d, p }); key += name + ":" + i + ";"; } });
+                const dx = c.x - ex, dz = c.z - ez, d = Math.hypot(dx, dz), ahead = dx * fx + dz * fz;
+                // (behind the eye or well off to its side: not drawn at all)
+                if ((fx || fz) && (Math.abs(dx * fz - dz * fx) > Math.max(0, ahead) * 1.7 + c.size * 0.75 || ahead < -c.size * 0.75)) continue;
+                c.parts.forEach((p, i) => {
+                    if (d >= p.far + c.size * 0.5) return;
+                    const pool = p.near && d - c.size * 0.5 < p.near[0] ? p.near[1] : p.pool;
+                    near.push({ d, p, pool }); key += name + ":" + i + ":" + pool + ";";
+                });
             }
             if (key === chosen) return;
             chosen = key; near.sort((a, b) => a.d - b.d);
-            const by = new Map(); for (const { p } of near) (by.get(p.pool) || by.set(p.pool, []).get(p.pool)).push(p);
+            const by = new Map(); for (const { p, pool } of near) (by.get(pool) || by.set(pool, []).get(pool)).push(p);
             for (const [name] of by) if (!pools.has(name)) pools.set(name, make(name));
             for (const [name, pool] of pools) pool.set(by.get(name) || []);
         },
@@ -64,4 +71,20 @@ export function combine(shapes, names) {
     let at = 0; list.forEach((g, i) => { which.fill(i, at, at += g.attributes.position.count); });
     out.setAttribute("aShape", new THREE.BufferAttribute(which, 1));
     return out;
+}
+
+// a shape of bare triangles: [[a, b, c, colour, beat at a, b, c], ...], each corner [x, y, z]. aCol, aFlex (how much the
+// corner beats), and normals turned up
+export function flat(list) {
+    const n = list.length * 3, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), flex = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    list.forEach(([a, b, c, colour, beat = [0, 0, 0]], t) => {
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        let x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0];
+        const l = (Math.hypot(x, y, z) || 1) * (y < 0 ? -1 : 1); x /= l; y /= l; z /= l;
+        [a, b, c].forEach((p, k) => { const i = (t * 3 + k) * 3; pos.set(p, i); col.set(colour, i); flex[i] = beat[k]; nor.set([x, y, z], i); });
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    g.setAttribute("aCol", new THREE.BufferAttribute(col, 3)); g.setAttribute("aFlex", new THREE.BufferAttribute(flex, 3));
+    return g;
 }

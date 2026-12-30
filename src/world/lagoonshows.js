@@ -7,11 +7,11 @@ import { attribute, cameraViewMatrix, cos, float, fract, length, max, mix, norma
 import { uniform } from "../render/uniforms.js";
 import { makeEncounters, plugMeeting } from "../life/encounters.js";
 import { SHAPES } from "../life/reefshapes.js";
-import { scene } from "../render/graphics.js";
+import { camera, scene } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { active } from "../run.js";
 import { dcos, dsin, hypot, rng } from "./dmath.js";
-import { combine, makePool, makePools } from "./pool.js";
+import { combine, flat, makePool, makePools } from "./pool.js";
 
 const TAU = 6.283185307179586;
 const T = uniform(0), PX = uniform(0), PZ = uniform(0), MIND = uniform(0);
@@ -40,23 +40,34 @@ const ball = (rx, ry, rz, x, y, z, c, flap, seg = 7) => { const g = new THREE.Sp
 const spike = (r, h, x, y, z, c, lean = 0, roll = 0) => { const g = new THREE.ConeGeometry(r, h, 4); g.translate(0, h / 2, 0); g.rotateX(lean); g.rotateZ(roll); g.translate(x, y, z); return part(g, c); };
 const WHITE = [0.85, 0.86, 0.84], PINK = [0.95, 0.22, 0.3], SCARLET = [0.85, 0.03, 0.02], INK = [0.012, 0.012, 0.016], GREY = [0.16, 0.19, 0.24], DARK = [0.02, 0.03, 0.045];
 // a standing wader, feet at 0, about 1.5 m tall at size 1: legs, body, a neck curving up, head and bill
-// (a flock is thousands: its shapes are of few faces)
-const few = (rx, ry, rz, x, y, z, c, flap) => ball(rx, ry, rz, x, y, z, c, flap, 5);
-const wader = (c, neck) => () => join([
-    few(0.2, 0.19, 0.4, 0, 0.85, 0, c), spike(0.035, 0.78, -0.09, 0, 0, c), spike(0.035, 0.78, 0.09, 0, 0, c),
-    spike(0.07, neck, 0, 0.9, 0.28, c, 0.45), few(0.09, 0.09, 0.13, 0, 0.9 + neck * 0.9, 0.28 + neck * 0.45, c), spike(0.04, 0.22, 0, 0.9 + neck * 0.9, 0.38 + neck * 0.45, INK, 1.9),
-    few(0.5, 0.035, 0.17, -0.48, 0.93, -0.03, c, 1), few(0.5, 0.035, 0.17, 0.48, 0.93, -0.03, c, 1),
+// (a flock is thousands: a dozen triangles a bird, three from afar. White where the flock's tint colours it)
+const W1 = [1, 1, 1];
+const t3 = (a, b, c, colour = W1, beat) => [a, b, c, colour, beat];
+const wings = (w, y, long, beat = 1) => [-1, 1].map(s => t3([0, y, 0.12], [s * w, y, -0.06], [0, y, -long], W1, [0, beat * w, 0]));
+// a standing wader, feet at 0, about 1.5 m tall at size 1: body, legs, neck, head and bill
+const wader = () => flat([
+    ...[-1, 1].flatMap(s => [t3([0, 1.02, 0], [s * 0.2, 0.85, 0], [0, 0.85, 0.42]), t3([0, 1.02, 0], [0, 0.85, -0.45], [s * 0.2, 0.85, 0])]),
+    ...[-1, 1].map(s => t3([s * 0.11, 0.85, 0], [s * 0.06, 0, 0.02], [s * 0.06, 0.85, 0])),
+    t3([-0.06, 0.92, 0.3], [0, 1.55, 0.62], [0.06, 0.92, 0.3]), t3([0, 0.92, 0.24], [0, 1.55, 0.62], [0, 0.92, 0.38]),
+    t3([-0.09, 1.55, 0.6], [0, 1.66, 0.62], [0.09, 1.55, 0.6]), t3([0, 1.62, 0.66], [0, 1.45, 0.92], [0, 1.53, 0.64], INK),
+    ...wings(1, 0.93, 0.25),
 ]);
+const waderFar = () => flat([t3([-0.28, 0.85, -0.3], [0, 0.95, 0.45], [0.28, 0.85, -0.3]), t3([-0.09, 0.9, 0.25], [0, 1.65, 0.6], [0.09, 0.9, 0.25])]);
+const tern = () => flat([...[-1, 1].flatMap(s => [t3([0, 0.34, 0], [s * 0.11, 0.22, 0], [0, 0.22, 0.3]), t3([0, 0.34, 0], [0, 0.22, -0.3], [s * 0.11, 0.22, 0])]), t3([-0.07, 0.3, 0.2], [0, 0.4, 0.34], [0.07, 0.3, 0.2], INK), ...wings(1.05, 0.27, 0.15)]);
+const speck = () => flat([t3([-0.25, 0.2, -0.3], [0, 0.32, 0.4], [0.25, 0.2, -0.3])]);
+// seals, turtles hauled out and crabs: three shapes as one
+const mound = (rx, h, rz) => [-1, 1].flatMap(s => [t3([0, h, 0], [s * rx, 0.04, 0], [0, 0.04, rz]), t3([0, h, 0], [0, 0.04, -rz], [s * rx, 0.04, 0])]);
+const lying = () => combine([
+    flat([...mound(0.32, 0.5, 0.85), t3([-0.14, 0.3, 0.75], [0, 0.66, 0.9], [0.14, 0.3, 0.75]), t3([-0.3, 0.08, -1.1], [0, 0.1, -0.75], [0.3, 0.08, -1.1])]),
+    flat([...mound(0.55, 0.55, 0.7), t3([-0.12, 0.2, 0.65], [0, 0.3, 1.0], [0.12, 0.2, 0.65]), ...[-1, 1].map(s => t3([s * 0.4, 0.06, 0.45], [s * 1.0, 0.04, 0.2], [s * 0.45, 0.06, 0.15]))]),
+    flat([t3([-0.18, 0.06, 0], [0, 0.12, 0.12], [0.18, 0.06, 0]), t3([-0.18, 0.06, 0], [0.18, 0.06, 0], [0, 0.08, -0.12])]),
+], ["position", "normal", "aCol", "aFlex"]);
 const reefShape = kind => () => { const g = SHAPES[kind](true); return g.index ? g.toNonIndexed() : g; };
 const MAKE = {
-    wader: wader([1, 1, 1], 0.65), ground: () => combine(["seal", "hauled", "crab"].map(k => shape(k)), ["position", "normal", "aCol", "aFlex"]),
-    tern: () => join([few(0.11, 0.11, 0.26, 0, 0.22, 0, WHITE), few(0.075, 0.075, 0.1, 0, 0.33, 0.23, INK), few(0.55, 0.02, 0.1, -0.5, 0.26, -0.03, WHITE, 1), few(0.55, 0.02, 0.1, 0.5, 0.26, -0.03, WHITE, 1), spike(0.05, 0.3, 0, 0.22, -0.2, WHITE, -1.7)]),
-    seal: () => join([few(0.32, 0.26, 0.85, 0, 0.24, 0, [0.09, 0.07, 0.05]), few(0.2, 0.2, 0.22, 0, 0.48, 0.78, [0.08, 0.06, 0.045]), few(0.3, 0.05, 0.14, 0, 0.1, -0.9, [0.06, 0.045, 0.035])]),
-    hauled: () => join([few(0.55, 0.3, 0.7, 0, 0.25, 0, [0.06, 0.09, 0.035]), few(0.14, 0.13, 0.2, 0, 0.26, 0.82, [0.16, 0.14, 0.07]), few(0.42, 0.05, 0.16, -0.62, 0.08, 0.35, [0.1, 0.1, 0.05]), few(0.42, 0.05, 0.16, 0.62, 0.08, 0.35, [0.1, 0.1, 0.05])]),
-    crab: () => join([few(0.16, 0.07, 0.11, 0, 0.08, 0, [0.8, 0.1, 0.02])]),
+    wader, waderFar, tern, speck, ground: lying,
     dolphin: () => join([ball(0.3, 0.33, 1.05, 0, 0, 0, GREY), ball(0.24, 0.2, 0.8, 0, -0.14, 0.12, WHITE), ball(0.1, 0.08, 0.32, 0, -0.05, 1.2, GREY), spike(0.16, 0.48, 0, 0.24, -0.1, GREY, -0.7), ball(0.55, 0.04, 0.17, 0, 0, -1.25, GREY)]),
     fin: () => join([spike(0.28, 1.1, 0, -0.1, 0, DARK, -0.45)]),
-    drop: () => join([ball(0.5, 0.5, 0.5, 0, 0, 0, WHITE)]),
+    drop: () => { const g = new THREE.TetrahedronGeometry(0.6); return part(g, WHITE); },
     fish: () => join([ball(0.12, 0.1, 0.5, 0, 0, 0, [0.5, 0.62, 0.75]), spike(0.14, 0.3, 0, 0, -0.45, [0.3, 0.42, 0.6], -1.57)]),
     seabird: () => join([ball(0.16, 0.14, 0.42, 0, 0, 0, WHITE), ball(0.85, 0.03, 0.17, -0.8, 0, -0.02, WHITE, 1), ball(0.85, 0.03, 0.17, 0.8, 0, -0.02, WHITE, 1), spike(0.06, 0.28, 0, 0, 0.36, [0.9, 0.6, 0.05], 1.57)]),
     manta: reefShape("manta"), whaleshark: reefShape("whaleshark"),
@@ -207,14 +218,14 @@ const FLOCKS = [
     ["flamingo", 120, 280, 18, 1.5, 16, 0.36], ["ibis", 60, 140, 13, 1.5, 18, 0.24], ["tern", 60, 150, 9, 1.6, 14, 0.2],
     ["hauled", 3, 8, 14, 1.3, 0, 0.07], ["seal", 5, 14, 10, 1.3, 0, 0.07], ["crab", 160, 260, 14, 1.3, 0, 0.06],
 ];
-const CELL = 400;
+const CELL = 200;
 function bankCell(L, i, j) {
     const r = rng((L.seed + Math.imul(i, 73856093) + Math.imul(j, 19349663)) >>> 0), parts = [], by = {}, taken = [];
     const [sx, sz, sdx, sdz, len] = L.strip;
     // (never on the airstrip)
     const off = (x, z) => { const t = Math.max(-80, Math.min(len + 80, (x - sx) * sdx + (z - sz) * sdz)); return hypot(x - sx - sdx * t, z - sz - sdz * t) > 50; };
-    for (let b = 0; b < 11; b++) for (let a = 0; a < 11; a++) {
-        const x = (i + (a + r()) / 11) * CELL, z = (j + (b + r()) / 11) * CELL, h = L.ground(x, z);
+    for (let b = 0; b < 6; b++) for (let a = 0; a < 6; a++) {
+        const x = (i + (a + r()) / 6) * CELL, z = (j + (b + r()) / 6) * CELL, h = L.ground(x, z);
         if (h < 0.1 || h > 1.9 || !off(x, z) || taken.some(q => hypot(q[0] - x, q[1] - z) < 42)) continue;
         taken.push([x, z]);
         let u = r() * FLOCKS.reduce((s, f) => s + f[6], 0), F = FLOCKS[0]; for (const f of FLOCKS) { u -= f[6]; if (u <= 0) { F = f; break; } }
@@ -228,11 +239,12 @@ function bankCell(L, i, j) {
         }
     }
     // (flamingos and ibises are one shape, tinted; seals, turtles and crabs one draw of three shapes)
-    const DRAW = { flamingo: ["wader", PINK, 0], ibis: ["wader", SCARLET, 0], tern: ["tern", [1, 1, 1], 0], seal: ["ground", [1, 1, 1], 0], hauled: ["ground", [1, 1, 1], 1], crab: ["ground", [1, 1, 1], 2] };
+    const DRAW = { flamingo: ["wader", PINK, 0], ibis: ["wader", SCARLET, 0], tern: ["tern", WHITE, 0], seal: ["ground", [0.09, 0.07, 0.05], 0], hauled: ["ground", [0.08, 0.1, 0.04], 1], crab: ["ground", [0.8, 0.1, 0.02], 2] };
+    const FAR = { wader: "waderFar", tern: "speck", ground: "speck" };
     for (const [kind, list] of Object.entries(by)) {
         const [pool, tint, which] = DRAW[kind], n = list.length / 2, A = new Float32Array(n * 4), B = new Float32Array(n * 4), G = new Float32Array(n * 4);
         for (let k = 0; k < n; k++) { A.set(list[k * 2], k * 4); B.set(list[k * 2 + 1], k * 4); G.set([...tint, which], k * 4); }
-        parts.push({ pool, far: 1100, n, data: [A, B, G] });
+        parts.push({ pool: FAR[pool], near: [120, pool], far: 600, n, data: [A, B, G] });
     }
     return parts;
 }
@@ -247,6 +259,7 @@ export function lagoonShows(L) {
     const bank = bankMaterial(false), heap = bankMaterial(true), banks = makePools(kind => makePool(group, shape(kind), kind === "ground" ? heap : bank, [["aA", 4], ["aB", 4], ["aTint", 4]], 14000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
     const director = makeEncounters({ herds: [], pool: () => null, release() {}, run() {}, summon: () => null }, L.key, { ground: L.ground, woods: () => 0, places: [] }, { seed: (Math.random() * 1e9) | 0 });
     let turn = 0, last = 0;
+    const look = new THREE.Vector3();
     const V = {
         key: L.key, group, log: [],
         // beside the way, where the aircraft will be in some seconds; false: no water for any of them there
@@ -285,14 +298,16 @@ export function lagoonShows(L) {
                 Q.group.visible = Q.on && !(behind > 140);
             }
             // the banks' flocks: the squares near the eye, one a frame
-            const ex = cam.x - L.X, ez = cam.z - L.Z, R = 900;
+            const ex = cam.x - L.X, ez = cam.z - L.Z, R = 600;
+            camera.getWorldDirection(look);
+            const l = Math.hypot(look.x, look.z), fx = l > 0.3 ? look.x / l : 0, fz = l > 0.3 ? look.z / l : 0;
             let one = false;
             for (let j = Math.floor((ez - R) / CELL); j <= Math.floor((ez + R) / CELL) && !one; j++) for (let i = Math.floor((ex - R) / CELL); i <= Math.floor((ex + R) / CELL) && !one; i++) {
                 const key = i + "," + j; if (cells.has(key)) continue;
                 cells.set(key, { parts: bankCell(L, i, j), x: (i + 0.5) * CELL, z: (j + 0.5) * CELL, size: CELL }); one = true;
             }
             for (const [key, c] of cells) if (Math.hypot(c.x - ex, c.z - ez) > R + 900) cells.delete(key);
-            banks.show(cells, ex, ez);
+            banks.show(cells, ex, ez, fx, fz);
         },
     };
     return V;

@@ -57,6 +57,6 @@ export const LAGOON = {
     // what is made is the squares (m) round the eye, and dropped again beyond them: shoals, bed and jumpers in the small
     // ones, the large animals in the wide ones; how far each is drawn
     // one draw a kind: the most of each that are drawn at once
-    most: { fish: 130000, body: 300, jump: 600, bed: 3000, large: 900, disc: 400 },
-    cell: 400, wide: 1200, far: { shoals: 650, large: 1600, bed: 420 }, mind: { radius: 30, under: 90 },
+    most: { near: 30000, fish: 90000, body: 300, jump: 600, bed: 3000, large: 900, disc: 400 },
+    cell: 400, wide: 1200, far: { near: 80, shoals: 500, large: 1600, bed: 420 }, mind: { radius: 30, under: 90 },
 };

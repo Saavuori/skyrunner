@@ -5,15 +5,14 @@ import * as THREE from "three";
 import { attribute, cameraViewMatrix, cos, float, floor, fract, length, max, mix, normalize, positionWorld, sin, smoothstep, step, abs, varying, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { LAGOON, MEETINGS, SHOALS } from "../data/lagoon.js";
-import { SHAPES } from "../life/reefshapes.js";
 import { underWater } from "../render/clearwater.js";
 import { lagoon } from "./lagoon.js";
 import { rng } from "./dmath.js";
 import { coralAt, grassAt } from "./reefmask.js";
 import { noiseTex } from "../render/sea.js";
 import { lagoonShows } from "./lagoonshows.js";
-import { combine, makePool, makePools } from "./pool.js";
-import { scene } from "../render/graphics.js";
+import { combine, flat as bare, makePool, makePools } from "./pool.js";
+import { camera, scene } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { tierOf } from "../render/tier.js";
 
@@ -97,6 +96,9 @@ function bodyMaterial() {
     return under(m);
 }
 
+// (far off: one triangle)
+const farFish = () => bare([[[0, 0, 0.5], [-0.2, 0, -0.45], [0.2, 0, -0.45], [1, 1, 1]]]);
+
 // ----- the large ones -----
 // aPath: the path's middle and radius; aOwn: angle on it, speed (rad/s, signed), depth, size; aOff: place in its group
 // (across, along), phase, kind's manner (1: turtles dive, 0: glide off)
@@ -130,25 +132,25 @@ function largeMaterial(shadow = false) {
     m.colorNode = vec4(varying(attribute("aCol", "vec3")), float(1));
     return m;
 }
-// a dugong, as long as 2 at size 1: a grey-brown barrel, a blunt head, two small flippers and a fluke
-function dugongShape() {
-    const parts = [], add = (rx, ry, rz, x, y, z, c, flap = 0) => {
-        const g = new THREE.SphereGeometry(1, 9, 6); g.deleteAttribute("uv"); g.scale(rx, ry, rz); g.translate(x, y, z);
-        const n = g.attributes.position.count, col = new Float32Array(n * 3), f = new Float32Array(n * 3);
-        for (let i = 0; i < n; i++) { col.set(c, i * 3); f[i * 3] = flap; }
-        g.setAttribute("aCol", new THREE.BufferAttribute(col, 3)); g.setAttribute("aFlex", new THREE.BufferAttribute(f, 3)); parts.push(g.index ? g.toNonIndexed() : g);
-    };
-    const skin = [0.19, 0.15, 0.11], dark = [0.13, 0.1, 0.08];
-    add(0.34, 0.27, 0.8, 0, 0, 0, skin); add(0.2, 0.18, 0.28, 0, -0.04, 0.82, skin); add(0.15, 0.09, 0.12, 0, -0.11, 1.05, dark); add(0.12, 0.08, 0.35, 0, 0, -0.82, skin);
-    for (const s of [-1, 1]) { add(0.22, 0.04, 0.1, s * 0.38, -0.12, 0.34, dark); add(0.26, 0.035, 0.13, s * 0.2, 0, -1.14, dark, 0.09); }
-    const g = new THREE.BufferGeometry();
-    for (const name of ["position", "normal", "aCol", "aFlex"]) {
-        const size = 3, total = parts.reduce((n, q) => n + q.attributes[name].count, 0), data = new Float32Array(total * size);
-        let at = 0; for (const q of parts) { data.set(q.attributes[name].array, at); at += q.attributes[name].array.length; }
-        g.setAttribute(name, new THREE.BufferAttribute(data, size));
-    }
-    return g;
-}
+// the large ones in some ten triangles each: from a passenger's height they are a shape, a colour and a beat
+// (kinds "long 2" reach from z = -1 to 1, the turtle half that; wings and flippers beat at their tips)
+const tri = (a, b, c, colour, beat) => [a, b, c, colour, beat];
+// a diamond body with a raised middle: nose, the widest at (w, z), tail
+const body = (nose, w, z, tail, high, colour, beat = 0) => [-1, 1].flatMap(s => [
+    tri([0, high, z], [0, 0, nose], [s * w, 0, z], colour, [0, 0, beat]), tri([0, high, z], [s * w, 0, z], [0, 0, tail], colour, [0, beat, 0])]);
+const fork = (from, to, w, colour) => [-1, 1].map(s => tri([0, 0, from], [s * w, 0, to], [0, 0, to * 0.85], colour));
+const fins = (w, z, out, colour, beat = 0) => [-1, 1].map(s => tri([s * w * 0.6, 0, z + 0.12], [s * out, 0, z - 0.14], [s * w * 0.6, 0, z - 0.06], colour, [0, beat, 0]));
+const DARK = [0.012, 0.018, 0.028], PALE = [0.34, 0.37, 0.39], SHARK = [0.075, 0.09, 0.1], SKIN = [0.19, 0.15, 0.11];
+const LOW = {
+    manta: () => [...body(0.45, 1, -0.05, -0.42, 0.12, DARK, 0.36), ...[-1, 1].map(s => tri([s * 0.1, 0.13, 0.15], [s * 0.45, 0.07, 0.05], [s * 0.12, 0.13, -0.02], PALE)), tri([-0.02, 0, -0.4], [0.02, 0, -0.4], [0, 0, -1.1], DARK)],
+    ray: () => [...body(0.45, 1, -0.12, -0.28, 0.12, [0.05, 0.045, 0.075], 0.5), tri([-0.02, 0, -0.27], [0.02, 0, -0.27], [0, 0, -1.8], DARK), ...[-1, 1].map(s => tri([s * 0.2, 0.1, 0.05], [s * 0.34, 0.08, -0.02], [s * 0.22, 0.1, -0.1], PALE))],
+    turtle: () => [...body(0.32, 0.26, 0, -0.34, 0.12, [0.07, 0.1, 0.035]), tri([-0.07, 0.03, 0.28], [0, 0.03, 0.52], [0.07, 0.03, 0.28], [0.17, 0.15, 0.08]), ...[-1, 1].map(s => tri([s * 0.15, 0.02, 0.22], [s * 0.6, 0, 0.02], [s * 0.2, 0.02, 0.06], [0.1, 0.11, 0.05], [0, 0.3, 0]))],
+    shark: () => [...body(1, 0.17, 0.2, -0.65, 0.14, SHARK), ...fork(-0.6, -1.05, 0.22, SHARK), ...fins(0.17, 0.2, 0.55, SHARK)],
+    hammerhead: () => [...body(0.9, 0.15, 0.2, -0.65, 0.14, SHARK), ...fork(-0.6, -1.05, 0.22, SHARK), ...fins(0.15, 0.2, 0.45, SHARK), tri([-0.34, 0.02, 0.9], [0.34, 0.02, 0.9], [0, 0.02, 0.76], SHARK)],
+    whaleshark: () => [...body(1, 0.22, 0.45, -0.65, 0.12, [0.05, 0.08, 0.13]), ...fork(-0.6, -1.05, 0.26, [0.05, 0.08, 0.13]), ...fins(0.22, 0.3, 0.55, [0.05, 0.08, 0.13]),
+        ...[0.55, 0.2, -0.15, -0.4].map((z, i) => tri([(i & 1 ? 0.07 : -0.07), 0.14, z], [(i & 1 ? 0.12 : -0.02), 0.14, z - 0.04], [(i & 1 ? 0.06 : -0.08), 0.14, z - 0.08], PALE))],
+    dugong: () => [...body(1.05, 0.36, 0.1, -0.95, 0.22, SKIN), ...fork(-0.9, -1.25, 0.34, SKIN), ...fins(0.34, 0.45, 0.6, SKIN)],
+};
 
 // ----- the bed's bright things, the sand they puff up and the fish that jump -----
 function swayMaterial(sway) {
@@ -159,37 +161,11 @@ function swayMaterial(sway) {
     m.colorNode = vec4(varying(attribute("aTint", "vec3")), float(1));
     return m;
 }
-function anemoneShape() {
-    const parts = [];
-    for (let i = 0; i < 14; i++) {
-        const g = new THREE.ConeGeometry(0.07, 0.62, 4, 1, true); g.translate(0, 0.31, 0);
-        const ring = i < 9 ? i / 9 * 6.283 : (i - 9) / 5 * 6.283 + 0.6, lean = i < 9 ? 0.75 : 0.3;
-        g.rotateX(lean); g.rotateY(ring); g.translate(Math.sin(ring) * lean * 0.25, 0, Math.cos(ring) * lean * 0.25); parts.push(g.index ? g.toNonIndexed() : g);
-    }
-    return joined(parts);
-}
-function starShape() {
-    const p = [];
-    for (let i = 0; i < 5; i++) {
-        const a = i / 5 * 6.283, b = a + 0.628, c = a - 0.628, tip = [Math.sin(a) * 0.55, 0.05, Math.cos(a) * 0.55], l = [Math.sin(b) * 0.17, 0.09, Math.cos(b) * 0.17], r = [Math.sin(c) * 0.17, 0.09, Math.cos(c) * 0.17];
-        p.push(0, 0.14, 0, ...r, ...tip, 0, 0.14, 0, ...tip, ...l);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
-}
-function clamShape() {
-    const parts = [];
-    for (const s of [-1, 1]) {
-        const g = new THREE.SphereGeometry(0.6, 16, 5, 0, 3.1416, 0, 1.25); const P = g.attributes.position;
-        for (let i = 0; i < P.count; i++) { const k = 1 + 0.16 * Math.sin(Math.atan2(P.getZ(i), P.getX(i)) * 11); P.setXYZ(i, P.getX(i) * k, P.getY(i) * 0.55, P.getZ(i) * k * 0.5 * s); }
-        g.translate(0, -0.05, s * 0.1); g.rotateX(s * 0.35); parts.push(g.index ? g.toNonIndexed() : g);
-    }
-    return joined(parts);
-}
-function joined(parts) {
-    const g = new THREE.BufferGeometry(), total = parts.reduce((n, q) => n + q.attributes.position.count, 0), data = new Float32Array(total * 3);
-    let at = 0; for (const q of parts) { data.set(q.attributes.position.array, at); at += q.attributes.position.array.length; }
-    g.setAttribute("position", new THREE.BufferAttribute(data, 3)); g.computeVertexNormals(); return g;
-}
+// (a handful of triangles each: they are a spot of colour)
+const WHITE = [1, 1, 1];
+const anemoneShape = () => bare([0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 2.4, c = Math.cos(a), s = Math.sin(a); return tri([-s * 0.09, 0, c * 0.09], [c * 0.34, 0.45 + (i % 3) * 0.1, s * 0.34], [s * 0.09, 0, -c * 0.09], WHITE); }));
+const starShape = () => bare([0, 1, 2, 3, 4].map(i => { const a = i / 5 * 6.283, tip = [Math.sin(a) * 0.55, 0.05, Math.cos(a) * 0.55]; return tri([Math.sin(a + 0.63) * 0.18, 0.12, Math.cos(a + 0.63) * 0.18], tip, [Math.sin(a - 0.63) * 0.18, 0.12, Math.cos(a - 0.63) * 0.18], WHITE); }));
+const clamShape = () => bare([-1, 1].flatMap(s => [0, 1, 2].map(i => tri([0, 0, 0], [-0.6 + i * 0.4, 0.3 + (i === 1 ? 0.08 : 0), s * 0.3], [-0.2 + i * 0.4, 0.3 + (i === 0 ? 0.08 : 0), s * 0.3], WHITE))));
 const BED = {
     anemone: { shape: anemoneShape, colours: ["#ff4f8b", "#c65bff", "#ff8a2a", "#35e0c8", "#ffd93b", "#ff5a4a"], sway: 0.22, size: 1.5 },
     clam: { shape: clamShape, colours: ["#2fd3c4", "#3f7bff", "#8a4fe0", "#27c46b", "#e05a9a", "#2aa7d8"], sway: 0, size: 1.3 },
@@ -221,37 +197,38 @@ function sandMaterial() {
 
 // ----- one lagoon: made a little at a time, then shown and moved -----
 const shapes = {};
-const shapeOf = kind => shapes[kind] || (shapes[kind] = kind === "dugong" ? dugongShape() : SHAPES[kind](true));
+const shapeOf = kind => shapes[kind] || (shapes[kind] = bare(LOW[kind]()));
 export function lagoonView(L) {
     const low = !!tierOf({ high: false, balanced: true }, "reef");
     const sea = lagoon(L, { low }), group = new THREE.Group(); group.name = "lagoon life"; group.visible = false;
     group.position.set(L.X, 0, L.Z); scene.add(group);
     // the squares made, by "s|w,i,j" and "m<i>": { x, z, size, parts }
     const cells = new Map(), SIZE = { s: LAGOON.cell, w: LAGOON.wide }, REACH = { s: LAGOON.far.shoals, w: LAGOON.far.large };
-    let mats = null, fish = null, disc = null, work = null, bedShape = null, largeShape = null, flat = null;
+    let mats = null, fish = null, speck = null, disc = null, work = null, bedShape = null, largeShape = null, flat = null;
     function ready() {
         if (mats) return;
         mats = { body: bodyMaterial(), fish: fishMaterial(), large: largeMaterial(), shade: largeMaterial(true), jump: jumperMaterial(), disc: sandMaterial(), sway: swayMaterial(0.22) };
         bedShape = combine(BEDS.map(k => BED[k].shape()), ["position", "normal"]);
         largeShape = combine(LARGE.map(k => shapeOf(k)), ["position", "normal", "aCol", "aFlex"]);
         flat = new THREE.BufferGeometry(); flat.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, -1, 1, 0, 0], 3));
-        fish = fishShape();
+        fish = fishShape(); speck = farFish();
         fish.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(fish.attributes.position.count * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
         disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
     }
     // one draw a kind, made when the first of it comes
     const most = LAGOON.most;
     function make(name) {
-        if (name === "fish") return makePool(group, fish, mats.fish, [["aHome", 4], ["aOwn", 4], ["aHow", 4], ["aCol", 3]], most.fish);
-        if (name === "body") return makePool(group, new THREE.PlaneGeometry(1, 1, 28, 2).rotateX(-Math.PI / 2), mats.body, [["aHome", 4], ["aHow", 4]], most.body, { order: -1 });
+        if (name === "fish") return makePool(group, speck, mats.fish, [["aHome", 4], ["aOwn", 4], ["aHow", 4], ["aCol", 3]], most.fish);
+        if (name === "fishNear") return makePool(group, fish, mats.fish, [["aHome", 4], ["aOwn", 4], ["aHow", 4], ["aCol", 3]], most.near);
+        if (name === "body") return makePool(group, new THREE.PlaneGeometry(1, 1, 14, 1).rotateX(-Math.PI / 2), mats.body, [["aHome", 4], ["aHow", 4]], most.body, { order: -1 });
         if (name === "jump") return makePool(group, fish, mats.jump, [["aJump", 4], ["aOwn", 2]], most.jump);
         if (name === "bed") return makePool(group, bedShape, mats.sway, [["aAt", 4], ["aTurn", 1], ["aTint", 3], ["aKind", 2]], most.bed);
         if (name === "large") return makePool(group, largeShape, mats.large, [["aPath", 4], ["aOwn", 4], ["aOff", 4], ["aKind", 3]], most.large);
         if (name === "shade") return makePool(group, flat, mats.shade, [["aPath", 4], ["aOwn", 4], ["aOff", 4], ["aKind", 3]], most.large, { order: -1 });
         return makePool(group, disc, mats.disc, [["aAt", 4]], most.disc, { order: -1 });
     }
-    const view = makePools(make);
-    const part = (cell, pool, far, n, data) => cell.parts.push({ pool, far, n, data });
+    const view = makePools(make), look = new THREE.Vector3();
+    const part = (cell, pool, far, n, data, near) => cell.parts.push({ pool, far, n, data, near });
     const by = (list, key) => { const out = new Map(); for (const q of list) (out.get(q[key]) || out.set(q[key], []).get(q[key])).push(q); return out; };
     function* small(cell, i, j, given) {
         const what = given || (yield* sea.small(i, j)), r = rng(L.seed + i * 31 + j * 977);
@@ -270,7 +247,7 @@ export function lagoonView(L) {
                 }
                 yield;
             }
-            part(cell, "fish", LAGOON.far.shoals, n, [home, own, how, col]);
+            part(cell, "fish", LAGOON.far.shoals, n, [home, own, how, col], [LAGOON.far.near, "fishNear"]);
             const b = what.shoals.length, bh = new Float32Array(b * 4), bw = new Float32Array(b * 4);
             what.shoals.forEach((q, k) => { bh.set([q.x, q.y, q.z, q.r], k * 4); bw.set([q.spin, q.ring || 0, SHOALS[q.kind].ball || 0, 0], k * 4); });
             part(cell, "body", LAGOON.far.shoals, b, [bh, bw]);
@@ -368,7 +345,10 @@ export function lagoonView(L) {
             const v = Math.hypot(st.vel.x, st.vel.z); if (v > 1) { U.hx.value = st.vel.x / v; U.hz.value = st.vel.z / v; }
             U.mind.value = Math.max(0, Math.min(1, (LAGOON.mind.under - craft.y) / (LAGOON.mind.under * 0.5)));
             for (const [key, c] of cells) if (!(work && key === work.key) && Math.hypot(c.x - ex, c.z - ez) > (REACH[key[0]] || LAGOON.meetingReach) + c.size * 1.5) cells.delete(key);
-            view.show(cells, ex, ez);
+            camera.getWorldDirection(look);
+            const l = Math.hypot(look.x, look.z);
+            // (looking straight down: everything round about)
+            view.show(cells, ex, ez, l > 0.3 ? look.x / l : 0, l > 0.3 ? look.z / l : 0);
         },
         drop() {
             scene.remove(group); view.drop(); cells.clear();
