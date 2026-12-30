@@ -24,7 +24,7 @@ function windingShape(isle, l) {
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) inside[j * (nx + 1) + i] = lakeOut(l, x0 + i * STEP, z0 + j * STEP, 60) < 16 ? 1 : 0;
     const vert = (i, j) => {
         const k = j * (nx + 1) + i; let v = at.get(k);
-        if (v === undefined) { const x = x0 + i * STEP, z = z0 + j * STEP, s = lakeOut(l, x, z, 60); at.set(k, v = pos.length / 3); pos.push(x, l.level, z); wat.push(s > 12 ? -0.05 : l.level - C.ground(x, z), 0, 0, 0); flow.push(x + X, z + Z); }
+        if (v === undefined) { const x = x0 + i * STEP, z = z0 + j * STEP, s = lakeOut(l, x, z, 60), d = l.level - C.ground(x, z); at.set(k, v = pos.length / 3); pos.push(x, l.level + 0.04, z); wat.push(s > 1 ? Math.min(d, -0.05) : d, 0, 0, 0); flow.push(x + X, z + Z); }
         return v;
     };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -40,6 +40,8 @@ export function riverShape(isle, r) {
     steps.push([n - 2, 1]);
     const at = (i, t, c) => P[i * 5 + c] + (P[i * 5 + 5 + c] - P[i * 5 + c]) * t;
     // the river goes on over the rock lip to where the water leaves it
+    // (where it runs through a winding pool, the pool is the water: drawn twice it showed as a darker block)
+    const pooled = (x, z) => C.lakes.some(l => l.P && lakeOut(l, x, z, 40) < -5);
     const lip = D.falls.find(f => Math.hypot(P[(n - 1) * 5] - f.lip[0], P[(n - 1) * 5 + 1] - f.lip[2]) < 120), rows = [];
     for (const [i, t] of steps) rows.push([at(i, t, 0), at(i, t, 1), at(i, t, 2), at(i, t, 3), at(i, t, 4)]);
     if (lip) { const e = rows[rows.length - 1], L = Math.hypot(lip.lip[0] - e[0], lip.lip[2] - e[1]); for (let k = 1; k <= 6; k++) { const t = k / 6; rows.push([e[0] + (lip.lip[0] - e[0]) * t, e[1] + (lip.lip[2] - e[1]) * t, e[2] + (lip.lip[1] - e[2]) * t, e[3] + (lip.width / 2 - e[3]) * t, e[4] + L * t, true]); } }
@@ -49,7 +51,7 @@ export function riverShape(isle, r) {
         let near = 0; for (const f of D.falls) { near = Math.max(near, gauss(Math.hypot(q[0] - f.foot[0], q[1] - f.foot[2]), f.width * 1.6) * (q[2] < f.lip[1] - 20 ? 1 : 0)); if (lip === f) near = Math.max(near, 0.65 * gauss(Math.hypot(q[0] - f.lip[0], q[1] - f.lip[2]), 90)); }
         for (let i = 0; i <= across; i++) {
             const s = (i / across * 2 - 1), w = q[3] * 1.05, x = q[0] + nx * s * w, z = q[1] + nz * s * w;
-            pos.push(x, q[2] + 0.02, z); wat.push(q[5] ? 1.4 * (1 - s ** 6) : (q[2] - C.ground(x, z)) * Math.min(1, Math.max(0, (q[2] - 0.25) / 0.9)), Math.min(1, near + Math.max(0, fall - 0.004) * 11), 0, speed); flow.push(s * w, q[4]);
+            pos.push(x, q[2] + 0.02, z); wat.push(pooled(x, z) ? -0.05 : q[5] ? 1.4 * (1 - s ** 6) : (q[2] - C.ground(x, z)) * Math.min(1, Math.max(0, (q[2] - 0.25) / 0.9)), Math.min(1, near + Math.max(0, fall - 0.004) * 11), 0, speed); flow.push(s * w, q[4]);
         }
     });
     for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; idx.push(p, q, s, q, t, s); }

@@ -58,7 +58,7 @@ export const VIEW = {
     },
     highshade: {
         mark: { hood: "Stone country", say: "gorges and umbrella trees", sign: [["#ffc935", "M-15 -2a15 11 0 0 1 30 0zM-2 -2h4v15h-4z"]] },
-        ground: { kind: "dry", grass: "#b09a66", rock: "#cfc5b2" }, map: { low: [214, 196, 146], high: [128, 146, 88], from: 60, to: 260, rock: [206, 198, 180] }, strip: [158, 140, 96],
+        ground: { kind: "dry", grass: "#b59a58", rock: "#b59372", bed: 24, strata: ["#b98650", "#d8bd92", "#9a4d34", "#b56e45", "#7a5a66", "#c99a62", "#83463a"] }, map: { low: [214, 196, 146], high: [128, 146, 88], from: 60, to: 260, rock: [206, 198, 180] }, strip: [158, 140, 96],
     },
     emberhorn: {
         mark: { hood: "Fire and ice", say: "lava and seabirds", sign: [["#ffc935", "M-15 12L-4 -4H4L15 12z"], ["#ff8a5a", "M-7 -9a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM-1 -12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM5 -7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"]] },

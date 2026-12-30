@@ -43,6 +43,26 @@ export function skin(m, V, solid = false) {
     };
 
     if (K.kind === "dry") recolour(K.grass, K.rock);
+    if (K.kind === "dry" && K.strata) {
+        // the beds of the rock, one over another in their colours, wherever it stands steep; their edges wander and dip
+        const h = y.add(n(310, "g").sub(0.5).mul(34)).add(n(47).sub(0.5).mul(7)), steep = smoothstep(0.8, 0.6, up).mul(smoothstep(20, 42, y)), bed = h.div(K.bed);
+        let col = C(K.strata[0]);
+        K.strata.forEach((v, i) => { if (i) col = mix(col, C(v), smoothstep(i - 0.12, i + 0.12, fract(bed.div(K.strata.length)).mul(K.strata.length))); });
+        const thin = sin(h.mul(1.13)).add(sin(h.mul(0.41).add(2))).mul(0.09).add(1), own = luminance(m.colorNode.rgb).div(shade.max(0.05));
+        put(col.mul(thin).mul(clamp(own.div(0.28), 0.6, 1.3)), steep.mul(dry).mul(solid ? float(0.85) : float(1)), float(0.92));
+        if (!solid) {
+            // the floor of the Cut: green along the water, dry gravel and sand further out
+            const low = smoothstep(34, 22, y).mul(smoothstep(0.86, 0.95, up)).mul(smoothstep(1.2, 2.5, y));
+            put(mix(C("#b09268"), C("#8d7454"), n(37, "g").mul(0.5).add(n(9.3).mul(0.5))), low.mul(0.8), float(0.95));
+            put(mix(C("#46682a"), C("#7c9440"), n(31, "g").mul(0.6).add(n(8.7).mul(0.4))).mul(n(4.9).mul(0.3).add(0.85)), low.mul(max(smoothstep(0.02, 0.4, silt), smoothstep(0.46, 0.6, n(120, "g", 0.7).mul(0.6).add(n(27).mul(0.4))))), float(0.9));
+            // on top, the plains are not one colour: gold, red earth, sage; and the ledges of the walls hang green
+            const flat = smoothstep(0.88, 0.96, up), top = flat.mul(smoothstep(225, 245, y)), a = n(1100, "g", 0.13), b = n(430, "r", 0.61);
+            put(mix(C("#a4522f"), C("#b9653c"), n(17)), top.mul(smoothstep(0.54, 0.6, a.mul(0.75).add(b.mul(0.25)))).mul(0.85), float(0.95));
+            put(mix(C("#7d8a4c"), C("#96a05c"), n(9)), top.mul(smoothstep(0.46, 0.4, a.mul(0.75).add(b.mul(0.25)))).mul(0.8), float(0.95));
+            const ledge = smoothstep(0.82, 0.93, up).mul(smoothstep(16, 30, y)).mul(smoothstep(232, 214, y));
+            put(mix(C("#3f5c23"), C("#6f8a36"), n(5.1, "g")).mul(n(1.7).mul(0.5).add(0.75)), ledge.mul(smoothstep(0.42, 0.58, n(173, "g", 0.31).mul(0.65).add(n(59, "r", 0.77).mul(0.35)))), float(0.9));
+        }
+    }
 
     if (K.kind === "dune") {
         const Gn = V.isle.D.woods.green, green = Gn ? smoothstep(Gn[2] - 60, Gn[2] + Gn[3] + 60, P.x.mul(Gn[0]).add(P.y.mul(Gn[1])).add(n(900, "g").sub(0.5).mul(420))) : float(0);
