@@ -61,7 +61,7 @@ export const KINDS = {
 // sand, wet sand or rock) and island type; the streamed world by the biome family at the spot, open ground or forest.
 export const SETS = {
     meadow: { density: 0.95, kinds: { grass: 5, grass_lush: 1.5, grass_tall: 1.6, clover: 0.6 }, flowers: 0.32, bloom: { daisy: 2.2, buttercup: 2.2, lupin: 1.2, poppy: 0.9, fireweed: 0.3 }, patch: 9, drift: 0.95, shore: 0.6 },
-    tropical_open: { density: 0.9, kinds: { grass_lush: 4, grass: 2, grass_tall: 1.1 }, flowers: 0.12, bloom: { buttercup: 1.5, flower_pink: 1.2, daisy: 0.8 }, patch: 7, drift: 0.7, shore: 0.12 },
+    tropical_open: { density: 0.9, kinds: { grass_lush: 4, grass: 2, grass_tall: 1.1 }, flowers: 0.12, bloom: { buttercup: 1.5, flower_purple: 1.2, daisy: 0.8 }, patch: 7, drift: 0.7, shore: 0.12 },
     forest_floor: { density: 0.7, kinds: { fern: 3.2, clover: 1.4, grass_lush: 1.2, sedge: 0.6 }, flowers: 0.15, bloom: { flower_white: 1.5, flower_purple: 0.5 }, patch: 7, drift: 0.8, shore: 0.3 },
     boreal_open: { density: 0.85, kinds: { grass: 3, heather: 0.9, sedge: 1, grass_dry: 0.8, grass_tall: 0.8 }, flowers: 0.25, bloom: { fireweed: 0.8, flower_white: 1, daisy: 0.6, buttercup: 0.5 }, patch: 11, drift: 0.9, shore: 0.7 },
     boreal_forest: { density: 0.6, kinds: { fern: 1.6, heather: 1.2, sedge: 1, grass: 0.8 }, flowers: 0.06, bloom: { flower_white: 1 }, patch: 7, drift: 0.85, shore: 0.4 },
