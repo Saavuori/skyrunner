@@ -15,7 +15,7 @@ export function placeLife(isle, L, seed) {
             const x = sx + (r() - 0.5) * 40, z = sz + (r() - 0.5) * 40, ph = r() * 6.2832, count = shape === "spiral" ? many : Math.max(2, Math.round(many * (0.8 + 0.4 * r()))), beat = r() * 6.2832;
             const g = Math.max(C.ground(x, z), C.ground(x + ring, z), C.ground(x - ring, z), C.ground(x, z + ring), C.ground(x, z - ring)), y = Math.max(sy + (r() - 0.5) * 10, g + 14), speed = L.speed * (0.9 + 0.2 * r());
             // (pelicans fly their files just over the water, two to four metres up)
-            const at = L.model === "pelican" ? g + 2.5 + r() * 1.5 : y;
+            const at = L.model === "pelican" ? g + 2.5 + r() * 1.5 : L.model === "nightjar" ? g + 5 + r() * 3 : y;   // (the nightjar hunts low)
             for (const [back, side, up] of formation(L.model, count, shape)) out.push([x + isle.X, at, z + isle.Z, back, ring, ph, speed, L.size * (0.93 + r() * 0.14), side, up, beat + r() * 0.7]);
         }
         return out;

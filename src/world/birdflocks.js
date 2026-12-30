@@ -12,9 +12,31 @@ import { made3 } from "./islemodels.js";
 import { lightAt, tallHaze } from "./epicland.js";
 import { call, live } from "../life/voices.js";
 import { st } from "../flight/physics.js";
+import { plugMeeting } from "../life/encounters.js";
+import { woodsAt } from "./epic.js";
+import { clock } from "./daytime.js";
 
 const FLOCKS = 96, MEETS_MOST = 8, MEET = 100, FAR = 900, BUDGET = 1.2;   // m, and ms of building a frame
 const uT = uniform(0), uPlane = uniform(new THREE.Vector3(0, -1e5, 0));
+
+// ---------- up from the crowns ----------
+// The director of meetings gives the birds a turn over woods: a flock bursts from the trees ahead and to one side and
+// climbs across the way. Its line is the world's, not the aircraft's.
+const LIVE = new Set();
+plugMeeting({ id: "birds", start(P, key) {
+    for (const F of LIVE) {
+        if (F.V.isle.key !== key || !F.meshes || F.V.dead) continue;
+        const v = Math.sqrt(P.vx * P.vx + P.vz * P.vz); if (v < 15) continue;
+        const fx = P.vx / v, fz = P.vz / v, side = Math.random() < 0.5 ? 1 : -1, d = 170 + Math.random() * 90;
+        const x = P.x + fx * d - fz * 55 * side, z = P.z + fz * d + fx * 55 * side, C = F.V.isle.C, g = C.ground(x, z);
+        if (woodsAt(C, x, z, g, 1) < 0.5 || P.y - g > 260) return false;
+        const free = F.meets.filter(m => m.L.how === "crowns" && !(m.s >= 0)); if (!free.length) return false;
+        const m = free[Math.floor(Math.random() * free.length)], u = 0.71;
+        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 14, z: z + F.V.isle.Z, ux: fx * u + fz * side * u, uz: fz * u - fx * side * u, top: Math.max(g + 30, P.y - 4) };
+        return true;
+    }
+    return false;
+} });
 
 // ---------- a meeting ----------
 // Once a flight, so long after take-off: the flock is laid on the way the aircraft is going then, and keeps to that line.
@@ -48,19 +70,30 @@ export function makeFlocks(V) {
         for (const q of rows) {
             if (!last || last.ring !== q[4] || last.ph !== q[5]) {
                 if (flocks.length >= FLOCKS) break;
-                last = { ring: q[4], ph: q[5], x: q[0], z: q[2], span, model: L.model, id: flocks.length }; flocks.push(last);
+                last = { ring: q[4], ph: q[5], x: q[0], z: q[2], span, model: L.model, hours: L.hours, id: flocks.length }; flocks.push(last);
             }
             birds.push({ q, model: L.model, span, id: last.id });
         }
     });
+    // (a skua is after somebody: it goes where a flock of others goes, a little behind, weaving)
+    const prey = flocks.filter(f => f.model === "puffin" || f.model === "tern");
+    let n = 0;
+    for (const s of flocks) {
+        if (s.model !== "skua" || !prey.length) continue;
+        const p = prey[n++ % prey.length], lead = birds.find(b => b.id === p.id).q;
+        for (const b of birds) if (b.id === s.id) { b.q = b.q.slice(); b.q[0] = lead[0]; b.q[1] = lead[1] + 3; b.q[2] = lead[2]; b.q[3] += 24; b.q[4] = lead[4]; b.q[5] = lead[5]; b.q[6] = lead[6]; }
+        s.x = p.x; s.z = p.z; s.ring = p.ring;
+    }
     const flag = new Array(FLOCKS).fill(0), mid = Array.from({ length: MEETS_MOST }, () => new THREE.Vector4()), shown = new Array(MEETS_MOST).fill(0);
-    return { V, flocks, meets, birds, flag, mid, shown, uFlag: uniformArray(flag, "float"), uMid: uniformArray(mid), uShow: uniformArray(shown, "float"), uFlight: uniform(0), building: null, meshes: null, tick: 0, flight: 0, stood: false, eye: new Float64Array(3), ahead: [0, 0, 0], after: [0, 0, 0] };
+    const F = { V, flocks, meets, birds, flag, mid, shown, uFlag: uniformArray(flag, "float"), uMid: uniformArray(mid), uShow: uniformArray(shown, "float"), uFlight: uniform(0), building: null, meshes: null, tick: 0, flight: 0, stood: false, eye: new Float64Array(3), ahead: [0, 0, 0], after: [0, 0, 0] };
+    LIVE.add(F);
+    return F;
 }
 
 // ---------- the two meshes ----------
 // One corner of one bird: its shape's, and with it all that bird is. Eight buffers, which is as many as WebGPU draws from.
 function* build(F, near) {
-    const B = F.birds, shapes = B.map(b => (near && made3("near:" + b.model)) || made3(b.model));
+    const B = F.birds, shapes = B.map(b => (near ? made3("near:" + b.model) || made3(b.model) : made3(b.model) || made3("near:" + b.model)));
     yield;
     let verts = 0, tris = 0;
     for (const g of shapes) { verts += g.attributes.position.count; tris += g.index.count; }
@@ -71,7 +104,7 @@ function* build(F, near) {
         const { q, model, span, id } = B[k], g = shapes[k], A = g.attributes, n = A.position.count, K = KINDS[model], tip = A.aTip && A.aTip.array, C = A.aCol.array, P = A.aPart.array;
         pos.set(A.position.array, v * 3); nrm.set(A.normal.array, v * 3);
         for (let i = 0, j = g.index.count; i < j; i++) idx[t + i] = g.index.array[i] + v;
-        const wave = model === "pelican" ? 0.25 : 0.8, share = K.glide ? K.glide[0] / K.glide[1] : 0;
+        const wave = model === "pelican" ? 0.25 : model === "skua" ? -3.5 : model === "nightjar" ? -7 : 0.8, share = K.glide ? K.glide[0] / K.glide[1] : 0;
         for (let i = 0; i < n; i++) {
             const o = (v + i) * 4;
             col[o] = C[i * 3]; col[o + 1] = C[i * 3 + 1]; col[o + 2] = C[i * 3 + 2]; col[o + 3] = wave;
@@ -110,7 +143,7 @@ function material(F, near) {
     }
     p = hinge.add(turnZ(p.sub(hinge), flap)); n = turnZ(n, flap);
     // where it is: round the flock's ring in its place; or, meeting, in its place behind and beside the first
-    const a = Jn.y.add(F.uFlight).add(t.mul(Jn.z).div(Jn.x)).sub(I.w.div(Jn.x)), r = Jn.x.add(Kk.x), wave = sin(t.mul(1.1).add(Jn.y).sub(I.w.mul(0.09))).mul(C.w);
+    const zig = C.w.negate().max(0), a = Jn.y.add(F.uFlight).add(t.mul(Jn.z).div(Jn.x)).sub(I.w.div(Jn.x)), r = Jn.x.add(Kk.x).add(sin(t.mul(2.3).sub(I.w.mul(0.12)).add(Jn.y)).mul(zig)), wave = sin(t.mul(1.1).add(Jn.y).sub(I.w.mul(0.09))).mul(C.w.max(0.8));
     const circling = I.xyz.add(vec3(cos(a).mul(r), Kk.y.add(wave), sin(a).mul(r)));
     const M = F.uMid.element(which), fx = sin(M.w), fz = cos(M.w);
     const meeting = M.xyz.add(vec3(fz.negate().mul(Kk.x).sub(fx.mul(I.w)), Kk.y.add(sin(t.mul(1.3).sub(I.w.mul(0.2))).mul(0.4)), fx.mul(Kk.x).sub(fz.mul(I.w))));
@@ -151,10 +184,10 @@ export function flocksFrame(F, cam, dt, group) {
         let anyFar = false, anyNear = false;
         for (let i = 0; i < F.flocks.length; i++) {
             const g = F.flocks[i], dx = cam.x - g.x, dz = cam.z - g.z, d = Math.sqrt(dx * dx + dz * dz) - g.ring;
-            const v = d < g.span * 37 + 40 ? 2 : d < FAR ? 1 : 0;
+            const H = g.hours, v = H && (clock < H[0] || clock > H[1]) ? 0 : d < g.span * 37 + 40 ? 2 : d < FAR ? 1 : 0;
             F.flag[i] = v; if (v === 1) anyFar = true; else if (v === 2) anyNear = true;
             const K = KINDS[g.model];
-            if (K.call && d < 260 && live() && Math.random() < F.tick * 0.06) call(K.call[0], K.call[1], K.call[2], g.x - cam.x, 20 - Math.min(60, cam.y), g.z - cam.z, 320, 0.16);
+            if (K.call && d < 260 && live() && Math.random() < F.tick * (g.model === "swift" ? 0.6 : 0.06)) call(K.call[0], K.call[1], K.call[2], g.x - cam.x, 20 - Math.min(60, cam.y), g.z - cam.z, 320, 0.16);
         }
         F.tick = 0; F.anyFar = anyFar; F.anyNear = anyNear;
     }
@@ -167,6 +200,14 @@ function meetFrame(F, m, i, dt) {
     if (st.parked) { m.flown = 0; m.s = -1; F.shown[i] = 0; }
     else if (st.wheels === 0) m.flown += dt;
     const L = m.L, M = MEETS[L.how], I = F.V.isle;
+    if (L.how === "crowns") {
+        if (!(m.s >= 0)) { F.shown[i] = 0; return false; }
+        m.s += dt; if (m.s > 16) { m.s = -1; F.shown[i] = 0; return false; }
+        const O = m.from, on = 12 * m.s;
+        F.mid[i].set(O.x + O.ux * on, Math.min(O.top, O.y + 7 * m.s), O.z + O.uz * on, Math.atan2(O.ux, O.uz));
+        F.shown[i] = ramp(m.s / 0.8) * ramp((16 - m.s) / 1.5);
+        return true;
+    }
     if (!(m.s >= 0)) {
         F.shown[i] = 0;
         // (not for one who only comes by, nor a second time)
@@ -190,4 +231,4 @@ function meetFrame(F, m, i, dt) {
     F.shown[i] = ramp(m.s / 0.8) * ramp((M.lasts + 5 - m.s) / 1.5);
     return true;
 }
-export function dropFlocks(F) { if (F && F.meshes) for (const me of F.meshes) { me.removeFromParent(); me.geometry.dispose(); me.material.dispose(); } }
+export function dropFlocks(F) { if (F) LIVE.delete(F); if (F && F.meshes) for (const me of F.meshes) { me.removeFromParent(); me.geometry.dispose(); me.material.dispose(); } }
