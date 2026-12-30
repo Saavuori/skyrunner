@@ -184,6 +184,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         a.wait = lerp(S, R());
         const does = H.q.doing;
         // (rolling: now one, now another goes down in a cloud of its own dust; pairs toss and call at each other)
+        if (does === "watch" && r < 0.85) { setClip(a, "look"); return; }
         if (does === "dust" && r < 0.3 && !a.young) { setClip(a, "graze"); W.events.push({ kind: "roll", a }); return; }
         if (does === "pairs" && r < 0.45) { if (r < 0.15) say(a); else setClip(a, r < 0.3 ? "graze" : "look"); return; }
         if (does === "clump" && r < 0.7) { setClip(a, "idle"); return; }
@@ -218,6 +219,11 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
     function shaped(H, a) {
         const d = H.q.doing, i = H.all.indexOf(a), n = H.q.n, h = H.here; if (!d || d === "file" || i < 0) return null;
         const g = Math.max(1.4, a.k.length_m * (a.k.ways.scale || 1) * 1.15), q = H.face ?? (H.face = R() * TAU), jit = (a.lag - 0.5) * g * 0.6;
+        // (a half circle about the hunter that lies there, every head its way, the young behind)
+        if (d === "watch") {
+            const L = haunt(H.at).lair, m = Math.ceil(n / 2), t = -Math.PI / 2 + ((i % m) / Math.max(1, m - 1) - 0.5) * 2.7, r = 34 + Math.floor(i / m) * g * 1.3 + jit, X = L[0] + Math.sin(t) * r, Z = L[1] + Math.cos(t) * r;
+            return standable(X, Z) && clear(H, a, X, Z, 0.26) ? { x: X, z: Z, hd: Math.atan2(L[0] - X, L[1] - Z) } : null;
+        }
         let x = 0, z = 0, hd = q;
         if (d === "line") { const row = Math.floor(i / 24); x = ((i % 24) - Math.min(n, 24) / 2) * g * 0.95; z = -row * g * 1.6 + jit * 0.5; }
         else if (d === "crescent") { const row = Math.floor(i / 22), m = Math.min(n, 22), t = (m > 1 ? (i % 22) / (m - 1) - 0.5 : 0) * 2.4, r = Math.max(g * 2.2, g * m / 2.3) + row * g * 1.5; x = Math.sin(t) * r; z = Math.cos(t) * r - r; hd = q - t; }
