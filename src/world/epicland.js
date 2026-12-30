@@ -189,11 +189,11 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25).mul(smoothstep(0.84, 0.55, up)));
     let fern = mix(PAL.fern, PAL.moss, smoothstep(0.35, 0.7, mid)).mul(fine.mul(0.7).add(0.62));
     // ----- open ground: grass, drier and paler up high; the forest's floor under the trees
-    let grass = mix(PAL.grass2, PAL.grass, smoothstep(0.3, 0.7, mid)).mul(fine.mul(0.5).add(0.75));
+    let grass = mix(PAL.grass2, PAL.grass, smoothstep(0.3, 0.7, mid)).mul(fine.mul(0.2).add(0.9));
     grass = mix(grass, PAL.moss.mul(1.15), smoothstep(700, 1050, y).mul(0.7));
     // no meadow is one green: straw where it is dry, deep where the wet lies, earth showing through where it is thin
     {
-        const lie = n2(271, "g", 0.63).mul(0.55).add(n2(97, "r", 0.18).mul(0.3)).add(fine.mul(0.15)), thin = n2(139, "r", 0.44).mul(0.6).add(n2(23, "g", 0.27).mul(0.4));
+        const lie = n2(271, "g", 0.63).mul(0.55).add(n2(97, "r", 0.18).mul(0.4)).add(fine.mul(0.05)), thin = n2(139, "r", 0.44).mul(0.85).add(n2(23, "g", 0.27).mul(0.15));
         grass = mix(grass, PAL.straw.mul(fine.mul(0.6).add(0.62)), smoothstep(0.5, 0.68, lie).mul(0.42));
         grass = mix(grass, PAL.fern.mul(fine.mul(0.5).add(0.5)), smoothstep(0.47, 0.33, lie).mul(0.7));
         grass = mix(grass, PAL.earth.mul(fine.mul(0.7).add(0.6)), smoothstep(0.58, 0.7, thin).mul(0.5)).mul(vec3(1.42, 1.32, 0.95));
@@ -201,7 +201,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     let soil = PAL.earth.mul(0.55);
     if (A) {
         const g = tex("tropical_grass", P.div(3.4)), g2 = tex("tropical_grass", vec2(P.x.mul(0.8).sub(P.y.mul(0.6)), P.x.mul(0.6).add(P.y.mul(0.8))).div(23)), gl = luminance(mix(g, g2, smoothstep(20, 160, dist).mul(0.7)).rgb).mul(7).clamp(0.3, 1.9);
-        grass = grass.mul(gl.mul(0.8).add(0.25)); fern = fern.mul(gl.mul(0.7).add(0.35));
+        grass = grass.mul(gl.mul(0.4).add(0.65)); fern = fern.mul(gl.mul(0.7).add(0.35));
         soil = tex("forest_floor", P.div(4)).rgb.mul(vec3(0.8, 0.82, 0.62));
     }
     // under the trees: litter and shade, with low green over most of it
@@ -215,7 +215,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     let c = mix(grass, soil, wood.mul(far.oneMinus()).mul(0.9));
     c = mix(c, fern, smoothstep(0.86, 0.7, up));
     c = mix(c, canopy, smoothstep(0.12, 0.55, leafy.add(crown.sub(0.5).mul(0.3))));
-    c = mix(c, PAL.mown.mul(fine.mul(0.4).add(0.8)), mixA.z.mul(0.7));
+    c = mix(c, PAL.mown.mul(fine.mul(0.15).add(0.92)), mixA.z.mul(0.7));
     // trodden earth, where people have been
     c = mix(c, PAL.earth.mul(fine.mul(0.9).add(0.55)), mixA.w.oneMinus().mul(0.9));
     const bare = smoothstep(0.52, 0.36, hold).toVar();

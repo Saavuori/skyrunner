@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Clear meadows (30 December 2026)
+
+- The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
+- For the headset game: the same rules (`buildWoods` in `src/world/epicgen.js`, the grass in `src/world/epicland.js`); `tests/fixtures/determinism.json` is recorded anew.
+
 ## Animals seen from the air (30 December 2026, version 136)
 
 - From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.
