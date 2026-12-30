@@ -383,7 +383,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
             if (!P.parked && H.state !== "flee") {
                 // a low pass: under the art's flee distance, a good deal further for a fast one coming straight on
                 const low = d < Math.max(S.flee_m, 40) * (W0.nerve === "bolt" ? 1.5 : 1) && P.speed > 8;
-                if (low && (W0.nerve === "bolt" || W0.nerve === "stand" || W0.nerve === "curious" || (W0.nerve === "calm" && d < S.flee_m * 0.8))) { bolt(H, P.x - P.vx * 1.5, P.z - P.vz * 1.5, "aircraft"); return; }
+                if (low && !H.out && (W0.nerve === "bolt" || W0.nerve === "stand" || W0.nerve === "curious" || (W0.nerve === "calm" && d < S.flee_m * 0.8))) { bolt(H, P.x - P.vx * 1.5, P.z - P.vz * 1.5, "aircraft"); return; }
                 if (d < S.look_m && W.t - H.looked > 14) {
                     H.looked = W.t; const some = d < S.wake_m ? 1 : 0.5;
                     for (const a of H.all) if (R() < some) { a.startle = 0.2 + a.lag * 2.8; a.watch = 4 + R() * 5; }
@@ -537,6 +537,54 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         }
     }
 
+    // ---------- groups that wait out of the world, for the director (life/encounters.js) ----------
+    function spare(q) {
+        if (!kinds.has(q.species)) return null;
+        const id = `meet_${W.pooled = (W.pooled || 0) + 1}`;
+        D.haunts[id] = { at: firstDry(), r: 30, do: "graze", plain: true };
+        const n = q.n, H = makeHerd({ species: q.species, n, least: n, haunts: [id], rest: [600, 900], face: 0 });
+        // (at its full strength whatever the tier's share: the director counts for itself)
+        W.herds.splice(W.herds.indexOf(H), 1); H.id2 = id; H.pool = H.all.slice(); H.max = H.pool.length; H.out = false;
+        for (const a of H.pool) { a.gone = true; a.size0 = a.size; }
+        return H;
+    }
+    function firstDry() { const k = Object.values(D.haunts)[0]; return k ? k.at : [0, 0]; }
+    // set n of them down round (x, z), doing: graze, clump, line, crescent, front, dust (shapes), walk, run. A few a step (a
+    // great herd at once would hold up a frame): call next() until done; they are in the world only when all are placed
+    function* summon(H, { x, z, n, doing = "graze", face = 0 }) {
+        const id = H.id2, wet = !!SPECIES[H.id].wallow, k = H.pool[0].k;
+        D.haunts[id] = { at: [x, z], r: Math.round(16 + 2.4 * Math.sqrt(n) * Math.max(1, k.length_m * (k.ways.scale || 1) / 2)), do: wet ? "wallow" : "graze", plain: true }; shores.delete(id);
+        const shape = ["clump", "line", "crescent", "front", "dust", "pairs"].includes(doing) ? doing : undefined;
+        H.all = H.pool.slice(0, n); H.q = { ...H.q, n, doing: shape, face, as: n === 1 ? "one" : undefined };
+        Object.assign(H, { face, at: id, here: place(id), state: "rest", t: 0, rest: 1e9, route: null, next: null, alarm: 0, looked: -99, hurry: 0, x, z, out: true });
+        tune(H);
+        const young = n > 4 ? Math.round(n * 0.2) : 0;
+        H.all.forEach((a, i) => { Object.assign(a, { mother: null, young: i >= n - young, goal: null, v: 0, startle: undefined, watch: 0, pause: 0, delay: 0, dread: 0, gaze: 0, last: null, fade: 1, veer: 0, px: 0, pz: 0 }); a.size = n === 1 ? a.size0 * 1.2 : a.young ? a.size0 * 0.58 : a.size0; a.x = x; a.z = z; });
+        H.all.forEach(a => { a.goal = { x: 1e9, z: 1e9 }; });
+        for (const a of H.all) a.gone = true;
+        for (let i = 0; i < H.all.length; i++) {
+            if (i && i % 6 === 0) { yield; tune(H); }
+            const a = H.all[i], s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = null; a.lead = i === 0; a.hd = s.hd !== null && s.hd !== undefined ? s.hd : face + (R() - 0.5) * 1.2; footing(a, true); a.y = a.foot.h; a.pitch = a.roll = 0; stand(a, 1); setClip(a, R() < 0.55 ? "graze" : R() < 0.5 ? "look" : "idle"); a.fade = 1; a.last = null;
+        }
+        for (const a of H.all) a.gone = false;
+        const grown = H.all.filter(a => !a.young); if (grown.length) H.all.filter(a => a.young).forEach((a, i) => { a.mother = grown[i % grown.length]; a.side = i % 2 ? 1 : -1; });
+        const wide = SPECIES[H.id].file ? 1 : 3; H.all.filter(a => !a.mother).forEach((a, i) => { const gap = Math.max(a.k.herd.spacing_m * 0.85, a.k.length_m * 0.8) * (a.k.ways.scale || 1), row = Math.floor(i / wide); a.slot = { row, x: (wide === 1 ? 0 : ((i % 3) - 1) * gap * 0.9) + (R() - 0.5) * gap * 0.3, z: -row * gap + (R() - 0.5) * gap * 0.4 }; });
+        W.herds.push(H);
+        // (walking: on across the ground it stands on)
+        if (doing === "walk") {
+            let best = null; for (const t of [0, 0.6, -0.6, 1.3, -1.3, 2.2, -2.2, Math.PI]) { const L = clearLine(x, z, face + t, 200); if (!best || L > best.L + 20) best = { L, t: face + t }; }
+            if (best.L > 40) { const to = `${id}_to`; D.haunts[to] = { at: [x + Math.sin(best.t) * best.L, z + Math.cos(best.t) * best.L], r: D.haunts[id].r, do: "graze", plain: true }; H.q.haunts = [id, to]; H.at = null; depart(H, to); H.hd = best.t; } else H.q.haunts = [id];
+        } else H.q.haunts = [id];
+    }
+    // away they go along `hd` (the director's: they run with the one who comes, not from it), for `secs` s
+    function run(H, hd, secs = 14) {
+        if (H.stay || H.state === "flee") return;
+        Object.assign(H, { state: "flee", t: 0, run: secs, hd: clearLine(H.x, H.z, hd, 200) > 90 ? hd : clearLine(H.x, H.z, hd + 0.8, 200) > clearLine(H.x, H.z, hd - 0.8, 200) ? hd + 0.8 : hd - 0.8, bend: (R() - 0.5) * 0.03, turn: 0, why: "aircraft" });
+        W.events.push({ kind: "stampede", herd: H });
+        for (const a of H.all) { a.goal = null; a.pause = 0; a.delay = a.lag * 0.7; a.startle = undefined; }
+    }
+    function release(H) { const i = W.herds.indexOf(H); if (i >= 0) W.herds.splice(i, 1); H.out = false; for (const a of H.pool) a.gone = true; }
+
     // ---------- all together ----------
     const lizards = makeLizards(D, { R: RL, W, C, art, setClip, say, animal, footing, stand, hx, species: id => SPECIES[id] });
     W.perches = lizards.perches.list; W.surface = lizards.perches.height;
@@ -577,7 +625,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
     // (those that live beside a strip, src/meet.js, are no find)
     // the kinds an aircraft at p has now seen: near enough, and for the wings only once one flies beside you, for the
     // marine reptile only while it is up
-    W.seen = p => { const out = new Set(); for (const a of W.agents) { if (out.has(a.id) || a.herd.q.host) continue; if (a.herd.state === "air" ? a.formed > 2.5 : a.herd.state === "water" ? a.up && !a.phase && Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see : Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see) out.add(a.id); } return out; };
-    W.scare = bolt; W.haunt = hx; W.way = way; W.depart = depart; W.standable = standable;
+    W.seen = p => { const out = new Set(); for (const a of W.agents) { if (a.gone || out.has(a.id) || a.herd.q.host) continue; if (a.herd.state === "air" ? a.formed > 2.5 : a.herd.state === "water" ? a.up && !a.phase && Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see : Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < a.k.ways.see) out.add(a.id); } return out; };
+    W.pool = spare; W.summon = summon; W.release = release; W.run = run; W.scare = bolt; W.haunt = hx; W.way = way; W.depart = depart; W.standable = standable;
     return W;
 }

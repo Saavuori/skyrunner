@@ -1,0 +1,35 @@
+// The numbers of the director of meetings (src/life/encounters.js). Plain data, no logic.
+export const VERSION = 1;
+export const ENCOUNTERS = {
+    // how often (s, between meetings) under `low` m over the ground and under `high` m; none above that
+    every: { low: [18, 30], mid: [40, 75] }, low: 250, high: 600,
+    first: [6, 12],                    // the first after this long in the air
+    ahead: [8, 19],                    // s along the pilot's way
+    side: [60, 120],                   // m to the side of it
+    startle: 330,                      // m from the aircraft they break into a run, along its way
+    under: 200,                        // the animals are at most this far below the aircraft
+    hidden: 600,                       // nothing is set down nearer than this unless it cannot be seen there
+    behind: 900,                       // a group this far behind and out of view goes back
+    room: 32,                          // m round a place that must be open
+    open: 0.6,                         // that share of it
+    grid: 70,                          // m between the places looked at
+    great: 300,                        // s between two of the great ones, at least
+    most: { high: 260, balanced: 110 },  // animals set down at any one time
+    // the sizes a meeting can have (how many, and how likely)
+    sizes: { one: [1, 1, 0.5], few: [3, 7, 1], troop: [14, 26, 4], crowd: [32, 60, 4], great: [100, 130, 1] },
+    // (places: "open" ground, the "ford" of a shallow river, "water" for those that wallow)
+    // island: kind: the groups that wait out of sight (their room, two of a kind so that one can leave while one comes),
+    // the sizes it comes in, what it may be doing, the kind of place
+    isles: {
+        veilcrown: {
+            stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford"] },
+            buffalo: { pool: [30, 30], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "crescent", "dust"], place: ["open", "ford"] },
+        },
+        highshade: {
+            zebra: { pool: [60, 60, 130], sizes: ["few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "crescent", "line"], place: ["open"] },
+            giraffe: { pool: [7, 7], sizes: ["one", "few"], doing: ["graze", "walk", "front", "line"], place: ["open"] },
+            elephant: { pool: [14, 14], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "front"], place: ["open"] },
+            hippo: { pool: [40, 6], sizes: ["few", "troop", "crowd"], doing: ["graze"], place: ["water"] },
+        },
+    },
+};
