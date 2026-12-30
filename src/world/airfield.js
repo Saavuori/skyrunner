@@ -127,8 +127,9 @@ for (const [k, tex] of [["grass", grassStripTexture], ["gravel", gravelTexture],
 function evenOut(m) { const a = meanOf(m.map); if (a) m.color.setRGB(1 / a[0], 1 / a[1], 1 / a[2]); }
 for (const m of Object.values(LOOKM)) evenOut(m);
 // a strip's colour, linear: its tone, with the ground's round it (sRGB 0 to 255) mixed in where given
-function lookColour(surf, ground) {
-    const L = STRIP_LOOK[surf], t = new THREE.Color(L.tone), out = [t.r, t.g, t.b];
+// over: an island's own changes to the look (data/isleview.js stripLook)
+function lookColour(surf, ground, over) {
+    const L = Object.assign({}, STRIP_LOOK[surf], over), t = new THREE.Color(L.tone), out = [t.r, t.g, t.b];
     if (!ground) return out;
     const g = new THREE.Color().setRGB(Math.min(1, ground[0] / 255 * L.light), Math.min(1, ground[1] / 255 * L.light * L.green), Math.min(1, ground[2] / 255 * L.light * L.blue), THREE.SRGBColorSpace);
     return [out[0] + (g.r - out[0]) * L.ground, out[1] + (g.g - out[1]) * L.ground, out[2] + (g.b - out[2]) * L.ground];
@@ -189,6 +190,7 @@ function quads(list, y) {
 //   merge: an array the buildings' copies that never move go into ({ model, m, skip }, m in the group's parent's frame),
 //   for the caller to merge (world/props.js mergedProps), instead of props of their own
 export function buildRunway(is, opts = {}) {
+    is.rwOpts = opts;
     const rw = is.rw, g = new THREE.Group(), r = rng(is.n * 31 + 5), paved = rw.surf === "paved" || !rw.surf;
     const near = new THREE.Group(); near.userData.bakeRoot = true; g.add(near);
     g.position.set(rw.x, rw.elev, rw.z);
@@ -212,7 +214,7 @@ export function buildRunway(is, opts = {}) {
     // local frame: +Z runs along the runway, +X across towards the hangar
     // an unpaved strip coloured per vertex (STRIP_LOOK): every generated one (opts.ground: the ground's colour round
     // it), and the home islands' grass ones
-    const look = !paved && STRIP_LOOK[rw.surf] && (opts.groundColour || rw.surf === "grass") ? rw.surf : null, lookCol = look && lookColour(look, opts.groundColour);
+    const look = !paved && STRIP_LOOK[rw.surf] && (opts.groundColour || rw.surf === "grass") ? rw.surf : null, lookCol = look && lookColour(look, opts.groundColour, opts.stripLook);
     const flat = (w, l, m, x, z) => {
         const segs = m.vertexColors ? Math.max(1, Math.round(w / STRIP_LOOK[look].stripeW)) : 1;
         const geo = scaleUV(new THREE.PlaneGeometry(w, l, segs, 1), w / 12, l / 12); geo.rotateX(-Math.PI / 2);
@@ -238,6 +240,8 @@ export function buildRunway(is, opts = {}) {
     } else {
         for (let z = -rw.len / 2; z <= rw.len / 2 + 0.1; z += 25) for (const s of [-1, 1]) boards.push([s * (rw.hw + 0.4), z, 0.5, 1.6]);
         for (const s of [-1, 1]) tyre.push([s * 1.25, 0, 0.8, rw.len - 30]);
+        // lumps of white coral along both edges, as the islanders lay them
+        if (opts.stripEdge === "coral") for (let z = -rw.len / 2 - 3, i = 0; z <= rw.len / 2 + 3; z += 2.1, i++) for (const s of [-1, 1]) boards.push([s * (rw.hw + 1.2 + 0.7 * ((i * 0.618 + s + 1) % 1)), z + 0.8 * ((i * 0.414 + s + 1) % 1), 0.4 + 0.55 * ((i * 0.381 + s * 0.2 + 1) % 1), 0.45 + 0.75 * ((i * 0.772 + 1 + s * 0.3) % 1), (i * 2.4 + s) % 3.1]);
     }
     // with the Blender PAPI (assets/env/airfield/papi.glb) the lights are its lenses, in housings (props) beside them
     const PK = env && kit("papi"), lensGeo = PK && PK.lods[0].get("papi|K_PAPILens");
@@ -266,7 +270,7 @@ export function buildRunway(is, opts = {}) {
     if (tyre.length) { const worn = new THREE.Mesh(quads(tyre, 0.035), paved ? AF.rubber : AF.worn); worn.userData.small = true; near.add(worn); }
     if (boards.length) {
         const bg = new THREE.BoxGeometry(1, 0.35, 1), bm = new THREE.InstancedMesh(bg, AF.marker, boards.length), o = new THREE.Object3D();
-        boards.forEach(([x, z, w, l], i) => { o.position.set(x, 0.17, z); o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });
+        boards.forEach(([x, z, w, l, turn = 0], i) => { o.position.set(x, 0.17, z); o.rotation.y = turn; o.scale.set(w, 1, l); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); });
         bm.castShadow = bm.receiveShadow = true; near.add(bm);
     }
     // edge lights every 50 m, green threshold lights at both ends (none at a generated bush strip)
@@ -372,7 +376,9 @@ function buildAgain(is) {
     dropRunway(is);
     is.mesh.remove(old);
     old.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.userData.plane) o.geometry.dispose(); if (o.material && o.material.userData.own) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
-    is.mesh.add(buildRunway(is));
+    // (an island that lays its own strip (data/isleview.js stripEdge) keeps it when the models arrive. The others are built plain
+    // as they have been: their ground-coloured look came out washed out when it was kept)
+    is.mesh.add(buildRunway(is, is.rwOpts && is.rwOpts.stripEdge ? is.rwOpts : undefined));
 }
 onAirfieldModels(() => {
     if (setGenRebuild.f) setGenRebuild.f();

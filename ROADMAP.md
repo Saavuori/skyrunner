@@ -30,6 +30,39 @@ Version 112.
 - **Models** made by the scripts: emperor penguin, its chick, orca bull and cow. `docs/ANIMALS.md` lists every animal, live and planned.
 - **To port to the headset game:** the colony's behaviour and data, the orcas' kinds, patrol and leap in `pods.js`, and the four models (`art/export/quest/creatures/`).
 
+## Hammerheads and flying fish (30 December 2026)
+
+Version 111.
+
+- **A school of 64 hammerheads** (half as many on Low) mills round over pale sand 900 m from Stillwater's strip, larger than life, readable from 60 m and above.
+- **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
+- **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
+- Stillwater's strip keeps its own colour when the airfield models arrive (it turned brown).
+
+## Stillwater's reef comes alive (December 2026)
+
+- **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.
+- **Two new things to find**, a schooner on the north flat and the whale shark (save version 15: a game that had all six of Stillwater's finds is not paid their bonus twice).
+- **The arrow** says "Mantas in the lagoon" in free flying until a game has once been near them.
+- **A check** that every animal, prop and relic an island's data names is drawn by something, and that every group of animals is placed somewhere (`tests/names.test.js`); the reef's promise is flown in Node (`tests/reef.test.js`).
+
+## Clear water at Stillwater (29 December 2026)
+
+Version 105.
+
+Over the warm big islands the sea is glass and the floor under it is real: the owner flew round Stillwater and found it
+murky, with nothing to see and rocks the waves went through.
+
+- The floor was painted turquoise and the sea hid it below 3 m. Now one rule by depth says what water does to what lies
+  under it (white sand still white at 1 m, turquoise further down, blue in the hole), with refraction, a net of light and
+  the sky mirrored only at flat angles.
+- The bed: rippled sand, coral gardens and heads in six colours, sea grass, rubble; sand kept where the sea's animals are
+  to be seen. A breaker line round the outer reef; no surf rings round every head in the lagoon.
+- Rocks standing in the sea break the waves: foam round the foot and white water up it, a calmer wake, a dark wet band,
+  a soft shadow on the floor. The waves lose their height within 16 m of one, in the model too, so floats ride what is
+  drawn. The golden flights are unchanged (none go near). **The headset game** has to take over `ROCK` of
+  `data/reef.js` and the damping in `world/waves.js` `localSea` (the rest is drawn only).
+
 ## Skiing only at speed (29 December 2026)
 
 Version 103.
