@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The start screen browses the islands (30 December 2026, version 133)
+
+The owner: the home screen should be browsing the epic islands, choosing one of them or home, and then the vehicle. Done as two steps over one full-screen picture: places first (Home Key first), aircraft second, one main button on each. The scrolling list and the cards at the side are gone from the menu; small islands and practice strips are reached through the map.
+
 ## Lanternwell's fall (30 December 2026, version 131)
 
 - The fall drops free down the well and breaks into mist, in place of a hard white line.
