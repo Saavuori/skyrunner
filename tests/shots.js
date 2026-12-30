@@ -1122,6 +1122,8 @@ const SCENES = [
     ]),
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
     // the eight islands the headset game had first
+    // Emberhorn's black beach under the clear water: its bed is dark sand
+    { name: "400b-emberhorn-shore", run: () => SH.isle([3760, 45, 2940], [3350, 0, 2620], { key: "emberhorn", clock: 12, secs: 3 }) },
     { name: "400-emberhorn", run: () => SH.isle([4200, 1900, 4600], [0, 300, 0], { key: "emberhorn", clock: 10 }) },
     { name: "401-emberhorn-night", run: () => SH.isle([-2600, 900, 4200], [0, 1300, 0], { key: "emberhorn", clock: 21.5 }) },
     { name: "402-lanternwell-well", run: () => SH.isle([-1150, 620, -900], [-700, 300, -450], { key: "lanternwell", clock: 11 }) },
@@ -1146,7 +1148,21 @@ const SCENES = [
     // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
+    // skimming the lagoon on the wheels (version 102) over the clear water: spray and its lines of foam, the floor under them
+    { name: "reef-skim", area: true, run: async () => { await SH.isle([1700, 14, 1420], [1400, 0, 1200], { key: "stillwater", clock: 12, secs: 3 });
+        const s = __sky, st = s.st, E = s.epic.epicIsle("stillwater"), a = -305 * Math.PI / 180; s.freeCam = null; s.state = "fly"; s.respawn(); s.setWeather("fair"); s.setWind(2, 1);
+        st.pos.set(E.X + 1650, 1.45, E.Z + 1380); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 26, -0.2, -Math.cos(a) * 26); st.w.set(0, 0, 0); st.t = 0; st.impact = 0; st.thr = st.rpm = 0.85; st.parked = false; st.wheels = 0; st.airT = 10;
+        s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.24, dist: 17 });
+        for (let i = 0; i < 90; i++) SH.frames(1); document.body.classList.add("noui"); console.log(`sight skim y ${st.pos.y.toFixed(2)} v ${st.vel.length().toFixed(1)} ${s.state}`); } },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
+    // the reef's animals (src/data/reeflife.js): the manta train off the strip, the feeding place with its birds, the eastern beach's turtles
+    { name: "414-stillwater-mantas", run: () => SH.isle([2100, 45, 1760], [1960, 0, 1520], { key: "stillwater", secs: 5 }) },
+    { name: "415-stillwater-feeding", run: () => SH.isle([2260, 40, -780], [2100, 0, -920], { key: "stillwater", secs: 6 }) },
+    { name: "416-stillwater-tracks", run: () => SH.isle([2975, 30, -380], [2900, 1, -330], { key: "stillwater", secs: 2 }) },
+    // Stillwater low over its lagoon (--only=reef-*): [eye, looking at, the aircraft that far ahead of the eye], metres from the isle's middle
+    ...[["15m", [1500, 15, 1250], [1100, 0, 900], 16], ["50m", [1650, 50, 1350], [900, 0, 700], 0], ["200m", [1700, 200, 1500], [400, 0, 200], 0],
+        ["rock", [-1352, 7, -172], [-1412, 7, -243], 0], ["foot", [-1368, 5, -262], [-1410, 1, -243], 0], ["down", [1100, 40, 940], [1080, 0, 920], 0], ["heads", [520, 9, 130], [480, 0, 75], 0], ["surf", [3090, 22, 420], [3330, 0, 640], 0], ["hole", [300, 90, 150], [420, 0, -260], 0], ["edge", [2100, 230, -100], [3300, 0, 800], 0]]
+        .flatMap(([n, p, t, plane]) => [["noon", 12], ["late", 17.3]].map(([h, clock]) => ({ name: `reef-${n}-${h}`, area: true, arg: { p, t, plane, clock }, run: a => SH.isle(a.p, a.t, { key: "stillwater", clock: a.clock, plane: a.plane, secs: 3 }) }))),
 ];
 
 (async () => {
@@ -1217,7 +1233,7 @@ const SCENES = [
             await page.evaluate(() => SH.frames(40, 1e-5));
             await page.waitForTimeout(50);
             if (args.includes("--clean")) await page.addStyleTag({ content: "#hud, #msg { display: none !important; }" });   // (without the readouts)
-            await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
+            await page.screenshot({ path: path.join(OUT, sc.name + ".png"), timeout: 180000 });
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);
             if (sc.vp) { await page.evaluate(() => __sky.map.close()); await page.setViewportSize({ width: W, height: H }); }
         } catch (e) { console.log(`FAIL  ${sc.name}: ${e.message.split("\n")[0]}`); errors.push(sc.name + ": " + e.message.split("\n")[0]); }

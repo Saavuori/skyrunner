@@ -126,6 +126,17 @@ no part of a whale is up within 30 m of an aircraft on the water or a boat
 dolphins come to what floats, never touch it, leap well off and clear the way of a take-off
 dolphins keep apart from each other and swim without shaking
 dolphins by a flying boat at rest breathe where its pilot sees them
+every animal, prop and relic the islands' data names is drawn by something
+every island's animals are placed somewhere (none asks for ground it has not got)
+the reef's animals go the same way in every game
+the reef's animals keep off the ground and move
+mantas and rays leap, birds dive, turtles breathe
+Low has fewer animals, and every kind
+Stillwater keeps its promise: from the strip something within a minute, and three kinds in five, past at 60 m too
+Stillwater keeps its promise on Low: from the strip something within a minute, and three kinds in five, past at 60 m too
+a low pass moves the mantas over but does not send them away
+a game with Stillwater's six finds (save 14) finds the two new ones without the bonus twice
+the whale shark comes up for whoever waits over the Round Dark
 the great animals keep their feet: no sliding, drowning or climbing in a quarter of an hour
 the herds mind an aircraft: a low pass scatters them, a slow one is joined, a parked one is visited
 the plains have thickets and lone trees, off the trails and out of the herds' way
@@ -266,10 +277,11 @@ the ferry carries the aircraft to the mainland and back
 the aircraft stands and lands on a generated strip
 discovery's four states work at generated places
 a delivery to a generated airfield pays by distance and difficulty
-a version-8 save loads with the settlements' version (save version 14)
+a version-8 save loads with the settlements' version (save version 15)
 repositioning reaches a generated airfield you own, across the frames, and back
-a version-9 save loads with Home Key owned (save version 14)
-a version-10 save loads with its upgrades and no floats (save version 14)
+a version-9 save loads with Home Key owned (save version 15)
+a version-10 save loads with its upgrades and no floats (save version 15)
+the waves lose their height at a rock's foot, and only near it (the floats ride what is drawn)
 the sea state follows the wind and the weather
 physics rides the surface the shader is sent
 the sea's golden values
