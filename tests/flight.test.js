@@ -1382,7 +1382,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const N = E.epicIsle("hacklestone"), M = await import(url.pathToFileURL(path.join(ROOT, "src/world/needles.js")).href), some = N.needles.list.filter((_, i) => i % 23 === 0), g = M.needleMesh(some, N.D.seed, true); let off = 0, n = 0, most = 0;
             for (let i = 0; i < g.pos.length; i += 33) { const d = M.needleDist(N.needles, g.pos[i], g.pos[i + 1], g.pos[i + 2]); n++; if (d > 3.5) off++; most = Math.max(most, d); }
             const run = N.D.finds.filter(f => f.gates).flatMap(f => f.gates.map(q => q.at)), hit = run.filter(([x, z], i) => E.epicSolid(N, N.X + x, 172, N.Z + z) < 6).length;
-            check("the standing rocks are as solid as they look, and the lanes between them are clear", N.needles.list.length > 900 && off < n * 0.01 && !hit, `${N.needles.list.length} rocks; ${off} of ${n} drawn points stand out over 3.5 m from what is hit (at most ${most.toFixed(1)} m); ${hit} of ${run.length} places along the lanes blocked`);
+            check("the standing rocks are as solid as they look, and the lanes between them are clear", N.needles.list.length > 700 && off < n * 0.01 && !hit, `${N.needles.list.length} rocks; ${off} of ${n} drawn points stand out over 3.5 m from what is hit (at most ${most.toFixed(1)} m); ${hit} of ${run.length} places along the lanes blocked`);
         }
         {
             const V = E.epicIsle("emberhorn"), { fireAir, isLava } = await import(url.pathToFileURL(path.join(ROOT, "src/world/fire.js")).href), q = (x, y, z) => { const r = fireAir(V, x, y, z); return [r.up, r.ash]; }, a = V.D.wind.from * RAD, h = 900;
@@ -2526,6 +2526,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "homekey.js": "draws and moves Home Key's small things (the models it places go through scenery.js; nothing is flown into)",
             "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
             "blades.js": "the shapes of the blades of grass, drawn only (cover.js, which is checked, places the clumps)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",

@@ -28,6 +28,27 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Home Key is a home (30 December 2026)
+
+Version 122.
+
+- **The start:** a terminal, a shed, drums, parked aircraft, the home flag, mown grass, palms and flowering borders.
+- **A north bay** to take off towards: bungalows over the water joined by jetties, a bar at the end of its own pier, moored boats, a yacht and a fishing boat under way with gulls behind it, a school of dolphins off the climb-out.
+- **Life ashore:** a games field, washing, kites, flowering gardens, paths, a chapel on the knoll, palms along the water, blossom inland and woods up the bare hills.
+- **The harbour** in the south-west: two more jetties, stilt houses, boats, nets, and a lighthouse with a turning lamp; the tower has a red light.
+- Heights, the strip, the places to come upon and the challenges are as they were; everything stays under the approaches (`tests/homekey.test.js`).
+
+
+## Hacklestone, not a comb (30 December 2026)
+
+Version 120. One grey stone in straight parallel rows.
+
+- Lanes that wind, merge and are cut across; a round court 500 m over round one tooth three times the others' height; a sunken garden with a
+  pool; a slot to the sea; three needles' eyes; every blade leans its own way; stone cool in the depths, warm and gold high up, moss and
+  hanging green low down.
+- **The gate run is new** (challenge version 2, sixteen gates, about 2.5 km): out of the garden, through an eye into the court, round the
+  tooth, down into the gorge and out to sea. The old results stay on the board under version 1; the computer pilots flew it anew.
+- Laid out by `art/scripts/epic/needles.mjs`; strips and the seven finds as they were. The headset game needs the new rock list and the kind "eye".
 ## The great sights made whole (30 December 2026)
 
 ## Each strip in its own ground (30 December 2026)

@@ -43,6 +43,24 @@ export function skin(m, V, solid = false) {
     };
 
     if (K.kind === "dry") recolour(K.grass, K.rock);
+    if (K.kind === "dry" && K.tones) {
+        // stone in cool and warm by height, pale to cream above; dark varnish running down it, gold on the tips where the sun finds them;
+        // moss and hanging green in the depths
+        const steep = solid ? float(1) : smoothstep(0.85, 0.66, up), own = luminance(m.colorNode.rgb).div(shade.max(0.05)), light = clamp(own.div(0.26), 0.55, 1.35);
+        const along = mix(P.x, P.y, smoothstep(0.3, 0.7, G.x.abs().div(G.x.abs().add(G.z.abs()).max(0.01))));
+        const h = y.add(n(310, "g").sub(0.5).mul(60)).add(n(41).sub(0.5).mul(14));
+        let stone = mix(C(K.tones[0]), C(K.tones[1]), smoothstep(60, 140, h));
+        stone = mix(stone, C(K.tones[2]), smoothstep(150, 230, h));
+        stone = mix(stone, C(K.tones[3]), smoothstep(0.5, 0.68, n(120, "r", 0.6).mul(0.6).add(n(33, "g").mul(0.4))).mul(0.65)).mul(light).mul(n(2.3, "g").mul(0.2).add(n(17).mul(0.14)).add(0.83));
+        const streak = texture(noiseTex, vec2(along.div(23), y.div(330))).r.mul(0.6).add(texture(noiseTex, vec2(along.div(7.1), y.div(120).add(0.4))).g.mul(0.4));
+        stone = mix(stone, stone.mul(vec3(0.42, 0.4, 0.42)), smoothstep(0.54, 0.68, streak).mul(0.75));
+        stone = mix(stone, C(K.gold).mul(light), smoothstep(195, 290, h).mul(smoothstep(-0.1, 0.6, dot(G, U.sun))).mul(0.6));
+        put(stone, steep.mul(dry).mul(smoothstep(3, 9, y)), float(0.9));
+        const deep = smoothstep(150, 70, y).mul(smoothstep(4, 14, y));
+        const moss = smoothstep(0.5, 0.64, n(67, "g", 0.2).mul(0.55).add(n(19).mul(0.3)).add(up.mul(0.2))).mul(deep);
+        const hang = smoothstep(0.56, 0.66, texture(noiseTex, vec2(along.div(11), y.div(95))).g.mul(0.65).add(n(53, "r", 0.9).mul(0.35))).mul(smoothstep(190, 110, y)).mul(steep);
+        put(mix(C("#35531f"), C("#6d8a32"), n(3.7, "g").mul(0.6).add(n(1.3).mul(0.4))), max(moss, hang).mul(dry), float(0.95));
+    }
     if (K.kind === "dry" && K.beds) {
         // The beds of the rock, as a canyon has them (K.beds: [thickness in m, colour], from the sea up, over and over): a few thick cliff
         // makers and packets of thin ones, colours near one another; broken by small faults where a bed jumps; dark varnish and pale streaks
