@@ -33,8 +33,8 @@ export const SPECIES = {
     stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], many: true, scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
     buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], many: true, scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
     // Emberhorn's own (creature_def_tortoise.py, creature_def_sealion.py)
-    tortoise: { many: true, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
-    sealion: { many: true, sea: true, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
+    tortoise: { many: true, scale: 1.5, step: 0.85, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
+    sealion: { many: true, sea: true, scale: 1.3, step: 0.9, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
     hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
