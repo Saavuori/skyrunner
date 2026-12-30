@@ -5,7 +5,7 @@ import { noiseTex } from "../render/sea.js";
 import { SHADOWS } from "../render/sky.js";
 import { fallMesh, fallMaterial, riverMesh, waterMaterial } from "../render/inland.js";
 import { caveBlocks, caveLight } from "./cavegen.js";
-import { caveMirror, makeCaveLight, shaped, sunThrough } from "./cavelight.js";
+import { caveMirror, caveSpray, makeCaveLight, shaped, sunThrough } from "./cavelight.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { dropFinds, finderFrame, makeFinds } from "./epicfinds.js";
 import { roofed } from "./epic.js";
@@ -81,7 +81,8 @@ export function makeCaveView(V, H) {
     // the river mirrors the dark, and what light there is
     const D = isle.under.D, C = isle.under.C; U.wmat = waterMaterial(U, { light: () => clamp(varying(attribute("aLit", "float")).div(uEye), 0, 1.5), mirror: caveMirror(V, V.U), sun: W => sunThrough(V, V.U, W) }); U.fmat = fallMaterial(U); K.mats.push(U.wmat, U.fmat);
     for (const r of C.rivers) { const m = riverMesh(U, r), p = m.geometry.attributes.position, l = new Float32Array(p.count); for (let i = 0; i < p.count; i++) l[i] = caveLight(isle.D, p.getX(i), p.getY(i), p.getZ(i)); m.geometry.setAttribute("aLit", new THREE.BufferAttribute(l, 1)); K.water.push(m); }
-    D.falls.forEach((f, i) => K.water.push(fallMesh(U, f, i, (m, then) => H.job(m, () => 300).then(r => H.ready(() => { if (!V.dead) then(r); })))));
+    const spray = sp => { const m = caveSpray(V, sp.cards); K.water.push(m); V.group.add(m); K.mats.push(m.material); };
+    D.falls.forEach((f, i) => K.water.push(fallMesh(U, f, i, (m, then) => H.job(m, () => 300).then(r => H.ready(() => { if (!V.dead) then(r); })), spray)));
     K.beams = makeCaveLight(V, U.wmat, (x, y, z) => caveLight(isle.D, x, y, z));
     U.life = makeLife(U); U.finds = makeFinds(U);
     return K;

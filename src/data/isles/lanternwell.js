@@ -66,7 +66,7 @@ export default {
             rivers: [
                 { id: "under", name: "the Quiet", depth: 1.7, wall: 0.5, bank: 9, path: [[-770, -338, 13.6, 13], [-600, -318, 12.4, 30], [-500, -268, 11.4, 62], [-405, -228, 10.4, 40], [-290, -165, 9.1, 82], [-200, -92, 7.8, 58], [-80, -30, 6.6, 92], [30, 52, 5.4, 52], [150, 105, 4.6, 84], [280, 150, 3.8, 46], [390, 182, 3.2, 62], [500, 196, 2.7, 36], [770, 178, 1.5, 24], [1040, 138, 0.7, 42], [1150, 112, 0.3, 66]] },
             ],
-            falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 6 }],
+            falls: [{ id: "thread", name: "the Lantern's Thread", lip: [-775, 316.5, -333], foot: [-764, 13.6, -349], width: 15 }],
             lakes: [],
             places: [{ key: "bar", name: "The Gravel Bar", x: 850, z: 70, hdg: 87.8, len: 460, surf: "gravel", slope: 0, elev: 3.2, hidden: true, unmarked: true, R: 200 }],
             // where the thread comes down
