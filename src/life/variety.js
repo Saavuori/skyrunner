@@ -4,7 +4,7 @@
 // GROUPS. Deterministic: the island's own seed and the project's own stream.
 import { rng } from "../world/dmath.js";
 import { greenAt, woodsAt } from "../world/epic.js";
-import { GROUPS, WAYS, WONDERS } from "../data/creatures.js";
+import { GROUPS, WAYS } from "../data/creatures.js";
 
 const TAU = Math.PI * 2;
 
@@ -117,18 +117,5 @@ export function varied(D, C) {
         });
     }
     beside(herds);
-    const W = WONDERS[D.key] || {};
-    if (W.crossing) {
-        // (there and back, hardly stopping: longer than the river is wide, so some wait on the bank while others are in it)
-        const Q = W.crossing, a = add(Q.from, 8, "graze"), b = add(Q.to, 8, "graze");
-        herds.push({ species: Q.species, n: Q.n, haunts: [a, b], file: true, rest: [3, 9], leash: 400, varied: true, as: "string", doing: "file" });
-    }
-    if (W.watch) {
-        // (the hunter lies 34 m off the middle of those that watch it)
-        const Q = W.watch, at = add(Q.at, Q.n, "graze"), lair = add([Q.at[0] + 34, Q.at[1]], 12, "rest");
-        haunts[at].lair = haunts[lair].at;
-        herds.push({ species: Q.species, n: Q.n, haunts: [at], stay: true, varied: true, as: "troop", doing: "watch" });
-        herds.push({ species: Q.hunter, n: 1, haunts: [lair], stay: true });
-    }
     return { herds, haunts };
 }

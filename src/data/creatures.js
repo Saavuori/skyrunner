@@ -97,11 +97,6 @@ export const GROUPS = {
     palesand: { camel: { tints: [2, 0], groups: [[3, 13, 15, "troop"], [1, 7, 8, "string"], [1, 3, 3, "oasis"], [2, 1, 1, "stray"]], does: { any: ["front", "clump", "crescent", "line"], string: ["file"], stray: ["front"] } } },
     hacklestone: { goat: { tints: [2, 0], groups: [[1, 12, 14, "troop"], [1, 5, 6, "troop"], [6, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs", "crescent"] } } },
 };
-// two sights of an island: a string crossing a river (from bank to bank and back), and a herd in a half circle round a
-// hunter that lies and waits
-export const WONDERS = {
-    veilcrown: { crossing: { species: "buffalo", n: 30, from: [1000, 300], to: [956, 407] }, watch: { species: "stag", n: 26, hunter: "dragon", at: [-760, -420] } },
-};
 // the usual way of each island from its first strip (the first two minutes of it): the great crowds keep beside it
 export const WAYS = {
     veilcrown: [[-3560, 1100], [-3750, 900], [-2900, 720], [-2100, 640], [-1700, 480], [-900, 200], [-100, -100], [60, -330], [760, 700], [640, 330], [1050, -50], [1475, -500]],
