@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, vec2, vec3, vec4, positionView, luminance, materialEnvIntensity, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha } from "three/tsl";
+import { Fn, If, shadow as shadowNode, abs, acos, asin, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionLocal, positionWorld, cameraPosition, pow, sign, sin, smoothstep, sqrt, step, texture, vec2, vec3, vec4, positionView, luminance, materialEnvIntensity, sRGBTransferEOTF, sRGBTransferOETF, premultiplyAlpha, diffuseColor } from "three/tsl";
 import { uniform, uniformArray } from "./uniforms.js";
 import { V3 } from "../util.js";
 import { LAYER, LIGHT_UNIT, SKY, SUN, lin, renderer, scene, tileNoise } from "./graphics.js";
@@ -152,7 +152,7 @@ export const cloudShade = Fn(([P]) => {
     const q = P.xz.add(U.uSun.xz.mul(cfU.uMid.sub(P.y).div(max(U.uSun.y, 0.08)))), d = q.sub(cfU.uAt);
     const m = texture(cloudMap, d.div(cfU.uSize).add(0.5));
     const wob = cloudNoise(q.div(70)).mul(0.5).add(cloudNoise(q.div(23).add(9)).mul(0.25)).add(0.25);
-    const c = smoothstep(0.1, 0.5, m.r.mul(wob.mul(0.7).add(0.55))).mul(smoothstep(0.01, 0.04, m.g));
+    const c = smoothstep(0.03, 0.68, m.r.mul(wob.mul(0.7).add(0.55))).mul(smoothstep(0.01, 0.04, m.g));
     return c.mul(smoothstep(-30, 0, P.y)).mul(smoothstep(0.03, 0.09, U.uSun.y)).mul(smoothstep(cfU.uSize.mul(0.487), cfU.uSize.mul(0.425), max(abs(d.x), abs(d.y))));
 });
 // ---------- the output stage ----------
@@ -281,7 +281,10 @@ export const sun = new THREE.DirectionalLight(lin("#fff1dc"), 2.4 * LIGHT_UNIT);
 sun.castShadow = true;
 // the sun's light where a cloud stands in its way: most of it gone, the sky's left
 const uSunNow = uniform(new THREE.Color()).onRenderUpdate((f, self) => self.value.copy(sun.color).multiplyScalar(sun.intensity));
-sun.colorNode = uSunNow.mul(cloudShade(positionWorld).mul(DL.cloudShade).oneMinus());
+// (on white ground, salt, sand and snow, the light thrown about from all round keeps a shadow mild and blue: less of the sun
+// is taken there, and less of its blue than of its red)
+const pale = smoothstep(0.16, 0.6, luminance(diffuseColor.rgb));
+sun.colorNode = uSunNow.mul(cloudShade(positionWorld).mul(DL.cloudShade).mul(mix(vec3(1), vec3(0.66, 0.56, 0.4), pale)).oneMinus());
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
 // a soft edge (PCF over a wider footprint): the wing's shadow on the cabin and the tail's on the fuselage read as soft,
 // as under a real sun, instead of stepped

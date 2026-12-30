@@ -1177,6 +1177,19 @@ const SCENES = [
     // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
+    // Lanternwell's cave from the way through it (--only=430*)
+    { name: "430-cave-gate-in-noon", run: () => SH.isle([1180,45,66], [800,52,100], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "430-cave-gate-in-eve", run: () => SH.isle([1180,45,66], [800,52,100], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    { name: "431-cave-hall-noon", run: () => SH.isle([560,62,150], [240,45,125], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "431-cave-hall-eve", run: () => SH.isle([560,62,150], [240,45,125], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    { name: "432-cave-to-well-noon", run: () => SH.isle([60,72,55], [-470,110,-285], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "432-cave-to-well-eve", run: () => SH.isle([60,72,55], [-470,110,-285], { key: "lanternwell", clock: 16.8, fov: 66 }) },
+    { name: "433-cave-up-the-well-noon", run: () => SH.isle([-540,80,-350], [-720,230,-465], { key: "lanternwell", clock: 12, fov: 72 }) },
+    { name: "433-cave-up-the-well-eve", run: () => SH.isle([-540,80,-350], [-720,230,-465], { key: "lanternwell", clock: 16.8, fov: 72 }) },
+    { name: "434-cave-water-noon", run: () => SH.isle([330,34,188], [60,0,110], { key: "lanternwell", clock: 12, fov: 62 }) },
+    { name: "434-cave-water-eve", run: () => SH.isle([330,34,188], [60,0,110], { key: "lanternwell", clock: 16.8, fov: 62 }) },
+    { name: "435-cave-lamp-noon", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 12, fov: 66 }) },
+    { name: "435-cave-lamp-eve", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 16.8, fov: 66 }) },
     // the stills behind the cover before a flight (--size=1920x1080 --gfx=ultra; made into assets/loading/ by hand, see docs/ARCHITECTURE.md)
     // the aircraft's pictures on the title screen (made into assets/loading/ac-<id>.webp by tests/covers.js)
     ...["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => ({ name: `cover-ac-${id}`, area: true, arg: id, run: async plane => {
@@ -1207,12 +1220,34 @@ const SCENES = [
     { name: "427-ember-hearth-noon", run: () => SH.isle([-230,1340,170], [0,1085,0], { key: "emberhorn", clock: 12 }) },
     { name: "427-ember-hearth-dusk", run: () => SH.isle([-230,1340,170], [0,1085,0], { key: "emberhorn", clock: 18.1 }) },
     { name: "427-ember-hearth-night", run: () => SH.isle([-230,1340,170], [0,1085,0], { key: "emberhorn", clock: 21.5 }) },
+    // Winterhark's ice cliff (--only=440*)
+    { name: "440-glacier-front-noon", run: () => SH.isle([30,70,-1350], [-20,35,-2000], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "440-glacier-front-low", run: () => SH.isle([30,70,-1350], [-20,35,-2000], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "441-glacier-near-noon", run: () => SH.isle([-260,42,-1820], [-130,28,-1985], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "441-glacier-near-low", run: () => SH.isle([-260,42,-1820], [-130,28,-1985], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "442-glacier-along-noon", run: () => SH.isle([330,30,-1870], [-150,35,-1975], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "442-glacier-along-low", run: () => SH.isle([330,30,-1870], [-150,35,-1975], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "443-glacier-above-noon", run: () => SH.isle([-420,190,-1650], [-60,30,-2050], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "443-glacier-above-low", run: () => SH.isle([-420,190,-1650], [-60,30,-2050], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "444-glacier-calving", run: async () => { await SH.isle([-60,55,-1600], [-40,25,-2000], { key: "winterhark", clock: 12, fov: 62 }); const s = __sky, V = s.epic.EL.views.get("winterhark"), h = k => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 2000; i++) { const t = V.U.time.value, k = Math.floor(t / 60); if (Math.abs(t % 60 - 3.1) < 0.12 && h(k) > 0.3 && h(k) < 0.7) break; SH.frames(1, 0.1); } SH.frames(2); } },
+    // Hacklestone's arches (--only=445*)
+    { name: "445-arch-lane", run: () => SH.isle([-520,215,300], [-330,238,300], { key: "hacklestone", clock: 13, fov: 62 }) },
+    { name: "446-arch-over", run: () => SH.isle([-200,300,240], [-335,235,300], { key: "hacklestone", clock: 13, fov: 62 }) },
+    { name: "447-arch-near", run: () => SH.isle([-390,228,345], [-328,240,298], { key: "hacklestone", clock: 13, fov: 70 }) },
     // skimming the lagoon on the wheels (version 102) over the clear water: spray and its lines of foam, the floor under them
     { name: "reef-skim", area: true, run: async () => { await SH.isle([1700, 14, 1420], [1400, 0, 1200], { key: "stillwater", clock: 12, secs: 3 });
         const s = __sky, st = s.st, E = s.epic.epicIsle("stillwater"), a = -305 * Math.PI / 180; s.freeCam = null; s.state = "fly"; s.respawn(); s.setWeather("fair"); s.setWind(2, 1);
         st.pos.set(E.X + 1650, 1.45, E.Z + 1380); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 26, -0.2, -Math.cos(a) * 26); st.w.set(0, 0, 0); st.t = 0; st.impact = 0; st.thr = st.rpm = 0.85; st.parked = false; st.wheels = 0; st.airT = 10;
         s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.24, dist: 17 });
         for (let i = 0; i < 90; i++) SH.frames(1); document.body.classList.add("noui"); console.log(`sight skim y ${st.pos.y.toFixed(2)} v ${st.vel.length().toFixed(1)} ${s.state}`); } },
+    // Palesand's ship (--only=448*)
+    { name: "448-ship-port", run: () => SH.isle([-625,42,800], [-662,8,740], { key: "palesand", clock: 16 }) },
+    { name: "449-ship-bow", run: () => SH.isle([-745,30,790], [-668,10,738], { key: "palesand", clock: 10 }) },
+    // Lanternwell's bare limestone and Winterhark's walls (--only=450*)
+    { name: "450-karst-table", run: () => SH.isle([-900,470,-150], [-420,310,-700], { key: "lanternwell", clock: 11 }) },
+    { name: "451-karst-near", run: () => SH.isle([-930,375,-520], [-760,310,-700], { key: "lanternwell", clock: 15 }) },
+    { name: "452-ice-from-2km", run: () => SH.isle([60,110,250], [-20,40,-2000], { key: "winterhark", clock: 11 }) },
+    { name: "453-fjord-walls", run: () => SH.isle([-150,170,-150], [800,230,-1000], { key: "winterhark", clock: 15 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
     // the reef's animals (src/data/reeflife.js): the manta train off the strip, the feeding place with its birds, the eastern beach's turtles
     { name: "414-stillwater-mantas", run: () => SH.isle([2100, 45, 1760], [1960, 0, 1520], { key: "stillwater", secs: 5 }) },

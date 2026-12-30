@@ -48,6 +48,7 @@ import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { TOUCH, dustNow, groundKind, sprayNow, touchFrame } from "./plane/touch.js";
 import { shiftDust } from "./render/dust.js";
 import { shiftSpray } from "./render/spray.js";
+import { shiftSlalom } from "./render/slalom.js";
 import { LINES } from "./data/touch.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -145,7 +146,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
