@@ -198,10 +198,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         rock = mix(rock, vec3(0.74, 0.73, 0.66), white);
     }
     // ----- what clings to it: moss and fern on all but the sheerest, in tongues down the gullies
-    // (the noises read from the side are lines along x and along z on ground that is not a wall: a few pixels wide far off,
-    // they let rock through in a lattice over every green slope. Far off they say nothing there)
-    const side = float(1).sub(smoothstep(700, 2500, dist).mul(smoothstep(0.35, 0.6, up)));
-    const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25).mul(smoothstep(0.84, 0.55, up))).mul(side));
+    const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25).mul(smoothstep(0.84, 0.55, up)));
     let fern = mix(PAL.fern, PAL.moss, smoothstep(0.35, 0.7, mid)).mul(fine.mul(0.7).add(0.62));
     // ----- open ground: grass, drier and paler up high; the forest's floor under the trees
     let grass = mix(PAL.grass2, PAL.grass, smoothstep(0.3, 0.7, mid)).mul(fine.mul(0.2).add(0.9));
