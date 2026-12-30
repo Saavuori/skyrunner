@@ -175,6 +175,8 @@ export const SEA_LIFE = {
         { id: "blank.sea.humpback", species: "humpback", at: [32000, 600], n: 2 },
         { id: "veilcrown.sea.humpback", species: "humpback", at: [24900, -2600], n: 2, calf: true },
         { id: "choir.sea.humpback", species: "humpback", at: [25200, 14700], n: 3 },
+        // (inside Stillwater's lagoon, beside the way from its strip)
+        { id: "stillwater.sea.dolphin", species: "dolphin", at: [-4313, 31068], n: 12 },
         { id: "choir.sea.dolphin", species: "dolphin", at: [23700, 7800], n: 10 },
         // (whoever flies straight out from Home Key, either way off its strip or to the east, meets some within a few minutes)
         { id: "home.sea.dolphin.ne", species: "dolphin", at: [1685, -1414], n: 6 },

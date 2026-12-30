@@ -33,10 +33,11 @@ export function lagoon(L, { low = false } = {}) {
             const r = rng(seedOf(L.seed, i, j, 1)), out = { shoals: [], bed: [], jumpers: [] };
             yield* grid(r, i, j, LAGOON.cell, (small ? LAGOON.spacingSmall : LAGOON.spacing) * thin, (x, z) => {
                 const bed = L.ground(x, z), d = -bed, u = r();
-                if (d < 0.9 || d > 12 || (L.coral(x, z, d) < 0.3 && u > 0.4)) return;
+                // (over pale sand, beside the coral and not on it: there a dark body shows)
+                if (d < 0.9 || d > 12 || (L.coral(x, z, d) > 0.3 && u > 0.2)) return;
                 const kind = pick(SHOALS, r()), K = SHOALS[kind];
                 const n = Math.max(1, Math.round(lerp(K.n, r()) * (low ? LAGOON.fishLow : 1) * (small ? 0.6 : 1)));
-                const size = lerp(K.size, r()), rad = lerp(K.r, r()) * (small ? 0.7 : 1);
+                const size = lerp(K.size, r()), rad = lerp(K.r, r()) * (small ? 0.55 : 1);
                 const y = Math.min(-0.35, Math.max(bed + 0.45, -0.5 - r() * Math.max(0.2, d - 1) * 0.6));
                 out.shoals.push({ kind, x, z, y, bed, r: rad, n, size, colour: K.colours[(r() * K.colours.length) | 0], spin: K.spin * (r() < 0.5 ? -1 : 1), a: r() * TAU });
                 if (!low) for (const [what, count] of Object.entries(LAGOON.bed)) for (let c = 0; c < count; c++) {

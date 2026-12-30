@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { attribute, cameraViewMatrix, cos, float, floor, fract, length, max, mix, normalize, positionWorld, sin, smoothstep, varying, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
-import { LAGOON, SHOALS } from "../data/lagoon.js";
+import { LAGOON, MEETINGS, SHOALS } from "../data/lagoon.js";
 import { SHAPES } from "../life/reefshapes.js";
 import { underWater } from "../render/clearwater.js";
 import { lagoon } from "./lagoon.js";
@@ -48,16 +48,18 @@ function fishMaterial() {
     // phase, size; aHow: how fast the shoal turns, flash, ball, along
     const H = attribute("aHome", "vec4"), O = attribute("aOwn", "vec4"), W = attribute("aHow", "vec4"), C = attribute("aCol", "vec3"), p = attribute("position", "vec3");
     const t = U.t, seed = fract(H.x.mul(0.137).add(H.z.mul(0.093))).mul(6.283);
-    // where the fish is at time q: the shoal wanders round its home (a ball breathes and now and then bursts open), the
-    // fish goes round in it, and it minds the aircraft. Its heading is from where it is a moment later: never tail first
-    const way = seed.mul(2), flat = mix(float(0.75), float(0.22), W.w), long = mix(float(1), float(2.1), W.w);
+    // where the fish is at time q. The body streams like smoke: each fish comes along the shoal's wandering way a little
+    // behind the foremost (u: 0 to 1 along the body), and weaves about that way; a ball is round, breathes and now and
+    // then bursts open. All mind the aircraft. The heading is from where the fish is a moment later: never tail first
+    const u = fract(O.z.mul(0.159155)), ball = W.z, w1 = float(2.1).div(H.w.mul(1.6)), w2 = w1.mul(0.71);
     const place = q => {
-        const open = mix(float(1), float(0.45).add(smoothstep(0.82, 1, sin(q.mul(0.23).add(seed))).mul(2.4)), W.z);
-        const centre = vec3(H.x.add(sin(q.mul(0.071).add(seed)).mul(H.w).mul(1.4)), H.y, H.z.add(cos(q.mul(0.053).add(seed.mul(1.7))).mul(H.w).mul(1.4)));
-        const a = O.x.add(q.mul(W.x).mul(float(1.25).sub(O.y.mul(0.5)))), out = O.y.mul(H.w).mul(open).mul(sin(q.mul(0.7).add(O.z)).mul(0.14).add(1));
-        // (a band: the ring drawn out long and narrow, turned a way of its own)
-        const rx = cos(a).mul(out).mul(long), rz = sin(a).mul(out).mul(flat);
-        const at = centre.add(vec3(rx.mul(cos(way)).sub(rz.mul(sin(way))), sin(q.mul(1.3).add(O.z.mul(3))).mul(0.18), rx.mul(sin(way)).add(rz.mul(cos(way)))));
+        const p = q.sub(u.mul(H.w).mul(ball.oneMinus()));
+        const centre = vec3(H.x.add(sin(p.mul(w1).add(seed)).mul(H.w).mul(1.6)), H.y, H.z.add(sin(p.mul(w2).add(seed.mul(1.7))).mul(H.w).mul(1.6)));
+        const open = mix(float(1), float(0.6).add(smoothstep(0.82, 1, sin(q.mul(0.23).add(seed))).mul(1.8)), ball);
+        const a = O.x.add(q.mul(W.x).mul(float(1.25).sub(O.y.mul(0.5))));
+        const width = H.w.mul(mix(float(0.34).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.6))), float(0.9), ball));
+        const out = O.y.mul(width).mul(open).mul(sin(q.mul(0.7).add(O.z)).mul(0.14).add(1));
+        const at = centre.add(vec3(cos(a).mul(out), sin(q.mul(1.3).add(O.z.mul(3))).mul(0.18), sin(a).mul(out)));
         const s = shy(at), flee = s.k.mul(O.y.mul(0.6).add(0.7));
         return at.add(vec3(s.dx.mul(flee).mul(15), flee.mul(-0.4), s.dz.mul(flee).mul(15)));
     };
@@ -76,7 +78,7 @@ function fishMaterial() {
 // ----- the large ones -----
 // aPath: the path's middle and radius; aOwn: angle on it, speed (rad/s, signed), depth, size; aOff: place in its group
 // (across, along), phase, kind's manner (1: turtles dive, 0: glide off)
-function largeMaterial() {
+function largeMaterial(shadow = false) {
     const P = attribute("aPath", "vec4"), O = attribute("aOwn", "vec4"), F = attribute("aOff", "vec4"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3"), flex = attribute("aFlex", "vec3");
     // (F.x: further out or in than the path, F.y: ahead or behind along it: each on a round of its own, so that it swims
     // the way it heads)
@@ -90,6 +92,14 @@ function largeMaterial() {
     const h = mix(hx, s.dx, s.k.mul(F.w.oneMinus())).atan(mix(hz, s.dz, s.k.mul(F.w.oneMinus())));
     const beat = sin(t.mul(2.2).add(F.z.mul(5)).add(s.k.mul(t).mul(3)).sub(flex.z)).mul(1.1);
     const p = p0.add(vec3(flex.y.mul(beat), flex.x.mul(beat), 0));
+    if (shadow) {
+        // (their shadow on the sand, a little to one side: it doubles what one sees of them)
+        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+        const q = turned(p.mul(O.w), h);
+        m.positionNode = vec3(q.x.add(x).add(2.5), O.z.add(0.2), q.z.add(z).add(1.6));
+        m.colorNode = vec4(0.01, 0.05, 0.08, 0.34);
+        return under(m);
+    }
     const m = lit();
     m.positionNode = turned(p.mul(O.w), h).add(vec3(x, y, z));
     m.normalNode = varying(viewDir(turned(normalize(n0), h)));
@@ -174,12 +184,12 @@ function jumperMaterial() {
     m.emissiveNode = vec3(0.1, 0.12, 0.14);
     return m;
 }
-function sandMaterial() {
+function sandMaterial(colour = [0.78, 0.72, 0.55]) {
     const A = attribute("aAt", "vec4"), p = attribute("position", "vec3");
     const pulse = fract(U.t.mul(0.11).add(A.x.mul(0.017)));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     m.positionNode = p.mul(A.w.mul(pulse.mul(1.2).add(0.5))).add(A.xyz);
-    m.colorNode = vec4(0.78, 0.72, 0.55, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(pulse.oneMinus())).mul(0.7));
+    m.colorNode = vec4(...colour, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(pulse.oneMinus())).mul(0.7));
     return under(m);
 }
 
@@ -201,13 +211,13 @@ export function lagoonView(L) {
     const by = (list, key) => { const out = new Map(); for (const q of list) (out.get(q[key]) || out.set(q[key], []).get(q[key])).push(q); return out; };
     function ready() {
         if (mats) return;
-        mats = { fish: fishMaterial(), large: largeMaterial(), jump: jumperMaterial(), sand: sandMaterial(), sway: {} };
+        mats = { fish: fishMaterial(), large: largeMaterial(), shade: largeMaterial(true), jump: jumperMaterial(), sand: sandMaterial(), foam: sandMaterial([0.95, 0.98, 1]), sway: {} };
         fish = fishShape();
         fish.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(fish.attributes.position.count * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
         disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
     }
-    function* small(cell, i, j) {
-        const what = yield* sea.small(i, j), r = rng(L.seed + i * 31 + j * 977);
+    function* small(cell, i, j, given) {
+        const what = given || (yield* sea.small(i, j)), r = rng(L.seed + i * 31 + j * 977);
         ready();
         const n = what.shoals.reduce((s, q) => s + q.n, 0);
         if (n) {
@@ -233,8 +243,8 @@ export function lagoonView(L) {
             yield;
         }
     }
-    function* wide(cell, i, j) {
-        const what = yield* sea.wide(i, j), r = rng(L.seed + i * 53 + j * 613), sand = [];
+    function* wide(cell, i, j, given) {
+        const what = given || (yield* sea.wide(i, j)), r = rng(L.seed + i * 53 + j * 613), sand = [];
         ready();
         for (const [kind, list] of by(what.groups, "kind")) {
             const n = list.reduce((s, q) => s + q.n, 0), path = new Float32Array(n * 4), own = new Float32Array(n * 4), off = new Float32Array(n * 4);
@@ -242,22 +252,45 @@ export function lagoonView(L) {
             for (const g of list) {
                 const y = Math.max(g.bed + (kind === "dugong" ? 0.8 : 1.0), kind === "hammerhead" ? -4.5 : kind === "dugong" ? -5 : -2.2);
                 for (let m = 0; m < g.n; m++, at++) {
-                    path.set([g.x, Math.min(y, -0.45) - r() * 0.3, g.z, g.path * (g.together ? 0.35 + r() * 0.8 : 1)], at * 4);
-                    // (in a line: one behind another with uneven gaps; else loosely about the first)
-                    const line = kind === "manta", across = line ? (r() - 0.5) * 3 : m ? (r() - 0.5) * (6 + g.n) : 0, along = line ? -m * (g.size * 2.6 + r() * 4) : m ? (r() - 0.5) * (6 + g.n) : 0;
-                    own.set([g.a + (g.together ? r() * 6.283 : 0), g.speed / Math.max(8, g.path), 0, g.size * (m && !line ? 0.75 + r() * 0.3 : 0.85 + r() * 0.3)], at * 4);
+                    // across and along the way, by how they keep together
+                    const form = g.form || (kind === "manta" ? "line" : "loose"), k = (m + 1) >> 1;
+                    let across = 0, along = 0, turn = 0, wide = g.path;
+                    if (form === "line") { across = (r() - 0.5) * 3; along = -m * (g.size * 2.4 + r() * 4); }
+                    else if (form === "wedge") { across = (m & 1 ? 1 : -1) * k * g.size * 1.9 + (r() - 0.5); along = -k * g.size * 1.7 - r() * 1.5; }
+                    else if (form === "close") { const q = Math.sqrt(r()) * g.spread, b = r() * 6.283; across = Math.cos(b) * q; along = Math.sin(b) * q; }
+                    else if (form === "ring") { turn = m / g.n * 6.283; across = (r() - 0.5) * 6; }
+                    else if (m) { across = (r() - 0.5) * (6 + g.n); along = (r() - 0.5) * (6 + g.n); if (g.together) { turn = r() * 6.283; wide = g.path * (0.35 + r() * 0.8); } }
+                    path.set([g.x, Math.min(y, -0.45) - r() * 0.3, g.z, wide], at * 4);
+                    own.set([g.a + turn, g.speed / Math.max(8, g.path), g.bed, g.size * (0.85 + r() * 0.3)], at * 4);
                     off.set([across, along, r() * 6.283, kind === "turtle" ? 1 : 0], at * 4);
-                    if (kind === "dugong") sand.push([g.x + Math.cos(g.a + m) * g.path, g.bed + 0.25, g.z + Math.sin(g.a + m) * g.path, 4 + r() * 3]);
+                    if (kind === "dugong") sand.push([g.x + Math.cos(g.a) * g.path + across, g.bed + 0.25, g.z + Math.sin(g.a) * g.path + along, 4 + r() * 3]);
                 }
             }
             put(cell, LAGOON.far.large, instanced(shapeOf(kind), n, [["aPath", 4, path], ["aOwn", 4, own], ["aOff", 4, off]]), mats.large);
+            put(cell, LAGOON.far.large, instanced(shapeOf(kind), n, [["aPath", 4, path], ["aOwn", 4, own], ["aOff", 4, off]]), mats.shade);
             yield;
         }
         if (sand.length) put(cell, LAGOON.far.shoals, instanced(disc, sand.length, [["aAt", 4, new Float32Array(sand.flat())]]), mats.sand);
     }
+    // the meetings, set out by name (data/lagoon.js): each a square of its own
+    const meetings = (MEETINGS[L.key] || []).map((M, i) => {
+        const bed = L.ground(M.at[0], M.at[1]), r = rng(L.seed + 991 + i);
+        const shoals = (M.shoals || []).map(q => ({ ...q, x: M.at[0], z: M.at[1], y: Math.min(-0.5, Math.max(bed + 0.6, -1.4)), colour: SHOALS[q.kind].colours[0], spin: SHOALS[q.kind].spin, a: r() * 6.283 }));
+        const groups = (M.groups || []).map(g => ({ ...g, x: M.at[0], z: M.at[1], bed, a: i * 1.7 }));
+        const jumpers = Array.from({ length: M.jumpers || 0 }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * 20; return { x: M.at[0] + Math.cos(a) * d, z: M.at[1] + Math.sin(a) * d, ph: r(), period: 2 + r() * 2.5, hd: r() * 6.283 }; });
+        return { x: M.at[0], z: M.at[1], shoals, groups, jumpers };
+    });
+    function* meeting(cell, i) {
+        const M = meetings[i];
+        yield* small(cell, i, 7, { shoals: M.shoals, jumpers: M.jumpers, bed: [] });
+        yield* wide(cell, i, 7, { groups: M.groups });
+        if (M.jumpers.length) put(cell, LAGOON.far.shoals, instanced(disc, M.jumpers.length, [["aAt", 4, new Float32Array(M.jumpers.flatMap(q => [q.x, 0.06, q.z, 1.5]))]]), mats.foam);
+    }
     // the nearest square within reach that is not made yet (ex, ez: the eye, from the lagoon's middle)
     function next(ex, ez) {
         let best = null, bd = Infinity;
+        // (the meetings first: they are what one looks for)
+        for (let i = 0; i < meetings.length; i++) if (!cells.has("m" + i) && Math.hypot(meetings[i].x - ex, meetings[i].z - ez) < LAGOON.meetingReach) return { k: "m", i, j: 0 };
         for (const k of ["s", "w"]) {
             const S = SIZE[k], R = REACH[k] + 100;
             for (let j = Math.floor((ez - R) / S); j <= Math.floor((ez + R) / S); j++) for (let i = Math.floor((ex - R) / S); i <= Math.floor((ex + R) / S); i++) {
@@ -279,9 +312,9 @@ export function lagoonView(L) {
             do {
                 if (!work) {
                     const q = next(ex, ez); if (!q) break;
-                    const S = SIZE[q.k], cell = { x: (q.i + 0.5) * S, z: (q.j + 0.5) * S, size: S, meshes: [] };
-                    cells.set(q.k + q.i + "," + q.j, cell);
-                    work = (q.k === "s" ? small : wide)(cell, q.i, q.j);
+                    const m = q.k === "m" ? meetings[q.i] : null, S = m ? 300 : SIZE[q.k], cell = { x: m ? m.x : (q.i + 0.5) * S, z: m ? m.z : (q.j + 0.5) * S, size: S, meshes: [] };
+                    cells.set(m ? "m" + q.i : q.k + q.i + "," + q.j, cell);
+                    work = m ? meeting(cell, q.i) : (q.k === "s" ? small : wide)(cell, q.i, q.j);
                 }
                 if (work.next().done) work = null;
             } while (performance.now() < till);
@@ -289,7 +322,7 @@ export function lagoonView(L) {
             U.x.value = craft.x - L.X; U.z.value = craft.z - L.Z;
             U.mind.value = Math.max(0, Math.min(1, (LAGOON.mind.under - craft.y) / (LAGOON.mind.under * 0.5)));
             for (const [key, c] of cells) {
-                const d = Math.hypot(c.x - ex, c.z - ez), reach = REACH[key[0]] + c.size * 1.5;
+                const d = Math.hypot(c.x - ex, c.z - ez), reach = (REACH[key[0]] || LAGOON.meetingReach) + c.size * 1.5;
                 if (d > reach && !work) { for (const m of c.meshes) { group.remove(m.me); m.me.geometry.dispose(); } cells.delete(key); continue; }
                 for (const m of c.meshes) m.me.visible = d < m.far;
             }
@@ -298,7 +331,7 @@ export function lagoonView(L) {
             scene.remove(group);
             for (const c of cells.values()) for (const m of c.meshes) m.me.geometry.dispose();
             cells.clear();
-            if (mats) for (const m of [mats.fish, mats.large, mats.jump, mats.sand, ...Object.values(mats.sway)]) m.dispose();
+            if (mats) for (const m of [mats.fish, mats.large, mats.shade, mats.jump, mats.sand, mats.foam, ...Object.values(mats.sway)]) m.dispose();
         },
     };
     return V;
@@ -313,7 +346,7 @@ export function lagoonFrame(isle, cam) {
     let V = isle ? made.get(isle.key) : null;
     if (isle && !V) {
         const R = isle.D.reef, noise = (u, v, out) => noiseTex.userData.at(u, v, out);
-        made.set(isle.key, V = lagoonView({ X: isle.X, Z: isle.Z, R: isle.D.R, seed: isle.D.seed + 77, ground: (x, z) => isle.C.ground(x, z), coral: (x, z, d) => coralAt(R, noise, x, z, d), grass: (x, z, d) => grassAt(R, noise, x, z, d) }));
+        made.set(isle.key, V = lagoonView({ X: isle.X, Z: isle.Z, R: isle.D.R, key: isle.key, seed: isle.D.seed + 77, ground: (x, z) => isle.C.ground(x, z), coral: (x, z, d) => coralAt(R, noise, x, z, d), grass: (x, z, d) => grassAt(R, noise, x, z, d) }));
     }
     if (shown && shown !== V) shown.group.visible = false;
     shown = V;
