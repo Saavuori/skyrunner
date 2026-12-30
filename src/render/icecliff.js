@@ -16,10 +16,10 @@ const STEP = 3.5, ROWS = 22, PERIOD = 60;   // metres a column, rows up the face
 function shape(x, u, seed) {
     const n = (a, b, k) => gnoise(a, b, seed + k);
     // pillars some 17 m wide, each pushed out or back by its own, with clefts between them
-    const w = x + 5 * n(x / 31, u * 3, 1), col = Math.floor(w / 17), f = w / 17 - col, own = u01(hash2(col, 3, seed)) - 0.5, cleft = Math.max(0, 1 - Math.min(f, 1 - f) / 0.13);
+    const w = x + 5 * n(x / 31, u * 3, 1), col = Math.floor(w / 17), f = w / 17 - col, own = u01(hash2(col, 3, seed)) - 0.5, cleft = Math.max(0, 1 - Math.min(f, 1 - f) / 0.17);
     // and broken across: blocks that have dropped out leave hollows with a roof over them
     const tier = Math.floor(u * 3 + 1.7 * n(x / 53, 0.5, 2)), gone = u01(hash2(col, tier + 11, seed)) < 0.16 ? 1 : 0;
-    let d = own * 6 - cleft * cleft * 6 - gone * 5.5 + 2.6 * n(x / 7, u * 9, 3) + 1.4 * n(x / 3.1, u * 21, 4);
+    let d = own * 7 - cleft * cleft * 7.5 - gone * 5.5 + 2.6 * n(x / 7, u * 9, 3) + 1.4 * n(x / 3.1, u * 21, 4);
     // the sea eats a notch at the water; the top leans out over it
     d -= Math.max(0, 1 - Math.abs(u - 0.05) / 0.09) * 4.5; d += Math.max(0, (u - 0.72) / 0.28) * 2.4 * (0.5 + n(x / 41, 1.5, 5));
     // where the meltwater comes out: dark mouths in its foot
@@ -60,14 +60,14 @@ function cliffMaterial(V) {
     const bands = n(along.div(230), W.y.div(13).add(n(along.div(90), 0.3).mul(1.5)), "g"), grain = n(along.div(11), W.y.div(7)), cracks = smoothstep(0.05, 0.0, n(along.div(43).add(W.y.div(900)), W.y.div(520), "g").sub(0.5).abs()).mul(0.75).add(smoothstep(0.035, 0.0, n(along.div(11.3), W.y.div(160).add(along.div(400))).sub(0.5).abs()).mul(0.45)).min(1).mul(smoothstep(0.35, 0.6, n(along.div(31), W.y.div(37), "g")));
     const white = mix(vec3(0.5, 0.68, 0.79), vec3(0.83, 0.89, 0.93), smoothstep(0.32, 0.68, grain.mul(0.5).add(bands.mul(0.6)).add(up.mul(0.3)).sub(0.15)));
     let c = mix(white, vec3(0.16, 0.5, 0.68), smoothstep(0.5, 0.68, n(along.div(67), W.y.div(29), "g")).mul(0.8));
-    c = mix(c, vec3(0.02, 0.19, 0.36), deep.max(cracks).clamp(0, 1));
+    c = mix(c, vec3(0.008, 0.13, 0.31), deep.mul(1.5).max(cracks).clamp(0, 1));
     // grit frozen into it in dark seams, a wet dark foot
     c = mix(c, vec3(0.23, 0.24, 0.24), smoothstep(0.045, 0.012, bands.sub(0.62).abs()).mul(0.55));
     c = mix(c, vec3(0.015, 0.1, 0.17), smoothstep(2.6, -0.3, W.y.add(grain.mul(1.4))));
     c = mix(c, vec3(0.004, 0.02, 0.05), smoothstep(0.35, 0.95, mouth));
     m.colorNode = vec4(c.mul(l), 1); m.roughnessNode = mix(float(0.62), float(0.22), deep.max(smoothstep(4, 0, W.y)));
     // (light goes into ice and comes out again, blue)
-    m.emissiveNode = vec3(0.03, 0.2, 0.34).mul(deep.max(cracks).mul(0.5).add(0.12)).mul(mouth.oneMinus()).mul(l).mul(V.U.night.oneMinus().mul(0.55)); m.hazeNode = tallHaze;
+    m.emissiveNode = vec3(0.03, 0.2, 0.34).mul(deep.max(cracks).mul(0.75).add(0.08)).mul(mouth.oneMinus()).mul(l).mul(V.U.night.oneMinus().mul(0.55)); m.hazeNode = tallHaze;
     return m;
 }
 
