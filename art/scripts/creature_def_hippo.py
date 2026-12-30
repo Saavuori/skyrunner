@@ -70,11 +70,11 @@ def paint(X):
     from creature_common import hardpaint, mouthpaint
     z, f, d = X.z, X.f, X.dorsal; c = X.chart; n = len(z)
     col = mix(hexc('5d5258') * np.ones((n, 3)), hexc('4a4248')[None], X.noise(.5, 3))
-    col = mix(col, hexc('c08a82')[None], (1 - smooth(-.8, -.25, d)) * .85)
+    col = mix(col, hexc('d09088')[None], np.clip((1 - smooth(-.6, .05, d)) + (c == 'head') * (1 - smooth(1.15, 1.42, z)) + (c == 'neck') * (1 - smooth(1.0, 1.3, z)), 0, 1) * .9)
     col = mix(col, hexc('b98079')[None], np.clip((c == 'ear') * smooth(.2, .9, -X.n[:, 1]) + X.near(.245, 1.96, 1.745, .16) + X.near(.13, 2.56, 1.50, .12) * .7 + X.near(0, 2.3, 1.22, .35) * (c == 'head'), 0, 1) * .8)
     col = col * (.9 + .2 * X.noise(.06, 3))[:, None]
     col = mix(col, hexc('140d0c')[None], X.near(.245, 1.96, 1.745, .055) * .85)
-    h = .004 * X.noise(.05, 3) - .008 * X.folds(z * .7 + f * .3, .14, 5, 3) * smooth(.7, 1.3, f); rough = np.full(n, .5)
+    h = .004 * X.noise(.05, 3) - .008 * X.folds(z * .7 + f * .3, .14, 5, 3) * smooth(.7, 1.3, f); rough = .22 + .2 * X.noise(.15, 3)
     col, h, rough = mouthpaint(X, col, h, rough, 'c06a66', '8a3a3c')
     return hardpaint(X, np.clip(col, 0, 1), h, rough, '3a1c06', claw=('3a2f28', '17120e'), hornc=('cdbb92', 'f6f0dc'))
 

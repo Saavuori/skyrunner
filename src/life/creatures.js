@@ -6,6 +6,7 @@ import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { HERD_DUST, LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
 import { dust } from "../render/dust.js";
+import { seaRing } from "../render/sea.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { ANIMALS } from "../data/solids.js";
@@ -71,7 +72,7 @@ async function kitOf(c, mats) {
 // the lower neck, so the neck leads into the head without a kink. And where the neck starts: the middle of the
 // vertices that hang from both it and the chest
 function neckOf(c, bone, weight, n, position) {
-    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw|tongue|lid)/.test(b) ? 1 : b === "throat" ? (neck - 0.5) / neck : 0; return t * (2 - t); });
+    const B = c.bone_names, neck = B.filter(b => /^neck/.test(b)).length, of = B.map(b => { const m = /^neck(\d+)$/.exec(b), t = m ? (m[1] - 0.5) / neck : /^(head|jaw|tongue|lid|ear)/.test(b) ? 1 : b === "throat" ? (neck - 0.5) / neck : 0; return t * (2 - t); });
     const out = new Float32Array(n), root = B.indexOf("neck1"), at = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
         let on = 0, rest = 0;
@@ -299,6 +300,11 @@ function thrown(V, L, W, eye, dt, events) {
             dust(1, wet ? HERD_DUST.water : HERD_DUST.land, x, y + 0.2, z, { v: [Math.sin(a.hd) * a.v * 0.2, wet ? 1.4 : 0.3, Math.cos(a.hd) * a.v * 0.2], out: 1.4, ground: y, size: a.size * 0.7 });
         }
         H.puff = Math.min(H.puff, 3);
+        // (rings round those that stand in the water, one of them after another)
+        if (SPECIES[H.id].wallow && (H.ring = (H.ring || 0) + dt) > 0.3) {
+            H.ring = 0; const a = H.all[Math.floor(Math.random() * H.all.length)], w = C.water(a.x, a.z);
+            if (w !== null && w - C.ground(a.x, a.z) > 0.6 && Math.hypot(a.x - eye.x, a.z - eye.z) < 500) seaRing(a.x + V.isle.X, a.z + V.isle.Z, 0.7, 0.9, a.k.length_m * a.size * 0.4, 0.5);
+        }
     }
 }
 // ---------- what is solid of them ----------
