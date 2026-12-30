@@ -1,128 +1,198 @@
 // ---------- the title screen ----------
-// Free flying's menu as a title screen (style.css, body.free #pMenu; the buttons and lists are the menu's own, index.html and
-// ui/freefly.js). Behind it great moments of the islands: the cover's stills (ui/loading.js), drifting slowly and fading
-// from one to the next; while they cover the view it is drawn only now and then. Beside the choices: what one has, and what
-// to go for next. When nobody touches anything it fades back to the title and Fly. (docs/ARCHITECTURE.md, "The title screen")
+// Free flying's menu (style.css, body.free #pMenu; the elements are in index.html). Two steps over one full-screen
+// picture: browse the islands and Choose one, then browse the aircraft and Fly. The pictures are the cover's stills
+// (ui/loading.js), and while they cover the view it is drawn only now and then. (docs/ARCHITECTURE.md, "The title screen")
 import { $ } from "../util.js";
 import { FREE } from "../mode.js";
 import { AC, save } from "../progress.js";
-import { FLY_WORDS, OPEN_ISLES } from "../data/mode.js";
-import { RECORDS } from "../data/records.js";
-import { CHALLENGES } from "../data/challenges.js";
-import { medal } from "../challenges.js";
+import { FLY_GOOD, FLY_WORDS, OPEN_ISLES, PLACE_WORDS } from "../data/mode.js";
 import { byId, islandOf } from "../world/islands.js";
 import { epicPlaceId } from "../world/ids.js";
+import { stripSuits } from "../world/jobs.js";
 import { bearing, compass } from "../discovery.js";
-import { board } from "../run.js";
-import { markOf, openName } from "./startlist.js";
 import { picture, picKey } from "./loading.js";
+import { openName } from "./startlist.js";
+import { choose } from "./freefly.js";
+import { padHooks } from "./padnav.js";
 
-// the moments, in their order: the still's name and what it is called
-const MOMENTS = [["choir", "The Choir's channel"], ["lanternwell", "The Well"], ["skyglass", "The mirror at Skyglass"], ["veilcrown", "Veilcrown"],
-    ["emberhorn", "Emberhorn's river of fire"], ["stillwater", "Stillwater's reef"], ["winterhark", "Winterhark's ice"], ["home", "Home Key"]];
-const HOLD = 8000, CHOSEN = 16000, REST = 10000;   // ms: a picture; the picked island's; no touch until the rest fades
-const bg = $("titleBg"), menu = $("pMenu"), slides = [...bg.querySelectorAll(".slide")], cap = bg.querySelector(".tname"), dots = bg.querySelector(".tdots");
-dots.innerHTML = "<s></s>".repeat(MOMENTS.length);
-const T = { at: 0, i: -1, layer: 0, shown: false, key: "", looked: 0, touched: 0, place: "", busy: false, frame: 0 };
+const IDLE = 30000, TURN = 8000;   // ms: nobody touches anything, then the pictures go round by themselves, each so long
+const HOME = "home.strip.00";
+const menu = $("pMenu"), bg = $("titleBg"), slides = [...bg.querySelectorAll(".slide")], strip = menu.querySelector(".bstrip"), shot = menu.querySelector(".bshot");
+const T = { step: 1, i: 0, plane: 0, layer: 0, pic: "", key: "", at: "", looked: 0, touched: 0, turned: 0, shown: false, frame: 0 };
 
-function show(i, hold) {
-    if (T.busy) return;
-    T.busy = true;
-    const [key, name] = MOMENTS[i];
+// the places: Home Key and the big islands, and the one the aircraft stands at if it is none of those
+function places() {
+    const list = [HOME, ...Object.keys(OPEN_ISLES).map(k => byId(epicPlaceId(k))).filter(p => p && p.rw).map(p => p.rw.id)].map(id => islandOf(id));
+    const here = islandOf(save.at);
+    if (!list.some(p => p.id === here.id)) list.push(here);
+    return list;
+}
+const planes = () => Object.keys(AC);
+const isHome = is => is.rw.id === HOME;
+const kindOf = is => isHome(is) ? "Home" : openName(is) || (is.epic ? "A great island" : "A small island");
+const far = m => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+function facts(is) {
+    const home = islandOf(HOME), out = [];
+    if (!isHome(is)) out.push(`${far(Math.hypot(is.rw.x - home.rw.x, is.rw.z - home.rw.z))} ${compass(bearing(home.rw.x, home.rw.z, is.rw.x, is.rw.z))} of home`);
+    const E = is.epic, all = E ? E.D.finds.length : 0;
+    if (all) {
+        const left = all - E.D.finds.filter(f => save.finds.includes(`epic.${E.key}.find.${f.id}`)).length;
+        out.push(left ? `${left} secret${left > 1 ? "s" : ""} still to find` : "every secret found");
+    }
+    return out.join(" · ");
+}
+const warning = (is, id) => { const w = stripSuits(is.rw, AC[id].jet); return w ? `Careful: this strip is ${w} for this aircraft` : ""; };
+
+// the picture behind: the island's still, fading over the one before
+function behind(key) {
+    if (key === T.pic) return;
+    T.pic = key;
     picture(key).then(url => {
-        T.busy = false;
-        if (!url) { T.i = i; T.at = performance.now(); return; }
+        if (!url || T.pic !== key) return;
         const next = slides[T.layer ^ 1], was = slides[T.layer];
         next.style.backgroundImage = `url("${url}")`;
-        // (the slow drift begins again)
         next.style.animation = "none"; void next.offsetWidth; next.style.animation = "";
         next.classList.add("on"); was.classList.remove("on");
-        T.layer ^= 1; T.i = i; T.at = performance.now() + (hold - HOLD); T.shown = true;
-        cap.textContent = name;
-        [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
+        T.layer ^= 1; T.shown = true;
     });
 }
+const thumb = (el, key) => picture(key).then(url => { if (url) el.style.backgroundImage = `url("${url}")`; });
 
-function first() {
-    const s = slides[T.layer], i = MOMENTS.findIndex(m => m[0] === "veilcrown");
-    s.style.backgroundImage = 'url("assets/loading/first.webp")'; s.style.transition = "none"; s.classList.add("on");
-    s.animate(null, 1).finished.then(() => { s.style.transition = ""; });
-    T.i = i; T.at = performance.now(); T.shown = true;
-    cap.textContent = MOMENTS[i][1];
-    [...dots.children].forEach((d, k) => d.classList.toggle("on", k === i));
-}
-
-// ---------- what one has, and what to go for ----------
-const far = m => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
-const figure = (T_, v) => T_.unit === "m" ? far(v) : `${v} ${T_.unit}`;
-const line = (k, v) => { const p = document.createElement("p"), i = document.createElement("i"), b = document.createElement("span"); i.textContent = k; b.textContent = v; p.append(i, b); return p; };
-function nextGoal(here) {
-    if (!save.trips && save.visited.length < 2) return "Your first flight: take off and land somewhere else";
-    let best = null;
-    for (const key of Object.keys(OPEN_ISLES)) {
-        const is = byId(epicPlaceId(key));
-        if (!is || !is.rw || save.visited.includes(is.rw.id)) continue;
-        const d = Math.hypot(is.rw.x - here.rw.x, is.rw.z - here.rw.z);
-        if (!best || d < best.d) best = { d, is };
+// the strip of cards: the places or the aircraft, whichever is being chosen
+function cards() {
+    const list = T.step === 1 ? places() : planes(), key = `${T.step}|${T.step === 1 ? list.map(p => p.rw.id) : list}`;
+    if (strip.dataset.key !== key) {
+        strip.dataset.key = key;
+        strip.replaceChildren(...list.map((p, k) => {
+            const b = document.createElement("button"), pic = document.createElement("i"), name = document.createElement("b"), note = document.createElement("small");
+            b.type = "button"; b.className = "bcard"; b.append(pic, name, note);
+            name.textContent = T.step === 1 ? p.name : AC[p].name;
+            thumb(pic, T.step === 1 ? picKey(p) : `ac-${p}`);
+            b.onclick = () => go(k);
+            return b;
+        }));
     }
-    if (best) return `Land on ${openName(best.is) || best.is.name}, ${far(best.d)} ${compass(bearing(here.rw.x, here.rw.z, best.is.rw.x, best.is.rw.z))}`;
-    return "Every big island is behind you: beat your own records";
+    const at = T.step === 1 ? T.i : T.plane;
+    [...strip.children].forEach((b, k) => {
+        const p = list[k];
+        b.classList.toggle("sel", k === at); b.setAttribute("aria-pressed", k === at);
+        b.lastChild.textContent = T.step === 2 ? p === save.plane ? "Flown last" : "" : p.id === islandOf(save.at).id ? isHome(p) ? "Home · you are here" : "You are here" : isHome(p) ? "Home" : "";
+    });
+    const c = strip.children[at];
+    if (c && strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2 });
 }
-function records() {
-    const out = [];
-    for (const R of RECORDS) { const b = board.best(R.id); if (b && out.length < 2) out.push(`${R.name.toLowerCase()} ${figure(R, b.score)}`); }
-    const medals = CHALLENGES.filter(c => { const b = board.best(c.id); return b && (b.medal ?? medal(b.score)); }).length;
-    if (medals) out.push(`${medals} of ${CHALLENGES.length} medals`);
-    const s = out.join(" · ");
-    return s && s[0].toUpperCase() + s.slice(1);
+function render() {
+    const all = places(), is = T.step === 1 ? all[T.i] : islandOf(save.at), id = planes()[T.plane];
+    const q = s => menu.querySelector(s);
+    menu.classList.toggle("step2", T.step === 2); $("bBack").hidden = T.step === 1;
+    q(".bkick").textContent = T.step === 1 ? kindOf(is) : `From ${is.name}`;
+    q(".bname").textContent = T.step === 1 ? is.name : AC[id].name;
+    q(".bsay").textContent = T.step === 1 ? PLACE_WORDS[is.epic ? is.epic.key : isHome(is) ? "home" : ""] || "Palms, beaches and short strips." : FLY_WORDS[id];
+    q(".bfacts").textContent = T.step === 1 ? facts(is) : warning(is, id) || FLY_GOOD[id];
+    behind(picKey(is));
+    if (T.step === 2) { shot.style.backgroundImage = ""; const want = id; picture(`ac-${id}`).then(url => { if (url && planes()[T.plane] === want) shot.style.backgroundImage = `url("${url}")`; }); }
+    cards();
+    // (the neighbours, fetched ahead)
+    if (T.step === 1) for (const d of [1, -1]) picture(picKey(all[(T.i + d + all.length) % all.length]));
+    else for (const d of [1, -1]) picture(`ac-${planes()[(T.plane + d + planes().length) % planes().length]}`);
 }
-function refresh() {
-    const is = islandOf(save.at);
-    $("bPlay").dataset.to = `${openName(is) || is.name} · ${AC[save.plane].name}`;
-    const G = $("goals"), seen = Object.keys(OPEN_ISLES).filter(k => { const p = byId(epicPlaceId(k)); return p && p.rw && save.visited.includes(p.rw.id); }).length, r = records();
-    G.replaceChildren(line("Next", nextGoal(is)), ...(r ? [line("Records", r)] : []), ...(seen ? [line("Explored", `${seen} of ${Object.keys(OPEN_ISLES).length} big islands, ${save.visited.length} airstrips`)] : []));
-    // (the two cards' own lines: what is there and what to do, and the aircraft's character. In the style sheet's hands, so
-    // that the buttons' words stay as they are)
-    const E = is.epic, all = E ? E.D.finds.length : 0, found = E ? E.D.finds.filter(f => save.finds.includes(`epic.${E.key}.find.${f.id}`)).length : 0, M = markOf(is);
-    const there = M ? M.say[0].toUpperCase() + M.say.slice(1) : "Palms, beaches and short strips";
-    const todo = all ? found === all ? "Every secret here is found" : found ? `To do: ${all - found} of ${all} secrets left to find` : `To do: ${all} secrets to find` : "To do: pick an island on the horizon and go";
-    const css = t => JSON.stringify(t).replace(/\\n/g, "\\a ");
-    menu.style.setProperty("--isle-more", css(`${there}\n${todo}`));
-    menu.style.setProperty("--plane-more", css(FLY_WORDS[save.plane] || ""));
-    menu.style.setProperty("--isle-pic", "none");
-    const key = picKey(is);
-    picture(key).then(url => { if (url && picKey(islandOf(save.at)) === key) menu.style.setProperty("--isle-pic", `url("${url}")`); });
-    // (and the aircraft's: assets/loading/ac-<id>.webp)
-    const plane = save.plane;
-    menu.style.setProperty("--plane-show", "none");
-    picture(`ac-${plane}`).then(url => { if (url && save.plane === plane) { menu.style.setProperty("--plane-pic", `url("${url}")`); menu.style.setProperty("--plane-show", "block"); } });
+function go(k) {
+    const n = (T.step === 1 ? places() : planes()).length, v = ((k % n) + n) % n;
+    if (T.step === 1) T.i = v; else T.plane = v;
+    render();
 }
+const move = d => go((T.step === 1 ? T.i : T.plane) + d);
+function step(n) {
+    T.step = n;
+    if (n === 2) T.plane = Math.max(0, planes().indexOf(save.plane));
+    else T.i = Math.max(0, places().findIndex(p => p.id === islandOf(save.at).id));
+    render();
+    (n === 1 ? $("bChoose") : $("bPlay")).focus({ preventScroll: true });
+}
+$("bChoose").onclick = () => {
+    const is = places()[T.i];
+    if (is.id !== islandOf(save.at).id) choose({ at: is.rw.id });
+    T.at = save.at;
+    step(2);
+};
+$("bBack").onclick = () => step(1);
+// (before the button's own work, ui/loading.js press: the aircraft shown is the one flown)
+const takePlane = () => { if (FREE && T.step === 2 && planes()[T.plane] !== save.plane) choose({ plane: planes()[T.plane] }); };
+$("bPlay").addEventListener("click", takePlane, true);
+menu.querySelector(".prev").onclick = () => move(-1);
+menu.querySelector(".next").onclick = () => move(1);
+$("bMapMenu").onclick = menu.querySelector(".bsmall").onclick = () => menu.querySelector(".picker [data-map]").click();
+
+// Enter, A or Start: on to the next step, then away
+function onward() {
+    if (T.step === 1) return $("bChoose").onclick();
+    takePlane();
+    $("bPlay").onclick({ isTrusted: true });
+}
+const up = () => FREE && menu.classList.contains("on") && !$("pLoad").classList.contains("on") && !$("pMap").classList.contains("on");
 
 // ---------- once a frame, while the menu is up (main.js) ----------
 export function titleFrame(now) {
     if (!FREE) return;
-    if (!T.looked) { wake(); if (matchMedia("(pointer: fine)").matches && !menu.contains(document.activeElement)) $("bPlay").focus({ preventScroll: true }); }
-    if (!T.looked || now - T.looked > 500) {
-        T.looked = now;
-        const key = `${save.at}|${save.plane}|${save.visited.length}|${save.finds.length}|${save.trips}`;
-        if (key !== T.key) {
-            const moved = T.key && T.place !== save.at;
-            T.key = key; T.place = save.at; refresh();
-            // (a place just picked: its own picture, and it stays a while)
-            const k = MOMENTS.findIndex(m => m[0] === picKey(islandOf(save.at)));
-            if (moved && k >= 0) show(k, CHOSEN);
-        }
+    if (!T.looked) {
+        // (the loading screen's own picture is there already: nothing to wait for before the first is in)
+        if (!T.shown) { const s = slides[T.layer]; s.style.backgroundImage = 'url("assets/loading/first.webp")'; s.style.transition = "none"; s.classList.add("on"); s.animate(null, 1).finished.then(() => { s.style.transition = ""; }); T.shown = true; }
+        T.touched = now; T.key = ""; T.step = 1; T.at = "";
     }
-    // (the first is the loading screen's own picture, there already: nothing to wait for)
-    if (!T.shown && !T.busy) first();
-    else if (now - T.at > HOLD) show((T.i + 1) % MOMENTS.length, HOLD);
-    menu.classList.toggle("rest", now - T.touched > REST);
+    if (!T.looked || now - T.looked > 500) {
+        const fresh = !T.looked;
+        T.looked = now;
+        const key = `${save.at}|${save.plane}|${save.finds.length}`;
+        if (key !== T.key) {
+            // (a place picked elsewhere, on the map: shown as any other)
+            if (T.at !== save.at) { T.at = save.at; T.i = Math.max(0, places().findIndex(p => p.id === islandOf(save.at).id)); }
+            T.key = key; render();
+        }
+        if (fresh && matchMedia("(pointer: fine)").matches) $("bChoose").focus({ preventScroll: true });
+    }
+    // (left alone, the islands go round: what is chosen stays as it is)
+    if (T.step === 1 && now - T.touched > IDLE && now - T.turned > TURN) { T.turned = now; if (now - T.touched > IDLE + TURN) move(1); }
 }
 export function titleGone() { T.looked = 0; }
 // whether the view behind need not be drawn this frame: the pictures cover it. (Now and then it still is, so that what
 // is made ready for the flight has its shaders made.) busy: something is on its way
 export function titleCovers(busy) { return FREE && T.shown && !busy && ++T.frame % 8 !== 0; }
 
-function wake() { T.touched = performance.now(); menu.classList.remove("rest"); }
+const wake = () => { T.touched = performance.now(); };
 for (const ev of ["pointermove", "pointerdown", "keydown", "focusin", "wheel", "touchstart"]) addEventListener(ev, wake, { passive: true });
-$("bMapMenu").onclick = () => menu.querySelector(".picker [data-map]").click();
+addEventListener("keydown", e => {
+    if (!up()) return;
+    const c = e.code;
+    if (c === "ArrowLeft" || c === "ArrowRight" || c === "KeyA" || c === "KeyD") { e.preventDefault(); move(c === "ArrowLeft" || c === "KeyA" ? -1 : 1); }
+    else if ((c === "Escape" || c === "Backspace") && T.step === 2) { e.preventDefault(); step(1); }
+    // (a button that has the focus is pressed by the browser)
+    else if (c === "Enter" && !e.repeat && !(e.target.closest && e.target.closest("button,summary,input,select"))) { e.preventDefault(); onward(); }
+});
+let wheeled = 0;
+menu.addEventListener("wheel", e => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!up() || Math.abs(d) < 10 || e.target.closest("details") || performance.now() - wheeled < 250) return;
+    wheeled = performance.now(); move(d > 0 ? 1 : -1);
+}, { passive: true });
+let from = null;
+menu.addEventListener("pointerdown", e => { from = e.pointerType !== "mouse" && !e.target.closest(".bstrip,details") ? [e.clientX, e.clientY] : null; });
+menu.addEventListener("pointerup", e => {
+    if (!from || !up()) return;
+    const dx = e.clientX - from[0], dy = e.clientY - from[1];
+    from = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
+});
+if (FREE) {
+    // (the version goes in the small line at the bottom)
+    menu.querySelector(".foot").prepend(menu.querySelector(".card>.ver"));
+    padHooks.menu = hit => {
+        wake();
+        if (hit.left || hit.lb) move(-1);
+        else if (hit.right || hit.rb) move(1);
+        else if (hit.back && T.step === 2) step(1);
+        else if (hit.ok && !menu.contains(document.activeElement)) onward();
+        else return false;
+        return true;
+    };
+    padHooks.start = () => { if (up()) onward(); };
+}
