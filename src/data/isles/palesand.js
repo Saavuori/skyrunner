@@ -14,6 +14,8 @@ export default {
             walls: [[-2250, -3200, -2150, -1900, 75], [-1800, -3350, -1700, -2050, 62], [-1330, -3300, -1250, -2000, 70], [-880, -3200, -820, -2150, 55]] },
         // and a long spit of sand out into the sea
         { op: "spit", path: [[-2500, 3150, 6, 260], [-2400, 4100, 5, 170], [-1900, 4750, 4, 110], [-1150, 5050, 3, 70], [-500, 5000, 2, 30]] },
+        // sand drifted against the ship in the dune: along her side and under her bow
+        { op: "drift", x: -664, z: 746, long: 34, wide: 9, ax: 0.977, az: -0.216, h: 3.6 }, { op: "drift", x: -690, z: 737, long: 16, wide: 10, ax: 0.977, az: -0.216, h: 2.6 }, { op: "drift", x: -640, z: 728, long: 26, wide: 12, ax: 0.977, az: -0.216, h: 3 },
     ],
     rivers: [], falls: [],
     lakes: [
