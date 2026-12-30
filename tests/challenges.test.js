@@ -62,7 +62,7 @@ async function pure(check) {
         check("the gate run is against the clock, and a missed gate costs seconds but does not end it", fast.points > slow.points && missed.points < fast.points && missed.points > 0 && /2 missed/.test(missed.parts[1].label), `${fast.measure} ${fast.points}, ${slow.measure} ${slow.points}, two missed ${missed.measure} ${missed.points}`);
     }
     {
-        const c = D.CHALLENGES.find(q => q.kind === "skim"), G = C.resolve(c, isle(c));
+        const c = D.CHALLENGES.find(q => q.kind === "skim"), G = C.resolve({ ...c, rate: { ...c.rate, base: c.rate.base / 3 } }, isle(c));   // (cheaper, so that a whole run is not at the most there is)
         const fly = (h, dip = -1, speed = 33, off = 0, deep = 0.04) => { const r = C.makeRun(G), dt = 1 / 240; let s = -c.start.back, t = 0; while (!r.done) { t += dt; s += speed * dt; const a = C.lineAt(G.line, Math.max(0, Math.min(G.len, s))), p = { x: a.x + a.dx * Math.min(0, s) - a.dz * off, y: h + 1.55, z: a.z + a.dz * Math.min(0, s) + a.dx * off }; r.step({ t, dt, p, prev: p, vel: {}, fwd: {}, h: dip > 0 && s > dip && s < dip + 60 ? 3 : h, wade: h > 0 || dip > 0 && s > dip && s < dip + 60 ? 0 : deep }); } return r.done; };
         // (h 0: the wheels on the water)
         const skied = fly(0), lifted = fly(0, 450), low = fly(2.5), high = fly(20), slow = fly(0, -1, 26), bold = fly(0, -1, 33, 0, 0.09);
