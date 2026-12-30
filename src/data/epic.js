@@ -302,7 +302,7 @@ export const ISLES = [
             { model: "gull_flying", n: 260, at: [-1990, 640], r: 190, move: "flush", roost: [8, 16], y: [30, 120], ring: [40, 150], speed: 11, wake: 420, size: 3, tint: "#ffffff" },
             { model: "gull_flying", n: 140, at: [1080, -260], r: 110, move: "flush", roost: [7, 15], y: [15, 70], ring: [30, 120], speed: 11, wake: 300, size: 3, tint: "#ffffff" },
             { model: "gull_flying", n: 110, at: [-420, -620], r: 110, move: "flush", roost: [7, 15], y: [15, 70], ring: [30, 120], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
-            { model: "gull_flying", n: 70, at: [129, -372], r: 60, move: "flush", roost: [7, 15], y: [15, 60], ring: [30, 100], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
+            { model: "gull_flying", n: 70, at: [-365, -1180], r: 60, move: "flush", roost: [7, 15], y: [15, 60], ring: [30, 100], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
             { model: "gull_flying", n: 70, at: [909, 544], r: 60, move: "flush", roost: [7, 15], y: [15, 60], ring: [30, 100], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
             { model: "gull_flying", n: 70, at: [1045, -811], r: 60, move: "flush", roost: [7, 15], y: [15, 60], ring: [30, 100], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
             { model: "gull_flying", n: 70, at: [281, -1303], r: 60, move: "flush", roost: [7, 15], y: [15, 60], ring: [30, 100], speed: 11, wake: 340, size: 3, tint: "#ffffff" },
