@@ -23,7 +23,8 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     const R = rng(seed ^ 0x3e7c11), between = (a, b) => a + (b - a) * R(), pick = L => L[Math.floor(R() * L.length)], most = E.most[tier] ?? E.most.high;
     const pool = [];
     for (const [species, k] of Object.entries(kinds)) for (const n of k.pool) { const H = W.pool({ species, n: Math.max(1, Math.round(n * (tier === "high" ? 1 : 0.5))) }); if (H) pool.push(H); }
-    if (!pool.length) return null;
+    // (an island without herds may still have other meetings: the sea's, the birds')
+    if (!pool.length && !PLUGS.size) return null;
     const M = { list: [], log: [], t: 0, next: between(...E.first), due: null, job: null, looked: 0, great: -1e9, last: {}, tick: 0, hd: null, rate: 0, pool };
 
     // is (x, y, z) seen from (ex, ey, ez), past the ground and the woods' crowns?
@@ -100,7 +101,7 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     }
     function bring(P, agl) {
         const late = M.due !== null && M.t - M.due > E.overdue;
-        if (PLUGS.size && !M.plugged && (late || R() < PLUGS.size / (PLUGS.size + 2)) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
+        if (PLUGS.size && (!pool.length || !M.plugged && (late || R() < PLUGS.size / (PLUGS.size + 2))) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
         const C = choose(agl); if (!C) return false;
         if (M.list.reduce((s, m) => s + m.n, 0) + C.n > most) return false;
         const p = place(P, C, late); if (!p) return false;

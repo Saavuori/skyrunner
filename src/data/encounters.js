@@ -28,6 +28,7 @@ export const ENCOUNTERS = {
     // island: kind: the groups that wait out of sight (their room, two of a kind so that one can leave while one comes),
     // the sizes it comes in, what it may be doing, the kind of place
     isles: {
+        stillwater: {},                   // no herds: the sea's meetings only (world/lagoonshows.js)
         veilcrown: {
             stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford", "narrow"] },
             buffalo: { pool: [30, 30], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "crescent", "dust"], place: ["open", "ford"] },
