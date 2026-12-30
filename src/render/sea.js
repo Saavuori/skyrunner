@@ -378,7 +378,8 @@ const seaMaterial = ({ displace, waves }) => {
     const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
     const surf = displace ? max(sstep(0.9, 0.985, sf.v), max(sstep(0.16, 0.0, sf.v), sstep(0.55, 0.05, sf.v).mul(0.5))).mul(torn).mul(smoothstep(0.25, 0.55, brk3.mul(0.7).add(brk1.mul(0.3)))) : crest;
     // (in a warm island's lagoon the swell breaks on its reef, not round every head of coral inside it)
-    const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus());
+    // (a high island has no lagoon: the swell runs in all round it)
+    const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus()).mul(GL.deep.oneMinus());
     const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(brk(sf.v).mul(0.6).add(0.4));
     const foam = clamp(zone.mul(surf.mul(inner.oneMinus()).add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a

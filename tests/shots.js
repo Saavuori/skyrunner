@@ -1154,6 +1154,17 @@ const SCENES = [
         st.pos.set(E.X + 1650, 1.45, E.Z + 1380); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 26, -0.2, -Math.cos(a) * 26); st.w.set(0, 0, 0); st.t = 0; st.impact = 0; st.thr = st.rpm = 0.85; st.parked = false; st.wheels = 0; st.airT = 10;
         s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.24, dist: 17 });
         for (let i = 0; i < 90; i++) SH.frames(1); document.body.classList.add("noui"); console.log(`sight skim y ${st.pos.y.toFixed(2)} v ${st.vel.length().toFixed(1)} ${s.state}`); } },
+    // every big island's coast, seen as one flies along it (--only=coast-*): from the sea, 45 m up, 260 m off the first beach
+    // met coming in on the bearing given
+    ...[["veilcrown", 235], ["emberhorn", 128], ["winterhark", 100], ["palesand", 200], ["blank", 200], ["lanternwell", 200], ["highshade", 200], ["skyglass", 200], ["stillwater", 100], ["hacklestone", 200], ["choir", 90]]
+        .map(([key, b]) => ({ name: `coast-${key}`, area: true, arg: { key, b }, run: async a => {
+            const E = __sky.epic.epicIsle(a.key), c = Math.sin(a.b * Math.PI / 180), s = -Math.cos(a.b * Math.PI / 180);
+            let r = E.D.R * 1.05; while (r > 100 && E.C.ground(c * r, s * r) < 0.6) r -= 10;
+            const at = (d, side) => [c * (r + d) - s * side, s * (r + d) + c * side];
+            const [px, pz] = at(260, 140), [tx, tz] = at(-60, -160);
+            console.log(`sight coast ${a.key} at ${Math.round(r)}`);
+            await SH.isle([px, 45, pz], [tx, 6, tz], { key: a.key, clock: 12, secs: 3 });
+        } })),
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
     // Stillwater low over its lagoon (--only=reef-*): [eye, looking at, the aircraft that far ahead of the eye], metres from the isle's middle
     ...[["15m", [1500, 15, 1250], [1100, 0, 900], 16], ["50m", [1650, 50, 1350], [900, 0, 700], 0], ["200m", [1700, 200, 1500], [400, 0, 200], 0],

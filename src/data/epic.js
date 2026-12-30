@@ -461,6 +461,8 @@ export const ISLES = [
     },
     {
         key: "choir", name: "The Stone Choir", n: 920, type: "tropical", word: "veilcrown",
+        // turquoise among the pillars
+        water: { absorb: [0.21, 0.052, 0.042], scatter: [0.003, 0.12, 0.155] },
         blurb: "a crescent of cliffs round a bay of standing stones, and the stones hum",
         at: [29000, 9000], R: 4400, top: 670, seed: 5201, detail: 1.7, stone: "lime",
         relief: [

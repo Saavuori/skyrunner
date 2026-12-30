@@ -16,12 +16,12 @@ const ss = (a, b, x) => { const t = clamp(float(x).sub(a).div(float(b).sub(a)), 
 
 // ---------- what water does ----------
 // c: the light leaving what lies at world W (under 0: under water) as it would be in air; as it reaches the eye
-export function underWater(c, W, { caustics = true } = {}) {
+export function underWater(c, W, { caustics = true, water = CLEAR } = {}) {
     const d = max(W.y.negate(), 0), to = cameraPosition.sub(W), dist = length(to), cosV = clamp(to.y.div(max(dist, 0.001)), 0, 1);
     // (the way down to it and back up, the eye's leg bent towards the upright as it comes into the water)
     const cosT = sqrt(cosV.mul(cosV).oneMinus().div(1.77).oneMinus()), path = d.mul(float(1).add(float(1).div(cosT)));
     const day = luminance(lightU.uFlat).div(2.4);
-    let lit = c.mul(exp(V3(CLEAR.absorb).mul(path).negate()));
+    let lit = c.mul(exp(V3(water.absorb).mul(path).negate()));
     if (caustics) {
         const C = CLEAR.caustics, t = seaU.uTime, q = W.xz.div(C.size * 16);
         const a = texture(noiseTex, q.add(vec2(0.011, 0.007).mul(t))).r, b = texture(noiseTex, vec2(q.x.mul(0.8).sub(q.y.mul(0.6)), q.x.mul(0.6).add(q.y.mul(0.8))).mul(1.31).sub(vec2(0.009, 0.012).mul(t))).r;
@@ -29,7 +29,7 @@ export function underWater(c, W, { caustics = true } = {}) {
         const k = ss(C.to, 1.2, d).mul(ss(0.02, 0.35, d)).mul(ss(260, 60, dist)).mul(C.k);
         lit = lit.mul(line.sub(0.22).mul(k).add(1));
     }
-    return lit.add(V3(CLEAR.scatter).mul(exp(path.mul(-CLEAR.build)).oneMinus()).mul(day));
+    return lit.add(V3(water.scatter).mul(exp(path.mul(-CLEAR.build)).oneMinus()).mul(day));
 }
 
 // The same rule for a floor that is only painted (the lagoons off the home and the generated coasts, render/sea.js): what
@@ -68,6 +68,15 @@ function rockShade(W) {
     const w = texture(noiseTex, W.xz.div(43).add(vec2(t.mul(0.013), t.mul(-0.017)))).rg.sub(0.5).mul(17);
     const under = ss(11, -7, rockAt(W.xz.add(sun.xz.mul(up)).add(w)).d), foot = ss(10, -3, rockAt(W.xz.add(w.mul(0.5))).d);
     return under.mul(0.38).add(foot.mul(0.25));
+}
+
+// The sea's edge on a sand beach breathes: the last wave's water runs up and drains back, and the sand it wetted stays dark
+// and shining a while. 0..1 wet at world W (only just above the sea), and in y its thin rim of froth
+export function swash(W) {
+    const t = seaU.uTime, n = texture(noiseTex, W.xz.div(97)).r, f = texture(noiseTex, W.xz.div(13)).g;
+    const beat = sin(t.mul(0.9).add(n.mul(17))), top = beat.mul(0.17).add(0.3).add(f.sub(0.5).mul(0.22));
+    const wet = ss(top.add(0.3), top, W.y), rim = ss(0.1, 0.02, abs(W.y.sub(top))).mul(ss(0.42, 0.62, texture(noiseTex, W.xz.div(3.1)).r)).mul(beat.mul(0.3).add(0.7));
+    return { wet, rim };
 }
 
 // ---------- the floor ----------

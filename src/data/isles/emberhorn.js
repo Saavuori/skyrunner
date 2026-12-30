@@ -1,6 +1,8 @@
 // Emberhorn, the volcano: one island of the list in ../epic.js, whose header says what every field is.
 export default {
     key: "emberhorn", name: "Emberhorn", n: 930, type: "volcanic", look: "basin", whole: true,
+    // deep blue over black sand
+    water: { absorb: [0.24, 0.07, 0.038], scatter: [0.002, 0.042, 0.11] },
     // the sea's floor off its black beaches (data/reef.js FLOOR: sand, wet, patch)
     seabed: { sand: [0.075, 0.07, 0.068], wet: [0.035, 0.033, 0.032], patch: [0.045, 0.042, 0.036] },
     // (young rock: little turf, much bare stone and loose cinder)

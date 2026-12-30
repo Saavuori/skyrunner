@@ -4,7 +4,7 @@ import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
-import { floorPaint, underWater, sunkLight, washUp, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
+import { floorPaint, underWater, sunkLight, washUp, swash, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
 import { reefFrame, reefInfo } from "./reefheads.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
@@ -132,7 +132,7 @@ export function islandUniforms(isle) {
     const lit = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); lit.needsUpdate = true;
     // (the sampler a material gets is its stand-in's: with a DataTexture's own, nearest, the maps would show their texels as squares)
     for (const t of [blank, lit]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
-    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !isle.D.ice, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
+    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: true, water: isle.D.water || undefined, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
@@ -214,6 +214,9 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     let sandC = mix(PAL.sand, PAL.wet, wetSand).mul(fine.mul(0.35).add(0.82));
     if (A) sandC = sandC.mul(luminance(tex("beach_sand", P.div(4)).rgb).mul(2.2).clamp(0.5, 1.5));
     c = mix(c, sandC, sand);
+    // (the sea's edge runs up it and back: render/clearwater.js swash)
+    const SW = U.warm && !solid ? swash(W) : null, wetSw = SW ? SW.wet.mul(sand) : float(0);
+    if (SW) c = mix(c.mul(wetSw.mul(-0.38).add(1)), vec3(0.75, 0.78, 0.8), SW.rim.mul(sand));
     c = mix(c, PAL.silt.mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92));
     const under = smoothstep(-0.2, -1.4, y);
     // (where the water is clear, warm seas, the floor is what is seen through it: render/clearwater.js)
@@ -247,7 +250,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
-    m.roughnessNode = mix(mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand))), float(0.28), wetRock);
+    m.roughnessNode = mix(mix(mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand))), float(0.28), wetRock), float(0.22), wetSw);
     // ----- relief finer than the mesh: the crowns' roundness, the crags
     {
         const lump = vec3(n2(26, "r", 0.1).sub(0.5), 0, n2(26, "g", 0.45).sub(0.5)).mul(1.7).mul(leafy).mul(smoothstep(6000, 1500, dist));
@@ -262,7 +265,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         const bent = normalize(N.add(lump).add(crags).add(fineN));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(F ? normalize(mix(bent, normalize(N.add(F.bump)), sunk)) : bent, 0)).xyz);
     }
-    m.afterLight = U.warm ? c => farDim(underWater(c, W, { caustics: !!lib })) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, y.negate())));
+    m.afterLight = U.warm ? c => farDim(underWater(c, W, { caustics: !!lib, water: U.water })) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, y.negate())));
     if (U.warm && !solid) sunkLight(m, m.colorNode.rgb, W);
     m.hazeNode = tallHaze;
     dull(m, mix(float(1), float(0.15), smoothstep(0.75, 0.93, m.roughnessNode)));
@@ -275,7 +278,7 @@ const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.s
 function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
     m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
-    m.afterLight = U.warm ? c => farDim(underWater(c, positionWorld)) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
+    m.afterLight = U.warm ? c => farDim(underWater(c, positionWorld, { water: U.water })) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
     if (U.warm && !solid) sunkLight(m, n.color.rgb, positionWorld);
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;
     return m;

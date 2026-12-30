@@ -12,7 +12,7 @@ import { noiseTex } from "../render/sea.js";
 import { LANDS, LAND_LOD, MOUNTAIN, SURFACES } from "../data/surfaces.js";
 import { blendLayers } from "../render/surfaces.js";
 import { crowns } from "../render/crowns.js";
-import { floorPaint, washUp } from "../render/clearwater.js";
+import { floorPaint, washUp, swash } from "../render/clearwater.js";
 
 const C3 = v => { const c = lin(v); return vec3(c.r, c.g, c.b); };
 export const landScans = look => { const K = LANDS[look]; return [...new Set([...K.rocks.map(r => r.scan), K.scree.scan, K.earth.scan, K.floor.scan, K.grass.scan])]; };
@@ -202,6 +202,9 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
         if (!solid) {
             const beach = mid.mul(2.4).add(1.2), sand = smoothstep(beach.add(1.1), beach, y).mul(smoothstep(0.7, 0.86, N.y)).toVar();
             albedo.assign(mix(albedo, mix(C3("#cbb98f"), C3("#8e7d60"), smoothstep(0.75, 0.1, y)).mul(fine.mul(0.35).add(0.82)), sand));
+            // (the sea's edge runs up it and back: render/clearwater.js swash)
+            const SW = U.warm ? swash(W) : null;
+            if (SW) { albedo.assign(mix(albedo.mul(SW.wet.mul(sand).mul(-0.38).add(1)), vec3(0.75, 0.78, 0.8), SW.rim.mul(sand))); rough.assign(mix(rough, 0.22, SW.wet.mul(sand))); }
             const silt = smoothstep(0.25, 0.8, mixA.y).toVar();
             albedo.assign(mix(albedo, C3("#5f5a43").mul(fine.mul(1.1).add(0.35)), silt.mul(0.92)));
             // (a real bank: cobbles and gravel, sand between them, dark and wet at the water)
