@@ -589,6 +589,11 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
 - **Highshade's** (`hippo`, `elephant`, `giraffe`, `zebra`). Per species: `wade` (how deep it goes), `wallow` (the depths it stands at in a `wallow` haunt), `deep`
   (how deep it rushes), `yawn`, `file` (walks one behind another), `calves`, `salute` (all call as one as an aircraft passes; a herd with `yawns: true` again and
   again).
+- **Meetings** (`life/encounters.js`, `data/encounters.js`): a director that brings herds to the pilot's way. `herds.js` keeps spare herds out of the world
+  (`W.spare`), sets one down (`W.summon`, a generator: one animal a step), starts it running (`W.run`) and takes it back (`W.release`). Where it may stand
+  is looked for off the main thread (`life/openworker.js`, `life/openplaces.js`, judged by the plants themselves, `life/openground.js`). The distance to the
+  side follows the height; nothing is set down where its coming could be seen. Nothing is saved and every flight differs. Other kinds of meeting join with
+  `plugMeeting({ id, start(P, key) })`. Only the islands listed in `data/encounters.js` have one.
 - **How herds are shared out** (`life/variety.js`, `data/creatures.js` GROUPS, WAYS, TINTS): the island's herd list is re-made deterministically into uneven groups
   with a shape and a doing each; `herds.js` shaped() and linger() carry them out. `life/openground.js` says how open a place is.
 - **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the

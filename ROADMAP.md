@@ -9,12 +9,26 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The sky (version 143, 30 December 2026)
+## The sky (version 146, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
 - **Low sun**: between 22 and 14 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
 - Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
 - For the headset game: nothing to port (only drawn).
+
+## Coasts (30 December 2026)
+
+- **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
+- **Wet sand.** On every sand beach the sea runs up and drains back, and leaves the sand dark and shining, with a thin rim of froth (`swash` in `src/render/clearwater.js`).
+- **Stillwater** at noon: the sand under its clear water is a little darker, so the shallows are not washed out to white.
+- For the headset game: the islands' `water` and `seabed`, the wet sand.
+## Animals come your way (30 December 2026, version 144)
+
+The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins. Veilcrown has new long openings beside the ways and the river (`src/data/epic.js` woods.glades), so that more places are open for them; `tests/fixtures/determinism.json` is recorded anew, and the headset game must take over Veilcrown's glades.
+
+## Birds of colour and habit, part 1 (30 December 2026)
+
+- Macaws, pelicans in lines, scarlet ibises, frigatebirds, diving terns, storks and vultures circling in warm air, puffins, cranes in skeins, egrets by the river horses, an albatross that glides beside the aircraft and a starling cloud over Home Key at dusk (`src/data/birds.js`). A flock goes up off the end of every strip.
 
 ## Two edges one saw (30 December 2026)
 

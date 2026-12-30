@@ -30,6 +30,7 @@ import * as epic from "./epic.js";
 import * as surfaces from "./surfaces.js";
 import * as creatures from "./creatures.js";
 import * as icelife from "./icelife.js";
+import * as birds from "./birds.js";
 import * as solids from "./solids.js";
 import * as mode from "./mode.js";
 import * as sights from "./sights.js";
@@ -45,7 +46,7 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 
-export const CONTENT = { crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, icelife, reeflife, flyfish };
+export const CONTENT = { birds, crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, icelife, reeflife, flyfish };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
 // the terrain colours an island type may replace (world/terrain.js)
@@ -894,7 +895,7 @@ export function validateContent(C = CONTENT) {
                 if (f.hours) { num(`${k}.hours[0]`, f.hours[0], 0, 24); num(`${k}.hours[1]`, f.hours[1], f.hours[0] + 0.5, 24); }
             }
             if (I.finds.length) { int(`${w}.complete.coins`, I.complete.coins, 0, 5000); str(`${w}.complete.text`, I.complete.text); }
-            for (const [i, L] of I.life.entries()) { const k = `${w}.life[${i}]`; if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); if (L.nLow !== undefined) int(`${k}.nLow`, L.nLow, 1, L.n); if (L.over !== undefined) { pt(k, [L.over[0], L.over[2]]); num(`${k}.over[1]`, L.over[1], 5, 900); } if (L.peel !== undefined) num(`${k}.peel`, L.peel, 0.5, 20); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "leap", "stream", "still", "flush"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if ((L.move === "circle" || L.move === "stream") && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); if (L.move === "flush" && !(L.ring && L.y && L.wake > 0 && (L.roost === "water" || (L.roost && L.roost.length === 2)))) bad(k, "a flock that flushes needs a ring, heights, where it roosts and how near wakes it"); if (L.move === "stream" && !(Array.isArray(L.to) && L.to.length === 3)) bad(k, "needs to: where the flock goes, [x, y, z]"); }
+            for (const [i, L] of [...I.life, ...C.birds.BIRDS[I.key] || []].entries()) { const k = `${w}.life[${i}]`; if ((L.move === "v" || L.move === "line") && !(L.of && L.of[0] >= 1 && L.of[1] >= L.of[0] && L.gap > 0 && L.ring && L.y)) bad(k, "a skein needs of, gap, ring and heights"); if ((L.move === "plunge" || L.move === "column" || L.move === "murmur") && !(L.ring && L.y)) bad(k, "needs a ring and heights"); if (!L.model) bad(k, "needs a model"); int(`${k}.n`, L.n, 1, 1000); if (L.spots) for (const [j, q] of L.spots.entries()) pt(`${k}.spots[${j}]`, [q[0], q[2]]); if (L.nLow !== undefined) int(`${k}.nLow`, L.nLow, 1, L.n); if (L.over !== undefined) { pt(k, [L.over[0], L.over[2]]); num(`${k}.over[1]`, L.over[1], 5, 900); } if (L.peel !== undefined) num(`${k}.peel`, L.peel, 0.5, 20); pt(k, L.at); num(`${k}.r`, L.r, 1, I.R); if (!["circle", "swim", "stand", "crawl", "flutter", "leap", "stream", "still", "flush", "v", "line", "plunge", "column", "murmur", "escort", "pace", "form", "meet"].includes(L.move)) bad(`${k}.move`, `${L.move} is not a way of moving`); if ((L.move === "circle" || L.move === "stream") && !(L.ring && L.y)) bad(k, "birds need a ring and heights"); if (L.move === "flush" && !(L.ring && L.y && L.wake > 0 && (L.roost === "water" || (L.roost && L.roost.length === 2)))) bad(k, "a flock that flushes needs a ring, heights, where it roosts and how near wakes it"); if (L.move === "stream" && !(Array.isArray(L.to) && L.to.length === 3)) bad(k, "needs to: where the flock goes, [x, y, z]"); }
             if (I.word && !ISLES.some(o => o.key === I.word && o !== I && o.finds.length)) bad(`${w}.word`, `${I.word} has nothing to find`);
             if (I.look && !C.surfaces.LANDS[I.look]) bad(`${w}.look`, `${I.look} is not a land`);
             if (I.held !== undefined && typeof I.held !== "boolean") bad(`${w}.held`, "true or false");
@@ -1147,7 +1148,7 @@ export function validateContent(C = CONTENT) {
         for (const [t, v] of Object.entries(HEADS.far)) num(`reef.HEADS.far.${t}`, v, 0, 600);
         num("reef.HEADS.every", HEADS.every, 1.5, 12); num("reef.HEADS.tall", HEADS.tall, 0.2, 1); num("reef.HEADS.under", HEADS.under, 0.1, 1); num("reef.HEADS.cell", HEADS.cell, 16, 128);
         num("reef.ROCK.calm", ROCK.calm, 2, 40); num("reef.ROCK.least", ROCK.least, 0, 1); num("reef.ROCK.reach", ROCK.reach, ROCK.calm, 60);
-        for (const I of (C.epic && C.epic.ISLES) || []) if (I.seabed) for (const k of ["sand", "wet", "patch"]) light(`epic.${I.key}.seabed.${k}`, I.seabed[k]);
+        for (const I of (C.epic && C.epic.ISLES) || []) if (I.water) light(`epic.${I.key}.water`, I.water); for (const I of (C.epic && C.epic.ISLES) || []) if (I.seabed) for (const k of ["sand", "wet", "patch"]) light(`epic.${I.key}.seabed.${k}`, I.seabed[k]);
         for (const I of (C.epic && C.epic.ISLES) || []) if (I.reef) {
             const w = `epic.${I.key}.reef`;
             (I.reef.bare || []).forEach((b, i) => { num(`${w}.bare[${i}].x`, b[0], -I.R, I.R); num(`${w}.bare[${i}].z`, b[1], -I.R, I.R); num(`${w}.bare[${i}].r`, b[2], 10, 600); if (b[3] !== undefined) num(`${w}.bare[${i}].k`, b[3], 0, 1); });

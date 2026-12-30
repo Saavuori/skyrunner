@@ -13,18 +13,19 @@ function cell(key, i, j) {
     if (L) return L;
     const P = buildWoods(key, i * CELL, j * CELL, CELL, false); L = [];
     for (let k = 0; k < P.n; k++) {
-        const name = NAMES[P.kind[k]], tall = PLANTS[name].top * P.s[k]; if (tall < 3.5) continue;
-        L.push([P.x[k], P.z[k], tall * (name.startsWith("palm") ? 0.2 : 0.32)]);
+        const name = NAMES[P.kind[k]], tall = PLANTS[name].top * P.s[k]; if (tall < 1.5) continue;
+        L.push([P.x[k], P.z[k], tall * (name.startsWith("palm") ? 0.2 : 0.32), tall]);
     }
     kept.set(id, L); if (kept.size > 200) kept.delete(kept.keys().next().value);
     return L;
 }
 // how much of the circle r m round (x, z), island coordinates, is open: dry, not steep, no crown over it (0 to 1)
-export function openGround(key, x, z, r = 40) {
+// (min: how tall a plant must be to count; a bush of an animal's own size hides it too: 1.5)
+export function openGround(key, x, z, r = 40, min = 3.5) {
     const { C } = epicIsle(key), near = [];
     for (let j = Math.floor((z - r - 12) / CELL); j <= Math.floor((z + r + 12) / CELL); j++)
         for (let i = Math.floor((x - r - 12) / CELL); i <= Math.floor((x + r + 12) / CELL); i++)
-            for (const t of cell(key, i, j)) if (Math.abs(t[0] - x) < r + t[2] && Math.abs(t[1] - z) < r + t[2]) near.push(t);
+            for (const t of cell(key, i, j)) if (t[3] >= min && Math.abs(t[0] - x) < r + t[2] && Math.abs(t[1] - z) < r + t[2]) near.push(t);
     let all = 0, open = 0;
     const step = Math.max(4, r / 6);
     for (let dz = -r; dz <= r; dz += step) for (let dx = -r; dx <= r; dx += step) {

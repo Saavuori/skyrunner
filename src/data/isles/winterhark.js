@@ -5,6 +5,8 @@ const FJORD = [[-900, 5590, -60, 900], [-560, 4600, -60, 760], [0, 3600, -60, 64
 
 export default {
     key: "winterhark", name: "Winterhark", n: 990, type: "volcanic", look: "basin", whole: true,
+    // (the colour of its shallows, and its bed under them)
+    water: [0.11, 0.3, 0.3], seabed: { sand: [0.12, 0.125, 0.11], wet: [0.06, 0.062, 0.055], patch: [0.05, 0.065, 0.045] },
     land: { turf: 0.42, craggy: 0.2, sheer: 1.0, soft: 0.6, knolls: 0.1, scree: 2.2, open: 1, face: 0.9 },
     blurb: "a long cold water with a river of ice at its head",
     at: [25500, -30000], R: 5600, top: 1420, seed: 6421,
