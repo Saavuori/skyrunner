@@ -37,7 +37,8 @@ to pull it: the package is public, or the host is signed in to ghcr.io.
    game then takes `wss://that-name` in `src/data/net.js`.
 4. For updates by themselves: `chmod +x update.sh`, and a cron line `*/5 * * * * /that/folder/update.sh`.
 
-If podman refuses `cpus`, the account has not been given the cpu controller: leave that line out.
+There is no processor limit in the compose file: a rootless account that has not been given the cpu controller cannot
+start a container with one. Where it has, `cpus: 0.5` is plenty.
 
 ## Take it off again
 
