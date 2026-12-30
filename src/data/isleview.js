@@ -63,6 +63,8 @@ export const VIEW = {
     highshade: {
         runway: { base: "#8c5134", patch: "#a26a43", stone: "#c9a77a", rut: "#6e3b24", stones: 0.3 },
         mark: { hood: "Stone country", say: "gorges and umbrella trees", sign: [["#ffc935", "M-15 -2a15 11 0 0 1 30 0zM-2 -2h4v15h-4z"]] },
+        // (its river and pools are muddy: brown-green in the shallows, so that they are told from the grass and hide what wades in them)
+        water: { shallow: [0.38, 0.31, 0.17], deep: [0.07, 0.11, 0.07], murk: true },
         ground: { kind: "dry", grass: "#b59a58", rock: "#b59372", beds: [[52, "#cfae82"], [5, "#a5603f"], [3, "#c99461"], [6, "#96543a"], [4, "#d6bd97"], [31, "#bd8655"], [2.5, "#7f5a60"], [47, "#a96842"], [6, "#c49260"], [3, "#dcc49c"], [8, "#8f5b41"], [4, "#c99a6a"], [23, "#b5774c"], [58, "#c39a6e"], [5, "#9d5a3c"], [3, "#d2b48c"], [7, "#a86b47"]] }, map: { low: [214, 196, 146], high: [128, 146, 88], from: 60, to: 260, rock: [206, 198, 180] }, strip: [158, 140, 96],
     },
     emberhorn: {
