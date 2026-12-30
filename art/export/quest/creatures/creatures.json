@@ -142,6 +142,15 @@
     "goat"
    ]
   },
+  "creatures.Seals": {
+   "color": "textures/seals_color.png",
+   "normal": "textures/seals_normal.png",
+   "orm": "textures/seals_orm.png",
+   "used_by": [
+    "seal",
+    "walrus"
+   ]
+  },
   "creatures.Searock": {
    "color": "textures/searock_color.png",
    "normal": "textures/searock_normal.png",
@@ -11097,32 +11106,32 @@
      "lod": 0,
      "node": "camel_LOD0",
      "herd_node": null,
-     "triangles": 6926,
-     "vertices": 4032,
+     "triangles": 6928,
+     "vertices": 4037,
      "to_m": 24
     },
     {
      "lod": 1,
      "node": "camel_LOD1",
      "herd_node": "camel_herd_LOD1",
-     "triangles": 1878,
-     "vertices": 1206,
+     "triangles": 1880,
+     "vertices": 1208,
      "to_m": 75
     },
     {
      "lod": 2,
      "node": "camel_LOD2",
      "herd_node": "camel_herd_LOD2",
-     "triangles": 500,
-     "vertices": 408,
+     "triangles": 498,
+     "vertices": 404,
      "to_m": 240
     },
     {
      "lod": 3,
      "node": null,
      "herd_node": "camel_herd_LOD3",
-     "triangles": 140,
-     "vertices": 142,
+     "triangles": 138,
+     "vertices": 139,
      "to_m": 1700
     }
    ],
@@ -11220,7 +11229,7 @@
     "min": [
      -0.314,
      -0.024,
-     -1.119
+     -1.12
     ],
     "max": [
      0.314,
@@ -11509,6 +11518,416 @@
      0.0,
      0.78,
      -0.684
+    ]
+   }
+  },
+  {
+   "id": "seal",
+   "name": "Seal",
+   "kind": "seal",
+   "what": "asleep on the ice",
+   "length_m": 2.4,
+   "height_m": 0.65,
+   "mass_kg": 140,
+   "speeds": {
+    "walk": 0.7,
+    "toboggan": 1.6,
+    "swim": 2.5
+   },
+   "herd": {
+    "min": 3,
+    "max": 40,
+    "young": 0,
+    "spacing_m": 2.6
+   },
+   "habitat": [
+    "ice",
+    "cold sea"
+   ],
+   "diet": "fish",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 250,
+    "wake_m": 0,
+    "flee_m": 80,
+    "foot_notice_m": 25,
+    "foot_flee_m": 6
+   },
+   "group_speed_variation": 0.15,
+   "turn_radius_m": 0.8,
+   "behaviour": "Lies on the floes and lifts its head to look; an aircraft that comes low sends it humping to the edge and into the sea.",
+   "sounds": [],
+   "material": "creatures.Seals",
+   "atlas": "seals",
+   "bones": 11,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "neck1",
+    "head",
+    "tail1",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R"
+   ],
+   "files": {
+    "skinned": "seal/seal.glb",
+    "herd": "seal/seal_herd.glb",
+    "bones": "seal/seal_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "seal_LOD0",
+     "herd_node": null,
+     "triangles": 3774,
+     "vertices": 2154,
+     "to_m": 16
+    },
+    {
+     "lod": 1,
+     "node": "seal_LOD1",
+     "herd_node": "seal_herd_LOD1",
+     "triangles": 1300,
+     "vertices": 842,
+     "to_m": 50
+    },
+    {
+     "lod": 2,
+     "node": "seal_LOD2",
+     "herd_node": "seal_herd_LOD2",
+     "triangles": 432,
+     "vertices": 346,
+     "to_m": 160
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "seal_herd_LOD3",
+     "triangles": 110,
+     "vertices": 121,
+     "to_m": 2000
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 8.0,
+     "fps": 12.0,
+     "frames": 96,
+     "speed_mps": 0.0,
+     "fade_s": 0.6,
+     "texture_row": 0,
+     "texture_rows": 97
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.1,
+     "fps": 30.0,
+     "frames": 33,
+     "speed_mps": 0.7,
+     "fade_s": 0.3,
+     "texture_row": 97,
+     "texture_rows": 34
+    },
+    {
+     "name": "toboggan",
+     "loop": true,
+     "seconds": 0.75,
+     "fps": 29.333,
+     "frames": 22,
+     "speed_mps": 1.6,
+     "fade_s": 0.3,
+     "texture_row": 131,
+     "texture_rows": 23
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.0,
+     "fps": 20.0,
+     "frames": 60,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 154,
+     "texture_rows": 60
+    },
+    {
+     "name": "flap",
+     "loop": true,
+     "seconds": 1.6,
+     "fps": 23.75,
+     "frames": 38,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 214,
+     "texture_rows": 39
+    },
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 0.9,
+     "fps": 30.0,
+     "frames": 27,
+     "speed_mps": 2.5,
+     "fade_s": 0.3,
+     "texture_row": 253,
+     "texture_rows": 28
+    }
+   ],
+   "bone_texture": {
+    "width": 22,
+    "height": 281,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 98912
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.537,
+     -0.02,
+     -1.312
+    ],
+    "max": [
+     0.537,
+     0.621,
+     1.168
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.098,
+     0.45,
+     0.96
+    ],
+    "eye_R": [
+     -0.098,
+     0.45,
+     0.96
+    ],
+    "mouth": [
+     0.0,
+     0.34,
+     1.1
+    ],
+    "chest": [
+     0.0,
+     0.32,
+     0.38
+    ],
+    "tail_tip": [
+     0.0,
+     0.08,
+     -1.22
+    ]
+   }
+  },
+  {
+   "id": "walrus",
+   "name": "Walrus",
+   "kind": "walrus",
+   "what": "the crowd on the beach",
+   "length_m": 3.6,
+   "height_m": 1.2,
+   "mass_kg": 1300,
+   "speeds": {
+    "walk": 0.6,
+    "toboggan": 1.2,
+    "swim": 2.2
+   },
+   "herd": {
+    "min": 8,
+    "max": 60,
+    "young": 0,
+    "spacing_m": 3
+   },
+   "habitat": [
+    "beach",
+    "ice"
+   ],
+   "diet": "clams",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 250,
+    "wake_m": 0,
+    "flee_m": 40,
+    "foot_notice_m": 30,
+    "foot_flee_m": 10
+   },
+   "group_speed_variation": 0.1,
+   "turn_radius_m": 1.4,
+   "behaviour": "Crowds the beach. Heads and tusks come up at an aircraft; they are too heavy to care for long.",
+   "sounds": [],
+   "material": "creatures.Seals",
+   "atlas": "seals",
+   "bones": 11,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "neck1",
+    "head",
+    "tail1",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R"
+   ],
+   "files": {
+    "skinned": "walrus/walrus.glb",
+    "herd": "walrus/walrus_herd.glb",
+    "bones": "walrus/walrus_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "walrus_LOD0",
+     "herd_node": null,
+     "triangles": 4528,
+     "vertices": 2558,
+     "to_m": 20
+    },
+    {
+     "lod": 1,
+     "node": "walrus_LOD1",
+     "herd_node": "walrus_herd_LOD1",
+     "triangles": 1568,
+     "vertices": 975,
+     "to_m": 65
+    },
+    {
+     "lod": 2,
+     "node": "walrus_LOD2",
+     "herd_node": "walrus_herd_LOD2",
+     "triangles": 512,
+     "vertices": 395,
+     "to_m": 220
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "walrus_herd_LOD3",
+     "triangles": 146,
+     "vertices": 153,
+     "to_m": 2200
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 8.0,
+     "fps": 12.0,
+     "frames": 96,
+     "speed_mps": 0.0,
+     "fade_s": 0.6,
+     "texture_row": 0,
+     "texture_rows": 97
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.1,
+     "fps": 30.0,
+     "frames": 33,
+     "speed_mps": 0.7,
+     "fade_s": 0.3,
+     "texture_row": 97,
+     "texture_rows": 34
+    },
+    {
+     "name": "toboggan",
+     "loop": true,
+     "seconds": 0.75,
+     "fps": 29.333,
+     "frames": 22,
+     "speed_mps": 1.6,
+     "fade_s": 0.3,
+     "texture_row": 131,
+     "texture_rows": 23
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.0,
+     "fps": 20.0,
+     "frames": 60,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 154,
+     "texture_rows": 60
+    },
+    {
+     "name": "flap",
+     "loop": true,
+     "seconds": 1.6,
+     "fps": 23.75,
+     "frames": 38,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 214,
+     "texture_rows": 39
+    },
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 0.9,
+     "fps": 30.0,
+     "frames": 27,
+     "speed_mps": 2.5,
+     "fade_s": 0.3,
+     "texture_row": 253,
+     "texture_rows": 28
+    }
+   ],
+   "bone_texture": {
+    "width": 22,
+    "height": 281,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 98912
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.879,
+     -0.041,
+     -1.86
+    ],
+    "max": [
+     0.879,
+     1.322,
+     1.745
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.19,
+     0.93,
+     1.38
+    ],
+    "eye_R": [
+     -0.19,
+     0.93,
+     1.38
+    ],
+    "mouth": [
+     0.0,
+     0.567,
+     1.595
+    ],
+    "chest": [
+     0.0,
+     0.534,
+     0.551
+    ],
+    "tail_tip": [
+     0.0,
+     0.133,
+     -1.769
     ]
    }
   }

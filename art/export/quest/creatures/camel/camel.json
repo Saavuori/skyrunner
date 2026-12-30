@@ -105,32 +105,32 @@
    "lod": 0,
    "node": "camel_LOD0",
    "herd_node": null,
-   "triangles": 6926,
-   "vertices": 4032,
+   "triangles": 6928,
+   "vertices": 4037,
    "to_m": 24
   },
   {
    "lod": 1,
    "node": "camel_LOD1",
    "herd_node": "camel_herd_LOD1",
-   "triangles": 1878,
-   "vertices": 1206,
+   "triangles": 1880,
+   "vertices": 1208,
    "to_m": 75
   },
   {
    "lod": 2,
    "node": "camel_LOD2",
    "herd_node": "camel_herd_LOD2",
-   "triangles": 500,
-   "vertices": 408,
+   "triangles": 498,
+   "vertices": 404,
    "to_m": 240
   },
   {
    "lod": 3,
    "node": null,
    "herd_node": "camel_herd_LOD3",
-   "triangles": 140,
-   "vertices": 142,
+   "triangles": 138,
+   "vertices": 139,
    "to_m": 1700
   }
  ],
@@ -228,7 +228,7 @@
   "min": [
    -0.314,
    -0.024,
-   -1.119
+   -1.12
   ],
   "max": [
    0.314,

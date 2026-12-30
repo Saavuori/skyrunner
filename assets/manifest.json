@@ -2607,8 +2607,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 19,
-      "size": 230251
+      "version": 20,
+      "size": 237437
     },
     {
       "id": "creature.duckbill",
@@ -5051,6 +5051,32 @@
       "size": 15124
     },
     {
+      "id": "creature.tex.seals_color",
+      "path": "creatures/seals_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 63028
+    },
+    {
+      "id": "creature.tex.seals_normal",
+      "path": "creatures/seals_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 110124
+    },
+    {
+      "id": "creature.tex.seals_orm",
+      "path": "creatures/seals_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 7340
+    },
+    {
       "id": "creature.tex.dragon_color",
       "path": "creatures/dragon_color.webp",
       "kind": "texture",
@@ -5237,8 +5263,8 @@
       "path": "creatures/camels_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 43318
+      "version": 2,
+      "size": 42986
     },
     {
       "id": "creature.tex.camels_normal",
@@ -5246,8 +5272,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 88402
+      "version": 2,
+      "size": 85554
     },
     {
       "id": "creature.tex.camels_orm",
@@ -5255,8 +5281,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 7894
+      "version": 2,
+      "size": 7720
     },
     {
       "id": "creature.tex.boars_color",
@@ -5355,6 +5381,30 @@
       "lazy": true,
       "version": 1,
       "size": 369600
+    },
+    {
+      "id": "creature.seal",
+      "path": "creatures/seal.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 92344
+    },
+    {
+      "id": "creature.seal.herd",
+      "path": "creatures/seal_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 77648
+    },
+    {
+      "id": "creature.seal.bones",
+      "path": "creatures/seal_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 98912
     },
     {
       "id": "creature.stag",
@@ -5529,16 +5579,16 @@
       "path": "creatures/camel.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 227084
+      "version": 2,
+      "size": 227400
     },
     {
       "id": "creature.camel.herd",
       "path": "creatures/camel_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 103184
+      "version": 2,
+      "size": 102932
     },
     {
       "id": "creature.camel.bones",
@@ -5571,6 +5621,30 @@
       "lazy": true,
       "version": 1,
       "size": 238080
+    },
+    {
+      "id": "creature.walrus",
+      "path": "creatures/walrus.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 98520
+    },
+    {
+      "id": "creature.walrus.herd",
+      "path": "creatures/walrus_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 90244
+    },
+    {
+      "id": "creature.walrus.bones",
+      "path": "creatures/walrus_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 98912
     },
     {
       "id": "clouds.shapes",

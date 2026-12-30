@@ -1,0 +1,205 @@
+{
+ "id": "walrus",
+ "name": "Walrus",
+ "kind": "walrus",
+ "what": "the crowd on the beach",
+ "length_m": 3.6,
+ "height_m": 1.2,
+ "mass_kg": 1300,
+ "speeds": {
+  "walk": 0.6,
+  "toboggan": 1.2,
+  "swim": 2.2
+ },
+ "herd": {
+  "min": 8,
+  "max": 60,
+  "young": 0,
+  "spacing_m": 3
+ },
+ "habitat": [
+  "beach",
+  "ice"
+ ],
+ "diet": "clams",
+ "senses": {
+  "notice_m": 300,
+  "look_m": 250,
+  "wake_m": 0,
+  "flee_m": 40,
+  "foot_notice_m": 30,
+  "foot_flee_m": 10
+ },
+ "group_speed_variation": 0.1,
+ "turn_radius_m": 1.4,
+ "behaviour": "Crowds the beach. Heads and tusks come up at an aircraft; they are too heavy to care for long.",
+ "sounds": [],
+ "material": "creatures.Seals",
+ "atlas": "seals",
+ "bones": 11,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "chest",
+  "neck1",
+  "head",
+  "tail1",
+  "ffl1_L",
+  "ffl1_R",
+  "ffl2_L",
+  "ffl2_R"
+ ],
+ "files": {
+  "skinned": "walrus.glb",
+  "herd": "walrus_herd.glb",
+  "bones": "walrus_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "walrus_LOD0",
+   "herd_node": null,
+   "triangles": 4528,
+   "vertices": 2558,
+   "to_m": 20
+  },
+  {
+   "lod": 1,
+   "node": "walrus_LOD1",
+   "herd_node": "walrus_herd_LOD1",
+   "triangles": 1568,
+   "vertices": 975,
+   "to_m": 65
+  },
+  {
+   "lod": 2,
+   "node": "walrus_LOD2",
+   "herd_node": "walrus_herd_LOD2",
+   "triangles": 512,
+   "vertices": 395,
+   "to_m": 220
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "walrus_herd_LOD3",
+   "triangles": 146,
+   "vertices": 153,
+   "to_m": 2200
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 8.0,
+   "fps": 12.0,
+   "frames": 96,
+   "speed_mps": 0.0,
+   "fade_s": 0.6,
+   "texture_row": 0,
+   "texture_rows": 97
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.1,
+   "fps": 30.0,
+   "frames": 33,
+   "speed_mps": 0.7,
+   "fade_s": 0.3,
+   "texture_row": 97,
+   "texture_rows": 34
+  },
+  {
+   "name": "toboggan",
+   "loop": true,
+   "seconds": 0.75,
+   "fps": 29.333,
+   "frames": 22,
+   "speed_mps": 1.6,
+   "fade_s": 0.3,
+   "texture_row": 131,
+   "texture_rows": 23
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.0,
+   "fps": 20.0,
+   "frames": 60,
+   "speed_mps": 0.0,
+   "fade_s": 0.3,
+   "texture_row": 154,
+   "texture_rows": 60
+  },
+  {
+   "name": "flap",
+   "loop": true,
+   "seconds": 1.6,
+   "fps": 23.75,
+   "frames": 38,
+   "speed_mps": 0.0,
+   "fade_s": 0.3,
+   "texture_row": 214,
+   "texture_rows": 39
+  },
+  {
+   "name": "swim",
+   "loop": true,
+   "seconds": 0.9,
+   "fps": 30.0,
+   "frames": 27,
+   "speed_mps": 2.5,
+   "fade_s": 0.3,
+   "texture_row": 253,
+   "texture_rows": 28
+  }
+ ],
+ "bone_texture": {
+  "width": 22,
+  "height": 281,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 98912
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.879,
+   -0.041,
+   -1.86
+  ],
+  "max": [
+   0.879,
+   1.322,
+   1.745
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.19,
+   0.93,
+   1.38
+  ],
+  "eye_R": [
+   -0.19,
+   0.93,
+   1.38
+  ],
+  "mouth": [
+   0.0,
+   0.567,
+   1.595
+  ],
+  "chest": [
+   0.0,
+   0.534,
+   0.551
+  ],
+  "tail_tip": [
+   0.0,
+   0.133,
+   -1.769
+  ]
+ }
+}
