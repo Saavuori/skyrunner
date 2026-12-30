@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Lanternwell's fall (30 December 2026, version 131)
+
+- The fall drops free down the well and breaks into mist, in place of a hard white line.
+
 ## Emberhorn's empty stretches (30 December 2026)
 
 - The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam and a black sand delta by the Red Road.
