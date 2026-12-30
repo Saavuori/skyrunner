@@ -25,8 +25,9 @@ Much of the "next level" list is already in the game:
 
 Version 122.
 
-- **A north bay** to take off towards: bungalows over the water, piers, moored boats, a catamaran and a fishing boat under way with gulls behind it, a school of dolphins off the climb-out.
-- **Life ashore:** a games field, a goats' paddock, market stalls, washing, kites, flower gardens, paths, a chapel on the knoll, palms along the water, blossom inland and woods up the bare hills.
+- **The start:** a terminal, a shed, drums, parked aircraft, the home flag, mown grass, palms and flowering borders.
+- **A north bay** to take off towards: bungalows over the water joined by jetties, a bar at the end of its own pier, moored boats, a yacht and a fishing boat under way with gulls behind it, a school of dolphins off the climb-out.
+- **Life ashore:** a games field, washing, kites, flowering gardens, paths, a chapel on the knoll, palms along the water, blossom inland and woods up the bare hills.
 - **The harbour** in the south-west: two more jetties, stilt houses, boats, nets, and a lighthouse with a turning lamp; the tower has a red light.
 - Heights, the strip, the places to come upon and the challenges are as they were; everything stays under the approaches (`tests/homekey.test.js`).
 

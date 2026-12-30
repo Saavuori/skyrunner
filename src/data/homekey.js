@@ -25,17 +25,15 @@ export const MOORED = [
     ["fishing_boat", 228, -462, 0.3, -1], ["sailing_yacht", 130, -488, -0.5, -1], ["fishing_boat", 70, -515, 0.2, -1],
     ["fishing_boat", -468, 96, -1, 0.1], ["fishing_boat", -458, 146, -1, -0.2], ["sailing_yacht", -498, 62, -0.4, 1],
 ];
-// the fishing boat that works the bay with the gulls behind it, and the catamaran: round a circle [x, z, r] at speed m/s
+// the fishing boat that works the bay with the gulls behind it, and a yacht under way: round a circle [x, z, r] at speed m/s
 export const TRAWLER = { at: [455, -330], r: 62, speed: 3.2, gulls: 46, gullsLow: 18 };
-export const CATAMARAN = { at: [360, -470], r: 48, speed: 2.4 };
+export const SLOOP = { at: [360, -470], r: 48, speed: 2.4 };
 // washing: [x, z, heading in radians]; kites: [x, z, height m, size m]
 export const WASHING = [[-352, 30, 0.4], [-372, 68, 1.7], [-338, 92, 0.2], [-362, 158, 1.4], [-336, 190, 0.6], [128, -340, 0.5], [156, -366, 1.9], [104, -362, 0.9]];
 export const KITES = [[38, -172, 36, 8], [66, -196, 52, 6.5], [22, -214, 44, 5.5], [-372, 118, 30, 5], [-352, 140, 42, 4]];
-// the games field and the goats' paddock beside the strip's north-east end, the market's stalls
+// the games field beside the strip's north-east end
 export const FIELD = { at: [50, -182], long: 56, wide: 34, hdg: 0.74 };
-export const PADDOCK = { at: [102, -283], r: 17, goats: 9, goatsLow: 5 };
-export const STALLS = [[72, -228, 0.7], [84, -238, 0.7], [62, -242, -0.85], [74, -253, -0.85]];
-// flower gardens: [x, z, long, wide, heading]
+// flowering shrubs in borders: [x, z, long, wide, heading]
 export const GARDENS = [[-343, 62, 14, 8, 0.1], [-358, 117, 10, 7, 1.6], [-332, 160, 12, 8, 0.4], [130, -262, 14, 9, 0.8], [185, -337, 11, 7, 0.2], [100, -235, 12, 7, 0.75], [42, -258, 9, 6, 0.75]];
 // trodden paths, each a line of [x, z]
 export const PATHS = [
@@ -63,19 +61,18 @@ export const GROVES = [
 // the left of take-off (+). Nothing stands within 16 m of its middle line.
 export const APRON = {
     lawn: { along: [-322, -110], across: [13, 50] },        // mown grass on both sides
-    terminal: [-258, 33], flag: [-270, 19], crates: [[-280, 20], [-277, 23], [-250, -20]], truck: [-262, -23], mechanic: [-286, 18],
-    parked: [[-281, 25, 2.2], [-232, 25, 1.1]], shed: [-236, -30],
-    beds: [[-290, 17], [-222, 17], [-190, 17], [-160, 17], [-292, -18], [-238, -18], [-205, -18], [-175, -18]],
+    terminal: [-258, 34], flag: [-270, 19], shed: [-236, -30], drums: [[-280, 22], [-245, 27], [-250, -22]],
+    parked: [[-283, 26, 2.2], [-232, 26, 1.1]],
+    // borders of flowering shrubs: [a, c, long]
+    borders: [[-258, 28, 14], [-236, -24, 9], [-292, 18, 7], [-205, 18, 9], [-160, 18, 9], [-292, -18, 9], [-200, -19, 9]],
     palms: { along: [-285, -110], step: 27, across: [46, -34] },
     // the birds that go up as the engine does: from here
     birds: [-258, -30], flock: 60, flockLow: 24,
 };
 // ---------- the north bay ----------
-// The row of bungalows over the water (at these x, `out` m off the shore), joined by walkways; the bar's pier; boats of
-// many colours, catamarans drawn up on the sand, swimmers, leaping dolphins under the climb-out
+// The row of bungalows over the water (at these x, `out` m off the shore) joined by jetties; the bar's pier; boats lying
+// off them and canoes drawn up on the sand
 export const ROW = { x: [100, 116, 132, 148, 164, 180, 196, 212, 228, 243], out: 17, size: 1.5 };
-export const BAR = { x: 188, long: 46 };
-export const BOATS = { at: [190, -500], spread: [110, 40], n: 14, nLow: 8 };
-export const BEACHED = [[124, 1.9], [158, -1.2]];
-export const SWIMMERS = { x: [112, 236], n: 16, nLow: 8 };
-export const LEAPERS = { at: [372, -386], n: 7, every: 4.5 };
+export const BAR = { x: 188, long: 46, size: 1.7 };
+export const FLEET = { at: [190, -500], spread: [110, 40], n: 12, nLow: 6, models: ["canoe_outrigger", "fishing_boat", "canoe_outrigger", "sailing_yacht"] };
+export const BEACHED = [[124, 1.9], [158, -1.2], [206, 0.6]];

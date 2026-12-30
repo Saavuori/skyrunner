@@ -153,7 +153,7 @@ export const SEA_LIFE = {
         { id: "home.sea.dolphin.sw", species: "dolphin", at: [-1500, 2200], n: 10 },
         { id: "home.sea.dolphin.e", species: "dolphin", at: [2900, 100], n: 9 },
         // (right under the climb-out, off the end of the north-east bay)
-        { id: "home.sea.dolphin.climb", species: "dolphin", at: [560, -570], n: 7 },
+        { id: "home.sea.dolphin.climb", species: "dolphin", at: [480, -440], n: 8 },
     ],
     clear: { low: 16, fast: 9, dolphin: 9, whale: 34, boat: 30, rise: 170, leap: 12, hull: 2.3, run: 22 },
     boats: { fishing_boat: [5.5, 0.4], sailing_yacht: [6.3, 0], ferry: [14, 1.9], cargo_coaster: [23, 2.8] },
