@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The sky (version 149, 30 December 2026)
+
+- **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
+- **Low sun**: between 34 and 24 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
+- Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
+- For the headset game: nothing to port (only drawn).
+
 ## Animals come your way on more islands (30 December 2026, version 148)
 
 The director of meetings now also brings herds on Lanternwell (boar), The Blank (long-necks and horned ones), Skyglass (wild horses, pale or black) and Palesand (camels), with The Blank's dinosaur herds and the open valleys made for them. Boar, goats, tortoises, horses and camels are drawn up to 1.6 times their size far off (true size within 60 m), so that they can be made out from the air. Hacklestone and the other wooded places are left to the birds; Winterhark, Stillwater and the Choir have no herd animal of their own. The headset game must take over the changed island data (`tests/fixtures/determinism.json`) and may want the same far size (`SEEN.small`).
