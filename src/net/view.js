@@ -23,6 +23,9 @@ import { F } from "./protocol.js";
 import { nameText } from "./client.js";
 
 const CAP = 128;
+// (m) one this near our own aircraft is drawn smaller, to nothing at the first figure: players pass through each
+// other, and all start at the same spot on a strip. Those standing in each other elsewhere stay.
+const CLEAR = [9, 12];
 let shapes = null, lights = null, tags = null;
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Color();
 
@@ -216,6 +219,8 @@ export function viewFrame(peers, T, me, tt, show) {
         if (!p.at(T, frame, frameNo)) { p.dist = Infinity; continue; }
         p.settle(groundAt);
         p.dist = Math.hypot(p.pos[0] - me.x, p.pos[1] - me.y, p.pos[2] - me.z);
+        const c = Math.max(0, Math.min(1, (p.dist - CLEAR[0]) / (CLEAR[1] - CLEAR[0])));
+        p.clear = c * c * (3 - 2 * c);
         p.view = Math.hypot(p.pos[0] - camera.position.x, p.pos[1] - camera.position.y, p.pos[2] - camera.position.z);
         const h = toHome(p.pos[0], p.pos[2]);
         DOTS.push({ x: p.pos[0], z: p.pos[2], hx: h && h.x, hz: h && h.z, name: p.name });
@@ -233,7 +238,7 @@ export function viewFrame(peers, T, me, tt, show) {
         if (p.view < FAR.fetch && AC[p.plane] && p.asked !== p.plane) { p.asked = p.plane; wantAsset(modelId(p.plane, 1)); }
         p.rank = p.view * (held.has(p.id) ? 0.7 : 1);
     }
-    const chosen = here.filter(p => p.view < FAR.model && p.alpha === 1).sort((a, b) => a.rank - b.rank).slice(0, allowed);
+    const chosen = here.filter(p => p.view < FAR.model && p.alpha === 1 && p.clear > 0).sort((a, b) => a.rank - b.rank).slice(0, allowed);
     const ids = new Set(chosen.map(p => p.id));
     for (const m of models) if (m.peer && (!ids.has(m.peer.id) || !chosen.includes(m.peer))) m.peer = null;
     for (const p of chosen) {
@@ -255,7 +260,7 @@ export function viewFrame(peers, T, me, tt, show) {
         }
         if (!m) continue;
         p.drawn = true; m.used = tt;
-        m.group.position.fromArray(p.pos); m.group.quaternion.fromArray(p.q);
+        m.group.position.fromArray(p.pos); m.group.quaternion.fromArray(p.q); m.group.scale.setScalar(p.clear);
         pose(m, p);
         if (m.full) for (const c of m.group.children) c.castShadow = VIEW_LIMIT.shadows && !m.discs.includes(c);
     }
@@ -269,8 +274,8 @@ export function viewFrame(peers, T, me, tt, show) {
 
     let ns = 0, nl = 0;
     for (const p of here) {
-        if (!p.drawn && p.view < FAR.shape && ns < CAP) {
-            _m.compose(_p.fromArray(p.pos), _q.fromArray(p.q), _s.setScalar(p.alpha * Math.min(1, (FAR.shape - p.view) / 2000)));
+        if (!p.drawn && p.clear > 0 && p.view < FAR.shape && ns < CAP) {
+            _m.compose(_p.fromArray(p.pos), _q.fromArray(p.q), _s.setScalar(p.clear * p.alpha * Math.min(1, (FAR.shape - p.view) / 2000)));
             shapes.setMatrixAt(ns, _m); shapes.setColorAt(ns, _c.copy(lin((AC[p.plane] || AC.runner).paint)).lerp(HAZY, 0.55)); ns++;
         }
         if (p.view > FAR.light && nl < CAP) {
@@ -290,7 +295,7 @@ export function viewFrame(peers, T, me, tt, show) {
     if (show) {
         const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
         for (const p of here) {
-            if (n >= FAR.tags || p.dist > FAR.tag) continue;
+            if (n >= FAR.tags || p.dist > FAR.tag || p.clear < 1) continue;
             _v.set(p.pos[0], p.pos[1] + 2.6 - dropAt(p.view), p.pos[2]).project(camera);
             if (_v.z > 1 || Math.abs(_v.x) > 0.98 || Math.abs(_v.y) > 0.98) continue;
             named.push(p);
