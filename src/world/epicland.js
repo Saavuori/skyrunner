@@ -112,7 +112,9 @@ export const tallHaze = (() => {
     const level = float(1).div(max(hi.add(lo).mul(0.5).sub(HZ0), 0).div(HZ).add(1));
     const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), level).div(here).min(1);
     const far = positionView.z.negate(), clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), share = mix(float(FAR.low), float(FAR.haze), smoothstep(0, FAR.foot, positionWorld.y));
-    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear))));
+    // (and in the middle distance, in clear weather, less of it: FAR.thin)
+    const mid = smoothstep(FAR.band[0], FAR.band[1], far).mul(smoothstep(FAR.band[2], FAR.band[3], far).oneMinus()).mul(clear);
+    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear)))).mul(mix(float(FAR.thin[0]), float(FAR.thin[1]), smoothstep(0, FAR.foot, positionWorld.y)).mul(mid).oneMinus());
     // (and wholly into the haze before the camera's reach ends, or it would be cut there in full view)
     return mix(h, float(1), smoothstep(cameraFar.mul(FAR.fade[0]), cameraFar.mul(FAR.fade[1]), far));
 })();

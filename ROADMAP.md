@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Far islands are no white smears (30 December 2026)
+
+- A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: half from 4 to 15 km, a third at the waterline), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
+- For the headset game: the same two numbers, if it draws its far islands with this haze.
+
 ## Coasts (30 December 2026)
 
 - **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
