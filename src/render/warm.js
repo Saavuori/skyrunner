@@ -8,11 +8,16 @@ export const warmList = new Set();
 export const WARM = { made: 0 };
 const known = new WeakSet();   // materials made ready, or asked for
 let queue = [];
+// the dearest first, by what was measured (water and rock 16 to 36 ms, the cover and the animals about 15, the rest less): what
+// is left when the aircraft moves off is then the cheap end
+const COST = [/^(lake|river|fall)/, /solid/, /ground cover|^creature/, /mist|spray|foam|smoke/];
+const rank = o => { const i = COST.findIndex(r => r.test(o.name)); return i < 0 ? COST.length : i; };
 
 export const warmPending = () => queue.length;
 export function warmStart() {
     queue = [];
     for (const give of warmList) for (const o of give()) if (o.isMesh && o.material && !Array.isArray(o.material) && o.geometry && !known.has(o.material)) { known.add(o.material); queue.push(o); }
+    queue.sort((a, b) => rank(a) - rank(b));
 }
 function make(o, { renderer, camera, scene, post }) {
     const sp = post.world && post.world.sp;

@@ -155,8 +155,13 @@ export function coverFrame(now) {
         if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
     } else {
         quiet = heldT = since = groundAt_ = idleAt = 0;
-        // (what the cover had no time for: one now and then while the aircraft still rolls)
-        if (state === "fly" && st.wheels > 0 && warmPending() && ++rolls % 20 === 0) warmStep(0, VIEW_OF);
+        // (what the cover had no time for, one now and then: while the aircraft stands, most of it; slower on the roll; never
+        // in the air. Islands built meanwhile are taken in while it stands)
+        if (state === "fly" && st.wheels > 0) {
+            const standing = st.vel.lengthSq() < 2;
+            if (standing && warmed && !warmPending() && rolls % 120 === 0) warmStart();
+            if (++rolls % (standing ? 6 : 20) === 0 && warmPending()) warmStep(0, VIEW_OF);
+        }
     }
     EL.first = on && isle ? isle.key : null;
     // (a cover only for a wait worth one)
