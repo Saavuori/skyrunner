@@ -577,6 +577,7 @@ const SCENES = [
     { name: "323-high-zebra-60m", run: () => SH.herd("zebra", -1800, 300, 60, 18, { key: "highshade", from: 0.7 }) },
     { name: "323-high-zebra-150m", run: () => SH.herd("zebra", -1800, 300, 150, 45, { key: "highshade", from: 0.7 }) },
     // Highshade's river horses: gaping (all set to call, then 1.6 s on), and rushing into the deep from a low pass
+    { name: "322-high-giraffe-700m", run: () => SH.herd("giraffe", 55, -310, 700, 60, { key: "highshade", from: 0.7 }) },
     { name: "330-high-hippo-gape", run: async () => {
         await SH.herd("hippo", 360, 410, 24, 8, { key: "highshade", from: 0.7, secs: 2 });
         const W = __sky.epic.EL.views.get("highshade").creatures.W;
