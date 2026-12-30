@@ -503,7 +503,7 @@ says when a map is due. `render/shapes.js` draws the leaf batches' depth first a
 
 **The islands that are not green** (`data/isleview.js` says what each looks like here; the headset game does not read it). `world/isleskin.js` lays sand, salt, ash, ice or dry
 stone over the ground's own material, near, far and solid rock alike. `render/fire.js` is lava (a material for a lake's or river's mesh), the smoke and the glowing seam, and
-`world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/ice.js` draws floes, the broken front
+`world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/blowholes.js` throws the jets of the holes in VIEW `ground.blows` when a crest of the swell reaches them. `render/ice.js` draws floes, the broken front
 and the aurora; `render/icecliff.js` is the glacier's cliff and what falls from it (its line and its notches are the ground's: `iceFace`, `iceNotch` in `world/epic.js`). `world/needles.js` has one shape for the standing rocks, for the mesh and for `epicSolid`. `world/islemodels.js` makes the small models the pack lacks.
 What stands or runs in a lake or river says so to its shader in `aWater.z` (`world/watershape.js`): 0 water, 1 to 2 a hot pool (middle to rim),
 3 to 4 a warm stream (middle to banks), under 0 tar, and for lava how far across or out it is.

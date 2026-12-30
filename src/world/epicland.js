@@ -34,6 +34,7 @@ import { FAR, VIEW } from "../data/isleview.js";
 import { caveFrame, dropCave, makeCaveView, redress } from "./caveview.js";
 import { dropIce, iceFrame, makeIce } from "../render/ice.js";
 import { tier, tierOf } from "../render/tier.js";
+import { blowFrame, dropBlowholes, makeBlowholes } from "../render/blowholes.js";
 
 // ---------- the authored islands, drawn ----------
 // docs/ARCHITECTURE.md ("The Sleeping Isles"). An island (world/epic.js) is far bigger than the chain's, so it has its own
@@ -322,7 +323,7 @@ function makeView(isle) {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.iceLife = makeIceLife(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
+    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.iceLife = makeIceLife(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.blows = ((VIEW[isle.key] || {}).ground || {}).blows ? makeBlowholes(V, VIEW[isle.key].ground.blows) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
@@ -563,7 +564,7 @@ function dimFrame(V, cam, dt) {
 export function dropView(V) {
     V.dead = true;
     for (const c of V.chunks.values()) dropChunk(V, c);
-    dropWaters(V); dropLife(V); dropCreatures(V); dropIceLife(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
+    dropWaters(V); dropBlowholes(V); dropLife(V); dropCreatures(V); dropIceLife(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
     V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
     for (const m of [V.ground, V.rock, V.woods, V.woodShade]) if (m) m.dispose();
     V.U.relief.value.dispose(); V.U.light.value.dispose();
@@ -660,7 +661,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); iceLifeFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
+        watersFrame(V, cam, t, dt); blowFrame(V); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); iceLifeFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
     // the sea over the warm islands whose floors are drawn is glass, and knows their rocks (render/clearwater.js)
