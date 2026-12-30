@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, clamp, colorToDirection, cos, diffuseColor, directionToColor, exp, float, interleavedGradientNoise, length, luminance, max, mix, mrt, normalView, output, pass, perspectiveDepthToViewZ, pow, sample, screenCoordinate, sin, smoothstep, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
+import { Fn, Loop, rtt, step, clamp, colorToDirection, cos, diffuseColor, directionToColor, exp, float, interleavedGradientNoise, length, luminance, max, mix, mrt, normalView, output, pass, perspectiveDepthToViewZ, pow, sample, screenCoordinate, sin, smoothstep, uv, vec2, vec3, vec4, velocity, sRGBTransferOETF, texture3D } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { V3 } from "../util.js";
 import { save } from "../progress.js";
@@ -81,6 +81,25 @@ const glare = (col, sceneTex, cloudTex) => {
     const ghosts = smoothstep(0.07, 0.04, g1).mul(vec3(0.5, 0.8, 1)).mul(0.08).add(smoothstep(0.13, 0.1, g2).mul(vec3(1, 0.7, 0.4)).mul(0.05));
     return col.add(uSunCol.mul(halo).add(ghosts).mul(seen).mul(LOOK.glare));
 };
+// shafts of light: with the sun low, what of the sky shows round it (not behind a cloud or a ridge) is drawn out away
+// from it, at a quarter of the frame's size. uRays: how strong, by the sun's height (none when it is high or down)
+const uRays = uniform(0), RAYS = 28;
+const godRays = (depth, cloudTex) => {
+    const mask = Fn(() => {
+        const p = uv(), step_ = uSun.sub(p).mul(0.85 / RAYS), jit = interleavedGradientNoise(screenCoordinate.xy);
+        const sum = float(0).toVar(), weight = float(1).toVar();
+        Loop(RAYS, ({ i }) => {
+            const q = p.add(step_.mul(float(i).add(jit)));
+            const open = step(0.99999, depth.sample(q).r).mul(cloudTex ? cloudTex.sample(q).a : float(1)).mul(step(0, q.x)).mul(step(q.x, 1)).mul(step(0, q.y)).mul(step(q.y, 1));
+            // (only near the sun is the sky bright enough to make a shaft)
+            const near = exp(length(q.sub(uSun).mul(vec2(uAspect, 1))).mul(-4.5));
+            sum.addAssign(open.mul(near).mul(weight));
+            weight.mulAssign(0.955);
+        });
+        return vec4(sum.div(RAYS), 0, 0, 1);
+    })();
+    return rtt(mask, null, null, { resolutionScale: 0.25 });
+};
 const vignette = c => c.mul(float(1).sub(smoothstep(0.35, 1.25, length(uv().sub(0.5).mul(vec2(uAspect, 1)).mul(1.15))).mul(LOOK.vignette)));
 
 // ---------- light that bounces, and shadows where things touch ----------
@@ -159,6 +178,8 @@ function build(scn, f) {
     let x = c.rgb.mul(exposure);
     if (scn === scene) { const e = eye(color); nodes.push(e); x = x.mul(e.getTextureNode().sample(vec2(0.5)).r); }
     if (f.lens) x = glare(x, color, ct);
+    // (the shafts: High and Ultra)
+    if (f.lens && f.gi) { const g = godRays(depth, ct); nodes.push(g); x = x.add(uSunCol.mul(g.sample(uv()).r).mul(uRays).mul(exp(length(uv().sub(uSun).mul(vec2(uAspect, 1))).mul(-1.6)))); }
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
     // (the vignette is worked out in light: on display colours it is the same darkening to the power 1/2.2)
@@ -195,7 +216,7 @@ export function drawFrame(scn, cam = camera) {
         // the sun on screen (the hangar has none)
         _v.copy(SUN).multiplyScalar(10000).add(cam.position).project(cam);
         const ahead = _v.z < 1 && !hangar && SUN.y > -0.02;
-        uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
+        uRays.value = ahead ? smoothstep01(0.32, 0.1, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.1, 1.9, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) * 2.2 : 0; uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
         uTurn.value = (POST.frames % 32) * 0.618034;
         POST[which].pp.render();
         POST.frames++;
