@@ -566,6 +566,16 @@ const SCENES = [
         await SH.isle([X - u[0] * back, h + 9, Z - u[1] * back], [X, h * 0.45, Z], { key: "stillwater", clock: 12, fov: 52 });
         const E = s.epic.epicIsle("stillwater"), st = s.st; st.pos.set(E.X + X, (E.C.water(X, Z) ?? 0) + h, E.Z + Z); st.q.set(0, Math.sin(Math.atan2(-u[0], -u[1]) / 2), 0, Math.cos(Math.atan2(-u[0], -u[1]) / 2)); st.vel.set(u[0] * 40, 0, u[1] * 40);
         s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
+    // the same over the deep sea, the sun 40 degrees up, a floatplane: the camera side on to the line from it to its shadow
+    ...[5, 30, 100].map(h => ({ name: `255-water-deep-${h}`, arg: h, run: async h => { const s = __sky, V = s.st.pos.constructor;
+        s.save.up.floats = 1; s.spec(); s.dress();
+        let at = null; for (let x = -9000; x >= -30000 && !at; x -= 500) if ([[0, 0], [600, 0], [-600, 0], [0, 600], [0, -600]].every(([u, v]) => s.groundAt(x + u, 3000 + v) < -25)) at = [x, 3000];
+        let clock = 8; while (clock < 12 && s.sunAt(clock).y < 0.643) clock += 0.05;
+        const sun = s.sunAt(clock).clone(), P = new V(at[0], h, at[1]), S = new V(P.x - sun.x / sun.y * h, 0, P.z - sun.z / sun.y * h), mid = P.clone().add(S).multiplyScalar(0.5), d = S.clone().sub(P);
+        const side = new V(-d.z, 0, d.x).normalize(), L = Math.max(30, d.length() * 1.25), eye = mid.clone().addScaledVector(side, L).add(new V(0, Math.max(9, L * 0.3), 0));
+        await SH.isle([eye.x, eye.y, eye.z], [mid.x, Math.max(1, mid.y), mid.z], { key: "home", clock, fov: 52 });
+        s.st.pos.copy(P); const yaw = Math.atan2(-d.x, -d.z); s.st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); s.st.vel.set(0, 0, 0);
+        s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
     // the clouds in still water: Veilcrown's Mere, calm
     { name: "253-water-mere-clouds", run: () => SH.isle([760, 312, -40], [-500, 330, -130], { clock: 11, wx: "scattered", fov: 62 }) },
     // the hills keep the low sun's glitter off the sea under them
