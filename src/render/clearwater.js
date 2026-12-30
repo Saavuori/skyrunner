@@ -150,7 +150,9 @@ export function glassAt(p) {
     // (deep: a high island, off whose coast the sea is opaque again where it is deep; an atoll's is not, for its blue hole)
     let g = float(0), out = float(1), deep = float(0);
     for (let i = 0; i < 3; i++) {
-        const v = glassU.element(i), r = length(p.sub(v.xy)).div(abs(v.z)), k = ss(0.93, 0.85, r).mul(v.w);
+        // (the small patch has a ragged outline: a reef is no circle)
+        const q = i < 2 ? p : p.add(vec2(texture(noiseTex, p.div(97)).r, texture(noiseTex, p.div(83).add(0.4)).g).sub(0.5).mul(70));
+        const v = glassU.element(i), r = length(q.sub(v.xy)).div(abs(v.z)), k = (i < 2 ? ss(0.93, 0.85, r) : ss(1.02, 0.62, r)).mul(v.w);
         out = k.greaterThan(g).select(r, out); deep = k.greaterThan(g).select(v.z.lessThan(0).select(float(1), float(0)), deep); g = max(g, k);
     }
     return { g, out, deep };

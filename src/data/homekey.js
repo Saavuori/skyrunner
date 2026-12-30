@@ -90,4 +90,4 @@ export const BEACHED = [[124, 1.9], [158, -1.2], [206, 0.6]];
 // A shelf under clear water off the north bay, round [x, z]: r m of it, depth m down, falling away at its edge. Drawn only
 // (the real bed lies far below, as before). The animals on it: data/reeflife.js REEFS.home. far: how near the eye must be
 // before it is drawn, and on the lowest tier (which has no coral heads, and nothing of it in sight from the strip)
-export const REEF = { at: [186, -505], r: 118, depth: 3.2, heads: 420, far: 1100, farLow: 420 };
+export const REEF = { at: [212, -510], r: 128, depth: 3.4, heads: 520, far: 1100, farLow: 420 };

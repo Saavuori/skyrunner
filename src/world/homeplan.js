@@ -82,7 +82,7 @@ export function homeSolids(is, low, craft) {
 // sand banks and hollows that falls away to the real bed at its edge. The animals on it swim by this
 export function reefBed(is, x, z) {
     const h = landH(is, x, z), d = hypot(x - REEF.at[0], z - REEF.at[1]);
-    if (h > -0.5 || d >= REEF.r) return h;
+    if (h > -0.5 || d >= REEF.r * 1.3) return h;
     const shelf = -REEF.depth + (noise(x / 23, z / 23) - 0.5) * 2.4 + (noise(x / 7.5 + 5, z / 7.5) - 0.5) * 0.7;
-    return Math.max(h, h + (Math.min(-0.6, shelf) - h) * smooth(REEF.r, REEF.r * 0.72, d));
+    return Math.max(h, h + (Math.min(-0.6, shelf) - h) * smooth(REEF.r * 1.3, REEF.r * 1.02, d));
 }
