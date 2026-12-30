@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## No furrows on the open sea (30 December 2026)
+
+- Far off, the sea showed straight dark lines running to the horizon like a ploughed field: the picture of the longest ripples repeats every few hundred metres. Far off those ripples now go over into a plain sheen, the second copy of them lies at a different size and angle, and cat's paws, drifting patches of rougher, darker water some hundred metres across, break up the rest (`src/render/sea.js`). The waves, and what wheels and floats meet, are unchanged.
+
 ## Low: shallows with a colour, not a white sheet (30 December 2026)
 
 - On *Low* a flat beach's shallows (Palesand's) were a blank white sheet: the flat sea's froth is not torn into lace, and it lay everywhere the water was thin. Froth on *Low* now comes with a wave only; past some 30 cm of depth the island's own water colour wins over the sand; the water thins to nothing at the edge (`src/render/sea.js`). The dunes' islands have the dark wet strip along the water on every tier (`src/world/isleskin.js`).
