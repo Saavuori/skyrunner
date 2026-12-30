@@ -10,7 +10,7 @@ import { wantAsset } from "../assets.js";
 import { camera, lin, renderer, scene } from "../render/graphics.js";
 import { tier } from "../render/tier.js";
 import { movers } from "../render/shadowkeep.js";
-import { bakeSkinned, cloneBaked, unbake } from "../render/batch.js";
+import { cloneBaked } from "../render/batch.js";
 import { dropAt } from "../render/curve.js";
 import { cloneRig, dressRig, poseRig, rigCopy } from "../plane/rig.js";
 import { lodFor, modelId, rigFor } from "../plane/aircraft.js";
@@ -60,17 +60,21 @@ export function viewStop() {
 }
 
 // ---- the models: a few, lent to whoever is near ----
-// Each new one costs three.js the writing of its shaders, many ms a frame while they come, so one is made rarely, kept
-// for the whole visit and lent again; and who has one changes only when somebody is clearly nearer.
-const models = [];   // { key, full, rig, group, peer, used }
-const POOL = 24, EVERY = 1.5;   // (the most kept, and the seconds between two made)
-let madeAt = -1e9;
+// A player's aircraft is drawn with the game's model made still: posed once, and merged to a mesh per material in a
+// template that all who look alike share. (Moving parts would need skinning, which costs three.js 2 ms of script a
+// frame for each aircraft.) Only the propeller is told apart: its blades while the engine is off, a faint disc while
+// it runs. A new model costs three.js some frames' work, so models are kept for the whole visit and lent again.
+const models = [];         // { key, full, group, blades, discs, peer, used }
+const templates = new Map();   // key -> { parts: [{ geometry, material, order, blade, cast }], discs: [[x, y, z, r]] }
+const POOL = 24, EVERY = 0.5;   // (the most kept, and the seconds between two templates made)
+let madeAt = -1e9, disc = null;
 export const VIEW_LIMIT = { models: null, made: 0 };   // (for the tests: a number of models in place of the tier's)
-const keyOf = (p, full) => `${p.plane}|${full ? 1 : 0}|${Object.values(p.up).join("")}`;
-function drop(m) {
-    scene.remove(m.group); movers.delete(m.group); unbake(m.rig.root);
-}
-function make(p, full) {
+const keyOf = (p, full) => `${p.plane}|${full ? 1 : 0}|${p.flags & F.gearUp ? 1 : 0}|${Object.values(p.up).join("")}`;
+
+const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0.1, 0.1, 0.1], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0, thr: 0, brk: 0 };
+const KEPT = ["position", "normal", "uv", "color", "tangent"];
+const opaque = new Map();   // blade materials of our own: the model's are shared with the player's aircraft, and fade with its propeller
+function template(p, full) {
     const R = full ? rigFor(p.plane) : lodFor(p.plane);
     if (!R) return null;
     let rig;
@@ -78,37 +82,89 @@ function make(p, full) {
         rig = rigCopy(R, cloneBaked(R.root));
         // (what the player's own aircraft may have had taken off or put away)
         for (const g of rig.gear) g.wheel.visible = true;
-        for (const q of rig.props) q.disc.visible = true;
     } else rig = cloneRig(R);
     dressRig(rig, p.up);
     rig.root.visible = true;
-    const group = new THREE.Group(); group.name = "another player"; group.userData.everywhere = true; group.add(rig.root);
+    const before = (rig.bladeMats || []).map(m => m.opacity);
+    POSE.gear = p.flags & F.gearUp ? 0 : 1;
+    poseRig(rig, POSE, 0);
+    (rig.bladeMats || []).forEach((m, i) => { m.opacity = before[i]; });
+    const root = new THREE.Group(); root.add(rig.root);
     if ((p.up.floats || 0) >= 1 && fits("floats", p.plane)) {
-        const f = floatGear.clone(true); f.visible = true; group.add(f);
+        const f = floatGear.clone(true); f.visible = true; root.add(f);
         for (const u of rig.ups) if (u.upg === "gear") u.node.visible = false;
         for (const g of rig.gear) { if (g.leg) g.leg.visible = false; g.wheel.visible = false; }
     }
-    // (the far copy goes without its glows and casts no shadow: each is a draw)
-    if (!full) rig.root.traverse(o => { if (o.userData.live) o.visible = false; o.castShadow = false; });
-    bakeSkinned(rig.root);
+    root.updateMatrixWorld(true);
+    const blades = new Set();
+    for (const q of rig.props) q.node.traverse(o => { if (o !== q.spinner && /^Blades/.test(o.name)) o.traverse(c => blades.add(c)); });
+    const groups = new Map();
+    const walk = o => {
+        if (!o.visible || o.userData.live) return;
+        if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.material && !Array.isArray(o.material)) {
+            const g = o.geometry, blade = blades.has(o);
+            const key = [o.material.uuid, o.renderOrder, o.castShadow, blade, KEPT.filter(k => g.attributes[k]).join(), !!g.index].join("|");
+            if (!groups.has(key)) groups.set(key, { list: [], o, blade });
+            groups.get(key).list.push(o);
+        }
+        o.children.forEach(walk);
+    };
+    walk(root);
+    const parts = [];
+    for (const { list, o, blade } of groups.values()) {
+        const geos = list.map(m => {
+            const g = m.geometry.clone();
+            for (const k of Object.keys(g.morphAttributes)) delete g.morphAttributes[k];
+            for (const k of Object.keys(g.attributes)) if (!KEPT.includes(k)) g.deleteAttribute(k);
+            g.clearGroups();
+            g.applyMatrix4(m.matrixWorld);
+            // (a mirrored part's faces turn inside out: wound the other way again)
+            if (m.matrixWorld.determinant() < 0 && g.index) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 2]; a[i + 2] = t; } }
+            return g;
+        });
+        const geometry = mergeGeometries(geos);
+        geos.forEach(g => g.dispose());
+        if (!geometry) continue;
+        let material = o.material;
+        if (blade) { material = opaque.get(o.material); if (!material) { material = o.material.clone(); material.transparent = false; material.opacity = 1; opaque.set(o.material, material); } }
+        parts.push({ geometry, material, order: o.renderOrder, blade, cast: o.castShadow });
+    }
+    return { parts, discs: rig.props.map(q => { const at = q.node.getWorldPosition(new THREE.Vector3()); return [at.x, at.y, at.z - 0.02, q.r]; }) };
+}
+// a model off a template: its meshes share the template's shapes and the materials
+function make(key, full, T) {
+    disc ||= { geometry: new THREE.CircleGeometry(1, 32), material: new THREE.MeshBasicMaterial({ color: lin("#3a3a40"), transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }) };
+    const group = new THREE.Group(); group.name = "another player"; group.userData.everywhere = true;
+    const blades = [], discs = [];
+    for (const part of T.parts) {
+        const m = new THREE.Mesh(part.geometry, part.material);
+        m.renderOrder = part.order; m.receiveShadow = true;
+        m.castShadow = full && part.cast;   // (the far copy casts none: each is a draw)
+        group.add(m);
+        if (part.blade) blades.push(m);
+    }
+    for (const [x, y, z, r] of T.discs) {
+        const m = new THREE.Mesh(disc.geometry, disc.material);
+        m.position.set(x, y, z); m.scale.setScalar(r); group.add(m); discs.push(m);
+    }
     scene.add(group);
     if (full) movers.set(group, 1);
-    return { key: keyOf(p, full), full, rig, group, peer: null, used: 0 };
+    return { key, full, group, blades, discs, peer: null, used: 0 };
 }
-const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0, thr: 0, brk: 0 };
-const blades = new Map();
-function pose(m, p, dt, tt) {
-    const running = !!(p.flags & F.engine), ground = !!(p.flags & F.ground), S = POSE;
-    S.flap = p.flags & F.flaps ? 0.28 : 0; S.gear = p.flags & F.gearUp ? 0 : 1;
-    for (let i = 0; i < 3; i++) S.comp[i] = ground ? 0.1 : 0;
-    S.roll = ground ? Math.hypot(p.v[0], p.v[2]) : 0;
-    S.spin = running ? 8 + p.rpm * 40 : 0; S.blur = running ? 1 : 0; S.thr = p.rpm;
-    S.strobe = running && (tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19)); S.beacon = running && tt % 1.1 < 0.16;
-    // (the blades' material is shared with the player's own aircraft: left as it was)
-    for (const b of m.rig.bladeMats || []) blades.set(b, b.opacity);
-    poseRig(m.rig, S, dt);
-    for (const [b, o] of blades) b.opacity = o;
-    blades.clear();
+function drop(m) { scene.remove(m.group); movers.delete(m.group); }
+// (templates nobody's model is made from any more are let go, the oldest first)
+function trim() {
+    if (templates.size <= POOL) return;
+    for (const [key, T] of templates) if (!models.some(m => m.key === key)) {
+        for (const part of T.parts) part.geometry.dispose();
+        templates.delete(key);
+        return;
+    }
+}
+function pose(m, p) {
+    const running = !!(p.flags & F.engine);
+    for (const b of m.blades) b.visible = !running;
+    for (const d of m.discs) d.visible = running;
 }
 
 // ---- names ----
@@ -124,7 +180,7 @@ function label(i, p, x, y) {
 
 const here = [];
 // one frame: peers put where they are at server time T, then drawn. me: our own aircraft's place; show: names on
-export function viewFrame(peers, T, me, dt, tt, show) {
+export function viewFrame(peers, T, me, tt, show) {
     here.length = 0; DOTS.length = 0;
     for (const p of peers.values()) {
         if (!p.at(T, frame, frameNo)) { p.dist = Infinity; continue; }
@@ -158,7 +214,11 @@ export function viewFrame(peers, T, me, dt, tt, show) {
         const key = keyOf(p, full);
         if (!m || m.key !== key) {
             let next = models.find(x => !x.peer && x.key === key);
-            if (!next && tt - madeAt > EVERY) { next = make(p, full); if (next) { models.push(next); madeAt = tt; VIEW_LIMIT.made++; } }
+            if (!next) {
+                let T = templates.get(key);
+                if (!T && tt - madeAt > EVERY) { T = template(p, full); if (T) { templates.set(key, T); madeAt = tt; VIEW_LIMIT.made++; } }
+                if (T) { next = make(key, full, T); models.push(next); }
+            }
             // (until the right one is there: the one it has, or a free far copy, or the simple shape)
             if (!next && !m) next = models.find(x => !x.peer && x.key === keyOf(p, false));
             if (next) { if (m) m.peer = null; m = next; m.peer = p; }
@@ -166,7 +226,7 @@ export function viewFrame(peers, T, me, dt, tt, show) {
         if (!m) continue;
         p.drawn = true; m.used = tt;
         m.group.position.fromArray(p.pos); m.group.quaternion.fromArray(p.q);
-        pose(m, p, dt, tt);
+        pose(m, p);
     }
     for (const m of models) m.group.visible = !!m.peer;
     if (models.length > POOL) {
@@ -174,6 +234,7 @@ export function viewFrame(peers, T, me, dt, tt, show) {
         for (let i = 0; i < models.length; i++) if (!models[i].peer && (old < 0 || models[i].used < models[old].used)) old = i;
         if (old >= 0) { drop(models[old]); models.splice(old, 1); }
     }
+    trim();
 
     let ns = 0, nl = 0;
     for (const p of here) {

@@ -421,7 +421,7 @@ function frame0(now) {
     // (not of those only made ready from afar)
     { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }
     // the others, when flying together (net/ui.js)
-    netFrame(dt);
+    netFrame();
     if (msgT > 0) { setMsgT(msgT - (dt)); if (msgT <= 0) $("msg").style.opacity = 0; }
     if (state === "fly" || state === "crashed") hud(dt);
     recordLine(dt, state === "fly" && !active());

@@ -43,13 +43,13 @@ function sharedSky() {
 }
 
 let was = "off";
-export function netFrame(dt) {
+export function netFrame() {
     if (NET.state === "off") return;
     const from = performance.now();
     setLook(save.plane, save.up);
     tell();
     sharedSky();
-    if (NET.offset !== null) viewFrame(NET.peers, performance.now() - NET.offset - DELAY * 1000, st.pos, state === "paused" ? 0 : dt, performance.now() / 1000, state === "fly");
+    if (NET.offset !== null) viewFrame(NET.peers, performance.now() - NET.offset - DELAY * 1000, st.pos, performance.now() / 1000, state === "fly");
     cost.ms += performance.now() - from; cost.frames++;
 }
 // its own share of the processor (tests; what drawing the others takes of three.js is not in it)
