@@ -21,6 +21,15 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Home Key is a home (30 December 2026)
+
+Version 122.
+
+- **A north bay** to take off towards: bungalows over the water, piers, moored boats, a catamaran and a fishing boat under way with gulls behind it, a school of dolphins off the climb-out.
+- **Life ashore:** a games field, a goats' paddock, market stalls, washing, kites, flower gardens, paths, a chapel on the knoll, palms along the water, blossom inland and woods up the bare hills.
+- **The harbour** in the south-west: two more jetties, stilt houses, boats, nets, and a lighthouse with a turning lamp; the tower has a red light.
+- Heights, the strip, the places to come upon and the challenges are as they were; everything stays under the approaches (`tests/homekey.test.js`).
+
 ## A mend: the other islands as they were (30 December 2026)
 
 Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left

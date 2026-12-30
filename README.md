@@ -80,6 +80,8 @@ A chain of fifteen smaller islands runs away to the north-west from Home Key, gr
 
 The mainland, an ocean away, is in the list too, and a button on the map takes you there: start from there and you will find villages, towns, forests, deserts and mountains, each settlement with its own strip.
 
+**Home Key** is home. Take off and the north bay opens on your left, bungalows on stilts along the water, boats moored off them and a catamaran under sail; a fishing boat works the bay with gulls behind it, and dolphins swim off the end of the climb-out. Below are a games field, goats in their paddock, market stalls, washing on lines, gardens, trodden paths and kites. Coming home from the south-west you pass the harbour and the lighthouse with its turning lamp.
+
 Something big lies in the sun by the beaches of Home Key. The iguanas on the rocks slip into the sea when you come near. The dragons do not: they turn and hiss, but they never bite.
 
 The sea is lived in too. Schools of dolphins swim off Home Key; whichever way you fly out, you will meet some before long. Fly low and slow and they race you. Put a floatplane or the flying boat down and wait, and they come to see who it is; now and then one lifts its head out of the water and looks at you. Further out, between the islands, look for a tall puff of mist: a humpback or a blue whale, up for a few breaths before it dives for minutes. Seen from above they are dark shapes under the water long before they come up. They keep out of your way, and an aircraft that does hit one comes off worse.

@@ -2517,6 +2517,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
+            "homekey.js": "draws and moves Home Key's small things (the models it places go through scenery.js; nothing is flown into)",
             "sightland.js": "draws the places to come upon and the shores' animals (sights.js, which is checked, places them)",
             "blades.js": "the shapes of the blades of grass, drawn only (cover.js, which is checked, places the clumps)",
             "stream.js": "chooses, schedules and draws the streamed tiles (their heights come from height.js and tilegen.js, which are checked)",
