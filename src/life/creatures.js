@@ -284,7 +284,7 @@ function thrown(V, L, W, eye, dt, events) {
     // (one that calls from the water snorts spray with it)
     for (const e of events) if (e.kind === "call" && SPECIES[e.a.id] && SPECIES[e.a.id].wallow) {
         const a = e.a, w = V.isle.C.water(a.x, a.z), k = a.k.length_m * 0.45 * a.size;
-        if (w !== null && w > V.isle.C.ground(a.x, a.z) + 0.3) dust(8, HERD_DUST.water, a.x + Math.sin(a.hd) * k + V.isle.X, w + 0.6, a.z + Math.cos(a.hd) * k + V.isle.Z, { v: [0, 2.2, 0], out: 0.8, ground: w, size: a.size * 0.5 });
+        if (w !== null && w > V.isle.C.ground(a.x, a.z) + 0.3) dust(3, HERD_DUST.wade, a.x + Math.sin(a.hd) * k + V.isle.X, w + 0.6, a.z + Math.cos(a.hd) * k + V.isle.Z, { v: [0, 2.2, 0], out: 0.8, ground: w, size: a.size * 0.5 });
     }
     // (the waders: a bow wave before one that rushes through the water, spray to both sides of its chest, and a soft ring now and then
     // round one that stands: a strong one draws dark and hard on muddy water)
@@ -293,16 +293,17 @@ function thrown(V, L, W, eye, dt, events) {
         const C = V.isle.C;
         for (const a of H.all) {
             const rush = a.v > 0.8;
-            a.bow = (a.bow ?? a.lag * 4) + dt; if (a.bow < (rush ? 0.16 : 4)) continue; a.bow = rush ? 0 : Math.random();
+            a.bow = (a.bow ?? a.lag * 4) + dt; if (a.bow < (rush ? 0.2 : 4)) continue; a.bow = rush ? 0 : Math.random();
             const w = C.water(a.x, a.z), g = C.ground(a.x, a.z); if (w === null || w - g < 0.6) continue;
             const L = a.k.length_m * a.size, fx = Math.sin(a.hd), fz = Math.cos(a.hd), x = a.x + V.isle.X + fx * L * (rush ? 0.45 : 0), z = a.z + V.isle.Z + fz * L * (rush ? 0.45 : 0);
             if (!rush) { seaRing(x, z, 0.16, 0.6, L * 0.3, 0.06); continue; }
             seaRing(x, z, 0.3, 1.8, 0.8, 0.3);
-            for (const q of [-1, 1]) dust(2, HERD_DUST.water, x + fz * q * L * 0.12, w + 0.15, z - fx * q * L * 0.12, { v: [fz * q * 1.8 + fx * a.v * 0.3, 1.1, -fx * q * 1.8 + fz * a.v * 0.3], out: 0.5, ground: w, size: a.size * 0.7 });
+            for (const q of [-1, 1]) dust(1, HERD_DUST.wade, x + fz * q * L * 0.12, w + 0.05, z - fx * q * L * 0.12, { v: [fz * q * 1.6 + fx * a.v * 0.3, 0.2, -fx * q * 1.6 + fz * a.v * 0.3], out: 0.6, ground: w, size: a.size * 0.8 });
+            dust(1, HERD_DUST.foam, x - fx * L * 0.8, w + 0.05, z - fz * L * 0.8, { out: 0.4, ground: w - 0.2, size: a.size });
         }
     }
     for (const H of W.herds) {
-        if (!SPECIES[H.id] || !SPECIES[H.id].many || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
+        if (!SPECIES[H.id] || !SPECIES[H.id].many || SPECIES[H.id].wallow || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
         const C = V.isle.C, out = H.state === "flee";
         H.puff = (H.puff || 0) + dt * HERD_DUST.rate * (out ? 1 : 0.35);
         for (let tries = 0; H.puff >= 1 && tries < 8; tries++) {
