@@ -12,7 +12,7 @@ export function meetStart(is) { isle = FREE && is.epic && MEET[is.epic.D.key] ? 
 // the island's animals with those that live in view of its strip added (life/creatures.js makes them of this). They are not
 // in data/epic.js, where a haunt also levels the ground and clears the trees round it
 export function withHosts(D) {
-    const M = FREE && MEET[D.key]; if (!M) return D;
+    const M = FREE && MEET[D.key]; if (!M || !M.hosts) return D;
     return { ...D, haunts: { ...D.haunts, hosts: M.hosts.haunt }, herds: [...D.herds, { ...M.hosts.herd, haunts: ["hosts"], stay: true, host: true }] };
 }
 // what the flight is being led to, or null

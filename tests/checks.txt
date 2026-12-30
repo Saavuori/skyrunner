@@ -418,6 +418,14 @@ the animals' solid shapes lie on the animals as drawn
 flown into, a longneck ends the flight; flown over, it does not
 finding what is solid near the aircraft takes well under a millisecond
 no page errors with the trees and animals solid
+the egrets rise as the aircraft comes, settle when it has gone and rise again
+every herd of Veilcrown is placed, on land or in the shallows, at share 1
+every herd of Veilcrown is placed, on land or in the shallows, at share 0.55
+Landfall, southwards: a herd in sight within a minute, and three kinds within five
+climbing out of Landfall a herd runs and the egrets go up within twenty seconds or so
+Landfall, northwards: a herd in sight within a minute, and three kinds within five
+Mere Strip, over the lake: a herd in sight within a minute, and three kinds within five
+a herd chased off is back at its meadows within four minutes
 every challenge's course is given in its island's own frame and moves with it
 the skimmer's line runs over water all the way, along the reef
 a spot landing is judged by the line, the softness and the straightness, and no medal comes without the line

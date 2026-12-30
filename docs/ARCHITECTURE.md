@@ -530,6 +530,16 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   keep walkers off each other.
 - **Heads.** `gaze()` turns `a.gaze` (radians, left or right of the way it faces) to what an animal looks up at, within its kind's `neck`
   ([reach, rate]); the shader turns each vertex by its place along the neck (`aNeck`, worked out from the model) about the neck's root.
+- **The hoofed ones of Veilcrown** (`stag`, `buffalo` in `data/creatures.js`; art: `creature_def_stag.py`, `creature_def_buffalo.py`, the clips they share in
+  `creature_mammal.py`) are species like the others, with numbers of their own: `scale` (× the art's size) and `step` (× the clips' rate: the great ones step slower;
+  the herd's way goes `scale × step` as fast, so feet still do not slide), `leash` (a fleeing herd swings round to stay near its haunt; a herd in the list may give its
+  own), `over` (the deepest it runs across), `pale` (the colour of the rare one a herd list marks `pale`; `size` in a herd list makes a giant, `stay` keeps it there). A haunt
+  with `do: "wallow"` puts them in the water; one that says `plain` has no bush in flower round it (`world/epicgen.js`). Running and wading throw dust and spray
+  (`HERD_DUST`, drawn by `render/dust.js`).
+- **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the
+  ground) or wades (`roost: "water"`) until the aircraft is within `wake` m, goes up bird by bird, circles and settles. The shader works each bird's way out from two
+  numbers a flock (seconds since it went up, and since it began to come down).
+- **`life/near.js`** answers which animals are near a place, for a game that counts them: each source registers one function.
 - **`life/voices.js`, how they sound.** Calls from oscillators and a filter by the species' `voice`; footfalls and wingbeats when the clip's own phase says so;
   the forest's insects, birds and night. Steady noise is `audio.js noiseBed`: two players of one buffer that never come back into step, so no loop is
   heard. `tests/listen.js` plays all of it into WAV files and measures them. All made here; loudness, dullness, side and delay from where each is.
