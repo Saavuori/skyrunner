@@ -340,7 +340,7 @@ function makeView(isle) {
     }
     isle.made3d.forEach((s, i) => s.unseen || job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
         if (V.dead || !r || !r.idx.length) return;
-        const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.visible = (V.near ?? 1e9) < ROCKS; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
+        const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
     V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.iceLife = makeIceLife(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
@@ -670,6 +670,11 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
+    // What has arrived is put in first, so that this frame's look at what is shown (below) takes it in too: put in after it,
+    // a far island's rock or spray was drawn once before being hidden, and its shader put together for that one frame
+    let came = false;
+    for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--, came = true) EL.ready.shift()();
+    if (came) for (const V of EL.views.values()) fine(V);
     const heading = nose ? ahead.set(0, 0, -1).applyQuaternion(nose).setY(0).normalize() : null;
     const [must, rest] = choose(cam, heading);
     // the ones held but not needed: as many as there is room for stay, the best first
@@ -716,7 +721,6 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }
     if (quiet) warm();
     pumpHere(); pump();
-    for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
 }
 // for the tests and screenshots: resolves once everything asked for is in; step() draws a frame
 export async function epicReady(step, ms = 60000) {
