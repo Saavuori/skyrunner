@@ -1146,6 +1146,16 @@ const SCENES = [
     // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
+    // Winterhark's ice cliff (--only=440*)
+    { name: "440-glacier-front-noon", run: () => SH.isle([30,70,-1350], [-20,35,-2000], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "440-glacier-front-low", run: () => SH.isle([30,70,-1350], [-20,35,-2000], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "441-glacier-near-noon", run: () => SH.isle([-260,42,-1820], [-130,28,-1985], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "441-glacier-near-low", run: () => SH.isle([-260,42,-1820], [-130,28,-1985], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "442-glacier-along-noon", run: () => SH.isle([330,30,-1870], [-150,35,-1975], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "442-glacier-along-low", run: () => SH.isle([330,30,-1870], [-150,35,-1975], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "443-glacier-above-noon", run: () => SH.isle([-420,190,-1650], [-60,30,-2050], { key: "winterhark", clock: 11, fov: 62 }) },
+    { name: "443-glacier-above-low", run: () => SH.isle([-420,190,-1650], [-60,30,-2050], { key: "winterhark", clock: 16, fov: 62 }) },
+    { name: "444-glacier-calving", run: async () => { await SH.isle([-60,55,-1600], [-40,25,-2000], { key: "winterhark", clock: 12, fov: 62 }); const s = __sky, V = s.epic.EL.views.get("winterhark"), h = k => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 2000; i++) { const t = V.U.time.value, k = Math.floor(t / 60); if (Math.abs(t % 60 - 3.1) < 0.12 && h(k) > 0.3 && h(k) < 0.7) break; SH.frames(1, 0.1); } SH.frames(2); } },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 

@@ -76,11 +76,14 @@ function crag(o, isl) {
     };
 }
 
+// where the glacier's cliff stands across the fjord at x: in bays and buttresses, never a ruled line (the ground, what one hits, and
+// render/icecliff.js, which draws it, all from here)
+export const iceFace = (front, seed, x) => front + 16 * gnoise(x / 140, 0.37, seed + 1461) + 7 * gnoise(x / 43, 3.71, seed + 1462);
 // how high a glacier's ice stands at (x, z), far under the ground where it has none
 function iceTop(o, isl) {
     const P = smoothPath(o.path), pt = {}, S = isl.seed + 1459; let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const m = W * 1.5;
     return (x, z) => {
-        const B = P.box, back = o.front - z; if (back < 0 || x < B[0] - m || x > B[2] + m || z < B[1] - m) return -1e3;
+        const B = P.box, back = iceFace(o.front, isl.seed, x) - z; if (back < 0 || x < B[0] - m || x > B[2] + m || z < B[1] - m) return -1e3;
         pathMean(P, x, z, pt); const q = pt.d / pt.w; if (q > 1.5) return -1e3;
         // (crevasses across the way it goes, bent by its sides holding it back; most of them where it falls steeply, and towards the front)
         const n = gnoise(x / 310, z / 310, S), t = (pt.t + 0.25 * pt.d * q) / 62 + 1.7 * n, a = abs(gnoise(t, pt.d / 260 + 3.7, S + 1)), k = smooth(60, 260, back);
