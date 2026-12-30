@@ -148,7 +148,7 @@ function place(is, G) {
     if (home) S.keep.push(...homeKeep(is));
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
     // (they stand on the ground as it is drawn)
-    if (home) homeDress(is, plants, (model, x, y, z, yaw, size) => S.props.push({ model, x, y, z, yaw, size }), (model, x, z, yaw, ph) => { const b = { model, x, z, yaw, ph }; S.boats.push(b); return b; });
+    const own = home && homeDress(is, (model, x, y, z, yaw, size) => S.props.push({ model, x, y, z, yaw, size }), (model, x, z, yaw, ph) => { const b = { model, x, z, yaw, ph }; S.boats.push(b); return b; });
     const stand = L => { for (let i = 0; i < L.x.length; i++) L.y[i] += landLift(is, L.x[i], L.z[i]); };
     stand(plants); stand(rocks);
     // what would stand in the way of a place to come upon (world/sights.js) is left out, after all the chances are drawn, so
@@ -158,7 +158,8 @@ function place(is, G) {
     leave(plants, () => 1.6); leave(rocks, i => 1.5 * rocks.s[i]);
     is.scenery = { plants: plants.x.length, rocks: rocks.x.length, props: S.props.length, boats: S.boats.length, villages: S.villages.map(v => ({ x: Math.round(v.x), z: Math.round(v.z), houses: v.n })), landmarks: S.props.filter(p => p.landmark).map(p => ({ model: p.model, x: Math.round(p.x), z: Math.round(p.z) })) };
     floraAdd(is, plants);
-    shadeTrees(is, G, plants);
+    // (and the shade under what Home Key plants by hand, world/homekey.js)
+    shadeTrees(is, G, own ? Object.fromEntries(Object.entries(own).map(([k, v]) => [k, plants[k].concat(v)])) : plants);
     // the undergrowth (bushes, logs, stones, saplings), drawn with the streamed ground's (world/biomeflora.js)
     const under = scatterUnder(is, G, S.keep, (h, ny, x, z, out) => splatWeights(is, h, ny, x, z, out));
     leave(under, () => 0.7); stand(under);

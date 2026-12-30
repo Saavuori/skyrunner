@@ -4,7 +4,9 @@
 // (paths, mown grass, the games field, washing, kites, the flag, birds, wakes, the lamps), a few draws in all. Drawn only: nothing here moves the ground, a strip or
 // anything that is flown into.
 import * as THREE from "three";
-import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, uniform, vec3 } from "three/tsl";
+import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, vec3 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
+import { floraAdd, floraDrop } from "./flora.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { APRON, BAR, BEACHED, FIELD, FLEET, GARDENS, GROVES, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
@@ -41,7 +43,8 @@ export const homeKeep = is => [
     ...PATHS.flatMap(P => walk(P, 5).map(([x, z]) => ({ x, z, r: 2.6 }))),
 ];
 // add(model, x, y, z, yaw); boat(model, x, z, yaw, ph) returns the boat, which may then be sailed
-export function homeDress(is, plants, add, boat) {
+export function homeDress(is, add, boat) {
+    const plants = { x: [], y: [], z: [], s: [], yaw: [], lx: [], lz: [], kind: [], keep: [], tint: [] };
     for (const [model, x, z, dx, dz] of HOUSES) add(model, x, Math.max(-0.2, groundY(is, x, z)) - 0.1, z, yawTo(dx, dz));
     const row = rowAt(is), front = 8;
     for (const [x, z] of row) add("house_stilt", x, 0.1, z, yawTo(0.15, -1), ROW.size);
@@ -108,8 +111,12 @@ export function homeDress(is, plants, add, boat) {
         plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(r() * 0.3); plants.tint.push(r()); if (plants.rule) plants.rule.push(0);
     }
     build(is);
+    floraDrop(H.planted);
+    floraAdd(H.planted, plants);
+    return plants;
 }
 export function homeDrop() {
+    floraDrop(H.planted);
     if (!H.group) return;
     scene.remove(H.group);
     // (the parked aircraft share the model's own shapes: taken out, not thrown away)
@@ -129,7 +136,7 @@ function walk(P, step) {
 }
 
 // ---------- the small things, made here ----------
-const H = { group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
+const H = { planted: { name: "home key planting" }, group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // a coloured copy of geometry g placed by matrix m; flex: how much each vertex moves in the wind
 function part(g, colour, m, flex = null) {
