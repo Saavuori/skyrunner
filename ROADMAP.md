@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Places for the herds (30 December 2026, version 138)
+
+- Lanternwell: a dozen ragged clearings in the forest along the way, their grass pale, joined by a path, with fallen giants and boar or deer.
+- Hacklestone: ten ledges cut into the canyons' walls, pale and trodden, with bushes and strings of goats. Strips, gates and lanes are as they were.
+
 ## Herds that differ (30 December 2026, version 137)
 
 - The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and

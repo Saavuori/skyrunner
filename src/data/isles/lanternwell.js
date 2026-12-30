@@ -99,7 +99,7 @@ export default {
         { x: -660, z: -480, y: 440, r: 100, h: 90, n: 16, size: 150, wide: 1.4, strength: 0.32, kind: 1 },
         { x: 455, z: 155, y: 285, r: 60, h: 40, n: 10, size: 90, wide: 1.5, strength: 0.4, kind: 1 },
     ],
-    woods: { slope: [0.8, 0.58], line: [600, 700], giants: 0.09, palms: 110, stars: 0.06, glades: [[-1500, -1950, 190], [-1900, -1230, 120], [-1300, 640, 60]], groves: [[-300, 1500, 260, 0.2]] },
+    woods: { slope: [0.8, 0.58], line: [600, 700], giants: 0.09, palms: 110, stars: 0.06, glades: [[-1500, -1950, 190], [-1900, -1230, 120], [-1300, 640, 60], [-1436, -1379, 40], [-1274, -883, 53], [-1170, -373, 44], [-1153, 117, 57], [-1001, 656, 48], [-1425, 268, 61], [-958, 380, 52], [-972, -201, 43], [-534, -539, 56], [-4, -525, 47], [489, -719, 60], [999, -821, 51], [-1411, -1362, 25], [-1466, -1384, 18], [-1310, -866, 33], [-1249, -914, 24], [-1167, -406, 27], [-1159, -342, 20], [-1118, 142, 35], [-1195, 110, 26], [-1034, 671, 30], [-978, 629, 22], [-1420, 222, 38], [-1410, 311, 27], [-927, 403, 32], [-996, 373, 23], [-1002, -188, 27], [-951, -225, 19], [-529, -581, 35], [-521, -499, 25], [24, -504, 29], [-38, -532, 21], [447, -702, 37], [519, -752, 27], [1004, -859, 32], [1010, -784, 23]], groves: [[-300, 1500, 260, 0.2]] },
     finds: [
         { id: "rim", name: "The Breathing Hole", at: [-700, -450], how: "near", r: 135, below: 285, coins: 60, hint: "In the middle of Lanternwell the ground stops. In the morning, cloud comes up out of the place where it was.", text: "It breathes out until noon and in until dark. There are whole trees down there, and they are not even the bottom of it." },
         { id: "thread", name: "The Lantern's Thread", at: [-764, -349], how: "near", r: 80, below: 230, coins: 70, hint: "The Thimble is a very small river. Follow it to where it runs out of island.", text: "Three hundred metres down, and most of it arrives as rain. The ferns at the bottom have never been dry." },
@@ -115,9 +115,14 @@ export default {
     // cave's mouth
     haunts: {
         beside: { at: [-1425, -1835], r: 70, do: "graze" }, across: { at: [-1580, -2070], r: 70, do: "graze" },
+        // the glades beside the way, and the path from one to the next
+        lw0: { at: [-1436, -1379], r: 30, do: "graze" }, lw1: { at: [-1274, -883], r: 30, do: "graze" }, lw2: { at: [-1170, -373], r: 30, do: "graze" }, lw3: { at: [-1153, 117], r: 30, do: "graze" }, lw4: { at: [-1001, 656], r: 30, do: "graze" }, lw5: { at: [-1425, 268], r: 30, do: "graze" }, lw6: { at: [-958, 380], r: 30, do: "graze" }, lw7: { at: [-972, -201], r: 30, do: "graze" }, lw8: { at: [-534, -539], r: 30, do: "graze" }, lw9: { at: [-4, -525], r: 30, do: "graze" }, lw10: { at: [489, -719], r: 30, do: "graze" }, lw11: { at: [999, -821], r: 30, do: "graze" },
         north: { at: [-1000, -2200], r: 110, do: "graze" }, south: { at: [-1990, -1300], r: 130, do: "graze" }, mouth: { at: [-790, -950], r: 70, do: "graze" },
     },
-    props: [], trails: [], perches: [], bare: [], glow: [],
+    // a group kept in each glade: [kind, how many, x, z]; logs: fallen giants, [model, x, z, size, yaw]
+    keeps: [["boar", 12, -1436, -1379], ["stag", 3, -1274, -883], ["boar", 7, -1170, -373], ["boar", 2, -1153, 117], ["stag", 12, -1001, 656], ["boar", 4, -1425, 268], ["boar", 5, -958, 380], ["stag", 9, -972, -201], ["boar", 3, -534, -539], ["boar", 7, -4, -525], ["stag", 2, 489, -719], ["boar", 5, 999, -821]],
+    logs: [["log_fallen", -1418, -1391, 4.2, 0.0], ["log_fallen", -1127, 100, 4.2, 5.1], ["log_fallen", -935, 364, 4.2, 4.0], ["log_fallen", 17, -539, 4.2, 2.9]],
+    props: [], trails: [["lw0", "lw1"], ["lw1", "lw2"], ["lw2", "lw3"], ["lw3", "lw4"], ["lw4", "lw5"], ["lw5", "lw6"], ["lw6", "lw7"], ["lw7", "lw8"], ["lw8", "lw9"], ["lw9", "lw10"], ["lw10", "lw11"]], perches: [], bare: [[-1436, -1379, 28], [-1274, -883, 37], [-1170, -373, 31], [-1153, 117, 40], [-1001, 656, 34], [-1425, 268, 43], [-958, 380, 36], [-972, -201, 30], [-534, -539, 39], [-4, -525, 33], [489, -719, 42], [999, -821, 36]], glow: [],
     herds: [
         { species: "boar", n: 8, young: 16, haunts: ["beside"] }, { species: "boar", n: 9, young: 18, haunts: ["across"] },
         { species: "boar", n: 10, young: 20, haunts: ["north"] }, { species: "boar", n: 9, young: 16, haunts: ["south"] }, { species: "boar", n: 8, young: 14, haunts: ["mouth"] },

@@ -2,6 +2,9 @@
 // ../epic.js, whose header says what every field is; `rocks` are the blades, each a model of the headset game's (art/needle there), laid
 // out with the canyons by art/scripts/epic/needles.mjs. (Drawn by world/needles.js.)
 import { AVENUE, CUTS, GARDEN, PLATE, POOL, ROCKS, STAIR, STEPS, STREAM } from "./hacklestone-rocks.js";
+// ledges cut into the canyons' walls, where the goats walk in strings: [x, z, along x, along z, height]
+const LEDGES = [[704,566,-0.784,-0.62,175.9],[525,549,-1,-0.029,143.3],[-613,227,0.513,-0.859,143.4],[-387,216,0.535,0.845,134.1],[76,351,-0.999,0.043,137.6],[281,97,0.983,0.186,172.1],[182,-487,-0.988,-0.155,75],[633,-482,-0.995,-0.104,29],[1053,-422,-0.995,-0.095,98.4],[1445,-424,-0.672,-0.741,29.1]];
+const LEDGE = ([x, z, ax, az, y]) => ({ op: "bench", even: 1, ease: 5, path: [[x - ax * 28, z - az * 28, y, 5], [x, z, y, 6], [x + ax * 28, z + az * 28, y, 5]] });
 export default {
     key: "hacklestone", name: "Hacklestone", n: 1000, type: "tropical", look: "basin", whole: true,
     land: { turf: 1.75, sheer: 2.1, open: 0.75, knolls: 0.12, bed: 30 },
@@ -13,7 +16,11 @@ export default {
         { op: "rough", scale: 240, amp: 16 },
         PLATE, ...CUTS,
         { op: "bench", even: 1, ease: 13, path: STEPS },
+        ...LEDGES.map(LEDGE),
     ],
+    // a group kept on each ledge: [kind, how many, x, z, along x, along z]; the bushes on them, [model, x, z, size, yaw]
+    keeps: [["goat",9,704,566,-0.784,-0.62],["goat",7,525,549,-1,-0.029],["goat",11,-613,227,0.513,-0.859],["goat",8,-387,216,0.535,0.845],["goat",10,76,351,-0.999,0.043],["goat",7,281,97,0.983,0.186],["goat",9,182,-487,-0.988,-0.155],["goat",8,633,-482,-0.995,-0.104],["goat",11,1053,-422,-0.995,-0.095],["goat",7,1445,-424,-0.672,-0.741]],
+    logs: [["bush_berry",685,551,1.8,0.0],["bush_berry",-601,206,1.8,2.6],["bush_berry",52,352,1.8,5.2],["bush_berry",158,-491,1.8,1.6],["bush_berry",1029,-424,1.8,4.2]],
     rivers: [{ id: "teasel", name: "the Teasel", depth: 0.9, wall: 2.4, bank: 9, white: 1.2, path: STREAM }], falls: [],
     lakes: [{ id: "still", name: "the Still Pool", x: POOL[0], z: POOL[1], level: POOL[2] + 0.6, depth: 3.4, soft: true, ring: [[0, 15], [45, 18], [90, 24], [135, 17], [180, 15], [225, 19], [270, 25], [315, 17]] },
         // the pool of the sunken garden
@@ -47,6 +54,7 @@ export default {
     // (goats in the open: on the floor of the round court and on the bare ground east)
     haunts: { court: { at: [470, -210], r: 70, do: "graze" }, court2: { at: [560, -90], r: 60, do: "graze" }, east: { at: [1500, 940], r: 70, do: "graze" } },
     herds: [{ species: "goat", n: 16, haunts: ["court", "court2"] }, { species: "goat", n: 14, haunts: ["east"] }],
+    bare: [[718,577,8],[704,566,8],[690,555,8],[543,550,8],[525,549,8],[507,548,8],[-622,242,8],[-613,227,8],[-604,212,8],[-397,201,8],[-387,216,8],[-377,231,8],[94,350,8],[76,351,8],[58,352,8],[263,94,8],[281,97,8],[299,100,8],[200,-484,8],[182,-487,8],[164,-490,8],[651,-480,8],[633,-482,8],[615,-484,8],[1071,-420,8],[1053,-422,8],[1035,-424,8],[1457,-411,8],[1445,-424,8],[1433,-437,8]],
     props: [], life: [
         // eagles that ride the wind over the blades, large enough to be seen from the lanes
         { model: "eagle_soaring", n: 7, at: [1100, 500], r: 350, y: [120, 240], abs: true, move: "circle", ring: [60, 170], speed: 14, stir: 260, size: 5 }, { model: "eagle_soaring", n: 9, at: [440, -80], r: 60, y: [190, 370], abs: true, move: "circle", ring: [60, 150], speed: 14, stir: 280, size: 5 }, { model: "eagle_soaring", n: 6, at: [-1000, -250], r: 350, y: [60, 190], abs: true, move: "circle", ring: [50, 150], speed: 13, stir: 240, size: 5 },
