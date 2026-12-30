@@ -102,7 +102,10 @@ function lifeMaterial(V, L, U) {
     } else if (L.move === "stream") {
         // out of a hole in the ground, round and round and up, and away to `to` in one long turning ribbon
         const k = fract(ph.div(6.2832).add(t.mul(L.speed / 5200))), up = smoothstep(0, 0.34, k), gone = smoothstep(0.26, 1, k), a = k.mul(46).add(ph.mul(0.6)), wide = ring.mul(up.mul(0.8).add(0.5)).mul(gone.mul(1.6).add(1)), T = vec3(L.to[0] - L.at[0], L.to[1] - L.y[1], L.to[2] - L.at[1]);
-        at = vec3(I.x, L.y[0], I.z).add(vec3(cos(a).mul(wide), up.mul(L.y[1] - L.y[0]).add(sin(ph.mul(9)).mul(14)), sin(a).mul(wide))).add(T.mul(gone)).add(vec3(0, sin(gone.mul(9)).mul(26), 0)); hd = a.negate(); bank = float(-0.4);
+        at = vec3(I.x, L.y[0], I.z).add(vec3(cos(a).mul(wide), up.mul(L.y[1] - L.y[0]).add(sin(ph.mul(9)).mul(14)), sin(a).mul(wide))).add(T.mul(gone)).add(vec3(0, sin(gone.mul(9)).mul(26), 0));
+        // (loose: each strays that far from the thread of them, so that thousands read as smoke and not as a rope)
+        if (L.loose) at = at.add(vec3(sin(ph.mul(23).add(t.mul(0.9))), sin(ph.mul(31).add(t.mul(1.3))).mul(0.7), cos(ph.mul(29).add(t.mul(0.7)))).mul(fract(ph.mul(3.7)).add(0.2).mul(L.loose).mul(gone.add(0.5))));
+        hd = a.negate(); bank = float(-0.4);
     } else if (L.move === "leap") {
         // a school round its ring together, each out of the water and in again: up over a third of the way, nose along the arc
         const a = ph.mul(0.1).add(t.mul(L.speed / L.ring[1])), k = sin(t.mul(1.15).add(ph.mul(11))); at = at.add(vec3(cos(a).mul(ring), k.mul(2.1).sub(1), sin(a).mul(ring))); hd = a.negate();

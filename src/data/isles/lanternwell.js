@@ -123,10 +123,10 @@ export default {
     ],
     life: [
         // thousands of bats, out of the well at dusk, round once and away to the west in one long smoke (move "stream"; to: where they are gone)
-        { model: "bat", n: 1000, at: [-700, -450], r: 55, y: [150, 410], abs: true, move: "stream", ring: [18, 52], to: [-2600, 620, -1500], speed: 17, size: 4.2, hours: [17.7, 19.7] },
-        { model: "bat", n: 1000, at: [-705, -445], r: 60, y: [150, 430], abs: true, move: "stream", ring: [24, 70], to: [-2600, 650, -1450], speed: 19, size: 3.8, hours: [17.7, 19.7] },
-        { model: "bat", n: 900, at: [-695, -455], r: 45, y: [150, 390], abs: true, move: "stream", ring: [12, 40], to: [-2650, 590, -1560], speed: 15, size: 3.4, hours: [17.7, 19.7] },
-        { model: "bat", n: 700, at: [-700, -450], r: 70, y: [150, 450], abs: true, move: "stream", ring: [30, 95], to: [-2500, 690, -1350], speed: 21, size: 3.6, hours: [17.7, 19.7] },
+        { model: "bat", n: 1000, at: [-700, -450], r: 55, y: [150, 410], abs: true, move: "stream", loose: 24, ring: [18, 52], to: [-2600, 620, -1500], speed: 17, size: 4.2, hours: [17.7, 19.7] },
+        { model: "bat", n: 1000, at: [-705, -445], r: 60, y: [150, 430], abs: true, move: "stream", loose: 24, ring: [24, 70], to: [-2600, 650, -1450], speed: 19, size: 3.8, hours: [17.7, 19.7] },
+        { model: "bat", n: 900, at: [-695, -455], r: 45, y: [150, 390], abs: true, move: "stream", loose: 24, ring: [12, 40], to: [-2650, 590, -1560], speed: 15, size: 3.4, hours: [17.7, 19.7] },
+        { model: "bat", n: 700, at: [-700, -450], r: 70, y: [150, 450], abs: true, move: "stream", loose: 24, ring: [30, 95], to: [-2500, 690, -1350], speed: 21, size: 3.6, hours: [17.7, 19.7] },
         { model: "eagle_soaring", n: 3, at: [-700, -450], r: 200, y: [480, 640], abs: true, move: "circle", ring: [90, 200], speed: 13, size: 1.7, hours: [8, 17] },
         { model: "songbird", n: 50, at: [-900, 900], r: 700, y: [20, 50], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#f0d050" }, { model: "songbird", n: 40, at: [-1700, -1200], r: 500, y: [20, 50], move: "circle", ring: [8, 40], speed: 8, stir: 220, size: 2.4, tint: "#e05038" },
         { model: "gull_flying", n: 40, at: [2080, -330], r: 260, y: [20, 150], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 300, size: 1.5 }, { model: "deer_grazing", n: 8, at: [-1560, -1800], r: 200, move: "stand", where: "open", size: 1.05 },
