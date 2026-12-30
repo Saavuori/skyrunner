@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, If, attribute, cameraPosition, cameraViewMatrix, abs, clamp, cos, dot, float, floor, fract, fwidth, length, luminance, max, min, mix, normalWorldGeometry, normalize, positionWorld, sin, smoothstep, specularF90, texture, vec2, vec3, vec4 } from "three/tsl";
 import { lin } from "../render/graphics.js";
 import { noiseTex } from "../render/sea.js";
 import { VIEW } from "../data/isleview.js";
@@ -109,7 +109,7 @@ export function skin(m, V, solid = false) {
         const r = length(P), plain = smoothstep(5.6, 4.35, y).mul(smoothstep(1.2, 2.2, y)).mul(smoothstep(K.r + 130, K.r - 60, r)), DR = K.dry;
         // the wet part (render/saltmirror.js lays its mirror on it), and none where the strip lies
         const film = solid ? float(0) : filmNode(P, VIEW[V.isle.key].mirror).toVar();
-        const near1 = near(1100), edge = fine ? border(P.div(7.5).add(n(23, "g").mul(0.9))).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.075, 0.015, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));
+        const near1 = near(1100), edge = fine ? Fn(([p, f, d]) => { const e = float(1).toVar(); If(f.lessThan(0.8).and(d.lessThan(1100)), () => { e.assign(border(p)); }); return e; })(P.div(7.5).add(n(23, "g").mul(0.9)), film, dist).mul(near1).add(near1.oneMinus()) : float(1), ridge = smoothstep(0.075, 0.015, edge).mul(near1), wide = n(31).mul(0.5).add(n(7.3, "g").mul(0.5));
         const salt = mix(C(K.salt), C(K.crust), smoothstep(0.5, 0.75, n(190, "g").mul(0.6).add(wide.mul(0.4))).mul(0.55)).mul(wide.mul(0.12).add(0.9)).mul(mix(float(1), float(1.16), ridge)).mul(mix(float(1), float(0.93), smoothstep(0.2, 0.6, edge).mul(n(13, "g")).mul(near1)));
         // (solid rock on the flat is the salt towers: crusted white, darker in the hollows and at the foot)
         if (solid) { const tufa = mix(C("#efe9dc"), C("#b9a98d"), n(5.3).mul(0.5).add(texture(noiseTex, vec2(P.x.add(P.y).div(23), y.div(2.7))).g).sub(0.35).clamp(0, 1)); m.aoNode = null; m.colorNode = vec4(mix(m.colorNode.rgb, tufa.mul(shade.max(0.55)).mul(mix(float(0.7), float(1), smoothstep(4, 12, y))), smoothstep(K.r + 100, K.r - 60, r)), 1); m.normalNode = bump(n(2.1).sub(0.5).mul(1.2), n(1.7, "g").sub(0.5).mul(1.2)); }
