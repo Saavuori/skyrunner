@@ -12,7 +12,7 @@ export const ENCOUNTERS = {
     crowds: 150, crowd: 40,            // over `crowds` m up only groups of `crowd` and more, or nothing
     overdue: 8, wide: 250,             // s past due with no place on the way: any open one within `wide` m, and they run into view
     looks: 2,                          // places looked at closely in one step (the rays are what costs)
-    tall: ["giraffe", "elephant"],     // set where no hillside stands behind them: against the sky or water
+    tall: ["giraffe", "elephant", "sauropod"],     // set where no hillside stands behind them: against the sky or water
     startle: 330,                      // m from the aircraft they break into a run, along its way
     under: 200,                        // the animals are at most this far below the aircraft
     hidden: 600,                       // nothing is set down nearer than this unless it cannot be seen there
@@ -24,7 +24,8 @@ export const ENCOUNTERS = {
     most: { high: 260, balanced: 110 },  // animals set down at any one time
     // the sizes a meeting can have (how many, and how likely)
     sizes: { one: [1, 1, 0.5], few: [3, 7, 1], troop: [14, 26, 4], crowd: [32, 60, 4], great: [100, 130, 1] },
-    // (places: "open" ground, the "ford" of a shallow river, "water" for those that wallow)
+    // (places: "open" ground, the "ford" of a shallow river, "shore" for a beach, "narrow" for a clearing or a bank a few
+    // metres wide, "water" for those that wallow. Winterhark, Stillwater and the Choir have no herd animal of their own)
     // island: kind: the groups that wait out of sight (their room, two of a kind so that one can leave while one comes),
     // the sizes it comes in, what it may be doing, the kind of place
     isles: {
@@ -37,6 +38,30 @@ export const ENCOUNTERS = {
             giraffe: { pool: [7, 7], sizes: ["one", "few"], doing: ["graze", "walk", "front", "line"], place: ["open"] },
             elephant: { pool: [14, 14], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "front"], place: ["open"] },
             hippo: { pool: [40, 6], sizes: ["few", "troop", "crowd"], doing: ["graze"], place: ["water"] },
+        },
+        lanternwell: {
+            boar: { pool: [40, 40], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "narrow"] },
+        },
+        hacklestone: {
+            goat: { pool: [26, 26], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "run", "line", "crescent"], place: ["open", "narrow"] },
+        },
+        // (side: the great ones are looked at from further off; the hunter keeps to itself, and the lizards are no herds)
+        blank: {
+            sauropod: { pool: [9, 4], sizes: ["one", "few"], doing: ["graze", "walk", "front", "line"], place: ["open"], side: [80, 180] },
+            duckbill: { pool: [36, 16], sizes: ["few", "troop", "crowd"], doing: ["graze", "walk", "run", "crescent"], place: ["open"] },
+            horned: { pool: [14, 6], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "crescent", "dust"], place: ["open"], side: [40, 150] },
+            armoured: { pool: [4], sizes: ["one", "few"], doing: ["graze", "walk"], place: ["open"] },
+            runner: { pool: [16, 16], sizes: ["few", "troop"], doing: ["walk", "run", "clump", "line"], place: ["open", "narrow"] },
+        },
+        emberhorn: {
+            tortoise: { pool: [46, 10], sizes: ["few", "troop", "crowd"], doing: ["graze", "walk", "clump", "line"], place: ["open"] },
+            sealion: { pool: [26, 26], sizes: ["few", "troop"], doing: ["graze", "clump", "crescent"], place: ["shore"] },
+        },
+        skyglass: {
+            horse: { pool: [44, 18, 18], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "run", "line", "front"], place: ["open"] },
+        },
+        palesand: {
+            camel: { pool: [15, 15, 8], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "front", "line"], place: ["open", "shore"] },
         },
     },
 };

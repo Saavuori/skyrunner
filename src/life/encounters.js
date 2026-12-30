@@ -58,20 +58,20 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
         let u = R() * sizes.reduce((a, s) => a + E.sizes[s][2], 0), size = sizes[0]; for (const s of sizes) { u -= E.sizes[s][2]; if (u <= 0) { size = s; break; } }
         const n = Math.min(room, Math.max(agl < E.crowds ? 1 : E.crowd, Math.round(between(E.sizes[size][0], E.sizes[size][1]))));
         const H = free.filter(h => h.id === species && h.max >= n).sort((a, b) => a.max - b.max)[0];
-        return H && { H, species, size, n, doing: n === 1 ? other(["graze", "walk"], M.last.doing) : other(k.doing, M.last.doing), side: M.last.side ? -M.last.side : R() < 0.5 ? 1 : -1, types: n > 8 ? k.place.filter(t => t !== "narrow") : k.place };
+        return H && { H, species, size, n, doing: n === 1 ? other(["graze", "walk"], M.last.doing) : other(k.doing, M.last.doing), side: M.last.side ? -M.last.side : R() < 0.5 ? 1 : -1, types: n > 8 ? k.place.filter(t => t !== "narrow") : k.place, keep: k.side || E.side };
     }
     // a place for it beside the way: of the open ground known, what lies ahead and to the side. How far to the side follows
     // the height over the ground there. late: nothing fitted for a while, so any open one near the way, to run into view from
     function place(P, C, late) {
         const path = []; for (let t = E.ahead[0]; t <= E.ahead[1]; t++) { const a = ahead(P, t); path.push({ t, agl: Math.max(20, a.y - ground(a.x, a.z)), ...a }); }
-        const v = Math.hypot(P.vx, P.vz), far = late ? E.wide : E.side[1], k = between(...E.reach), turn = between(...E.angle) * Math.PI / 180, found = [];
+        const v = Math.hypot(P.vx, P.vz), keep = C.keep, far = late ? Math.max(E.wide, keep[1] + 70) : keep[1], k = between(...E.reach), turn = between(...E.angle) * Math.PI / 180, found = [];
         const mid = path[path.length >> 1], half = (E.ahead[1] - E.ahead[0]) / 2 * v + far;
         for (const L of near(mid.x, mid.z, half)) for (const [x, z, type] of L) {
             if (!C.types.includes(type) || Math.abs(x - mid.x) > half || Math.abs(z - mid.z) > half) continue;
             let a = null, d = 1e18; for (const p of path) { const q = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (q < d) { d = q; a = p; } }
             if (d > far * far) continue; d = Math.sqrt(d);
-            const most = Math.min(E.side[1], Math.max(E.side[0] + 10, a.agl * E.most_side), C.n === 1 ? E.lone : 1e9), want = clamp(Math.min(a.agl * k * Math.sin(turn), most), E.side[0], most);
-            if (d < Math.max(E.side[0], want * 0.6) || d > (late ? far : Math.min(most, want * 1.4 + 20))) continue;
+            const most = Math.min(keep[1], Math.max(keep[0] + 10, a.agl * E.most_side), C.n === 1 ? Math.max(E.lone, keep[0] + 30) : 1e9), want = clamp(Math.min(a.agl * k * Math.sin(turn), most), keep[0], most);
+            if (d < Math.max(keep[0], want * 0.6) || d > (late ? far : Math.min(most, want * 1.4 + 20))) continue;
             // (its own side first, and nearer to where it should be)
             const side = (x - a.x) * Math.cos(a.hd) - (z - a.z) * Math.sin(a.hd) > 0 ? 1 : -1;
             found.push({ x, z, a, side, off: d, want, most, rank: R() * 0.6 + (side === C.side ? 0 : 0.5) + Math.abs(d - want) / 100 });
