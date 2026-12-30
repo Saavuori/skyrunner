@@ -25,6 +25,12 @@ Much of the "next level" list is already in the game:
 
 - **Seabirds by the thousand** roost on the tops and ledges of the Nave's pillars (about 3,600; 1,300 on Low) and go up in clouds as the aircraft comes, to wheel round their pillar. A few faces each, shaped here.
 - **Golden monkeys** as tall as a house in troops on the beaches under the pillars and on the open ground; **dolphins** of six metres leaping in five schools, two of them along the run through the Nave; larger turtles.
+## A mend: the other islands as they were (30 December 2026)
+
+Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left
+cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water, the floor, the rocks' foam and the calm
+round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
+colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
 ## Stillwater's reef comes alive (December 2026)
 
