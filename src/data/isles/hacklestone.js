@@ -40,6 +40,6 @@ export default {
     props: [],
     // eagles that ride the wind over the blades, large enough to be seen from the lanes
     life: [
-        { model: "eagle_soaring", n: 7, at: [1100, 500], r: 350, y: [120, 240], abs: true, move: "circle", ring: [60, 170], speed: 14, stir: 260, size: 5 }, { model: "eagle_soaring", n: 9, at: [-300, 250], r: 500, y: [230, 360], abs: true, move: "circle", ring: [70, 200], speed: 14, stir: 280, size: 5 }, { model: "eagle_soaring", n: 6, at: [-1000, -250], r: 350, y: [60, 190], abs: true, move: "circle", ring: [50, 150], speed: 13, stir: 240, size: 5 },
+        { model: "eagle_soaring", n: 7, at: [1100, 500], r: 350, y: [120, 240], abs: true, move: "circle", ring: [60, 170], speed: 14, stir: 260, size: 5 }, { model: "eagle_soaring", n: 9, at: [440, -80], r: 60, y: [190, 370], abs: true, move: "circle", ring: [60, 150], speed: 14, stir: 280, size: 5 }, { model: "eagle_soaring", n: 6, at: [-1000, -250], r: 350, y: [60, 190], abs: true, move: "circle", ring: [50, 150], speed: 13, stir: 240, size: 5 },
     ],
 };

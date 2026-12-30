@@ -285,7 +285,8 @@ function thrown(V, L, W, eye, dt) {
         for (let tries = 0; H.puff >= 1 && tries < 8; tries++) {
             const a = H.all[Math.floor(Math.random() * H.all.length)];
             if (!(a.v > 0.3)) continue;
-            const g = C.ground(a.x, a.z), w = C.water(a.x, a.z), wet = w !== null && w - g > 0.1;
+            // (a film of water over flat ground, drawn only: the salt mirror's. Its horses splash)
+            const g = C.ground(a.x, a.z), w = C.water(a.x, a.z), wet = w !== null && w - g > 0.1 || !!SPECIES[H.id].splash && !!V.mirror;
             if (!wet && !out) continue;
             H.puff--;
             const y = wet ? w : g, x = a.x + V.isle.X, z = a.z + V.isle.Z;
