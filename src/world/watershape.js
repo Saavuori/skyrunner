@@ -162,7 +162,7 @@ export function fallShape(isle, f, sheets, mist = 1) {
         const fx = lx + ox * end.s, fz = lz + oz * end.s, top = Math.min(95, H * 0.3);
         for (let i = 0, n = Math.round((W > 30 ? 40 : 26) * mist); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (W * 0.9 + 6), up = r() ** 1.8 * top; card(fx + Math.cos(a) * d, foot + 6 + up, fz + Math.sin(a) * d, W * (1 + r() * 1.2) + 18 + up * 0.45, 0.23 * thin * (1 - up / (top * 1.2)), 1.5); }
         for (let i = 0, n = Math.round(10 * mist); i < n; i++) { const d = W * (0.8 + 2.4 * r()) + 15, q = (r() - 0.5) * (W * 2 + 40); card(fx + ox * d + ax * q, foot + 8 + r() * 14, fz + oz * d + az * q, W * 1.5 + 40, 0.14 * thin, 2.6); }
-        for (const [hx, hy, hz] of hits) for (let i = 0, n = Math.round(7 * mist); i < n; i++) card(hx + ox * r() * 5 + ax * (r() - 0.5) * W * 0.7, hy - 1 + r() * r() * 9, hz + oz * r() * 5 + az * (r() - 0.5) * W * 0.7, W * 0.7 + 12 + r() * 12, 0.15 * thin, 1.6);
+        for (const [hx, hy, hz] of hits) for (let i = 0, n = Math.round(7 * mist); i < n; i++) card(hx + ox * r() * 5 + ax * (r() - 0.5) * W * 0.7, hy - 1 + r() * r() * 9, hz + oz * r() * 5 + az * (r() - 0.5) * W * 0.7, W * 0.7 + 12 + r() * 12, 0.15 * thin * Math.min(1, 0.4 + W / 34), 2.4);
     }
     const spots = { cards };
     return { pos: Float32Array.from(pos), fall: Float32Array.from(fall), dir: Float32Array.from(dir), seed: Float32Array.from(seed), idx: Uint32Array.from(idx), spots };
