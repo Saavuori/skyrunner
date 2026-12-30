@@ -107,7 +107,12 @@ const plantGain = (p, k) => lookGain(PLANTS[p] && (PLANTS[p][k] || PLANTS[p].imp
 export async function impostorWork(suffix = "", gain = "imp", names = PLANT_NAMES, gainOf = plantGain) {
     const big = full("trees"), W = big ? 512 : 256, H = big ? 256 : 128, urls = await Promise.all(names.map(p => assetUrl("env.imp." + p + suffix)));
     if (urls.some(u => !u)) return null;
-    try { return { ...await pix({ what: "far", urls, gains: gain ? names.map(p => gainOf(p, gain) || [1, 1, 1]) : null, W, H, levels: ENGINE.layerMips, stems: names.map(p => /palm/.test(p)) }), W, H, gain, n: names.length }; }
+    // (and the pictures from above, two plants to a layer: the colours from their left halves, the normals from their
+    // right; without all of them, none)
+    let above = await Promise.all(names.map(p => assetUrl("env.imp." + p + ".top")));
+    if (above.some(u => !u)) above = [];
+    const gains = gain ? names.map(p => gainOf(p, gain) || [1, 1, 1]) : null;
+    try { return { ...await pix({ what: "far", urls, above, side: suffix ? 1 : 0, gains: gains && (above.length ? [...gains, ...gains] : gains), W, H, levels: ENGINE.layerMips, stems: names.map(p => /palm/.test(p)) }), W, H, gain, n: names.length + Math.ceil(above.length / 2), tops: above.length ? names.length : 0 }; }
     catch (e) { console.warn(`scenery: a far tree's picture is missing (${e.message})`); return null; }
 }
 // both of a set: the colours, and the normals where the tier draws them and all are there
@@ -115,13 +120,13 @@ export async function impostorPictures(names, gainOf, normals) {
     const nrm = normals ? await impostorWork(".normal", false, names) : null, col = await impostorWork("", nrm ? "imp" : "impFlat", names, gainOf);
     return col && { col: await toCard(impostorArray(col)), nrm: nrm && await toCard(impostorArray(nrm)) };
 }
-export function impostorArray({ data, W, H, gain, n, box, crown, high, mips }) {
+export function impostorArray({ data, W, H, gain, n, tops, box, crown, high, mips }) {
     const t = new THREE.DataArrayTexture(data, W, H, n);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = gain ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     // (its levels made here, each tree as wide and as bright in all of them: render/cutout.js)
     if (mips) { t.generateMipmaps = false; t.mipmaps = [{ data, width: W, height: H }, ...mips]; } else t.generateMipmaps = true;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.box = box.map(v => new THREE.Vector2(...v)); t.userData.crown = crown.map(v => new THREE.Vector4(...v)); t.userData.high = high.map(v => new THREE.Vector4(...v));
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; t.userData.tops = tops; t.userData.box = box.map(v => new THREE.Vector2(...v)); t.userData.crown = crown.map(v => new THREE.Vector4(...v)); t.userData.high = high.map(v => new THREE.Vector4(...v));
     return t;
 }
 // a corner of a plant's card, no more of it than its pictures fill (and a hundredth and a pixel or so round them, for the
@@ -130,6 +135,8 @@ const cardCorner = (arr, layer, corner, d, size) => {
     const b = uniformArray(arr.userData.box, "vec2").element(int(layer.add(0.5))), pad = d.mul(0.0012).div(size).add(0.01);
     return vec2(corner.x.mul(2).mul(min(b.x.add(pad), 0.5)), corner.y.mul(min(b.y.add(pad), 1)));
 };
+// half the width of the square round a picture from above that its crown fills, as a share of it
+const cardHalf = (arr, entry) => uniformArray(arr.userData.box, "vec2").element(int(entry.add(0.5))).x;
 // the normal pictures are drawn where the tier asks for them and every one has arrived
 const impNormalsWanted = () => !!tierOf(TIERS, "scenery", "trees").impostorNormals;
 export const wantImpostors = () => impostorPictures(PLANT_NAMES, plantGain, impNormalsWanted());
@@ -158,7 +165,7 @@ export function impostorShadowMaterial(arr, U) {
     const aP = attribute("aP", "vec4"), aQ = attribute("aQ", "vec4"), corner = attribute("position", "vec3");
     const C = aP.xyz, d = length(uEye.sub(C)), from = pictureFrom(U, attribute("aN", "float")).sub(3);
     // (a tree on its way out: its shadow shrinks away, for noise would flicker in a map drawn now and then)
-    const share = keptShare(U, d, aQ.w), show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(1e-3, share));
+    const share = keptShare(U, d, aQ.w), show = step(from, d).mul(step(d, SHADOWS.uFar)).mul(step(1e-3, share)).mul(corner.z.oneMinus());
     const sv = normalize(vec2(lightU.uSunDir.x, lightU.uSunDir.z).add(vec2(1e-4, 0))), right = vec3(sv.y, 0, sv.x.negate());
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
     // (a card not shown collapses to a point far below)
@@ -186,9 +193,9 @@ export const farShadows = () => !!SHADOWS.csm && !NO_FAR;
 // one quad, instanced: every impostor is one instance of it
 export function impostorGeometry() {
     const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, -0.5, 0, 1, 0.5, 0, 1, 0.5, 1, 1, -0.5, 1, 1], 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2));
+    g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
     g.instanceCount = 0;
     return g;
 }
@@ -204,6 +211,12 @@ function keptShare(U, d, keep) {
     const goes = going(thin.sub(rest).div(1 - rest), k.sub(rest).div(1 - rest)), stays = U.end ? going(U.end(d), k.div(rest)) : float(1);
     return k.lessThan(rest).select(stays, goes).mul(step(k, 1));
 }
+// ---------- a far tree seen from above ----------
+// An upright card seen from above is edge-on: a wood under the aircraft was a fan of slanted strips. Each far plant has a second
+// card lying flat at the height of its crown, with the picture from above (arr's and nArr's further layers, arr.userData.tops
+// of them in). By how steeply it is looked down on (the sine of that angle), pixel by pixel: the flat card comes in over FLAT,
+// and only when it is all there does the upright one go, over UPRIGHT: nothing shows through in between
+const FLAT = [0.33, 0.55], UPRIGHT = [0.7, 0.9];
 // the impostors' material: pictures arr (and normal pictures nArr, or null), and the uniforms U { mesh, whole, far,
 // density, gain } that say where they show. Each instance: aP (x, y, z, quad size), aQ (picture, yaw, tint, keep),
 // aN (1 for a kind with no LOD1: shown from `whole` instead of `mesh`), and with U.own aL (plantColour(): what its leaves
@@ -216,20 +229,31 @@ export function impostorMaterial(arr, nArr, U) {
     // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1), let in pixel by pixel
     // over the last stretch before it (render/fade.js)
     const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(min(fadeIn(d, from), min(keptShare(U, d, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
-    const show = step(from.mul(1 - FADE), d).mul(step(1e-3, vIn));
-    const right = vec3(v.y, 0, v.x.negate());
-    const at = cardCorner(arr, aQ.x, corner, d, aP.w), vUv = varying(vec2(at.x.add(0.5), at.y));
-    const pos = C.add(right.mul(at.x.mul(aP.w))).add(vec3(0, at.y.mul(aP.w), 0)).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
+    const right = vec3(v.y, 0, v.x.negate()), tops = arr.userData.tops | 0, top = corner.z;
+    // (the crown's middle above the foot, m; and how steeply the eye looks down on it)
+    const lift = uniformArray(arr.userData.high, "vec4").element(int(aQ.x.add(0.5))).x.mul(aP.w), steep = toCam.y.sub(lift).div(max(d, 1));
+    const flatIn = tops ? smoothstep(FLAT[0], FLAT[1], steep) : float(0), upright = tops ? smoothstep(UPRIGHT[0], UPRIGHT[1], steep).oneMinus() : float(1);
+    const part = mix(upright, flatIn, top), vPart = varying(part), vTop = varying(top);
+    const show = step(from.mul(1 - FADE), d).mul(step(1e-3, vIn)).mul(step(1e-3, part));
+    const side0 = cardCorner(arr, aQ.x, corner, d, aP.w);
+    // (the flat card: x and, the picture's up being the plant's -z, -z from its middle, as shares of the square; turned as the plant is)
+    const half = tops ? min(cardHalf(arr, aQ.x.add(tops)).add(d.mul(0.0012).div(aP.w)).add(0.01), 0.5) : float(0);
+    const flat = vec2(corner.x, corner.y.sub(0.5)).mul(half.mul(2)), cy = aQ.y.cos(), sy = aQ.y.sin(), fx = flat.x, fz = flat.y.negate();
+    const at = mix(side0, flat, top), vUv = varying(mix(vec2(side0.x.add(0.5), side0.y), flat.add(0.5), top));
+    const stood = C.add(right.mul(side0.x.mul(aP.w))).add(vec3(0, side0.y.mul(aP.w), 0));
+    const lain = C.add(vec3(fx.mul(cy).add(fz.mul(sy)), 0, fz.mul(cy).sub(fx.mul(sy))).mul(aP.w)).add(vec3(0, lift, 0));
+    const pos = mix(stood, lain, top).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
     // which picture: the front where you look at the plant's front or back, the side where you look across it
     const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
-    const vFront = varying(smoothstep(0.45, 0.8, abs(cf))), vFlipF = varying(step(cf, 0)), vFlipS = varying(step(cs, 0));
-    const vLayer = varying(aQ.x);
+    const vFront = varying(mix(smoothstep(0.45, 0.8, abs(cf)), float(1), top)), vFlipF = varying(step(cf, 0).mul(top.oneMinus())), vFlipS = varying(step(cs, 0));
+    // (two plants' pictures from above share a layer, after the others: the left square and the right)
+    const pair = floor(aQ.x.add(0.5).div(2)), vLayer = varying(mix(aQ.x, pair.add(tops), top)), vHalf = varying(aQ.x.sub(pair.mul(2)).add(0.25).floor().mul(0.5));
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
-    m.maskNode = shownIn(vIn);
+    m.maskNode = shownIn(min(vIn, vPart));
     const pick = (A, flipNormal) => Fn(() => {
         const u = vUv, layer = int(vLayer.add(0.5));
-        const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
+        const uf = mix(u.x, u.x.oneMinus(), vFlipF).mul(0.5).add(vHalf.mul(vTop)), us = mix(u.x, u.x.oneMinus(), vFlipS).mul(0.5).add(0.5);
         let a = texture(A, vec2(uf, u.y.oneMinus())).depth(layer), b = texture(A, vec2(us, u.y.oneMinus())).depth(layer);
         // a normal picture seen mirrored (from the plant's back, or its other side) has its x the other way round
         if (flipNormal) { a = vec4(mix(a.x, a.x.oneMinus(), vFlipF), a.yzw); b = vec4(mix(b.x, b.x.oneMinus(), vFlipS), b.yzw); }
@@ -261,7 +285,9 @@ export function impostorMaterial(arr, nArr, U) {
         // High: the crown's own normals, from the picture's frame (x right, y up, z towards the viewer) to the world,
         // so the far trees are rounded and lit from the sun's side like the near ones
         const n = pick(nArr, true).xyz.mul(2).sub(1), rgt = vec3(v.y, 0, v.x.negate());
-        const nW = normalize(rgt.mul(n.x).add(vec3(0, 1, 0).mul(n.y)).add(toCamN.mul(n.z)));
+        // (from above: x right, the picture's up -z, towards the viewer up, in the plant's own frame)
+        const tc = varying(aQ.y.cos()), ts = varying(aQ.y.sin()), above = vec3(n.x.mul(tc).sub(n.y.mul(ts)), n.z, n.y.mul(tc).negate().sub(n.x.mul(ts)));
+        const nW = normalize(mix(rgt.mul(n.x).add(vec3(0, 1, 0).mul(n.y)).add(toCamN.mul(n.z)), above, vTop));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     } else {
         // Balanced: a canopy is lit mostly from above: the normal leans only a little towards the camera, or a tree
@@ -280,6 +306,10 @@ export function impostorMaterial(arr, nArr, U) {
             const was = m.setupSpecular;
             m.setupSpecular = function () { was.call(this); for (const s of [specularColor, specularColorBlended]) s.assign(s.mul(0.5)); specularF90.assign(0.5); };
         }
+        // (from above: a dome)
+        const q = vUv.sub(0.5).mul(1.6), tc = varying(aQ.y.cos()), ts = varying(aQ.y.sin());
+        const dome = normalize(vec3(q.x.mul(tc).sub(q.y.mul(ts)), 1, q.y.mul(tc).negate().sub(q.x.mul(ts))));
+        nW = normalize(mix(nW, dome, vTop));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     }
     return m;

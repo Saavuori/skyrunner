@@ -70,8 +70,11 @@ function halve(a, W, H) {
 // ---------- the far trees' pictures (world/flora.js impostorArray) ----------
 // urls: a picture a plant; gains: what each is multiplied by in linear light (null: normals, copied as they are). data: them all, one after another;
 // box: how much of its square card each fills, half its width and its top, as shares of it; crown, high: where the crown stands
-async function farTrees({ urls, gains, W, H, levels, stems }, get) {
-    const data = new Uint8Array(W * H * 4 * urls.length), crown = [], high = [], box = [], all = urls.map(u => get(u, W, H)); for (const p of all) p.catch(() => {});   // (the first that fails is told of below)
+// above: the pictures from above, one a plant (colours on the left half, normals on the right); the half `side` of two of
+// them side by side makes a further layer, after the others. box then has, for each of them too, how far its crown
+// reaches from its middle (a share of the square)
+async function farTrees({ urls, gains, W, H, levels, stems, above = [], side = 0 }, get) {
+    const layers = urls.length + Math.ceil(above.length / 2), data = new Uint8Array(W * H * 4 * layers), crown = [], high = [], box = [], all = urls.map(u => get(u, W, H)); for (const p of all) p.catch(() => {});   // (the first that fails is told of below)
     const toLin = new Float32Array(256).map((_, v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     const toS = l => { l = Math.min(1, l); return Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)); };
     for (let i = 0; i < urls.length; i++) {
@@ -90,7 +93,18 @@ async function farTrees({ urls, gains, W, H, levels, stems }, get) {
         });
         crown.push([v[0][0], v[1][0], v[0][1], v[1][1]]); high.push([v[0][2], v[1][2], v[0][3], v[1][3]]);
     }
-    return { data, crown, high, box, mips: levels ? cutoutMips(data, W, H, urls.length, { srgb: !!gains, stems }).slice(1) : null };
+    const tops = above.map(u => get(u, W, H)); for (const p of tops) p.catch(() => {});
+    for (let i = 0; i < above.length; i++) {
+        const px = await tops[i], k = gains ? gains[urls.length + i] : null, o0 = (urls.length + (i >> 1)) * W * H * 4 + (i & 1) * H * 4;
+        let half = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) {
+            const from = (y * W + side * H + x) * 4, to = o0 + (y * W + x) * 4;
+            for (let c = 0; c < 4; c++) data[to + c] = k && c < 3 ? toS(toLin[px[from + c]] * k[c]) : px[from + c];
+            if (px[from + 3] > 8) half = Math.max(half, Math.abs(x + 0.5 - H / 2) + 0.5, Math.abs(y + 0.5 - H / 2) + 0.5);
+        }
+        box.push([half / H, 0]);
+    }
+    return { data, crown, high, box, mips: levels ? cutoutMips(data, W, H, layers, { srgb: !!gains, stems }).slice(1) : null };
 }
 // ---------- the far trees' pictures: their levels made here ----------
 // data: RGBA bytes, `n` layers of W x H, each `views` square pictures side by side. A level's colour is the mean of what is there,
