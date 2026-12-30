@@ -44,8 +44,8 @@ export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size),
 // few km, stand great towers (CF.towers); and over each big island its own group of tall cumulus, which turns slowly
 // about it instead of blowing away
 // With the sun low the new kinds make way for the small flat ones the sky had before them (their evening light is not
-// right yet): CF.fresh, from 1 at 22 degrees of sun to 0 at 14, thins the one set out of the map as it brings in the other
-const freshness = () => { const t = Math.min(1, Math.max(0, (SUN.y - 0.242) / (0.375 - 0.242))); return t * t * (3 - 2 * t); };
+// right yet): CF.fresh, from 1 at 34 degrees of sun to 0 at 24, thins the one set out of the map as it brings in the other
+const freshness = () => { const t = Math.min(1, Math.max(0, (SUN.y - 0.407) / (0.559 - 0.407))); return t * t * (3 - 2 * t); };
 // those: cell by cell as before, from the same numbers
 function oldCell(i, j) {
     const r = rngF(cellSeed(i, j, 0x5eed)), thick = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3 * Math.sin(j * 0.6)) * Math.cos(j * 0.7 + i * 0.25), cell = [];
@@ -217,7 +217,10 @@ function* drawing(list, cx, cz) {
     }
     // (into the picture's bytes: they are sent only when it is all there)
     for (let k = 0, q = 0; k < N * N; k++, q += 4) {
-        data[q] = Math.round(Math.min(1, cov[k]) * 255); data[q + 1] = Math.round(Math.min(1, hgt[k] / TOPS) * 255);
+        // (the cloud thins away at the map's border: a ray that leaves the map reads its outermost texel, and a cloud
+        // cut there was drawn on outwards as a flat upright sheet)
+        const i = k % N, j = k / N | 0, rim = Math.min(1, Math.min(i, N - 1 - i, j, N - 1 - j) / (N * 0.05));
+        data[q] = Math.round(Math.min(1, cov[k]) * rim * 255); data[q + 1] = Math.round(Math.min(1, hgt[k] / TOPS) * 255);
         data[q + 2] = Math.round(Math.min(1, lift[k] / LIFT) * 255); data[q + 3] = Math.round(dark[k] * 255);
         if ((k & 65535) === 65535) yield;
     }
