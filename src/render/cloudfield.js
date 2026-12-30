@@ -43,15 +43,17 @@ export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size),
 // middling, and a share of them (CF.tall, the weather's, more over land) stand tall with heaped heads. Round one, at a
 // few km, stand great towers (CF.towers); and over each big island its own group of tall cumulus, which turns slowly
 // about it instead of blowing away
-const CELL = 1900, SMALL = new Map(), BIG = 14000, TOWERS = new Map();
+const CELL = 1900, SMALL = new Map(), BIG = 11000, TOWERS = new Map();
 const cellSeed = (i, j, k) => Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ k;
 // a heap of puffs `W` m wide and `H` m tall (as the cover map will make it), its foot at the cloud's height; `n` puffs
 function heap(r, W, H, n, anvil = 0) {
     const puffs = [], turn = r() * 6.283, c = Math.cos(turn), s = Math.sin(turn);
     const put = (a, h, b, size) => puffs.push([a * c - b * s, Math.max(0, h / (WIDE ? 1.5 : RISE) - size * 0.42), a * s + b * c, size]);
+    // (one body, broad at the foot and heaped higher towards its middle: every puff overlaps its neighbours deeply, or the
+    // heap stands as loose tufts on threads)
     for (let q = 0; q < n; q++) {
-        const t = (q + 0.5) / n, wide = W * 0.5 * (1 - 0.62 * t) * (0.55 + 0.45 * r());
-        put((r() - 0.5) * 2 * wide, H * (0.25 + 0.75 * t) * (0.8 + 0.2 * r()), (r() - 0.5) * 1.4 * wide, W * (0.34 - 0.12 * t) * (0.75 + 0.5 * r()));
+        const t = (q + 0.5) / n, a = q * 2.4 + r(), d = W * 0.34 * (1 - t) * (0.5 + 0.5 * r());
+        put(Math.cos(a) * d, H * (0.3 + 0.7 * Math.pow(t, 1.3)) * (0.88 + 0.12 * r()), Math.sin(a) * d * 0.75, W * (0.62 - 0.2 * t) * (0.85 + 0.3 * r()));
     }
     // (a broad head spreading where the tower reaches the cold air)
     for (let q = 0; q < anvil; q++) put((r() - 0.3) * W * 1.1, H * (0.9 + 0.1 * r()), (r() - 0.5) * W * 0.7, W * (0.26 + 0.16 * r()));
@@ -99,11 +101,11 @@ function smallClouds(list, cx, cz, half) {
         const key = i * 100003 + j;
         let t = TOWERS.get(key);
         if (!t) {
-            const r = rngF(cellSeed(i, j, 0x70e2)), at = [(0.15 + 0.7 * r()) * BIG, (0.15 + 0.7 * r()) * BIG], want = r(), W = 1700 + 1000 * r();
-            TOWERS.set(key, t = { at, want, c: cloud(heap(r, W, 2200 + 600 * r(), 30, 12)) });
+            const r = rngF(cellSeed(i, j, 0x70e2)), at = [(0.15 + 0.7 * r()) * BIG, (0.15 + 0.7 * r()) * BIG], want = r(), W = 2100 + 900 * r();
+            TOWERS.set(key, t = { at, want, c: cloud(heap(r, W, 2600 + 300 * r(), 22, 9)) });
         }
-        // (towers: how many stand in the 32 km square round one; a square of BIG m is a fifth of it)
-        if (t.want > CF.towers / 5) continue;
+        // (towers: how many stand in the 32 km square round one; a square of BIG m is an eighth of it)
+        if (t.want > CF.towers / 8) continue;
         const c = t.c; c.x = i * BIG + t.at[0] + ax; c.z = j * BIG + t.at[1] + az; c.y = base;
         if (isles.some(q => Math.hypot(c.x - q.X, c.z - q.Z) < q.R + 3000)) continue;
         out.push(c);

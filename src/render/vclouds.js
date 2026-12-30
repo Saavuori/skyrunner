@@ -106,7 +106,8 @@ class CloudsNode extends THREE.Node {
             // the cloud's top here: the cover map's dome, raised into towers and lowered between them by a slow noise
             // (so the tops are heaped, never a plateau)
             const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
-            const top = m.g.mul(TOPS).mul(tw.mul(1.4).add(0.35)), base = cfU.uBase.add(m.b.mul(LIFT));
+            // (a tall one is one body: its top is heaped less deeply, or it came apart into columns)
+            const tall = smoothstep(500, 1400, m.g.mul(TOPS)), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
             // the lobes: a Worley noise of cells about a hundred metres across, which swells the heap where a cell is
             // and pinches it between them, up its sides and over its top (else the cover map's smooth domes show)
             const qd = q.mul(vec3(1, 1.4, 1)), fb = e => e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
@@ -114,7 +115,7 @@ class CloudsNode extends THREE.Node {
             const h = P.y.sub(base).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
             // (and narrower as it rises: a heap, not a column)
-            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), 1.5)), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
+            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(3.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
             // (thin at first and denser inwards; the cover's ragged rim makes no scraps of its own)

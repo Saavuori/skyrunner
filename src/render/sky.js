@@ -27,7 +27,7 @@ import { KEEP, keeps, listsBack } from "./shadowkeep.js";
 export const MOON = new V3(0, 1, 0);
 export const skyUniforms = { uMoon: uniform(MOON), uNight: uniform(0), uSun: uniform(SUN), uZenith: uniform(SKY.zenith), uHorizon: uniform(SKY.horizon), uGround: uniform(new THREE.Color(0.25, 0.32, 0.4)),
     uSunDisc: uniform(new THREE.Color(1, 0.95, 0.85)), uAureole: uniform(new THREE.Color(0, 0, 0)), uCirrus: uniform(0), uCirrusOff: uniform(new THREE.Vector2()),
-    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)) };
+    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)), uSunOpen: uniform(1) };
 const U = skyUniforms;
 // the sky view table (render/atmosphere.js SV): half floats, so the gradients don't band; filtered, clamped
 const LUT = { data: new Uint16Array(SV.W * SV.H * 4), back: new Float32Array(SV.W * SV.H * 3), row: SV.H, want: null, have: null };
@@ -123,7 +123,9 @@ export const skyBaked = () => LUT.have;
 // bright upright bar)
 const skyWith = Fn(([d, halo]) => {
     const sl = max(length(U.uSun.xz), 1e-4), dl = max(length(d.xz), 1e-4);
-    const u = acos(clamp(dot(d.xz.div(dl), U.uSun.xz.div(sl)), -1, 1)).div(Math.PI);
+    // (for the haze the glow towards the sun is spread over a wider bearing, and wider yet where the land stands between
+    // the eye and the sun, uSunOpen: at its narrowest it lay on a mountain before the sun as a bright column)
+    const u0 = acos(clamp(dot(d.xz.div(dl), U.uSun.xz.div(sl)), -1, 1)).div(Math.PI), spread = float(1).sub(halo).mul(mix(float(0.6), float(0.22), U.uSunOpen)), u = sqrt(u0.mul(u0).add(spread.mul(spread))).min(1);
     const v = sqrt(asin(clamp(d.y, 0, 1)).div(Math.PI / 2));
     const c = texture(skyLUT, vec2(u.mul((SV.W - 1) / SV.W).add(0.5 / SV.W), v.mul((SV.H - 1) / SV.H).add(0.5 / SV.H))).rgb;
     const s = max(dot(d, U.uSun), 0);

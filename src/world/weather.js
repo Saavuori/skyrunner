@@ -206,12 +206,12 @@ const DK = { uCover: uniform(0), uH: uniform(1800), uOff: uniform(new THREE.Vect
 export const deck = (() => {
     const P = positionWorld, uvA = P.xz.div(9000).add(DK.uOff), uvB = P.xz.div(2300).add(DK.uOff.mul(1.7)).add(0.31);
     // (lumps of three sizes, bent about by the largest, so the sheet is heaps and gaps and not stripes seen aslant)
-    const bend = texture(cloudNoiseTex, uvA.mul(1.7)).r.sub(0.5).mul(0.35), lump = texture(cloudNoiseTex, uvB.mul(2.9).add(bend)).r, fine = texture(cloudNoiseTex, uvB.mul(8.3).sub(bend)).r;
-    const n = texture(cloudNoiseTex, uvA).r.mul(0.42).add(texture(cloudNoiseTex, uvB.add(bend)).r.mul(0.28)).add(lump.mul(0.2)).add(fine.mul(0.1));
-    const dens = smoothstep(float(0.86).sub(DK.uCover.mul(0.68)), float(0.99).sub(DK.uCover.mul(0.56)), n);
+    const bend = texture(cloudNoiseTex, uvA.mul(1.7)).r.sub(0.5).mul(0.35), lump = texture(cloudNoiseTex, uvB.mul(1.5).add(bend)).r, fine = texture(cloudNoiseTex, uvB.mul(3.7).sub(bend)).r;
+    const n = texture(cloudNoiseTex, uvA).r.mul(0.42).add(texture(cloudNoiseTex, uvB.add(bend)).r.mul(0.28)).add(lump.mul(0.22)).add(fine.mul(0.08));
+    const dens = smoothstep(float(0.82).sub(DK.uCover.mul(0.68)), float(1.07).sub(DK.uCover.mul(0.56)), n);
     const V = normalize(P.sub(cameraPosition)), below = cameraPosition.y.lessThan(DK.uH);
-    // (underneath, dark bellies and paler thin places)
-    const under = CL.uAmbC.mul(mix(1.0, 0.55, dens)).mul(0.9).mul(mix(float(1.2), float(0.68), smoothstep(0.34, 0.68, lump.mul(0.7).add(fine.mul(0.3))))), over = CL.uTop.mul(0.8).add(CL.uAmbC.mul(0.3)).mul(mix(0.82, 1, dens));
+    // (underneath, greyer bellies and paler thin places, neither far from the other)
+    const grey = vec3(dot(CL.uAmbC, vec3(0.3, 0.6, 0.1))), under = mix(CL.uAmbC, grey, 0.6).mul(mix(1.0, 0.78, dens)).mul(0.92).mul(mix(float(1.08), float(0.9), smoothstep(0.3, 0.72, lump.mul(0.7).add(fine.mul(0.3))))), over = CL.uTop.mul(0.8).add(CL.uAmbC.mul(0.3)).mul(mix(0.82, 1, dens));
     const fwd = pow(max(dot(V, CL.uL), 0), 6).mul(dens.oneMinus()).mul(0.5);
     // (the haze over the sheet is thinner from above it: the air between is the thin air up high)
     const dist = length(P.xz.sub(cameraPosition.xz)), fog = hazeOf(dist.mul(below.select(float(0.71), float(0.35))));
@@ -260,6 +260,14 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     CF.fill = CF.vol ? Math.min(1, 0.52 * (wx.cover || 1)) : 0;
     cloudFieldFrame(FL.list, camera.position.x, camera.position.z, wx.drift.x * dt, wx.drift.z * dt, dt);
     cloudMat.visible = cloudMatDark.visible = !solidCloudFrame(clouds, CF.vol, cloudMatDark) && !CF.vol;
+    // (does the land stand between the eye and a low sun: looked at now and then, for the haze's glow, render/sky.js)
+    if (cloudGround && (CK.looked = (CK.looked || 0) - dt) <= 0) {
+        CK.looked = 0.5; let open = 1;
+        if (SUN.y < 0.45) for (let s = 300; s < 24000 && open; s *= 1.18) if (camera.position.y + SUN.y * s < cloudGround(camera.position.x + SUN.x * s, camera.position.z + SUN.z * s)) open = 0;
+        CK.open = open; if (CK.sun === undefined) CK.sun = open;
+    }
+    CK.sun = (CK.sun ?? 1) + ((CK.open ?? 1) - (CK.sun ?? 1)) * Math.min(1, dt * 0.8 || 1);
+    skyUniforms.uSunOpen.value = CK.sun;
     const k = inCloud(camera.position);
     CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
     _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);
