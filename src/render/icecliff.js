@@ -109,7 +109,7 @@ function calving(V, o, x0, x1) {
     // the rings on the water
     {
         const N = 64, pos = [], u = [], idx = [];
-        for (let i = 0; i <= N; i++) for (let j = 0; j < 2; j++) { pos.push(Math.cos(i / N * 6.2832), 0, Math.sin(i / N * 6.2832)); u.push(i / N, j); }
+        for (let i = 0; i <= N; i++) for (let j = 0; j < 2; j++) { const w = 1 + 0.09 * Math.sin(i / N * 6.2832 * 3 + 1.7) + 0.06 * Math.sin(i / N * 6.2832 * 7); pos.push(Math.cos(i / N * 6.2832) * w, 0, Math.sin(i / N * 6.2832) * w); u.push(i / N, j); }
         for (let i = 0; i < N; i++) { const p = i * 2; idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); }
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); g.setAttribute("aS", new THREE.InstancedBufferAttribute(Float32Array.from([0, 1, 2]), 1)); g.setIndex(idx); g.instanceCount = 3;
         const k = attribute("aS", "float"), dt = age.sub(2).sub(k.mul(1.7)).max(0), r = dt.mul(11).add(8), wide = dt.mul(0.9).add(2.5);
@@ -117,7 +117,7 @@ function calving(V, o, x0, x1) {
         m.positionNode = at.add(vec3(0, 0.55, 6)).add(positionLocal.mul(r.add(uv().y.sub(0.5).mul(wide))));
         const torn = texture(noiseTex, vec2(uv().x.mul(9), k.mul(0.31).add(varying(dt).mul(0.03)))).r;
         m.colorNode = vec3(0.86, 0.93, 0.95).mul(V.U.night.oneMinus().mul(0.7).add(0.06));
-        m.opacityNode = clamp(float(1).sub(uv().y.sub(0.5).abs().mul(2)).mul(smoothstep(0.25, 0.65, torn)).mul(smoothstep(14, 2, varying(dt))).mul(smoothstep(0, 0.4, varying(dt))).mul(0.7), 0, 1); m.hazeNode = tallHaze;
+        m.opacityNode = clamp(float(1).sub(uv().y.sub(0.5).abs().mul(2)).mul(smoothstep(0.42, 0.68, torn)).mul(smoothstep(11, 2, varying(dt))).mul(smoothstep(0, 0.4, varying(dt))).mul(0.34), 0, 1); m.hazeNode = tallHaze;
         add(g, m, "rings", 3);
     }
     return out;
