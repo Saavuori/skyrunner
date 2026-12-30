@@ -6,6 +6,7 @@ import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { HERD_DUST, LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
 import { dust } from "../render/dust.js";
+import { seaRing } from "../render/sea.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { clock } from "../world/daytime.js";
 import { ANIMALS } from "../data/solids.js";
@@ -142,10 +143,12 @@ function creatureMaterial(V, K, lod, deep = false) {
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)
-    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, greys = SPECIES[K.c.id] && SPECIES[K.c.id].greys, grey = greys ? fract(iC.z).greaterThan(0.77).select(float(1), float(0)) : float(0), tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)), vec3(1), grey).mul(floor(iC.z).div(100)) : vec3(iC.z);
     let skin = texture(color, t).rgb;
     // (a pale one: its own colour, light and dark as the picture has them)
     if (pale) skin = mix(skin, vec3(...pale).mul(dot(skin, vec3(0.3, 0.6, 0.1)).mul(2).add(0.7)), varying(fract(iC.z).greaterThan(0.5).select(float(1), float(0))));
+    // (the greys of a herd, and its one white stallion: the picture's light and dark in their colour)
+    if (greys) { const lum = dot(skin, vec3(0.3, 0.6, 0.1)), white = varying(fract(iC.z).greaterThan(0.995).select(float(1), float(0))); skin = mix(skin, vec3(...greys).mul(lum.mul(2.2).add(0.55)), varying(grey)); skin = mix(skin, vec3(0.82, 0.8, 0.76).mul(lum.add(0.85)), white); }
     m.colorNode = vec4(skin.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
     if (V.U) m.hazeNode = tallHaze;
@@ -153,7 +156,7 @@ function creatureMaterial(V, K, lod, deep = false) {
     return m;
 }
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
-const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + (a.coat ?? a.lag * 0.99) : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
 const STRIDE = 12;
 // the first n numbers of a buffer to the graphics card, once (no DynamicDrawUsage: three.js would send all of it in every frame)
 const send = (buf, n) => { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; };
@@ -270,7 +273,8 @@ export function creaturesFrame(V, cam, dt) {
     }
     for (const k of L.kinds.values()) k.sets.flatMap((s, lod) => s && s.under ? [[s, lod], [s.under, 9]] : [[s, lod]]).forEach(([s, lod]) => {
         if (!s) return; s.me.visible = s.n > 0; s.me.geometry.instanceCount = s.n; if (!s.n) return;
-        send(s.buf, s.n * STRIDE); s.me.castShadow = T.shadows && lod < 2; cost.draws++; cost.triangles += s.n * s.tris;
+        send(s.buf, s.n * STRIDE); // (a colony's hundreds have their soft patches alone: their shadows cost more than they show)
+        s.me.castShadow = T.shadows && lod < 2 && !V.flat; cost.draws++; cost.triangles += s.n * s.tris;
         // (the open sea's middle moves)
         if (V.wants) s.me.position.set(X, 0, Z);
     });
@@ -283,16 +287,33 @@ function thrown(V, L, W, eye, dt, events) {
     // (one that calls from the water snorts spray with it)
     for (const e of events) if (e.kind === "call" && SPECIES[e.a.id] && SPECIES[e.a.id].wallow) {
         const a = e.a, w = V.isle.C.water(a.x, a.z), k = a.k.length_m * 0.45 * a.size;
-        if (w !== null && w > V.isle.C.ground(a.x, a.z) + 0.3) dust(8, HERD_DUST.water, a.x + Math.sin(a.hd) * k + V.isle.X, w + 0.6, a.z + Math.cos(a.hd) * k + V.isle.Z, { v: [0, 2.2, 0], out: 0.8, ground: w, size: a.size * 0.5 });
+        if (w !== null && w > V.isle.C.ground(a.x, a.z) + 0.3) dust(8, HERD_DUST.wade, a.x + Math.sin(a.hd) * k + V.isle.X, w + 0.6, a.z + Math.cos(a.hd) * k + V.isle.Z, { v: [0, 2.2, 0], out: 0.8, ground: w, size: a.size * 0.5 });
+    }
+    // (the waders: a bow wave before one that rushes through the water, spray to both sides of its chest, and a soft ring now and then
+    // round one that stands: a strong one draws dark and hard on muddy water)
+    for (const H of W.herds) {
+        if (!SPECIES[H.id] || !SPECIES[H.id].wallow || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
+        const C = V.isle.C;
+        for (const a of H.all) {
+            const rush = a.v > 0.8;
+            a.bow = (a.bow ?? a.lag * 4) + dt; if (a.bow < (rush ? 0.2 : 4)) continue; a.bow = rush ? 0 : Math.random();
+            const w = C.water(a.x, a.z), g = C.ground(a.x, a.z); if (w === null || w - g < 0.6) continue;
+            const L = a.k.length_m * a.size, fx = Math.sin(a.hd), fz = Math.cos(a.hd), x = a.x + V.isle.X + fx * L * (rush ? 0.45 : 0), z = a.z + V.isle.Z + fz * L * (rush ? 0.45 : 0);
+            if (!rush) { seaRing(x, z, 0.16, 0.6, L * 0.3, 0.06); continue; }
+            seaRing(x, z, 0.3, 1.8, 0.8, 0.3);
+            for (const q of [-1, 1]) dust(5, HERD_DUST.wade, x + fz * q * L * 0.12, w + 0.05, z - fx * q * L * 0.12, { v: [fz * q * 1.6 + fx * a.v * 0.3, 0.2, -fx * q * 1.6 + fz * a.v * 0.3], out: 1.3, ground: w, size: a.size * 0.8 });
+            dust(1, HERD_DUST.foam, x - fx * L * 0.8, w + 0.05, z - fz * L * 0.8, { out: 0.4, ground: w - 0.2, size: a.size });
+        }
     }
     for (const H of W.herds) {
-        if (!SPECIES[H.id] || !SPECIES[H.id].many || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
+        if (!SPECIES[H.id] || !SPECIES[H.id].many || SPECIES[H.id].wallow || Math.hypot(H.x - eye.x, H.z - eye.z) > HERD_DUST.near) continue;
         const C = V.isle.C, out = H.state === "flee";
         H.puff = (H.puff || 0) + dt * HERD_DUST.rate * (out ? 1 : 0.35);
         for (let tries = 0; H.puff >= 1 && tries < 8; tries++) {
             const a = H.all[Math.floor(Math.random() * H.all.length)];
             if (!(a.v > 0.3)) continue;
-            const g = C.ground(a.x, a.z), w = C.water(a.x, a.z) ?? (g < 0 ? 0 : null), wet = w !== null && w - g > 0.1;
+            // (a film of water over flat ground, drawn only: the salt mirror's. Its horses splash)
+            const g = C.ground(a.x, a.z), w = C.water(a.x, a.z) ?? (g < 0 ? 0 : null), wet = w !== null && w - g > 0.1 || !!SPECIES[H.id].splash && !!V.mirror;
             if (!wet && !out) continue;
             H.puff--;
             const y = wet ? w : g, x = a.x + V.isle.X, z = a.z + V.isle.Z;

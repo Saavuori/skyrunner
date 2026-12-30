@@ -41,6 +41,8 @@ export function solidsNear(secs) {
     floraNear(px, pz, far + FAR, plant); biomeFloraNear(px, pz, far + FAR, plant);
     for (const V of EL.views.values()) creaturesNear(V, px, py, pz, far + RULES.animals, part);
     for (const V of views.values()) creaturesNear(V, px, py, pz, far + RULES.animals, part);
+    // (and the walruses of a beach, which are drawn by the view's colony)
+    for (const V of views.values()) if (V.iceLife) creaturesNear(V.iceLife, px, py, pz, far + RULES.animals, part);
 }
 // points all along the aircraft flown, at most a metre apart, in its own axes: for what is met point by point (the sea's animals, src/tick.js)
 let points = null, pointsOf = null;

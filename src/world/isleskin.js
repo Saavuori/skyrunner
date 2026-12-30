@@ -268,10 +268,61 @@ export function skin(m, V, solid = false) {
             put(mix(vec3(0.06, 0.045, 0.02), vec3(0.2, 0.09, 0.02), runs), inside.mul(smoothstep(0.75, 0.35, over)).mul(smoothstep(-0.4, 0.1, over)), float(0.08));
         }
         if (!solid) put(mix(vec3(0.047, 0.045, 0.047), vec3(0.2, 0.235, 0.085), olive).mul(grain).mul(mix(float(0.6), float(1), smoothstep(0.2, 1.3, y))), dry.mul(max(max(beach, smoothstep(0.1, 0.5, trod.add(n(23).sub(0.5).mul(0.3)))), olive.mul(smoothstep(0.55, 0.75, up)))), mix(float(0.35), float(0.9), smoothstep(0.2, 1.3, y)));
+        let cracked = vec3(0);
+        if (!solid) {
+            const rag = n(170, "g", 0.3).sub(0.5).mul(0.55).add(n(41, "r", 0.7).sub(0.5).mul(0.3)), land0 = dry.mul(smoothstep(2.5, 4, y));
+            const nearC = near(1500), crack = fine ? border(P.div(11).add(vec2(n(37, "g"), n(29, "r", 0.4)).mul(1.8))) : float(1);
+            // young lava: black ropy tongues split by cracks, green coming up in them
+            for (const [fx, fz, r, young] of K.fields || []) {
+                const inside = smoothstep(1.12, 0.82, length(P.sub(vec2(fx, fz))).div(r).add(rag)).mul(land0);
+                const folds = sin(dot(P, vec2(0.16, -0.05)).add(n(73, "g", 0.2).mul(19))).mul(0.5).add(0.5);
+                const black = mix(vec3(0.004, 0.004, 0.006), vec3(0.032, 0.028, 0.032), crust.mul(0.45).add(folds.mul(0.55)).clamp(0, 1));
+                const line = smoothstep(0.11, 0.02, crack).mul(nearC), grows = smoothstep(young ? 0.5 : 0.4, young ? 0.62 : 0.52, n(96, "r", 0.19).mul(0.65).add(n(23, "g").mul(0.35)));
+                const green = mix(vec3(0.1, 0.24, 0.02), vec3(0.34, 0.5, 0.06), n(5.3, "g"));
+                put(black, inside, mix(float(0.72), float(0.92), folds), small);
+                // (where it stopped, a broken rim of rust-brown clinker)
+                put(vec3(0.085, 0.038, 0.022).mul(crust.add(0.5)), inside.mul(smoothstep(0.98, 0.6, inside)), float(0.95));
+                put(green, inside.mul(max(line, smoothstep(0.62, 0.74, n(17, "g", 0.6).mul(0.6).add(n(4.1).mul(0.4))).mul(0.8)).mul(grows)), float(0.9));
+                if (young) cracked = cracked.add(vec3(1, 0.2, 0.015).mul(inside.mul(line).mul(smoothstep(0.55, 0.38, n(96, "r", 0.19).mul(0.65).add(n(23, "g").mul(0.35))))));
+            }
+            // fumarole grounds: bare earth gone white and yellow with what comes up, rust round it, and pots of grey mud
+            for (const [fx, fz, r] of K.fumaroles || []) {
+                const d = length(P.sub(vec2(fx, fz))).div(r).add(rag), inside = smoothstep(1.1, 0.75, d).mul(land0);
+                const warp = vec2(n(190, "g", 0.4), n(230, "r", 0.6)).mul(90), w = (k, ch, o) => texture(noiseTex, P.add(warp).div(k).add(o))[ch];
+                const a = w(137, "g", 0.8).mul(0.6).add(w(29, "r", 0).mul(0.4)), b = w(79, "r", 0.35).mul(0.65).add(w(17, "g", 0).mul(0.35));
+                let earth = mix(vec3(0.13, 0.065, 0.04), vec3(0.24, 0.21, 0.16), smoothstep(0.38, 0.58, a));
+                earth = mix(earth, vec3(0.5, 0.47, 0.37), smoothstep(0.55, 0.66, a).mul(smoothstep(1, 0.5, d)));
+                earth = mix(earth, vec3(0.42, 0.33, 0.012), smoothstep(0.52, 0.62, b).mul(smoothstep(0.95, 0.45, d)));
+                put(earth.mul(crust.mul(0.4).add(0.8)), inside, float(0.92), small);
+                const cell = P.div(27), at = hash(floor(cell)), dp = length(fract(cell).sub(at.mul(0.5).add(0.25))).mul(27), pr = at.y.mul(6).add(2.5), there = step(0.55, at.x).mul(smoothstep(0.85, 0.5, d)).mul(land0);
+                put(vec3(0.5, 0.46, 0.34), smoothstep(pr.add(2.2), pr.add(0.6), dp).mul(there), float(0.85));
+                put(mix(vec3(0.07, 0.065, 0.06), vec3(0.16, 0.15, 0.135), smoothstep(0.3, 0.9, sin(dp.mul(2.4).sub(U.time ? U.time.mul(1.6) : 0)).mul(0.5).add(0.5))), smoothstep(pr, pr.sub(0.7), dp).mul(there), float(0.12));
+            }
+            // the delta: black sand, the old channels dark and wet, braided across it
+            if (K.delta) {
+                const [dx, dz, r] = K.delta, inside = smoothstep(1.05, 0.7, length(P.sub(vec2(dx, dz))).div(r).add(rag.mul(0.5))).mul(smoothstep(7, 4, y)).mul(smoothstep(-0.6, 0.2, y));
+                // (the channels fan out from the toe of the old tongue, `apex`: each wanders only with how far out it is, so
+                // that none closes on itself; widths in metres. Above the sea only: nothing of them is drawn under it)
+                const from = P.sub(vec2(K.apex[0], K.apex[1])), far = length(from), out = from.y.abs().add(140), side = from.x.div(out).add(sin(far.div(47)).mul(0.022)).add(sin(far.div(19).add(from.x.div(150))).mul(0.008));
+                const off = (many, shift) => fract(side.mul(many).add(shift)).sub(0.5).abs().div(many).mul(out).add(n(7.3, "g").sub(0.5).mul(2.5)), a0 = off(2.6, 0), a1 = off(5.3, 0.31), second = smoothstep(0.42, 0.6, n(130, "r", 0.6));
+                const ashore = smoothstep(80, 220, far).mul(smoothstep(0.3, 0.8, y)).mul(inside);
+                const damp = max(smoothstep(12, 6, a0), smoothstep(6.5, 2.5, a1).mul(second)).mul(ashore), water = max(smoothstep(7, 4.5, a0), smoothstep(3, 1.5, a1).mul(second)).mul(ashore), deep = max(smoothstep(5, 0.5, a0), smoothstep(2, 0, a1).mul(second));
+                const sand = mix(vec3(0.028, 0.026, 0.026), vec3(0.085, 0.077, 0.07), n(19, "r", 0.5).mul(0.6).add(n(3.3, "g").mul(0.4)));
+                put(sand, inside, float(0.88));
+                // wet black sand fading into the dry, then water so shallow that the sand shows grey-brown through it, with the sky in it
+                put(sand.mul(0.3), damp.mul(0.85), float(0.34));
+                put(mix(vec3(0.05, 0.04, 0.03), vec3(0.022, 0.022, 0.021), deep).add(n(2.1, "r").sub(0.5).mul(0.012)), water, float(0.14));
+            }
+            // flat shelves of black rock at the sea, wet towards their middles
+            for (const [bx, bz] of K.shelves || []) {
+                const d = length(P.sub(vec2(bx, bz))), inside = smoothstep(46, 30, d.add(rag.mul(30))).mul(smoothstep(-0.3, 0.3, y)).mul(smoothstep(7, 4, y));
+                put(mix(vec3(0.014, 0.014, 0.016), vec3(0.06, 0.058, 0.056), crust), inside, mix(float(0.1), float(0.6), smoothstep(8, 30, d)), small);
+            }
+        }
         // the rock beside running lava stands in its light: faint by day, plain at dusk (aMix.y by lava: world/epicgen.js wetness)
         if (!solid) {
             const lit = silt.mul(smoothstep(0.08, 0.6, hot)), evening = smoothstep(0.42, 0.04, U.sun.y);
-            m.emissiveNode = vec3(1, 0.17, 0.018).mul(lit.mul(lit)).mul(crust.mul(0.7).add(0.45)).mul(mix(float(0.006), float(0.038), max(evening, U.night)));
+            m.emissiveNode = vec3(1, 0.17, 0.018).mul(lit.mul(lit)).mul(crust.mul(0.7).add(0.45)).mul(mix(float(0.006), float(0.038), max(evening, U.night))).add(cracked.mul(max(evening, U.night)).mul(0.09));
         }
     }
 

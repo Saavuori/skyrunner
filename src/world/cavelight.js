@@ -166,6 +166,33 @@ function stones(V, lightAtPoint) {
     me.position.set(V.isle.X, 0, V.isle.Z); me.name = "stones"; me.computeBoundingSphere(); return me;
 }
 
+// ----- the fall under the roof: it breaks on its ledges and at its foot into mist that rises through the light. (The mist of the falls
+// outdoors, render/inland.js, is laid against the island's ground, and down here that is three hundred metres overhead.)
+// cards: [x, y, z, size, strength, wide] from the island's middle, as the worker gives them with the fall's shape
+export function caveSpray(V, cards) {
+    const U = V.U, each = 5, n = cards.length * each, A = new Float32Array(n * 4), B = new Float32Array(n * 4), g = new THREE.InstancedBufferGeometry(), r = (i, k) => u01(hash2(i, k, 7411));
+    // (a card is flat, and where it meets the wall it ends in a hard line: each is made small enough to stand clear of the rock)
+    const cave = V.isle.C.cave;
+    cards.forEach(([x, y, z, size, strength], i) => { for (let k = 0; k < each; k++) {
+        const j = i * each + k, px = x + (r(j, 1) - 0.5) * size * 0.9, py = y + (r(j, 2) - 0.3) * size * 0.5, pz = z + (r(j, 3) - 0.5) * size * 0.9, want = size * (0.8 + r(j, 4) * 1.3);
+        const room = -cave.hollow(px, py + want * 0.45, pz), big = Math.max(0, Math.min(want, room * 1.1));
+        A.set([px + V.isle.X, py, pz + V.isle.Z, big], j * 4); B.set([r(j, 5), strength * Math.min(1, big / want * 1.6), r(j, 6), 0], j * 4);
+    } });
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute("aC", new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute("aK", new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n;
+    const C = attribute("aC", "vec4"), K = attribute("aK", "vec4"), corner = attribute("position", "vec3"), t = U.time, life = fract(t.mul(0.085).add(K.x));
+    const mid = C.xyz.add(vec3(sin(t.mul(0.11).add(K.z.mul(31))).mul(C.w.mul(0.2)), life.mul(C.w).mul(0.9), cos(t.mul(0.09).add(K.z.mul(17))).mul(C.w.mul(0.2)))), size = C.w.mul(life.mul(1.1).add(0.6));
+    const toCam = cameraPosition.sub(mid), dc = length(toCam), fwd = toCam.div(dc), right = normalize(vec3(fwd.z, 0.0001, fwd.x.negate())), top = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    m.positionNode = mid.add(right.mul(corner.x.mul(size))).add(top.mul(corner.y.mul(size)));
+    const vL = varying(life), vK = varying(K), vD = varying(dc), vS = varying(size), q = uv().sub(0.5), turn = vK.x.mul(6.283).add(t.mul(0.02));
+    const at = vec2(q.x.mul(cos(turn)).sub(q.y.mul(sin(turn))), q.x.mul(sin(turn)).add(q.y.mul(cos(turn)))), torn = texture(noiseTex, at.mul(0.45).add(vK.z.mul(7))).g.mul(0.8).add(texture(noiseTex, at.mul(1.2).add(vK.x.mul(3))).r.mul(0.5));
+    const soft = smoothstep(0.5, 0.06, length(q)).mul(smoothstep(0.25, 0.85, torn)).mul(vK.y).mul(smoothstep(0, 0.2, vL)).mul(smoothstep(1, 0.4, vL)).mul(smoothstep(vS.mul(0.3), vS.mul(1.6), vD));
+    m.colorNode = vec3(0.62, 0.72, 0.74).mul(U.night.oneMinus().mul(0.8).add(0.05));
+    m.opacityNode = clamp(soft.mul(0.75), 0, 0.6);
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 8; me.name = "cave spray"; return me;
+}
+
 // all of it for one cave, to be added to the view and hidden with it (water: the cave's own, and how much daylight a point has)
 export function makeCaveLight(V, water, lightAtPoint) {
     const wells = wellsOf(V), meshes = [vineMesh(V, V.U, wells), inlet(V, water, lightAtPoint), stones(V, lightAtPoint)];
