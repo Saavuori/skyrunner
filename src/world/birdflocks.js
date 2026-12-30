@@ -22,17 +22,29 @@ const uT = uniform(0), uPlane = uniform(new THREE.Vector3(0, -1e5, 0));
 // ---------- up from the crowns ----------
 // The director of meetings gives the birds a turn over woods: a flock bursts from the trees ahead and to one side and
 // climbs across the way. Its line is the world's, not the aircraft's.
-const LIVE = new Set();
+const LIVE = new Set(), SPOTS = [110, 140, 90, 170, 200];
+// (each firing, for whoever looks on: { t, key, model, n, x, y, z, far })
+export const fired = [];
 plugMeeting({ id: "birds", start(P, key) {
     for (const F of LIVE) {
         if (F.V.isle.key !== key || !F.meshes || F.V.dead) continue;
         const v = Math.sqrt(P.vx * P.vx + P.vz * P.vz); if (v < 15) continue;
-        const fx = P.vx / v, fz = P.vz / v, side = Math.random() < 0.5 ? 1 : -1, d = 170 + Math.random() * 90;
-        const x = P.x + fx * d - fz * 55 * side, z = P.z + fz * d + fx * 55 * side, C = F.V.isle.C, g = C.ground(x, z);
-        if (woodsAt(C, x, z, g, 1) < 0.5 || P.y - g > 260) return false;
+        // (woods at any of twenty places ahead and to the sides, near enough for the birds to be told: asking one place
+        // alone, two calls in five over Lanternwell and The Blank found a gap in the trees and were lost)
+        const fx = P.vx / v, fz = P.vz / v, C = F.V.isle.C, first = Math.random() < 0.5 ? 1 : -1;
+        let x = 0, z = 0, g = 0, side = 0;
+        for (let k = 0; k < 20 && !side; k++) {
+            const d = SPOTS[k % 5], out = first * (k % 10 < 5 ? 1 : -1) * (k < 10 ? 35 : 70), px = P.x + fx * d - fz * out, pz = P.z + fz * d + fx * out, h = C.ground(px, pz);
+            if (woodsAt(C, px, pz, h, 1) > 0.45) { x = px; z = pz; g = h; side = Math.sign(out); }
+        }
+        if (!side || P.y - g > 260) return false;
         const free = F.meets.filter(m => m.L.how === "crowns" && !(m.s >= 0)); if (!free.length) return false;
-        const m = free[Math.floor(Math.random() * free.length)], u = 0.71;
-        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 14, z: z + F.V.isle.Z, ux: fx * u + fz * side * u, uz: fz * u - fx * side * u, top: Math.max(g + 30, P.y - 4) };
+        const m = free[Math.floor(Math.random() * free.length)];
+        // (away along the aircraft's way, edging across its path: fast enough to stay in the picture a few seconds)
+        const along = 26, across = 8 * side;
+        const ux = fx * along + fz * across, uz = fz * along - fx * across;
+        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 14, z: z + F.V.isle.Z, ux, uz, top: Math.max(g + 30, P.y - 8) };
+        fired.push({ t: performance.now(), key, model: m.L.model, n: m.L.n, x: m.from.x, y: m.from.y, z: m.from.z, far: Math.hypot(x - P.x, z - P.z) }); if (fired.length > 40) fired.shift();
         return true;
     }
     return false;
@@ -203,8 +215,8 @@ function meetFrame(F, m, i, dt) {
     if (L.how === "crowns") {
         if (!(m.s >= 0)) { F.shown[i] = 0; return false; }
         m.s += dt; if (m.s > 16) { m.s = -1; F.shown[i] = 0; return false; }
-        const O = m.from, on = 12 * m.s;
-        F.mid[i].set(O.x + O.ux * on, Math.min(O.top, O.y + 7 * m.s), O.z + O.uz * on, Math.atan2(O.ux, O.uz));
+        const O = m.from;
+        F.mid[i].set(O.x + O.ux * m.s, Math.min(O.top, O.y + 16 * m.s), O.z + O.uz * m.s, Math.atan2(O.ux, O.uz));
         F.shown[i] = ramp(m.s / 0.8) * ramp((16 - m.s) / 1.5);
         return true;
     }
@@ -230,5 +242,15 @@ function meetFrame(F, m, i, dt) {
     F.mid[i].set(x, Math.max(B.y + a[2], m.floor + 2), z, Math.atan2(x2 - x, z2 - z));
     F.shown[i] = ramp(m.s / 0.8) * ramp((M.lasts + 5 - m.s) / 1.5);
     return true;
+}
+// (for the pictures) where a bird of a kind is now, from one of the island's flocks: [x, y, z, heading]
+export function whereIs(key, model) {
+    for (const F of LIVE) {
+        if (F.V.isle.key !== key) continue;
+        const g = F.flocks.find(q => q.model === model); if (!g) continue;
+        const { q } = F.birds.find(b => b.id === g.id), t = uT.value, a = q[5] + F.uFlight.value + t * q[6] / q[4] - q[3] / q[4], r = q[4] + q[8];
+        return [q[0] + Math.cos(a) * r, q[1] + q[9], q[2] + Math.sin(a) * r, -a];
+    }
+    return null;
 }
 export function dropFlocks(F) { if (F) LIVE.delete(F); if (F && F.meshes) for (const me of F.meshes) { me.removeFromParent(); me.geometry.dispose(); me.material.dispose(); } }

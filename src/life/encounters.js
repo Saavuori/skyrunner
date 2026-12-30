@@ -101,7 +101,8 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     function bring(P, agl) {
         const late = M.due !== null && M.t - M.due > E.overdue;
         if (PLUGS.size && !M.plugged && (late || R() < PLUGS.size / (PLUGS.size + 2)) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
-        const C = choose(agl); if (!C) return false;
+        // (with no herd to bring, the plug-ins may take the next turn too: else birds alone would be asked once a flight)
+        const C = choose(agl); if (!C) { if (!pool.length) M.plugged = false; return false; }
         if (M.list.reduce((s, m) => s + m.n, 0) + C.n > most) return false;
         const p = place(P, C, late); if (!p) return false;
         // (it faces across the way or along it, never all the same)

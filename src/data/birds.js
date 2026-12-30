@@ -144,7 +144,7 @@ const MEET = {
 const meetings = key => MEET[key].map(([model, n, how, when, side]) => ({ model, move: "meet", how, when, side, n, at: along(key, 500, 0), r: 1500, size: 1.4 }));
 // (over woods, where no herd can stand: up from the crowns ahead of the aircraft when the director of meetings asks)
 const CROWNS = { veilcrown: ["macaw", "hornbill"], lanternwell: ["macaw", "hornbill"], blank: ["hornbill", "macaw"] };
-const crowns = key => (CROWNS[key] || []).map((model, i) => ({ model, move: "meet", how: "crowns", n: i ? 6 : 14, when: 0, side: 1, at: along(key, 500, 0), r: 1500, size: 1.4 }));
+const crowns = key => (CROWNS[key] || []).map((model, i) => ({ model, move: "meet", how: "crowns", n: i ? 14 : 24, when: 0, side: 1, at: along(key, 500, 0), r: 1500, size: 1.4 }));
 // (and at dusk the night's own come out)
 const dusk = (key, model, d, side) => { const [x, z] = along(key, d, side); return { model, move: "form", flocks: [[x, Math.round(climb(key, d) - 14), z, 2, "pairs", 45]], n: 2, at: [x, z], r: 900, speed: 7, size: 1.4, hours: [18.2, 20.5] }; };
 const out = key => [...opening(key), ...meetings(key), ...crowns(key)];
