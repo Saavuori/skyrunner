@@ -27,7 +27,7 @@ import { KEEP, keeps, listsBack } from "./shadowkeep.js";
 export const MOON = new V3(0, 1, 0);
 export const skyUniforms = { uMoon: uniform(MOON), uNight: uniform(0), uSun: uniform(SUN), uZenith: uniform(SKY.zenith), uHorizon: uniform(SKY.horizon), uGround: uniform(new THREE.Color(0.25, 0.32, 0.4)),
     uSunDisc: uniform(new THREE.Color(1, 0.95, 0.85)), uAureole: uniform(new THREE.Color(0, 0, 0)), uCirrus: uniform(0), uCirrusOff: uniform(new THREE.Vector2()),
-    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)), uSunOpen: uniform(1) };
+    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)), uSunOpen: uniform(1), uInCloud: uniform(0) };
 const U = skyUniforms;
 // the sky view table (render/atmosphere.js SV): half floats, so the gradients don't band; filtered, clamped
 const LUT = { data: new Uint16Array(SV.W * SV.H * 4), back: new Float32Array(SV.W * SV.H * 3), row: SV.H, want: null, have: null };

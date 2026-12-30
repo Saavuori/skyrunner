@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The sky (version 132, 30 December 2026)
+
+- **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
+- **Low sun**: bases and rims lit warm, shafts of light (High, Ultra), and no bright column on a mountain that hides the sun.
+- Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
+- For the headset game: nothing to port (only drawn).
+
 ## Blue stripes up Winterhark's cliffs (30 December 2026)
 
 - Where Winterhark's cliffs stand in the sea they had upright blue-white stripes, like a bar code. The land map (`src/world/land.js`) wrote "half ice" for every point under the sea, and that half bled up the cliff, one texel of the map wide, and was drawn as glacier ice. Under the sea there is now no ice, and on Emberhorn nothing burnt. On the north shore, where the ice cap itself ends in a sheer drop to the sea, the last twenty metres of the brink are now rock (`frozen` in `src/world/epic.js`): half ice on the brink striped that wall too. The melt holes in the glacier stay ice to their floors.

@@ -222,9 +222,9 @@ class CloudsNode extends THREE.Node {
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
-                            // (from inside a cloud what is near is white with light from all round, not the slate of its shaded heart)
-                            const shown = mix(mix(Lc.mul(VC.gain), haze, f), skyUniforms.uFogTint.xyz, skyUniforms.uFogTint.w.mul(smoothstep(450, 60, t)));
-                            const a = exp(sig.mul(dt).negate());
+                            const shown = mix(Lc.mul(VC.gain), haze, f);
+                            // (inside a cloud the veil is laid on afterwards, evenly: what is near is thinned out here)
+                            const a = exp(sig.mul(dt).mul(skyUniforms.uInCloud.mul(smoothstep(600, 200, t)).mul(-0.9).add(1)).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));
                             T.mulAssign(a);
                         });
@@ -263,7 +263,7 @@ class CloudsNode extends THREE.Node {
     // the aircraft or a hill), then what shows through times the scene plus the clouds' own light (their texture holds
     // it, times their cover)
     over(c) {
-        const U = this.U, tex = this._textureNode, hd = this._halfDepth;
+        const noise = cloudNoise(), U = this.U, tex = this._textureNode, hd = this._halfDepth;
         return Fn(() => {
             const p = uv(), D = this._sceneAt(p), f = p.mul(U.res).sub(0.5), i = f.floor(), w = f.fract();
             const acc = vec4(0).toVar(), sw = float(0).toVar();
@@ -272,8 +272,16 @@ class CloudsNode extends THREE.Node {
                 const k = bw.div(hd.sample(q).r.sub(D).abs().div(max(D, 1)).add(0.03));
                 acc.addAssign(tex.sample(q).mul(k)); sw.addAssign(k);
             }
-            const s = acc.div(sw);
-            return vec4(c.rgb.mul(s.a).add(s.rgb), 1);
+            const s = acc.div(sw), through = c.rgb.mul(s.a).add(s.rgb);
+            // Inside a cloud: one white over sea, sky and far cloud alike (by parts they met in a line at the horizon), with
+            // wisps drifting past (a noise fixed in the air a little way ahead), bright towards the sun, and now and then
+            // thin enough for a glimpse. Not over the aircraft
+            const rd = normalize(U.camWorld.mul(vec4(getViewPosition(p, float(0.5), U.invProj), 0)).xyz);
+            const n1 = texture3D(noise, U.camPos.add(rd.mul(90)).div(330)).r, n2 = texture3D(noise, U.camPos.add(rd.mul(35)).div(120)).r;
+            const thick = clamp(float(0.84).add(n1.sub(0.5).mul(1.1)).add(n2.sub(0.5).mul(0.6)), 0.35, 0.97);
+            const veil = skyUniforms.uInCloud.mul(thick).mul(smoothstep(15, 120, D));
+            const bright = pow(max(dot(rd, normalize(CL.uL)), 0), 5).mul(0.45).add(n1.sub(0.5).mul(0.3)).add(rd.y.mul(0.1)).add(1);
+            return vec4(mix(through, skyUniforms.uFogTint.xyz.mul(bright), veil), 1);
         })();
     }
     dispose() { this._march.dispose(); this._resolve.dispose(); this._history.dispose(); this._depth.dispose(); this._front.dispose(); this._frontMat.dispose(); this._marchMat.dispose(); this._resolveMat.dispose(); this._depthMat.dispose(); }

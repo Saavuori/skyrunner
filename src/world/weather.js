@@ -274,7 +274,8 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     // only what is seen, so plain sines serve)
     const c = camera.position, lumps = 0.5 + 0.5 * Math.sin(c.x / 47 + Math.sin(c.z / 71) * 2) * Math.sin(c.z / 59 + Math.sin(c.y / 43) * 1.6);
     _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.7).multiplyScalar(1.12 + 0.14 * (1 - CK.k) + 0.1 * (1 - lumps));
-    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * (0.5 + 0.42 * lumps));
+    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * (0.35 + 0.55 * lumps));
+    skyUniforms.uInCloud.value = CK.k;
     return CK.k;
 }
 // ---------- weather: a forecast for each flight ----------
