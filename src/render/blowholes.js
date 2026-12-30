@@ -14,7 +14,7 @@ import { tallHaze } from "../world/epicland.js";
 // the swell that is drawn and ridden (world/waves.js) arrives at the sea beside the hole, and as high as that crest stands. Each is
 // a handful of soft cards thrown up and falling: their places come from the seconds since the crest, so nothing is kept from frame
 // to frame.
-const N = 46, STEP = 0.25, LOOK = 14, G = 9.8, o = {}, H = new Float64Array(LOOK);
+const N = 70, STEP = 0.25, LOOK = 14, G = 9.8, o = {}, H = new Float64Array(LOOK);
 
 // seconds since the last crest at (x, z) (frame coordinates), and how great it was (0..1); -1 when none lately
 export function lastCrest(x, z, t) {
@@ -40,9 +40,9 @@ function jet(V, hole, i) {
     g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = N;
     const s = attribute("aSeed", "vec4"), corner = attribute("position", "vec3"), at = vec3(V.isle.X + x, Math.max(1.5, V.isle.C.ground(x, z)), V.isle.Z + z);
     // (the later a drop leaves the hole, the slower it leaves)
-    const tau = age.sub(s.x.mul(0.7)), up = much.mul(17).add(13).mul(float(1).sub(s.x.mul(0.45))).mul(s.y.mul(0.3).add(0.75)), y = up.mul(tau).sub(tau.mul(tau).mul(G / 2));
+    const tau = age.sub(s.x.mul(0.7)), up = much.mul(18).add(16).mul(float(1).sub(s.x.mul(0.45))).mul(s.y.mul(0.3).add(0.75)), y = up.mul(tau).sub(tau.mul(tau).mul(G / 2));
     const drift = vec3(s.z.sub(0.5).mul(tau.mul(5).add(1.5)), y.max(0), s.w.sub(0.5).mul(tau.mul(5).add(1.5))), mid = at.add(drift);
-    const size = tau.mul(3.6).add(2.2).mul(s.y.mul(0.6).add(0.7)), toCam = cameraPosition.sub(mid), fwd = toCam.div(length(toCam)), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), top = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
+    const size = tau.mul(5.5).add(3.2).mul(s.y.mul(0.6).add(0.7)), toCam = cameraPosition.sub(mid), fwd = toCam.div(length(toCam)), right = normalize(vec3(fwd.z, 0, fwd.x.negate())), top = normalize(vec3(fwd.x.mul(fwd.y).negate(), float(1).sub(fwd.y.mul(fwd.y)).max(0.05), fwd.z.mul(fwd.y).negate()));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
     m.positionNode = mid.add(right.mul(corner.x.mul(size))).add(top.mul(corner.y.mul(size)));
     const vT = varying(tau), vY = varying(y), vS = varying(s), q = uv().sub(0.5);

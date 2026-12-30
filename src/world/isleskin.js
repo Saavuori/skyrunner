@@ -244,7 +244,7 @@ export function skin(m, V, solid = false) {
                 const black = mix(vec3(0.004, 0.004, 0.006), vec3(0.032, 0.028, 0.032), crust.mul(0.45).add(folds.mul(0.55)).clamp(0, 1));
                 const line = smoothstep(0.11, 0.02, crack).mul(nearC), grows = smoothstep(young ? 0.5 : 0.4, young ? 0.62 : 0.52, n(96, "r", 0.19).mul(0.65).add(n(23, "g").mul(0.35)));
                 const green = mix(vec3(0.1, 0.24, 0.02), vec3(0.34, 0.5, 0.06), n(5.3, "g"));
-                put(black, inside, mix(float(0.42), float(0.75), folds), small);
+                put(black, inside, mix(float(0.72), float(0.92), folds), small);
                 // (where it stopped, a broken rim of rust-brown clinker)
                 put(vec3(0.085, 0.038, 0.022).mul(crust.add(0.5)), inside.mul(smoothstep(0.98, 0.6, inside)), float(0.95));
                 put(green, inside.mul(max(line, smoothstep(0.62, 0.74, n(17, "g", 0.6).mul(0.6).add(n(4.1).mul(0.4))).mul(0.8)).mul(grows)), float(0.9));
@@ -266,11 +266,13 @@ export function skin(m, V, solid = false) {
             // the delta: black sand, the old channels dark and wet, braided across it
             if (K.delta) {
                 const [dx, dz, r] = K.delta, inside = smoothstep(1.05, 0.7, length(P.sub(vec2(dx, dz))).div(r).add(rag.mul(0.5))).mul(smoothstep(7, 4, y)).mul(smoothstep(-0.6, 0.2, y));
-                const wind = P.x.add(n(130, "g", 0.2).mul(150)).add(n(47).mul(40)), braid = smoothstep(0.22, 0.04, fract(wind.div(58)).sub(0.5).abs()).add(smoothstep(0.14, 0.02, fract(wind.add(P.y.mul(0.37)).div(83)).sub(0.5).abs())).clamp(0, 1);
+                // (the channels fan out from the toe of the old tongue, `apex`, and widen as they go)
+                const from = P.sub(vec2(K.apex[0], K.apex[1])), side = from.x.div(from.y.abs().add(140)).add(n(260, "g", 0.2).sub(0.5).mul(0.7)).add(n(61).sub(0.5).mul(0.12));
+                const braid = smoothstep(0.09, 0.02, fract(side.mul(2.6)).sub(0.5).abs()).add(smoothstep(0.05, 0.01, fract(side.mul(5.3).add(n(170, "r", 0.6))).sub(0.5).abs())).clamp(0, 1).mul(smoothstep(60, 180, length(from)));
                 const sand = mix(vec3(0.028, 0.026, 0.026), vec3(0.085, 0.077, 0.07), n(19, "r", 0.5).mul(0.6).add(n(3.3, "g").mul(0.4)));
                 put(sand, inside, float(0.88));
-                put(vec3(0.035, 0.085, 0.095), inside.mul(braid).mul(0.95), float(0.05));
-                put(vec3(0.16, 0.145, 0.125), inside.mul(braid).mul(smoothstep(0.75, 0.2, braid)), float(0.6));
+                put(vec3(0.17, 0.155, 0.135), inside.mul(smoothstep(0, 0.35, braid)), float(0.7));
+                put(vec3(0.012, 0.022, 0.026), inside.mul(smoothstep(0.45, 0.85, braid)), float(0.22));
             }
             // the blowholes' shelves: flat black rock, wet, and the hole itself
             for (const [bx, bz] of K.blows || []) {

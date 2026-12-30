@@ -76,7 +76,7 @@ export const VIEW = {
             springs: [[-2150, 1250, 150, 76]],
             // (fields: young lava [x, z, how far, how young (1 glows in its cracks at dusk)]; fumaroles: [x, z, how far]; delta:
             // the black sand fan; blows: the blowholes [x, z, the sea beside it x, z] (render/blowholes.js))
-            fields: [[850, 2350, 390, 1], [2300, 1500, 410, 0]], fumaroles: [[2100, 2900, 200], [-2800, 180, 180]], delta: [520, 4220, 430],
+            fields: [[850, 2350, 390, 1], [2300, 1500, 410, 0]], fumaroles: [[2100, 2900, 200], [-2800, 180, 180]], delta: [520, 4220, 430], apex: [430, 3900],
             blows: [[3842, 336, 3885, 340], [1313, -3608, 1330, -3650]] },
         // (seam: a crack that glows at night, a path [x, z, half its width])
         seam: [[1080, -40, 4], [1290, 10], [1500, -20], [1700, 40], [1900, 20]],
