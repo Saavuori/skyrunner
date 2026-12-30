@@ -39,11 +39,12 @@ plugMeeting({ id: "birds", start(P, key) {
         }
         if (!side || P.y - g > 260) return false;
         const free = F.meets.filter(m => m.L.how === "crowns" && !(m.s >= 0)); if (!free.length) return false;
-        const m = free[Math.floor(Math.random() * free.length)];
+        // (macaws and hornbills by turns: the bright ones are the ones seen against the leaves)
+        const m = free.find(q => q.L.model !== F.lastCrown) || free[0]; F.lastCrown = m.L.model;
         // (away along the aircraft's way, edging across its path: fast enough to stay in the picture a few seconds)
         const along = 26, across = 8 * side;
         const ux = fx * along + fz * across, uz = fz * along - fx * across;
-        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 14, z: z + F.V.isle.Z, ux, uz, top: Math.max(g + 30, P.y - 8) };
+        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 26, z: z + F.V.isle.Z, ux, uz, top: Math.max(g + 34, P.y - 4) };
         fired.push({ t: performance.now(), key, model: m.L.model, n: m.L.n, x: m.from.x, y: m.from.y, z: m.from.z, far: Math.hypot(x - P.x, z - P.z) }); if (fired.length > 40) fired.shift();
         return true;
     }
@@ -216,7 +217,7 @@ function meetFrame(F, m, i, dt) {
         if (!(m.s >= 0)) { F.shown[i] = 0; return false; }
         m.s += dt; if (m.s > 16) { m.s = -1; F.shown[i] = 0; return false; }
         const O = m.from;
-        F.mid[i].set(O.x + O.ux * m.s, Math.min(O.top, O.y + 16 * m.s), O.z + O.uz * m.s, Math.atan2(O.ux, O.uz));
+        F.mid[i].set(O.x + O.ux * m.s, Math.min(O.top, O.y + 28 * m.s), O.z + O.uz * m.s, Math.atan2(O.ux, O.uz));
         F.shown[i] = ramp(m.s / 0.8) * ramp((16 - m.s) / 1.5);
         return true;
     }
