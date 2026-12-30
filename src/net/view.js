@@ -1,7 +1,7 @@
 // ---------- flying together: the others on screen ----------
 // The nearest few are the game's own aircraft models (as many as the graphics tier allows), made as their models arrive
 // and merged to a handful of draws; all the rest are one simple shape in one draw, and a light in another for those far
-// off. Names with distances over the near ones. Nothing here is solid: players pass through each other.
+// off. Names with distances over the near ones (never on one another: net/labels.js). Nothing here is solid: players pass through each other.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { FAR, MODELS } from "../data/net.js";
@@ -15,12 +15,14 @@ import { dropAt } from "../render/curve.js";
 import { cloneRig, dressRig, poseRig, rigCopy } from "../plane/rig.js";
 import { lodFor, modelId, rigFor } from "../plane/aircraft.js";
 import { floatGear } from "../plane/upgrades.js";
+import { plane } from "../plane/model.js";
 import { AC, fits } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { frame, frameNo, toHome } from "../world/origin.js";
 import { DOTS } from "./peers.js";
 import { F } from "./protocol.js";
 import { nameText } from "./client.js";
+import { placeNames } from "./labels.js";
 
 const CAP = 128;
 // (m) one this near our own aircraft is drawn smaller, to nothing at the first figure: players pass through each
@@ -66,7 +68,7 @@ export function viewStop() {
     DOTS.length = 0; here.length = 0;
     if (!shapes) return;
     shapes.visible = lights.visible = false; shapes.count = lights.count = 0;
-    tags.hidden = true; tags.textContent = ""; labels.length = 0;
+    tags.hidden = true; noNames();
 }
 
 // ---- the models: a few, lent to whoever is near ----
@@ -178,7 +180,6 @@ function pose(m, p) {
 }
 
 // ---- names ----
-const labels = [];
 // whether the ground stands between the eye and a player (their name is then not written over the hill that hides
 // them): the line looked along against the ground's height, a step every 40 m or so
 function hidden(p) {
@@ -186,17 +187,77 @@ function hidden(p) {
     for (let i = 1; i < n; i++) { const t = i / n; if (groundAt(e.x + dx * t, e.z + dz * t) > e.y + dy * t) return true; }
     return false;
 }
-let turn = 0;   // (one name a frame is looked at, in turn)
-const named = [];
-function label(i, p, x, y) {
-    let l = labels[i];
-    if (!l) { l = labels[i] = { el: document.createElement("div"), text: "" }; tags.appendChild(l.el); }
-    const text = `${nameText(p.name)} · ${p.dist < 1000 ? Math.round(p.dist / 10) * 10 + " m" : (p.dist / 1000).toFixed(1) + " km"}`;
-    if (text !== l.text) l.el.textContent = l.text = text;
-    l.el.hidden = false;
-    l.el.style.opacity = p.behind ? 0 : 1;
-    l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+// Each name has an element of its own for as long as it is wanted, so that it fades and does not jump. How wide it is
+// is measured on a canvas of our own: the page's layout is never asked.
+let turn = 0;   // (one name a frame is looked at, in turn, for the ground)
+const names = new Map();   // peer id -> { el, text, width, far, x, y, w, h, state, seen, peer }
+const wanted = [], ruler = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+// the names' size goes by the window's height; far ones are smaller and a little paler
+const SIZE = { share: 0.0135, least: 12, most: 20, far: 0.8, pale: 0.8 };
+function nameOf(p, tt, big) {
+    let l = names.get(p.id);
+    if (!l) {
+        l = { el: document.createElement("div"), text: "", width: 0, size: 0, far: false, state: { line: -1 }, seen: tt, out: tt };
+        l.el.style.opacity = 0; tags.appendChild(l.el); names.set(p.id, l);
+    }
+    const far = p.dist > 1000, text = `${nameText(p.name)} · ${p.dist < 1000 ? Math.round(p.dist / 10) * 10 + " m" : (p.dist / 1000).toFixed(1) + " km"}`;
+    const size = Math.round(far ? big * SIZE.far : big);
+    if (text !== l.text || size !== l.size) {
+        if (size !== l.size) l.el.style.fontSize = size + "px";
+        l.el.textContent = l.text = text; l.size = size;
+        ruler.font = `600 ${size}px Barlow, sans-serif`;
+        l.width = ruler.measureText(text).width;
+    }
+    l.far = far; l.w = l.width + 8; l.h = size + 4; l.peer = p; l.seen = tt;
+    return l;
 }
+const _size = new THREE.Vector2(), own = [{ left: 0, right: 0, top: 0, bottom: 0 }], none = [];
+// the screen's box round our own aircraft, seen from outside (none from the cockpit)
+function ownBox(w, h) {
+    if (!plane.visible || camera.position.distanceTo(plane.position) < 7) return none;
+    const b = own[0];
+    b.left = b.top = 1e9; b.right = b.bottom = -1e9;
+    // (the wing's tips, the nose, the tail's top and bottom, the wheels)
+    for (const [x, y, z] of [[-5.4, 0.8, -0.6], [5.4, 0.8, -0.6], [0, 0, -4], [0, 1.8, 4.6], [-1.6, 0.3, 4.6], [1.6, 0.3, 4.6], [-1.3, -1.6, 0], [1.3, -1.6, 0]]) {
+        _v.set(x, y, z).applyQuaternion(plane.quaternion).add(plane.position).project(camera);
+        if (_v.z > 1) return none;
+        const sx = (_v.x + 1) / 2 * w, sy = (1 - _v.y) / 2 * h;
+        b.left = Math.min(b.left, sx); b.right = Math.max(b.right, sx); b.top = Math.min(b.top, sy); b.bottom = Math.max(b.bottom, sy);
+    }
+    return own;
+}
+// names over the near ones in view: placed so that none lies on another (net/labels.js)
+function nameFrame(here, tt) {
+    renderer.getSize(_size);
+    const w = _size.x, h = _size.y, big = Math.max(SIZE.least, Math.min(SIZE.most, h * SIZE.share));
+    wanted.length = 0;
+    for (const p of here) {
+        if (wanted.length >= FAR.tags * 3) break;
+        if (p.dist > FAR.tag || p.clear < 1) continue;
+        _v.set(p.pos[0], p.pos[1] + 2.6 - dropAt(p.view), p.pos[2]).project(camera);
+        if (_v.z > 1 || Math.abs(_v.x) > 0.98 || Math.abs(_v.y) > 0.98) continue;
+        // (a name just come into view is looked at at once, not written over a hill until its turn)
+        if (p.behind === undefined) p.behind = hidden(p);
+        const l = nameOf(p, tt, big);
+        l.x = (_v.x + 1) / 2 * w; l.y = (1 - _v.y) / 2 * h;
+        if (p.behind) { if (l.state.line !== -1) { l.state.line = -1; l.state.since = tt; } continue; }
+        wanted.push(l);
+    }
+    if (here.length) { const p = here[turn++ % Math.min(here.length, FAR.tags * 3)]; if (p && p.dist <= FAR.tag) p.behind = hidden(p); }
+    placeNames(wanted, w < 900 ? Math.min(4, FAR.tags) : FAR.tags, tt, ownBox(w, h));
+    for (const [id, l] of names) {
+        // (out of view or gone: faded, and after a moment taken away)
+        const on = l.seen === tt && l.state.line >= 0 && !l.peer.behind;
+        if (l.seen !== tt && tt - l.seen > 0.4) { l.el.remove(); names.delete(id); continue; }
+        l.el.style.opacity = on ? (l.far ? SIZE.pale : 1) : 0;
+        if (l.seen === tt) {
+            // (left out: it keeps to the line it was on while it fades)
+            if (l.state.line >= 0) l.line = l.state.line;
+            l.el.style.transform = `translate(${l.x.toFixed(1)}px, ${(l.y - (l.line || 0) * l.h).toFixed(1)}px) translate(-50%, -100%)`;
+        }
+    }
+}
+function noNames() { for (const l of names.values()) l.el.remove(); names.clear(); }
 
 const here = [];
 // fewer real models while frames run long (never fewer than two, so that a wingman stays an aircraft), back up to the
@@ -289,23 +350,7 @@ export function viewFrame(peers, T, me, tt, show) {
     shapes.count = ns; lights.count = nl;
     for (const m of [shapes, lights]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor && m === shapes) m.instanceColor.needsUpdate = true; }
 
-    // names, over the near ones in view
-    let n = 0;
-    named.length = 0;
-    if (show) {
-        const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
-        for (const p of here) {
-            if (n >= FAR.tags || p.dist > FAR.tag || p.clear < 1) continue;
-            _v.set(p.pos[0], p.pos[1] + 2.6 - dropAt(p.view), p.pos[2]).project(camera);
-            if (_v.z > 1 || Math.abs(_v.x) > 0.98 || Math.abs(_v.y) > 0.98) continue;
-            named.push(p);
-            // (a name just come into view is looked at at once, not written over a hill until its turn)
-            if (p.behind === undefined) p.behind = hidden(p);
-            label(n++, p, (_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h);
-        }
-        if (named.length) { const p = named[turn++ % named.length]; p.behind = hidden(p); }
-    }
-    for (let i = n; i < labels.length; i++) labels[i].el.hidden = true;
+    if (show) nameFrame(here, tt); else noNames();
 }
 // for tests and ?stats
 export const viewInfo = () => ({ here: here.length, models: models.filter(m => m.peer).length, shapes: shapes ? shapes.count : 0, lights: lights ? lights.count : 0, full: models.filter(m => m.peer && m.full).length, made: VIEW_LIMIT.made, pool: models.length });

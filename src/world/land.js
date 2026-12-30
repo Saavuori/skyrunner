@@ -78,9 +78,10 @@ export function makeLand(D, ground, burnt) {
         const stone = D.fire || D.ice ? burnt(x, z, h) : smooth(-0.22, 0.22, 0.6 * gnoise((h + 0.42 * x - 0.27 * z) / 340 + 1.4 * gnoise(x / 700, z / 700, S + 15), 0.61, S + 16) + 1.1 * gnoise(x / 1500, z / 1500, S + 17));
         o[k] = 255 * rock + 0.5; o[k + 1] = 128 + 127 * (scree - earth); o[k + 2] = 255 * dry + 0.5; o[k + 3] = 255 * stone + 0.5;
     }
+    let whole = null;
     function block(b) {
         let o = nodes[b];
-        if (!o) { o = new Uint8Array(BLOCK * BLOCK * 4); const i0 = b % BN * BLOCK, j0 = (b / BN | 0) * BLOCK; for (let q = 0; q < BLOCK; q++) for (let p = 0; p < BLOCK; p++) work(i0 + p, j0 + q, o, (q * BLOCK + p) * 4); nodes[b] = o; }
+        if (!o) { o = new Uint8Array(BLOCK * BLOCK * 4); const i0 = b % BN * BLOCK, j0 = (b / BN | 0) * BLOCK; if (whole) for (let q = 0; q < BLOCK; q++) { const k = ((j0 + q) * LN + i0) * 4; o.set(whole.subarray(k, k + BLOCK * 4), q * BLOCK * 4); } else for (let q = 0; q < BLOCK; q++) for (let p = 0; p < BLOCK; p++) work(i0 + p, j0 + q, o, (q * BLOCK + p) * 4); nodes[b] = o; }
         return o;
     }
     // the lattice's own numbers for rows j0..j1, as the shader's picture has them (bytes, 4 a node)
@@ -98,10 +99,9 @@ export function makeLand(D, ground, burnt) {
         out.rock = v(0) / 255; out.dry = v(2) / 255; out.stone = v(3) / 255; out.scree = loose > 0 ? loose / 127 : 0; out.earth = loose < 0 ? -loose / 127 : 0;
         return out;
     }
-    // the whole lattice worked out elsewhere (rows(0, LN), from a worker): nothing is worked out here then
-    function take(all) {
-        for (let b = 0; b < BN * BN; b++) { const o = new Uint8Array(BLOCK * BLOCK * 4); for (let q = 0; q < BLOCK; q++) { const k = (((b / BN | 0) * BLOCK + q) * LN + b % BN * BLOCK) * 4; o.set(all.subarray(k, k + BLOCK * 4), q * BLOCK * 4); } nodes[b] = o; }
-    }
+    // the whole lattice worked out elsewhere (rows(0, LN), from a worker): nothing is worked out here then, and a block is
+    // cut out of it when first asked for (cutting all of them at once was 15 ms of one frame)
+    function take(all) { whole = all; nodes.fill(undefined); }
     return { at, rows, take, step: s, height, open: L.open };
 }
 // one word for it, for whoever stands there; wood: how thick the forest is there (world/epic.js woodsAt)

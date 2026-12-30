@@ -14,8 +14,8 @@ const COST = [/^(lake|river|fall)/, /solid/, /ground cover|^creature/, /mist|spr
 const rank = o => { const i = COST.findIndex(r => r.test(o.name)); return i < 0 ? COST.length : i; };
 
 export const warmPending = () => queue.length;
+// (what is still waiting stays: it is known already and would not be taken up again)
 export function warmStart() {
-    queue = [];
     for (const give of warmList) for (const o of give()) if (o.isMesh && o.material && !Array.isArray(o.material) && o.geometry && !known.has(o.material)) { known.add(o.material); queue.push(o); }
     queue.sort((a, b) => rank(a) - rank(b));
 }
@@ -36,7 +36,13 @@ function make(o, { renderer, camera, scene, post }) {
     WARM.made++;
 }
 // makes ready for about `ms` of this frame, at least one (view: { renderer, camera, scene, post })
-export function warmStep(ms, view) {
+// (want: only those it picks, the rest left waiting)
+export function warmStep(ms, view, want) {
     const t0 = performance.now();
-    while (queue.length) { make(queue.shift(), view); if (performance.now() - t0 >= ms) break; }
+    while (queue.length) {
+        const i = want ? queue.findIndex(want) : 0;
+        if (i < 0) break;
+        make(queue.splice(i, 1)[0], view);
+        if (performance.now() - t0 >= ms) break;
+    }
 }
