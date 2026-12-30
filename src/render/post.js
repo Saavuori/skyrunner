@@ -84,6 +84,7 @@ const glare = (col, sceneTex, cloudTex) => {
 // shafts of light: with the sun low, what of the sky shows round it (not behind a cloud or a ridge) is drawn out away
 // from it, at a quarter of the frame's size. uRays: how strong, by the sun's height (none when it is high or down)
 const uRays = uniform(0), RAYS = 28;
+let rays = null;
 const godRays = (depth, cloudTex) => {
     const mask = Fn(() => {
         const p = uv(), step_ = uSun.sub(p).mul(0.85 / RAYS), jit = interleavedGradientNoise(screenCoordinate.xy);
@@ -179,7 +180,7 @@ function build(scn, f) {
     if (scn === scene) { const e = eye(color); nodes.push(e); x = x.mul(e.getTextureNode().sample(vec2(0.5)).r); }
     if (f.lens) x = glare(x, color, ct);
     // (the shafts: High and Ultra)
-    if (f.lens && f.gi) { const g = godRays(depth, ct); nodes.push(g); x = x.add(uSunCol.mul(g.sample(uv()).r).mul(uRays).mul(exp(length(uv().sub(uSun).mul(vec2(uAspect, 1))).mul(-1.6)))); }
+    if (f.lens && f.gi) { const g = rays = godRays(depth, ct); nodes.push(g); x = x.add(uSunCol.mul(g.sample(uv()).r).mul(uRays).mul(exp(length(uv().sub(uSun).mul(vec2(uAspect, 1))).mul(-1.6)))); }
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
     // (the vignette is worked out in light: on display colours it is the same darkening to the power 1/2.2)
@@ -216,7 +217,8 @@ export function drawFrame(scn, cam = camera) {
         // the sun on screen (the hangar has none)
         _v.copy(SUN).multiplyScalar(10000).add(cam.position).project(cam);
         const ahead = _v.z < 1 && !hangar && SUN.y > -0.02;
-        uRays.value = ahead ? smoothstep01(0.32, 0.1, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.1, 1.9, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) * 2.2 : 0; uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
+        uRays.value = ahead ? smoothstep01(0.32, 0.1, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.1, 1.9, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) * 2.2 : 0; uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); if (rays) rays.autoUpdate = uRays.value > 0;   // (no pass of its own by day)
+        uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
         uTurn.value = (POST.frames % 32) * 0.618034;
         POST[which].pp.render();
         POST.frames++;

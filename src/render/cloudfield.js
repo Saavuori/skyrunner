@@ -64,7 +64,17 @@ function smallClouds(list, cx, cz, half) {
     if (SMALL.size > 4000) SMALL.clear();
     // (clear of the hills, as the others are)
     // (wide ones look at the ground under their whole foot, `w` m each way: its crest, not only its middle)
-    const rise = (c, w = 0) => { if (CF.ground) { let g = CF.ground(c.x, c.z); if (w) g = Math.max(g, CF.ground(c.x + w, c.z), CF.ground(c.x - w, c.z), CF.ground(c.x, c.z + w), CF.ground(c.x, c.z - w)); if (g > 60) c.y = Math.max(c.y, g + 450); } };
+    // (asked of the ground again only when the cloud has drifted 150 m on: the hundreds of them, five places each, took
+    // milliseconds of the frame the map was begun in)
+    const rise = (c, w = 0) => {
+        if (!CF.ground) return;
+        if (!(Math.abs(c.x - c.gx) < 150 && Math.abs(c.z - c.gz) < 150)) {
+            let g = CF.ground(c.x, c.z);
+            if (w) g = Math.max(g, CF.ground(c.x + w, c.z), CF.ground(c.x - w, c.z), CF.ground(c.x, c.z + w), CF.ground(c.x, c.z - w));
+            c.g = g; c.gx = c.x; c.gz = c.z;
+        }
+        if (c.g > 60) c.y = Math.max(c.y, c.g + 450);
+    };
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const key = i * 100003 + j;
         let cell = SMALL.get(key);
@@ -85,6 +95,7 @@ function smallClouds(list, cx, cz, half) {
             SMALL.set(key, cell);
         }
         for (const q of cell) {
+            if (q.want > CF.fill * 1.5) continue;
             const x = i * CELL + q.at[0] + ax, z = j * CELL + q.at[1] + az;
             // (land or sea is settled when the cloud is first met: asked again as it drifts over a shore, it changed its
             // kind, or came and went, in view)
