@@ -34,7 +34,7 @@ function make() {
     const x = row.sub(0.5).abs().mul(2), lace = texture(noiseTex, vec2(born.mul(0.09), row.mul(0.45).add(born.mul(0.013)))).r.mul(0.55).add(texture(noiseTex, vec2(born.mul(0.31), row.mul(1.3))).g.mul(0.45));
     const gate = age.sqrt().mul(0.4).add(0.36).add(x.mul(x).mul(0.2));
     fm.colorNode = white().mul(1.2);
-    fm.opacityNode = much.mul(smoothstep(gate.sub(0.06), gate.add(0.26), lace)).mul(smoothstep(1, 0.1, x)).mul(age.oneMinus().pow(1.6)).mul(mix(float(1), float(0.5), skyUniforms.uNight)).clamp(0, 0.75);
+    fm.opacityNode = much.mul(smoothstep(gate.sub(0.06), gate.add(0.26), lace)).mul(smoothstep(1, 0.1, x)).mul(age.oneMinus().pow(1.6)).mul(mix(float(1), float(0.5), skyUniforms.uNight)).clamp(0, 0.6);
     const wake = strip(FOAM, 3, 6);
     return { wake, fm: mesh(wake, fm, 2, "ski wake"), at: new THREE.Vector3(), warm: 3 };
 }
@@ -65,7 +65,7 @@ export function slalomFrame(dt, W, level) {
             for (let c = 0; c < FOAM; c++) {
                 const p = F[Math.min(c, F.length - 1)], V = p ? Math.hypot(p.vx, p.vz) || 1 : 1, px = p ? -p.vz / V : 0, pz = p ? p.vx / V : 0;
                 const tau = p ? clock - p.t : 0, age = Math.min(1, tau / P2.life);
-                const wide = kind ? P2.ripple : P2.wide + P2.grow * Math.min(tau, 4) + 0.35 * (p ? p.h * 8 : 0);
+                const wide = kind ? P2.ripple : P2.wide + P2.grow * Math.min(tau, 2.6) + 0.35 * (p ? p.h * 8 : 0);
                 // (the ripples run out to either side; only the outer of each wheel's two is seen, a shallow V)
                 const mid = kind === 0 ? 0 : side * (kind === 1 ? 1 : 1.9) * (0.3 + P2.spread * tau);
                 for (let r = 0; r < 3; r++, o++) {

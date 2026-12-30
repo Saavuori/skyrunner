@@ -23,6 +23,8 @@ Much of the "next level" list is already in the game:
 
 ## Water you can see (30 December 2026)
 
+Version 117.
+
 - **A plume from each main wheel:** torn clumps of water on their own arcs, a wide V from behind, higher and denser the deeper the tyre; warm in a low sun. With it fine drops, a little mist, a wake of lace on the water with a faint ripple V, drops on the windscreen from the seat, a roar under the hiss, a small shake, and "She is settling" while there is still time.
 - **To port to the headset game:** nothing of the flight model; the look is its own.
 ## Stillwater's reef comes alive (December 2026)

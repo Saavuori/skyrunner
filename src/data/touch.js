@@ -49,10 +49,10 @@ export const SPRAY = {
     // the plume: the body of what a wheel throws, a wide V seen from behind: clumps a second (torn, soft), how steep
     // (degrees, least and most), the speed water leaves at (m/s: at the surface, more for each m of the tyre's depth, at
     // most), how wide of the way (×), half width at first and how much it gains (m), and how much one hides
-    plume: { rate: 1500, angle: [40, 72], speed: [0.5, 190, 18], wide: 1, size: [0.13, 0.5], thick: 0.5, life: [0.45, 0.68] },
+    plume: { rate: 1500, angle: [40, 72], speed: [0.5, 190, 18], wide: 1, size: [0.13, 0.5], thick: 0.44, life: [0.45, 0.68] },
     // the wake on the water (render/slalom.js): how often a point is left (m), how long it lasts (s), the band's width and
     // widening (m, m/s), the ripples' width and how fast they run out (m, m/s)
-    wake: { step: 1.2, life: 6, wide: 0.45, grow: 0.75, ripple: 0.3, spread: 1.6 },
+    wake: { step: 1.2, life: 6, wide: 0.45, grow: 0.55, ripple: 0.3, spread: 1.6 },
     // the mist that hangs behind: a second, half widths (m), life (s), how much the air bears it up (m/s²)
     mist: { rate: 16, size: [0.4, 1.7], life: [0.6, 1], thick: 0.045, bear: 9.3 },
     // drops on the windscreen, from the seat: a second at full spray, the most at once
