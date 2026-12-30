@@ -15,7 +15,6 @@ export const RIVALS = {
     skim: [
         ["Pip", 433, "459 m on the water"], ["Tansy", 618, "480 m on the water"], ["Bram", 850, "621 m on the water"], ["Ottilie", 988, "694 m on the water"],
     ],
-    ],
     low: [["Pip", 446, ""], ["Tansy", 1072, ""], ["Bram", 3553, ""], ["Ottilie", 6673, ""]],
     takeoff: [["Pip", 277, ""], ["Tansy", 168, ""], ["Bram", 133, ""], ["Ottilie", 98, ""]],
     landing: [["Pip", 172, ""], ["Tansy", 103, ""], ["Bram", 71, ""], ["Ottilie", 54, ""]],
