@@ -3,7 +3,7 @@
 import sys, os, json, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_paths import ROOT
-ORDER = ['sauropod', 'sauropod_young', 'horned', 'armoured', 'duckbill', 'hunter', 'runner', 'skysail', 'marine', 'dolphin', 'humpback', 'bluewhale', 'dragon', 'iguana', 'iguana_shore', 'stag', 'buffalo', 'penguin', 'penguinchick', 'orca', 'orcacow', 'boar', 'boar_young', 'horse', 'camel', 'goat']; PERCHES = ['searock', 'driftlog']; ATLASES = ['giants', 'grazers', 'hunters', 'skysea', 'dolphins', 'whales', 'dragon', 'iguanas', 'meadow', 'penguins', 'orcas', 'boars', 'horses', 'camels', 'goats', 'searock', 'driftlog']
+ORDER = ['sauropod', 'sauropod_young', 'horned', 'armoured', 'duckbill', 'hunter', 'runner', 'skysail', 'marine', 'dolphin', 'humpback', 'bluewhale', 'dragon', 'iguana', 'iguana_shore', 'stag', 'buffalo', 'penguin', 'penguinchick', 'orca', 'orcacow', 'boar', 'boar_young', 'horse', 'camel', 'goat', 'seal', 'walrus']; PERCHES = ['searock', 'driftlog']; ATLASES = ['giants', 'grazers', 'hunters', 'skysea', 'dolphins', 'whales', 'dragon', 'iguanas', 'meadow', 'penguins', 'orcas', 'boars', 'horses', 'camels', 'goats', 'seals', 'searock', 'driftlog']
 Q = os.path.join(ROOT, 'art', 'export', 'quest', 'creatures'); W = os.path.join(ROOT, 'assets', 'creatures')
 
 if __name__ == '__main__':

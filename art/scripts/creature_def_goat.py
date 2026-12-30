@@ -71,6 +71,9 @@ def paint(X):
     col = mix(col, hexc('a89a80')[None], smooth(.75, .98, d) * ~limb * .5)
     col = mix(col, hexc('4a4038')[None], limb * (1 - smooth(.12, .2, z)))
     col = mix(col, hexc('8a7a64')[None], head * smooth(.96, 1.02, f) * .7)
+    # (a dark line down the back and a dark patch at the rump: it stands on pale stone)
+    col = mix(col, hexc('4a382a')[None], smooth(.72, .92, d) * ~limb)
+    col = mix(col, hexc('5a4532')[None], smooth(.30, .38, -f) * smooth(.62, .74, z) * ~limb * .95)
     col = col * (.86 + .26 * hair)[:, None] * (.92 + .16 * clump)[:, None]
     col = mix(col, hexc('171210')[None], X.near(*EYE['c'], .03) * .85)
     h = .004 * hair + .006 * clump; rough = np.full(n, .9)

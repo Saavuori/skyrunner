@@ -85,6 +85,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         const a = { k, id, herd, R, i: W.agents.length, coat: undefined, x, z, y: C.ground(x, z), hd: R() * TAU, pitch: 0, roll: 0, size: S ? lerp(S, R()) : (1 + (R() - 0.5) * 0.16) * (herd.q.size ?? k.ways.scale ?? 1), tone: 0.9 + R() * 0.2, clip: null, frame: 0, rate: 1, last: null, fade: 1, fadeS: 0.4, wait: R() * 6, goal: null, v: 0, plan: null, slot: { x: 0, z: 0 }, lag: R(), up: true, gaze: 0, dread: 0 };
         if (S && !herd.all.length && herd.q.n > 1) a.size = k.ways.elder;
         if (k.ways.pale) a.coat = herd.q.pale ? 0.99 : 0;
+        // (a white one: the herd list's `white`)
+        if (k.ways.greys && herd.q.white) a.coat = 0.999;
         a.clip = k.clip.idle || k.clip.glide; a.frame = R() * a.clip.frames;
         // the plane it stands on: a height and two slopes, looked up now and then as it walks
         a.foot = { x, z, h: a.y, gx: 0, gz: 0, t: 0 };

@@ -104,7 +104,7 @@ export default {
         south: { at: [-300, 2800], r: 240, do: "graze" }, south2: { at: [250, 2500], r: 220, do: "graze" },
     },
     herds: [
-        { species: "horse", n: 34, haunts: ["east", "east2"] }, { species: "horse", n: 22, haunts: ["east2"] }, { species: "horse", n: 36, haunts: ["south", "south2"] }, { species: "horse", n: 18, haunts: ["south2"] },
+        { species: "horse", n: 34, haunts: ["east", "east2"] }, { species: "horse", n: 1, haunts: ["east"], white: true }, { species: "horse", n: 22, haunts: ["east2"] }, { species: "horse", n: 36, haunts: ["south", "south2"] }, { species: "horse", n: 18, haunts: ["south2"] },
     ],
     props: [],
     // wild horses on the mirror: by the eastern rim and the southern shore (herds; 300 m and more of flat round each)

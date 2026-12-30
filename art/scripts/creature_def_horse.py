@@ -62,7 +62,7 @@ def chart_rules(c, p, n): return M.chart_rules(c, p, n, {'hind': ([0, .5, .9, 1.
 LEGS = {'hind': (['thigh', 'shin', 'foot', 'toes'], 1), 'fore': (['arm', 'fore', 'hand', 'fingers'], -1)}
 
 
-def clips(rig, Clip): return M.clips(rig, Clip, walk=(1.5, 1.05), run=(11.0, .48))
+def clips(rig, Clip): return M.clips(rig, Clip, walk=(1.5, 1.05), run=(11.0, .48), tail=46)
 
 
 def paint(X):

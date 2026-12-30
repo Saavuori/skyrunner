@@ -37,6 +37,8 @@ export default {
     ],
     complete: { coins: 500, text: "All seven. On the ledge there is a new comb, and this one has all its teeth. Scratched along its back is a row of islands, and over the last of them the tooth of a much larger comb, standing by itself in the sea." },
     relics: [{ what: "stair", path: STAIR, wide: 2.6 }],
+    haunts: { east: { at: [1690, 990], r: 90, do: "graze" }, east2: { at: [1700, 760], r: 80, do: "graze" }, west: { at: [1340, 800], r: 90, do: "graze" } },
+    herds: [{ species: "goat", n: 14, haunts: ["east", "east2"] }, { species: "goat", n: 12, haunts: ["west"] }],
     props: [],
     // eagles that ride the wind over the blades, large enough to be seen from the lanes
     life: [

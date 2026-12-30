@@ -142,10 +142,12 @@ function creatureMaterial(V, K, lod, deep = false) {
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)
-    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, greys = SPECIES[K.c.id] && SPECIES[K.c.id].greys, grey = greys ? fract(iC.z).greaterThan(0.77).select(float(1), float(0)) : float(0), tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)), vec3(1), grey).mul(floor(iC.z).div(100)) : vec3(iC.z);
     let skin = texture(color, t).rgb;
     // (a pale one: its own colour, light and dark as the picture has them)
     if (pale) skin = mix(skin, vec3(...pale).mul(dot(skin, vec3(0.3, 0.6, 0.1)).mul(2).add(0.7)), varying(fract(iC.z).greaterThan(0.5).select(float(1), float(0))));
+    // (the greys of a herd, and its one white stallion: the picture's light and dark in their colour)
+    if (greys) { const lum = dot(skin, vec3(0.3, 0.6, 0.1)), white = varying(fract(iC.z).greaterThan(0.995).select(float(1), float(0))); skin = mix(skin, vec3(...greys).mul(lum.mul(2.2).add(0.55)), varying(grey)); skin = mix(skin, vec3(0.82, 0.8, 0.76).mul(lum.add(0.85)), white); }
     m.colorNode = vec4(skin.mul(varying(V.U ? tone.mul(lightAt(V.U, iA.xz.add(V.U.at))) : tone)), 1);
     if (orm) { const o = texture(orm, t); m.roughnessNode = o.g; m.aoNode = o.r; } else m.roughnessNode = float(0.8);
     if (V.U) m.hazeNode = tallHaze;
@@ -153,7 +155,7 @@ function creatureMaterial(V, K, lod, deep = false) {
     return m;
 }
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
-const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + (a.coat ?? a.lag * 0.99) : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
 const STRIDE = 12;
 // the first n numbers of a buffer to the graphics card, once (no DynamicDrawUsage: three.js would send all of it in every frame)
 const send = (buf, n) => { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; };
