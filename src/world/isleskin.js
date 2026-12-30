@@ -178,6 +178,8 @@ export function skin(m, V, solid = false) {
             m.aoNode = null; m.normalNode = bump(n(1.3).sub(0.5).mul(0.5), n(0.9, "g").sub(0.5).mul(0.5));
             const wood = mix(C("#8d7a66"), C("#5f5043"), n(3.1).mul(0.7).add(n(0.9, "g").mul(0.4))), stone = mix(C("#d8b48c"), C("#a9785a"), n(3.1).mul(0.6).add(texture(noiseTex, vec2(P.x.add(P.y).div(9), y.div(2.1))).g.mul(0.6)).sub(0.1));
             m.colorNode = vec4(mix(stone, wood, smoothstep(190, 150, length(P.sub(vec2(K.ship[0], K.ship[1]))))).mul(shade.max(0.45)), 1);
+            // (the sand all round throws light up into what stands on it: without it the ship was a black cut-out against the dunes)
+            m.emissiveNode = m.colorNode.rgb.mul(vec3(0.34, 0.26, 0.17)).mul(U.night.oneMinus());
         }
     }
 
