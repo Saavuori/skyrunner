@@ -102,7 +102,7 @@ function dugongShape() {
         const g = new THREE.SphereGeometry(1, 9, 6); g.deleteAttribute("uv"); g.scale(rx, ry, rz); g.translate(x, y, z);
         const n = g.attributes.position.count, col = new Float32Array(n * 3), f = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) { col.set(c, i * 3); f[i * 3] = flap; }
-        g.setAttribute("aCol", new THREE.BufferAttribute(col, 3)); g.setAttribute("aFlex", new THREE.BufferAttribute(f, 3)); parts.push(g.toNonIndexed());
+        g.setAttribute("aCol", new THREE.BufferAttribute(col, 3)); g.setAttribute("aFlex", new THREE.BufferAttribute(f, 3)); parts.push(g.index ? g.toNonIndexed() : g);
     };
     const skin = [0.19, 0.15, 0.11], dark = [0.13, 0.1, 0.08];
     add(0.34, 0.27, 0.8, 0, 0, 0, skin); add(0.2, 0.18, 0.28, 0, -0.04, 0.82, skin); add(0.15, 0.09, 0.12, 0, -0.11, 1.05, dark); add(0.12, 0.08, 0.35, 0, 0, -0.82, skin);
@@ -129,7 +129,7 @@ function anemoneShape() {
     for (let i = 0; i < 14; i++) {
         const g = new THREE.ConeGeometry(0.07, 0.62, 4, 1, true); g.translate(0, 0.31, 0);
         const ring = i < 9 ? i / 9 * 6.283 : (i - 9) / 5 * 6.283 + 0.6, lean = i < 9 ? 0.75 : 0.3;
-        g.rotateX(lean); g.rotateY(ring); g.translate(Math.sin(ring) * lean * 0.25, 0, Math.cos(ring) * lean * 0.25); parts.push(g.toNonIndexed());
+        g.rotateX(lean); g.rotateY(ring); g.translate(Math.sin(ring) * lean * 0.25, 0, Math.cos(ring) * lean * 0.25); parts.push(g.index ? g.toNonIndexed() : g);
     }
     return joined(parts);
 }
@@ -146,7 +146,7 @@ function clamShape() {
     for (const s of [-1, 1]) {
         const g = new THREE.SphereGeometry(0.6, 16, 5, 0, 3.1416, 0, 1.25); const P = g.attributes.position;
         for (let i = 0; i < P.count; i++) { const k = 1 + 0.16 * Math.sin(Math.atan2(P.getZ(i), P.getX(i)) * 11); P.setXYZ(i, P.getX(i) * k, P.getY(i) * 0.55, P.getZ(i) * k * 0.5 * s); }
-        g.translate(0, -0.05, s * 0.1); g.rotateX(s * 0.35); parts.push(g.toNonIndexed());
+        g.translate(0, -0.05, s * 0.1); g.rotateX(s * 0.35); parts.push(g.index ? g.toNonIndexed() : g);
     }
     return joined(parts);
 }
@@ -193,12 +193,12 @@ export function lagoonView(L) {
     const sectors = [], S = LAGOON.sector;
     let done = false, mats = null;
     // a mesh of the kind in a square of the sea, shown when the eye is within `far` of it
-    function put(x, z, far, geometry, material) {
+    function put(x, z, far, geometry, material, S = LAGOON.sector) {
         const me = new THREE.Mesh(geometry, material); me.frustumCulled = true; me.receiveShadow = false;
         geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3((x + 0.5) * S, -4, (z + 0.5) * S), S * 0.75 + 150);
         group.add(me); sectors.push({ me, x: (x + 0.5) * S, z: (z + 0.5) * S, far: far + S * 0.7 });
     }
-    const bySector = (list, key) => { const out = new Map(); for (const q of list) { const k = `${Math.floor(q.x / S)},${Math.floor(q.z / S)}${key ? "," + key(q) : ""}`; (out.get(k) || out.set(k, []).get(k)).push(q); } return out; };
+    const bySector = (list, key, S = LAGOON.sector) => { const out = new Map(); for (const q of list) { const k = `${Math.floor(q.x / S)},${Math.floor(q.z / S)}${key ? "," + key(q) : ""}`; (out.get(k) || out.set(k, []).get(k)).push(q); } return out; };
     function* build() {
         mats = { fish: fishMaterial(), large: largeMaterial(), jump: jumperMaterial(), sand: sandMaterial(), sway: {} };
         const r = rng(L.seed + 1), fish = fishShape();
@@ -219,7 +219,8 @@ export function lagoonView(L) {
             put(sx, sz, LAGOON.far.shoals, instanced(fish, n, [["aHome", 4, home], ["aOwn", 4, own], ["aHow", 4, how], ["aCol", 3, col]]), mats.fish);
             yield;
         }
-        for (const [k, list] of bySector(plan.groups, q => q.kind)) {
+        // (the large ones are few: squares twice as wide, or each kind in each square would be a draw of its own)
+        for (const [k, list] of bySector(plan.groups, q => q.kind, S * 2)) {
             const [sx, sz, kind] = k.split(","), n = list.reduce((s, q) => s + q.n, 0);
             const path = new Float32Array(n * 4), own = new Float32Array(n * 4), off = new Float32Array(n * 4), sand = [];
             let i = 0;
@@ -234,10 +235,10 @@ export function lagoonView(L) {
                     if (kind === "dugong") sand.push([g.x + Math.cos(g.a + m) * g.path, g.bed + 0.25, g.z + Math.sin(g.a + m) * g.path, 4 + r() * 3]);
                 }
             }
-            put(+sx, +sz, LAGOON.far.large, instanced(shapeOf(kind), n, [["aPath", 4, path], ["aOwn", 4, own], ["aOff", 4, off]]), mats.large);
+            put(+sx, +sz, LAGOON.far.large, instanced(shapeOf(kind), n, [["aPath", 4, path], ["aOwn", 4, own], ["aOff", 4, off]]), mats.large, S * 2);
             if (sand.length) {
                 const disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-                put(+sx, +sz, LAGOON.far.shoals, instanced(disc, sand.length, [["aAt", 4, new Float32Array(sand.flat())]]), mats.sand);
+                put(+sx, +sz, LAGOON.far.shoals, instanced(disc, sand.length, [["aAt", 4, new Float32Array(sand.flat())]]), mats.sand, S * 2);
             }
             yield;
         }
@@ -259,10 +260,12 @@ export function lagoonView(L) {
         // cam: the eye in the frame the game is in
         frame(cam, on = true) {
             const craft = st.pos, t = performance.now() / 1000;
+            // (placed first, then built, a couple of milliseconds a frame: nothing waits on it, and each square is seen as
+            // soon as it is there; held back until all of them were, the lagoon stayed empty for many seconds)
             if (!done) {
-                // (placed first, then built, a square a frame: nothing waits on it)
-                if (!work) { const till = performance.now() + 2; let ready = false; while (!ready && performance.now() < till) ready = plan.more(); if (ready) work = build(); return; }
-                if (work.next().done) done = true;
+                const till = performance.now() + 2;
+                if (!work) { let ready = false; while (!ready && performance.now() < till) ready = plan.more(); if (ready) work = build(); }
+                if (work) do done = work.next().done; while (!done && performance.now() < till);
             }
             group.visible = on;
             if (!on) return;
