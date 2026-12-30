@@ -67,7 +67,8 @@ export default {
     // for the animals' developer (tests keep these free of trees): hippos in the Broad Water [560, 380] and the Lower Pool [1700, 2150];
     // elephants on the gravel by the Fall's Pool [-800, -900] and at [250, 560]; giraffes and zebras on the open table round [300, -800] and
     // [-1900, 200]
-    woods: { stand: "umbrella", clear: [[560, 380, 150], [1700, 2150, 160], [-800, -900, 170], [250, 560, 90], [300, -800, 260], [-1900, 200, 280]], elders: [[300, 80, 6.8, 1], [700, -450, 3, 0], [-200, -1500, 2.6, 2], [-1900, 1000, 3.2, 1], [1650, -300, 2.8, 0], [-2300, -500, 2.5, 1], [200, 1500, 3, 2], [-900, 560, 2.0, 0], [-1374, 860, 1.9, 1], [-1249, 644, 1.8, 2], [-1073, 752, 1.9, 0], [-1500, 906, 1.8, 1], [-1553, 815, 1.9, 2], [-1580, 948, 1.9, 0], [-1624, 828, 1.8, 1], [-1666, 992, 2.0, 2], [-1718, 849, 1.9, 0], [1065, 1874, 1.9, 1], [980, 1740, 1.8, 0], [870, 1220, 1.9, 2], [1180, 1060, 1.8, 1], [1320, 900, 1.7, 0], [-150, 400, 1.9, 1], [-460, -390, 1.8, 2]], slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
+    // (the last of the elders are young thorn trees round the giraffes' haunts, their crowns under the giraffes' heads)
+    woods: { stand: "umbrella", clear: [[560, 380, 150], [1700, 2150, 160], [-800, -900, 170], [250, 560, 90], [300, -800, 260], [-1900, 200, 280], [55, -310, 150], [-2390, -290, 150], [-2565, 95, 150]], elders: [[300, 80, 6.8, 1], [700, -450, 3, 0], [-200, -1500, 2.6, 2], [-1900, 1000, 3.2, 1], [1650, -300, 2.8, 0], [-2300, -500, 2.5, 1], [200, 1500, 3, 2], [-900, 560, 2.0, 0], [-1374, 860, 1.9, 1], [-1249, 644, 1.8, 2], [-1073, 752, 1.9, 0], [-1500, 906, 1.8, 1], [-1553, 815, 1.9, 2], [-1580, 948, 1.9, 0], [-1624, 828, 1.8, 1], [-1666, 992, 2.0, 2], [-1718, 849, 1.9, 0], [1065, 1874, 1.9, 1], [980, 1740, 1.8, 0], [870, 1220, 1.9, 2], [1180, 1060, 1.8, 1], [1320, 900, 1.7, 0], [-150, 400, 1.9, 1], [-460, -390, 1.8, 2], [67, -303, 0.3, 0], [33, -306, 0.27, 1], [70, -331, 0.33, 2], [58, -280, 0.29, 0], [27, -335, 0.31, 1], [99, -311, 0.26, 2], [31, -287, 0.34, 0], [56, -329, 0.25, 1], [85, -272, 0.3, 2], [-2385, -277, 0.3, 0], [-2409, -300, 0.27, 1], [-2365, -296, 0.33, 2], [-2406, -265, 0.29, 0], [-2396, -327, 0.31, 1], [-2355, -263, 0.26, 2], [-2423, -288, 0.34, 0], [-2377, -304, 0.25, 1], [-2391, -242, 0.3, 2], [-2553, 88, 0.3, 0], [-2572, 116, 0.27, 1], [-2576, 71, 0.33, 2], [-2537, 107, 0.29, 0], [-2601, 108, 0.31, 1], [-2544, 56, 0.26, 2], [-2557, 127, 0.34, 0], [-2581, 85, 0.25, 1], [-2518, 87, 0.3, 2]], slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
     finds: [
         { id: "lintel", name: "The Lintel", at: [1200, 1686], how: "gate", hdg: 312, w: 95, y: [18, 228], coins: 150, hint: "Follow the Long Cut up from the sea. Somewhere in it you will be in the shade of something that is not a cloud.", text: "The river took the wall and left the beam over the door. The river has gone since. The door is still open." },
         { id: "eye", name: "The Cool Eye", at: [2235, 770], how: "near", r: 190, agl: 230, coins: 110, hint: "The Long Cut has a side door on the right-hand bank, too narrow for most wings. It leads to the only water on the island.", text: "Round, green and twelve metres deep, at the bottom of a hole with the sky for a lid. Every hoofprint on Highshade leads here, or away from here." },
@@ -81,6 +82,26 @@ export default {
     ],
     complete: { coins: 600, text: "All nine. In the ring of stones, where the ninth should be, there is a flat place just the size of one flying machine. It would seem that they were expecting you." },
     props: [],
+    // the great animals: river horses in the shallow margins of the deep pools (surf: where they rush to from a low pass), the
+    // elephants' line over the river plain and the old tusker by the elder tree, giraffes on the crests, zebras on the table
+    haunts: {
+        h_broad: { at: [360, 410], r: 30, do: "wallow" }, h_broad_bank: { at: [480, 480], r: 25, do: "rest" }, d_broad: { at: [385, 398], r: 20, do: "rest" },
+        h_east: { at: [670, 400], r: 25, do: "wallow" }, d_east: { at: [730, 490], r: 20, do: "rest" },
+        h_lower: { at: [1720, 2100], r: 30, do: "wallow" }, h_lower_bank: { at: [1890, 2040], r: 25, do: "rest" }, d_lower: { at: [1670, 2110], r: 20, do: "rest" },
+        e_pool: { at: [-800, -800], r: 40, do: "graze" }, e_plain: { at: [-640, -720], r: 40, do: "graze" }, e_gorge: { at: [250, 560], r: 35, do: "graze" }, e_gorge2: { at: [170, 640], r: 35, do: "graze" },
+        e_elder: { at: [330, 110], r: 25, do: "rest" },
+        g_table: { at: [55, -310], r: 35, do: "graze" }, g_west: { at: [-2390, -290], r: 35, do: "graze" }, g_far: { at: [-2565, 95], r: 35, do: "graze" },
+        z_west: { at: [-1800, 300], r: 90, do: "graze" }, z_shade: { at: [-1100, 660], r: 90, do: "graze" }, z_sands: { at: [-2500, 2440], r: 90, do: "graze" }, z_table: { at: [280, -820], r: 80, do: "graze" },
+    }, trails: [["e_pool", "e_plain"], ["e_gorge", "e_gorge2"]],
+    herds: [
+        { species: "hippo", n: 16, haunts: ["h_broad"], surf: "d_broad" }, { species: "hippo", n: 7, haunts: ["h_broad_bank"], surf: "d_broad" },
+        { species: "hippo", n: 12, haunts: ["h_east"], surf: "d_east" }, { species: "hippo", n: 16, haunts: ["h_lower"], surf: "d_lower" }, { species: "hippo", n: 6, haunts: ["h_lower_bank"], surf: "d_lower" },
+        { species: "hippo", n: 1, haunts: ["h_broad"], stay: true, size: 1.75, yawns: true },
+        { species: "elephant", n: 22, haunts: ["e_pool", "e_plain"] }, { species: "elephant", n: 14, haunts: ["e_gorge", "e_gorge2"] },
+        { species: "elephant", n: 1, haunts: ["e_elder"], stay: true, size: 1.9 },
+        { species: "giraffe", n: 9, haunts: ["g_table"] }, { species: "giraffe", n: 8, haunts: ["g_west", "g_far"] },
+        { species: "zebra", n: 60, haunts: ["z_west"] }, { species: "zebra", n: 50, haunts: ["z_shade"] }, { species: "zebra", n: 50, haunts: ["z_sands"] }, { species: "zebra", n: 40, haunts: ["z_table"] },
+    ],
     life: [
         { model: "reed", n: 500, rim: "braid1", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 400, rim: "braid2", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 900, rim: "cut", move: "still", at: [0, 0], r: 1, size: 1.3 },
         { model: "gull_flying", n: 70, at: [-2392, -3505], r: 260, y: [30, 150], abs: true, move: "circle", ring: [25, 100], speed: 10, stir: 380, size: 1.7 },

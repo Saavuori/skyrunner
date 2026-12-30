@@ -8,7 +8,7 @@ export const COLONIES = {
     winterhark: {
         seed: 9911,
         // scale: × the art's own size (they are larger than life, to be seen from the air)
-        scale: { penguin: 2.1, penguinchick: 1.7 },
+        scale: { penguin: 2.1, penguinchick: 1.7, seal: 1.7, walrus: 1.6 },
         // strip: nobody stands within `off` m of the line from a to b (the gravel strip beside the colony)
         keep: { a: [-160, 1930], b: [-160, 1420], off: 24 },
         // the heart of each crowd: an ellipse (rx, rz) thick in the middle and ragged at the edge; n: how many of them on Ultra
@@ -18,6 +18,11 @@ export const COLONIES = {
             { id: "shore", x: -96, z: 1352, rx: 34, rz: 74, n: 430, low: 130, chicks: 70, creches: 5 },
             { id: "point", x: -216, z: 1312, rx: 40, rz: 30, n: 130, low: 40, chicks: 22, creches: 2 },
             { id: "floe", x: -42, z: 760, rx: 27, rz: 36, n: 110, low: 34, chicks: 0, creches: 0, floe: 0.9 },
+            // seals asleep on floes along the climb-out, and the walruses' beach by the south end of the strip (they stay put)
+            { id: "seals1", animal: "seal", x: -250, z: 560, rx: 18, rz: 14, n: 11, low: 5, chicks: 0, creches: 0, files: 0, floe: 0.6 },
+            { id: "seals2", animal: "seal", x: -95, z: 360, rx: 22, rz: 16, n: 14, low: 6, chicks: 0, creches: 0, files: 0, floe: 0.6 },
+            { id: "seals3", animal: "seal", x: -230, z: 110, rx: 20, rz: 15, n: 12, low: 5, chicks: 0, creches: 0, files: 0, floe: 0.6 },
+            { id: "walrus", animal: "walrus", x: -72, z: 2020, rx: 20, rz: 62, n: 44, low: 18, chicks: 0, creches: 0, files: 0, stay: true, surf: 3 },
         ],
         // files: how many of each group's adults walk to the water and back in single file; slide: and toboggan
         files: 0.2, slide: 0.05,

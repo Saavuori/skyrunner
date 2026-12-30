@@ -63,7 +63,9 @@ export function riverShape(isle, r) {
             pos.push(x, q[2] + 0.02, z); wat.push(pooled(x, z) ? -0.05 : q[5] ? 1.4 * (1 - s ** 6) : (q[2] - C.ground(x, z)) * Math.min(1, Math.max(0, (q[2] - 0.25) / 0.9)), r.lava ? Math.min(0.8, Math.max(0, fall - 0.3) * 1.6) : Math.min(r.hot ? 0.4 : 1, near + Math.max(0, fall - 0.004) * 11), r.lava ? s * 1.05 : r.hot ? 3 + Math.abs(s) : 0, speed); flow.push(s * w, q[4]);
         }
     });
-    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; idx.push(p, q, s, q, t, s); }
+    // (nothing is drawn of it where it lies wholly inside a winding pool: its banks' foam showed as a straight white line across the water)
+    const under = []; for (let v = 0; v < pos.length; v += 3) under.push(pooled(pos[v], pos[v + 2]));
+    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; if (!(under[p] && under[q] && under[s])) idx.push(p, q, s); if (!(under[q] && under[t] && under[s])) idx.push(q, t, s); }
     // drawn whichever way the winding falls
     return shape(pos, wat, flow, idx, mouth);
 }
@@ -80,7 +82,7 @@ export function fallShape(isle, f, sheets, mist = 1) {
     const ground = (s, u) => C.ground(lx + ox * s + ax * u, lz + oz * s + az * u);
     // the way down, s m out from the lip and y m high
     const way = [], hits = [], dt = 0.04;
-    let s = -Math.min(14, W * 0.6), y = ly + 0.4, vs = 8, vy = 0, t = 0, ledge = H > 150 ? [ly - H * 0.32, ly - H * 0.66] : [], last = -1e9;
+    let s = -Math.min(14, W * 0.6), y = ly + 0.4, vs = f.sheer ? 3 : 8, vy = 0, t = 0, ledge = H > 150 && !f.sheer ? [ly - H * 0.32, ly - H * 0.66] : [], last = -1e9;
     for (let k = 0; k < 2500; k++) {
         way.push({ s, y, t });
         if (y <= foot + 0.4) break;
@@ -160,6 +162,7 @@ export function fallShape(isle, f, sheets, mist = 1) {
     // so that it has no edge where it meets a wall. [x, y, z, size, strength, how wide against high]
     const cards = [], thin = W > 30 ? 0.68 : 1;
     const card = (x, y, z, size, str, wide) => {
+        if (f.sheer) return void cards.push([x, y, z, size, str, wide]);   // (in a shaft no wind carries it off: it hangs where the water is)
         for (let k = 0; k < 9; k++) {
             const R = size * wide * 0.27; let top = C.ground(x, z) - y + size * 0.16;
             for (let a = 0; a < 6; a++) top = Math.max(top, C.ground(x + Math.cos(a * 1.047) * R, z + Math.sin(a * 1.047) * R) - y + size * 0.05);
@@ -170,8 +173,12 @@ export function fallShape(isle, f, sheets, mist = 1) {
     };
     {
         const fx = lx + ox * end.s, fz = lz + oz * end.s, top = Math.min(95, H * 0.3);
-        for (let i = 0, n = Math.round((W > 30 ? 40 : 26) * mist); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (W * 0.9 + 6), up = r() ** 1.8 * top; card(fx + Math.cos(a) * d, foot + 6 + up, fz + Math.sin(a) * d, W * (1 + r() * 1.2) + 18 + up * 0.45, 0.23 * thin * (1 - up / (top * 1.2)), 1.5); }
-        for (let i = 0, n = Math.round(10 * mist); i < n; i++) { const d = W * (0.8 + 2.4 * r()) + 15, q = (r() - 0.5) * (W * 2 + 40); card(fx + ox * d + ax * q, foot + 8 + r() * 14, fz + oz * d + az * q, W * 1.5 + 40, 0.14 * thin, 2.6); }
+        for (let i = 0, n = Math.round((W > 30 ? 40 : 26) * mist); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (W * 0.9 + 6), up = r() ** 1.8 * top; const c = [fx + Math.cos(a) * d, foot + 6 + up, fz + Math.sin(a) * d, W * (1 + r() * 1.2) + 18 + up * 0.45, 0.23 * thin * (1 - up / (top * 1.2)), 1.5];
+            // (in a shaft it stays where the water strikes, and small)
+            if (f.sheer) cards.push([fx + Math.cos(a) * d * 0.5, foot + 4 + up * 0.5, fz + Math.sin(a) * d * 0.5, 12 + c[3] * 0.2, c[4] * 1.4, 1.5]); else card(...c); }
+        for (let i = 0, n = f.sheer ? 0 : Math.round(10 * mist); i < n; i++) { const d = W * (0.8 + 2.4 * r()) + 15, q = (r() - 0.5) * (W * 2 + 40); card(fx + ox * d + ax * q, foot + 8 + r() * 14, fz + oz * d + az * q, W * 1.5 + 40, 0.14 * thin, 2.6); }
+        // (down a sheer shaft it comes apart in the air: thin smoke of it hangs beside the lower half)
+        if (f.sheer) for (const k of [0.45, 0.62, 0.78, 0.9]) { const q = rows[Math.round(k * N)]; for (let i = 0, n = Math.round(3 * mist); i < n; i++) card(lx + ox * q.s + ax * (r() - 0.5) * W, q.y + (r() - 0.5) * 14, lz + oz * q.s + az * (r() - 0.5) * W, W * (0.9 + k) + r() * 8, 0.3 * k, 0.9); }
         for (const [hx, hy, hz] of hits) for (let i = 0, n = Math.round(7 * mist); i < n; i++) card(hx + ox * r() * 5 + ax * (r() - 0.5) * W * 0.7, hy - 1 + r() * r() * 9, hz + oz * r() * 5 + az * (r() - 0.5) * W * 0.7, W * 0.7 + 12 + r() * 12, 0.15 * thin * Math.min(1, 0.4 + W / 34), 2.4);
     }
     const spots = { cards };

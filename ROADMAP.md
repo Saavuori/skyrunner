@@ -9,6 +9,26 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The Blank's dinosaurs (30 December 2026, version 137)
+
+- The great animals are at the largest of their kinds, and walk the slower for it (`SPECIES` in `src/data/creatures.js`): long-necks `scale` 1.45 (33 m long, 15 m high), their young 1.6 (13 m), duckbills 1.55 (13 m), three-horns 1.37 (10 m), armoured 1.45 (9 m), hunter 1.3 (14 m); runners are drawn 3.6 times as far (`far`). Every kind has two `coats` and each herd a colour of its own (`hue`).
+- No two herds alike along the ways a pilot takes (`herds` in `src/data/epic.js`): a family, sixty duckbills at the ford, a lone old bull, a pair, packs of runners, and empty stretches between; herds may give `spread`, `rest`, `calves` and `size`.
+- Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them.
+- For the headset game: all of the above; it copies these numbers.
+
+## Lanternwell's fall (30 December 2026, version 131)
+
+- The fall drops free down the well and breaks into mist, in place of a hard white line.
+
+## Emberhorn's empty stretches (30 December 2026)
+
+- The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam and a black sand delta by the Red Road.
+
+## Blue stripes up Winterhark's cliffs (30 December 2026)
+
+- Where Winterhark's cliffs stand in the sea they had upright blue-white stripes, like a bar code. The land map (`src/world/land.js`) wrote "half ice" for every point under the sea, and that half bled up the cliff, one texel of the map wide, and was drawn as glacier ice. Under the sea there is now no ice, and on Emberhorn nothing burnt. On the north shore, where the ice cap itself ends in a sheer drop to the sea, the last twenty metres of the brink are now rock (`frozen` in `src/world/epic.js`): half ice on the brink striped that wall too. The melt holes in the glacier stay ice to their floors.
+- For the headset game: both rules, if it draws from the land map.
+
 ## Mouths, shade and runway lights (30 December 2026)
 
 - **River mouths** were a straight tongue between two walls into the sea. The banks now end at the shore, a bar of sand lies across one side and the water widens and fades into the sea. One rule for every island; the ground there moved (the stored determinism values did not).
@@ -28,6 +48,37 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Bats, boars, horses and camels (30 December 2026)
+
+Version 125.
+
+- **Lanternwell:** some 3,600 bats pour out of the great well at dusk in one long smoke, and families of wild boar with striped piglets live in the meadows off the strip and toward the well.
+- **Skyglass:** herds of wild horses on the salt, galloping from a low pass, splashing the film and mirrored in it. **Palesand:** camels on the flats and a file of them walking a long crest. **Hacklestone:** eagles over the blades and round the great tooth.
+- **Winterhark's colony is cheaper:** far penguins live every fourth step and cast no shadows.
+- **To port to the headset game:** the models (boar, piglet, horse, camel), their species and herd entries (`file` and `rest` on a herd), and the bat model.
+
+
+## Home Key is a home (30 December 2026)
+
+Version 122.
+
+- **The start:** a terminal, a shed, drums, parked aircraft, the home flag, mown grass, palms and flowering borders.
+- **A north bay** to take off towards: bungalows over the water joined by jetties, a bar at the end of its own pier, moored boats, a yacht and a fishing boat under way with gulls behind it, a school of dolphins off the climb-out.
+- **Life ashore:** a games field, washing, kites, flowering gardens, paths, a chapel on the knoll, palms along the water, blossom inland and woods up the bare hills.
+- **The harbour** in the south-west: two more jetties, stilt houses, boats, nets, and a lighthouse with a turning lamp; the tower has a red light.
+- Heights, the strip, the places to come upon and the challenges are as they were; everything stays under the approaches (`tests/homekey.test.js`).
+
+
+## Hacklestone, not a comb (30 December 2026)
+
+Version 120. One grey stone in straight parallel rows.
+
+- Lanes that wind, merge and are cut across; a round court 500 m over round one tooth three times the others' height; a sunken garden with a
+  pool; a slot to the sea; three needles' eyes; every blade leans its own way; stone cool in the depths, warm and gold high up, moss and
+  hanging green low down.
+- **The gate run is new** (challenge version 2, sixteen gates, about 2.5 km): out of the garden, through an eye into the court, round the
+  tooth, down into the gorge and out to sea. The old results stay on the board under version 1; the computer pilots flew it anew.
+- Laid out by `art/scripts/epic/needles.mjs`; strips and the seven finds as they were. The headset game needs the new rock list and the kind "eye".
 ## The great sights made whole (30 December 2026)
 
 ## Each strip in its own ground (30 December 2026)
@@ -163,6 +214,10 @@ cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water,
 round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
 colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
+
+## The Sea skimmer, turned round (30 December 2026)
+
+- Since the water carries a wheel, the Sea skimmer pays for skiing: metres on the water, a multiplier for an unbroken run, a little for flying low without touching, and a star for holding her deep and alive (`skim` in `src/data/challenges.js`, version 2: old scores are not compared with new ones). The computer pilots' scores were flown anew.
 
 ## Water you can see (30 December 2026)
 
@@ -1953,6 +2008,12 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - **Emberhorn:** six colonies of **ember sea lions** (192, about 4 m) on the black beaches that gallop into the surf from a low aircraft and haul out again; **cinder tortoises** (164, about 6 m, pale-plated shells) in 22 groups along the way round; shore iguanas in four more places; sea birds that burst off the beaches, and white birds wheeling low all along the way. The arrow leads to the nearest colony.
 - **Veilcrown:** more stag herds (all round the island's ordinary way, not only at the strips), white birds between them, wider antlers, the river giant out on the sandbank.
 - The herds far off are moved less often, which more than halves what the animals cost.
+
+## Highshade's animals (version 127)
+
+- River horses in pods in the shallow margins of the deep pools, half under, that gape and snort and rush into the deep from a low pass; a great bull that yawns at you.
+- Elephants in a line with their calves over the river plain, trunks up as one passes, and an old tusker by the elder tree.
+- Giraffes above the umbrella trees of the groves, and zebras by the hundred that run like water over the table.
 
 ## Next
 

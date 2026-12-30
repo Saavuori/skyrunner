@@ -51,6 +51,11 @@ export function placeLife(isle, L, seed) {
         }
         return out;
     }
+    // (in a ring: n of them r m round at, unevenly)
+    if (L.move === "still" && L.circle) {
+        for (let i = 0; i < L.n; i++) { const a = (i + 0.35 * r()) / L.n * 6.2832, d = L.r * (0.9 + 0.22 * r()), x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d; out.push([x + isle.X, C.ground(x, z) - 0.15, z + isle.Z, a + 1.57 + (r() - 0.5), 1, 0, 1, (L.size || 1) * (0.6 + r() * 0.9)]); }
+        return out;
+    }
     for (let tries = 0; out.length < L.n && tries < L.n * 260; tries++) {
         const a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d, ph = r() * 6.2832, size = (L.size || 1) * (0.85 + r() * 0.3), wl = C.water(x, z);
         let y = Math.max(0, C.ground(x, z)), hd = r() * 6.2832, reach = 1;
