@@ -4,6 +4,8 @@
 import { AVENUE, CUTS, GARDEN, PLATE, POOL, ROCKS, STAIR, STEPS, STREAM } from "./hacklestone-rocks.js";
 export default {
     key: "hacklestone", name: "Hacklestone", n: 1000, type: "tropical", look: "basin", whole: true,
+    // (the colour of its shallows, and its bed under them)
+    water: [0.07, 0.38, 0.29], seabed: { sand: [0.2, 0.18, 0.12], wet: [0.1, 0.09, 0.06], patch: [0.06, 0.08, 0.04] },
     land: { turf: 1.75, sheer: 2.1, open: 0.75, knolls: 0.12, bed: 30 },
     blurb: "a comb of stone, teeth up, that somebody left lying in the sea",
     at: [-33000, 17500], R: 2700, top: 440, seed: 7019,

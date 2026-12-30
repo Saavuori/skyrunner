@@ -2,7 +2,7 @@
 // Plain data. render/clearwater.js draws from it; world/reefmask.js works out where coral grows (the same answer as the
 // shader's); world/waves.js damps the waves round rocks (ROCK: that part is physics, and the headset game's port's too).
 // Nothing here changes a height or a place.
-export const VERSION = 1;
+export const VERSION = 2;
 
 // The water. absorb: what a metre of it takes of red, green, blue (an exponent); scatter: the colour it gives back from
 // its own depth, and how fast that builds (a metre); caustics: how strong the net of light on the bottom, how wide (m),
@@ -12,7 +12,7 @@ export const CLEAR = { absorb: [0.21, 0.068, 0.04], scatter: [0.003, 0.072, 0.16
 // The floor. Colours are light (linear). heads: the sizes (m) of the two noises whose sum says where coral is, and the
 // least of it that counts; band: the depths (m) between which it grows (in full from [1] to [2]); grass likewise.
 export const FLOOR = {
-    sand: [0.54, 0.49, 0.38], wet: [0.34, 0.27, 0.17], patch: [0.31, 0.29, 0.21],
+    sand: [0.43, 0.39, 0.3], wet: [0.34, 0.27, 0.17], patch: [0.31, 0.29, 0.21],
     // (ochre, brown, violet, olive, rust, cream)
     coral: [[0.33, 0.175, 0.032], [0.11, 0.055, 0.022], [0.14, 0.065, 0.17], [0.09, 0.11, 0.03], [0.27, 0.075, 0.028], [0.46, 0.36, 0.17]],
     rubble: [0.23, 0.19, 0.13], grass: [0.028, 0.07, 0.024],
