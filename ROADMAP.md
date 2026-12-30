@@ -9,6 +9,14 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Water that stays true (30 December 2026)
+
+- **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands or a flat grey. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.
+- **Floats:** their spray is the wheels' own (lit, torn, streaked), no longer flat white puffs; `src/render/effects.js` is gone.
+- **Pause:** rivers, falls, lava, mist and smoke stop with the game.
+- **Dusk:** the wheels' spray is as bright as the light, not only dimmed at night.
+- For the headset game: the travel time for rivers, and the spray's light.
+
 ## No lattice on the green slopes (30 December 2026, version 159)
 
 - On *Low* and *Medium* the green slopes seen from a few kilometres off carried a regular lattice of light lines, like graph paper: the noise of the forest's crowns repeats every 31 m. Far off (700 to 2000 m) its mean now stands for it. No texture read is added.
