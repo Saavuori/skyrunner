@@ -21,6 +21,13 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Islands made a little at a time (30 December 2026)
+
+Version 124. An island's pieces come from the workers in bursts, and went to the graphics card in one frame when first
+drawn. Now a frame takes in pieces while its time and megabytes last (`STEP` in `src/data/epic.js`), a shape's buffers
+are sent as it is made (`sendNow`, `src/render/engine.js`), one stretch of forest gets its trees' models a frame, and the
+cover before a flight waits up to 2 s more for the islands next door. Nothing looks different; only when it is done.
+
 ## Beams, blossom and far palms (30 December 2026)
 
 Version 110.

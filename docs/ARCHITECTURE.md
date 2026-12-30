@@ -411,6 +411,14 @@ lead's area is always within sighting range of its island, so following a lead f
   pause menu with `mode: "flight"` (read only, with the flight so far). While it is open `main.js` draws no 3D frame.
   `drawPreview` draws the same map into the hub's Map area.
 
+## An island made a little at a time
+
+`epicFrame` (`world/epicland.js`) takes what the workers have made a piece at a time: at least one, then while the frame's
+`STEP.ms` and `STEP.mb` last (`data/epic.js`). A geometry's buffers go to the card when it is made (`render/engine.js`
+`sendNow`, by three's own `_attributes`; off by itself if that changes), so showing a set of tiles sends nothing. One
+`floraAdd` or `biomeFloraHome` a frame. `nearReady` holds the loading cover (at most 2 s, `ui/loading.js`) until the two
+islands next door have had each material drawn once.
+
 ## Clear water, the reef's floor and the rocks in the sea
 
 Over the authored islands that are warm (all but the iced one) the water is glass and the floor is what you see. Drawn
