@@ -1133,8 +1133,8 @@ const SCENES = [
     { name: "406-winterhark-gate", run: () => SH.isle([140, 16, 780], [190, 16, 520], { key: "winterhark", clock: 11 }) },
     { name: "407-winterhark-night", run: () => SH.isle([0, 120, -600], [0, 900, -3500], { key: "winterhark", clock: 23 }) },
     // Winterhark's penguins and orcas (--only=420-*): taking off past the colony, low by it as they pour in, calm from 60 and 150 m, and the pod
-    ...[["420-winterhark-climbout", [-160, 24, 1590], [-112, 4, 1280], -16, 1.5], ["421-winterhark-scatter", [-150, 30, 1430], [-70, 0, 1310], -16, 8], ["422-winterhark-colony", [-215, 60, 1440], [-90, 4, 1335], 0, 2],
-        ["423-winterhark-150m", [-240, 150, 1560], [-80, 0, 1100], 0, 2], ["424-winterhark-floe", [-150, 45, 880], [-40, 0, 750], 0, 2]].map(([name, p, t, plane, secs]) => ({ name, run: a => SH.isle(a[0], a[1], { key: "winterhark", clock: 11, plane: a[2], secs: a[3] }), arg: [p, t, plane, secs] })),
+    ...[["420-winterhark-climbout", [-162, 30, 1500], [-112, 2, 1290], -16, 2.5], ["421-winterhark-scatter", [-150, 30, 1430], [-70, 0, 1310], -16, 8], ["422-winterhark-colony", [-215, 60, 1440], [-90, 4, 1335], 0, 2],
+        ["423-winterhark-150m", [-240, 150, 1560], [-80, 0, 1100], 0, 2], ["424-winterhark-floe", [-150, 45, 880], [-40, 0, 750], 0, 2], ["427-winterhark-evening", [-150, 30, 1430], [-70, 0, 1310], -16, 8, 18.2]].map(([name, p, t, plane, secs, clock = 11]) => ({ name, run: a => SH.isle(a[0], a[1], { key: "winterhark", clock: a[4], plane: a[2], secs: a[3] }), arg: [p, t, plane, secs, clock] })),
     // (the camera by the orcas, wherever they have got to; "leap": one of them in the air)
     ...[["425-winterhark-orcas", 45, false], ["426-winterhark-orca-leap", 16, true]].map(([name, up, leap]) => ({ name, arg: [up, leap], run: async ([up, leap]) => {
         const s = window.__sky; await SH.isle([-160, 60, 600], [0, 0, 0], { key: "winterhark", clock: 11, secs: 3 });
