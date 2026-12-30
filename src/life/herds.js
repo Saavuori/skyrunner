@@ -188,7 +188,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     // a place for animal a at the herd's haunt: at the water's edge for some where there is one, else somewhere clear; when
     // neither turns up, the nearest good ground to the haunt's middle (never the middle itself, unasked)
     function spot(H, a) {
-        const h = H.here, gap = a.k.herd.spacing_m * HERD.spread * (a.k.ways.scale || 1);
+        const h = H.here, gap = a.k.herd.spacing_m * HERD.spread * (a.k.ways.scale || 1) * (H.q.spread || 1);   // (spread: one that stands wider apart, to be counted from the air)
         if (h.shore && R() < (h.wet ? 0.75 : 0.45)) { const free = h.shore.filter(s => clear(H, a, s.x, s.z) && H.all.every(o => o === a || !o.goal || Math.hypot(o.goal.x - s.x, o.goal.z - s.z) > gap * 0.7)); if (free.length) return pick(free); }
         let best = null, bs = -1;
         for (let i = 0; i < 9; i++) {

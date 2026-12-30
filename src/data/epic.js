@@ -470,8 +470,7 @@ export const ISLES = [
             ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
         ],
         // ground trodden bare: [x, z, r]
-        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60], [2641, 320, 25], [3762, -724, 25],   // (the last two of these: where the dragons lie)
-            [1850, -340, 75], [950, -800, 80], [40, -90, 70], [-60, 1060, 65], [270, 1440, 75], [560, 1700, 70], [640, -1560, 80]],   // (and the trampled ground of the herds under the flight)
+        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60], [2641, 320, 25], [3762, -724, 25]],   // (the last two: where the dragons lie)
         // the great animals (src/life/herds.js): how many of which, and the haunts each herd goes between. young: that many of their
         // young with them; stay: they never leave; rings: the circles flown, [x, z, height, radius, way round]
         herds: [
@@ -491,9 +490,10 @@ export const ISLES = [
             { species: "dragon", n: 2, least: 2, haunts: ["barslope"], stay: true }, { species: "iguana", n: 6, haunts: ["barbank"], stay: true },
             { species: "dragon", n: 1, haunts: ["mouthsand"], stay: true }, { species: "iguana_shore", n: 8, haunts: ["mouthrocks"], stay: true },
             // (those that stay where they are flown over. Last in the list: the herds above stand where they always have)
-            { species: "duckbill", n: 14, haunts: ["barplain"], stay: true }, { species: "horned", n: 8, haunts: ["fordplain"], stay: true },
-            { species: "sauropod", n: 4, haunts: ["midwood"], stay: true }, { species: "horned", n: 6, haunts: ["saddle"], stay: true },
-            { species: "duckbill", n: 16, haunts: ["southwood"], stay: true }, { species: "runner", n: 10, haunts: ["westrun"], stay: true },
+            { species: "duckbill", n: 14, haunts: ["barplain"], stay: true, spread: 2.4 }, { species: "horned", n: 8, haunts: ["fordplain"], stay: true, spread: 2.4 },
+            { species: "sauropod", n: 4, haunts: ["midwood"], stay: true, spread: 2.4 }, { species: "horned", n: 6, haunts: ["saddle"], stay: true, spread: 2.4 },
+            { species: "duckbill", n: 16, haunts: ["southwood"], stay: true, spread: 2.4 }, { species: "runner", n: 10, haunts: ["westrun"], stay: true, spread: 2.4 },
+            { species: "sauropod", n: 3, haunts: ["barplain"], stay: true, spread: 1.6 }, { species: "sauropod", n: 3, haunts: ["southwood"], stay: true, spread: 1.6 },
             { species: "duckbill", n: 8, haunts: ["nests"], stay: true }, { species: "runner", n: 8, haunts: ["nests"], stay: true },
         ],
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
