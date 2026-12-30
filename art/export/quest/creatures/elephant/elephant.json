@@ -1,0 +1,261 @@
+{
+ "id": "elephant",
+ "name": "Umbrella elephant",
+ "kind": "elephant",
+ "what": "the walking hills of the river plain",
+ "length_m": 6.6,
+ "height_m": 4.2,
+ "hip_height_m": 3.2,
+ "mass_kg": 9000,
+ "speeds": {
+  "walk": 1.35,
+  "run": 3.2
+ },
+ "herd": {
+  "min": 8,
+  "max": 30,
+  "young": 0,
+  "spacing_m": 8
+ },
+ "habitat": [
+  "river plain",
+  "water",
+  "open table"
+ ],
+ "diet": "grazes and browses",
+ "senses": {
+  "notice_m": 450,
+  "look_m": 350,
+  "wake_m": 280,
+  "flee_m": 60,
+  "foot_notice_m": 60,
+  "foot_flee_m": 15
+ },
+ "group_speed_variation": 0.08,
+ "turn_radius_m": 4,
+ "behaviour": "Walks its way in a line. An aircraft that passes low gets spread ears, raised trunks and a trumpet.",
+ "sounds": [
+  {
+   "id": "call",
+   "what": "a trumpet",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 2000
+  },
+  {
+   "id": "step",
+   "what": "soft heavy feet",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 120
+  }
+ ],
+ "material": "creatures.Plain",
+ "atlas": "plain",
+ "bones": 32,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "ear_L",
+  "ear_R",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "elephant.glb",
+  "herd": "elephant_herd.glb",
+  "bones": "elephant_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "elephant_LOD0",
+   "herd_node": null,
+   "triangles": 7672,
+   "vertices": 4446,
+   "to_m": 40
+  },
+  {
+   "lod": 1,
+   "node": "elephant_LOD1",
+   "herd_node": "elephant_herd_LOD1",
+   "triangles": 2170,
+   "vertices": 1357,
+   "to_m": 120
+  },
+  {
+   "lod": 2,
+   "node": "elephant_LOD2",
+   "herd_node": "elephant_herd_LOD2",
+   "triangles": 614,
+   "vertices": 464,
+   "to_m": 380
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "elephant_herd_LOD3",
+   "triangles": 180,
+   "vertices": 183,
+   "to_m": 2400
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 9.6,
+   "fps": 15.0,
+   "frames": 144,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 145
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 8.4,
+   "fps": 15.0,
+   "frames": 126,
+   "speed_mps": 0.0,
+   "fade_s": 1.44,
+   "texture_row": 145,
+   "texture_rows": 127,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.4,
+   "fps": 30.0,
+   "frames": 42,
+   "speed_mps": 1.35,
+   "stride_m": 1.89,
+   "fade_s": 0.42,
+   "texture_row": 272,
+   "texture_rows": 43,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": 0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.95,
+   "fps": 29.474,
+   "frames": 28,
+   "speed_mps": 3.2,
+   "stride_m": 3.04,
+   "fade_s": 0.42,
+   "texture_row": 315,
+   "texture_rows": 29,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": 0.0
+   },
+   "note": "a fast shuffling walk"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 7.2,
+   "fps": 15.0,
+   "frames": 108,
+   "speed_mps": 0.0,
+   "fade_s": 0.84,
+   "texture_row": 344,
+   "texture_rows": 109,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.6,
+   "fps": 23.889,
+   "frames": 86,
+   "speed_mps": 0.0,
+   "fade_s": 0.48,
+   "texture_row": 453,
+   "texture_rows": 86,
+   "note": "starts and ends in the idle pose; head thrown back, the trunk up, trumpeting"
+  }
+ ],
+ "bone_texture": {
+  "width": 64,
+  "height": 539,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 551936
+ },
+ "bounds_gltf": {
+  "min": [
+   -1.092,
+   0.0,
+   -2.617
+  ],
+  "max": [
+   1.092,
+   4.074,
+   4.18
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.475,
+   3.22,
+   2.7
+  ],
+  "eye_R": [
+   -0.475,
+   3.22,
+   2.7
+  ],
+  "mouth": [
+   0.0,
+   2.4,
+   2.95
+  ],
+  "chest": [
+   0.0,
+   2.85,
+   1.05
+  ],
+  "tail_tip": [
+   0.0,
+   1.4,
+   -2.52
+  ]
+ }
+}

@@ -28,6 +28,27 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Home Key is a home (30 December 2026)
+
+Version 122.
+
+- **The start:** a terminal, a shed, drums, parked aircraft, the home flag, mown grass, palms and flowering borders.
+- **A north bay** to take off towards: bungalows over the water joined by jetties, a bar at the end of its own pier, moored boats, a yacht and a fishing boat under way with gulls behind it, a school of dolphins off the climb-out.
+- **Life ashore:** a games field, washing, kites, flowering gardens, paths, a chapel on the knoll, palms along the water, blossom inland and woods up the bare hills.
+- **The harbour** in the south-west: two more jetties, stilt houses, boats, nets, and a lighthouse with a turning lamp; the tower has a red light.
+- Heights, the strip, the places to come upon and the challenges are as they were; everything stays under the approaches (`tests/homekey.test.js`).
+
+
+## Hacklestone, not a comb (30 December 2026)
+
+Version 120. One grey stone in straight parallel rows.
+
+- Lanes that wind, merge and are cut across; a round court 500 m over round one tooth three times the others' height; a sunken garden with a
+  pool; a slot to the sea; three needles' eyes; every blade leans its own way; stone cool in the depths, warm and gold high up, moss and
+  hanging green low down.
+- **The gate run is new** (challenge version 2, sixteen gates, about 2.5 km): out of the garden, through an eye into the court, round the
+  tooth, down into the gorge and out to sea. The old results stay on the board under version 1; the computer pilots flew it anew.
+- Laid out by `art/scripts/epic/needles.mjs`; strips and the seven finds as they were. The headset game needs the new rock list and the kind "eye".
 ## The great sights made whole (30 December 2026)
 
 ## Each strip in its own ground (30 December 2026)
@@ -163,6 +184,10 @@ cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water,
 round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
 colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
+
+## The Sea skimmer, turned round (30 December 2026)
+
+- Since the water carries a wheel, the Sea skimmer pays for skiing: metres on the water, a multiplier for an unbroken run, a little for flying low without touching, and a star for holding her deep and alive (`skim` in `src/data/challenges.js`, version 2: old scores are not compared with new ones). The computer pilots' scores were flown anew.
 
 ## Water you can see (30 December 2026)
 
@@ -1953,6 +1978,12 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - **Emberhorn:** six colonies of **ember sea lions** (192, about 4 m) on the black beaches that gallop into the surf from a low aircraft and haul out again; **cinder tortoises** (164, about 6 m, pale-plated shells) in 22 groups along the way round; shore iguanas in four more places; sea birds that burst off the beaches, and white birds wheeling low all along the way. The arrow leads to the nearest colony.
 - **Veilcrown:** more stag herds (all round the island's ordinary way, not only at the strips), white birds between them, wider antlers, the river giant out on the sandbank.
 - The herds far off are moved less often, which more than halves what the animals cost.
+
+## Highshade's animals (version 127)
+
+- River horses in pods in the shallow margins of the deep pools, half under, that gape and snort and rush into the deep from a low pass; a great bull that yawns at you.
+- Elephants in a line with their calves over the river plain, trunks up as one passes, and an old tusker by the elder tree.
+- Giraffes above the umbrella trees of the groves, and zebras by the hundred that run like water over the table.
 
 ## Next
 
