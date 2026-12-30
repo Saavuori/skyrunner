@@ -60,7 +60,7 @@ export const PLACE_WORDS = {
     veilcrown: "Great falls and a crater lake: stags, buffalo and thousands of birds.",
     choir: "Stone pillars in the sea: clouds of seabirds, dolphins and monkeys.",
     skyglass: "A salt mirror: wild horses and pink flamingos.",
-    palesand: "White dunes and a buried ship: camels and flamingos.",
+    palesand: "A buried ship in white dunes, camels in file and flamingos.",
     highshade: "Gorges and umbrella trees: elephants, giraffes, zebras and hippos.",
     stillwater: "A reef in clear water: manta rays, turtles and hammerheads.",
 };

@@ -12,7 +12,7 @@ import { stripSuits } from "../world/jobs.js";
 import { bearing, compass } from "../discovery.js";
 
 import { picture, picKey } from "./loading.js";
-import { openName } from "./startlist.js";
+import { BUILD, DATE, NEWS } from "../version.js";
 import { choose } from "./freefly.js";
 import { renderer } from "../render/graphics.js";
 import { autoWanted } from "../render/quality.js";
@@ -32,9 +32,8 @@ function places() {
 }
 const planes = () => Object.keys(AC);
 const isHome = is => is.rw.id === HOME;
-const kindOf = is => isHome(is) ? "Home" : openName(is) || (is.epic ? "A great island" : "A small island");
 const WAY = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" };
-const far = m => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+const far = m => m >= 10000 ? `${Math.round(m / 1000)} km` : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
 function facts(is) {
     const home = islandOf(HOME), out = [];
     if (!isHome(is)) out.push(`${far(Math.hypot(is.rw.x - home.rw.x, is.rw.z - home.rw.z))} ${WAY[compass(bearing(home.rw.x, home.rw.z, is.rw.x, is.rw.z))]} of home`);
@@ -89,7 +88,7 @@ function render() {
     const all = places(), is = T.step === 1 ? all[T.i] : islandOf(save.at), id = planes()[T.plane];
     const q = s => menu.querySelector(s);
     menu.classList.toggle("step2", T.step === 2); $("bBack").hidden = T.step === 1;
-    q(".bkick").textContent = T.step === 1 ? kindOf(is) : `From ${is.name}`;
+    q(".bkick").textContent = T.step === 1 ? "" : `From ${is.name}`;
     q(".bname").textContent = T.step === 1 ? is.name : AC[id].name;
     q(".bsay").textContent = T.step === 1 ? PLACE_WORDS[is.epic ? is.epic.key : isHome(is) ? "home" : ""] || "Palms, beaches and short strips." : FLY_WORDS[id];
     q(".bfacts").textContent = T.step === 1 ? facts(is) : warning(is, id) || FLY_GOOD[id];
@@ -199,8 +198,10 @@ menu.addEventListener("pointerup", e => {
     if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
 });
 if (FREE) {
-    // (the version goes in the small line at the bottom)
-    menu.querySelector(".foot").prepend(menu.querySelector(".card>.ver"));
+    // (one quiet line at the bottom: the small islands, saved games, how to fly, and the version, its news on hovering)
+    const foot = menu.querySelector(".foot"), ver = menu.querySelector(".card>.ver");
+    ver.dataset.short = "1"; ver.textContent = `Version ${BUILD} · ${DATE}`; ver.title = NEWS;
+    foot.prepend(menu.querySelector(".bsmall")); foot.append(ver);
     padHooks.menu = hit => {
         wake();
         if (hit.left || hit.lb) move(-1);
