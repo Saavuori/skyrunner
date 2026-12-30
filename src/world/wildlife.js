@@ -113,7 +113,9 @@ function lifeMaterial(V, L, U) {
     // gone beyond `far`, shrinking as they go
     const show = smoothstep(U.far, U.far.mul(0.85), length(cameraPosition.sub(at)));
     m.positionNode = at.add(turn(lean).mul(show));
-    const col = isMade(L.model) ? attribute("aCol", "vec3") : packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
+    let col = isMade(L.model) ? attribute("aCol", "vec3") : packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
+    // (a flamingo's crimson is under its folded wing: it shows as the wing opens, so that a flock flares as it goes up)
+    if (pink) { const red = varying(float(1).sub(open).mul(is(1).add(is(2))).mul(attribute("aCol", "vec3").g.lessThan(0.06).select(float(1), float(0))).mul(attribute("aCol", "vec3").r.greaterThan(0.4).select(float(1), float(0)))); col = mix(col, vec3(0.92, 0.4, 0.37), red); }
     m.colorNode = vec4(col.rgb.mul(varying(lightAt(V.U, at.xz))), 1);
     if (L.model === "ray") m.side = THREE.DoubleSide;
     if (pink) m.side = THREE.DoubleSide;
