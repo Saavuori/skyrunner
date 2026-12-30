@@ -370,8 +370,12 @@ Each has six finds.
   undercut by the sea are six shapes, turned and sized. The closed lake's bed must lie above the sea (level minus depth over 0), or the sea shows in it.
   Its animals are not in its `life` list but in `src/data/reeflife.js` (see docs/ARCHITECTURE.md, "A reef's animals"); eight finds, the last
   two being the schooner (a `shipwreck` prop) and the whale shark (`how: "see"`, seen through the reef's `met`).
-- **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line
-  beyond which plants grow, here a narrow belt on the west shore.
+- **Palesand** (`palesand.js`): a sand sea. The relief `dunes` (the low ones), over it `erg`: great star dunes, crescents and long crests,
+  each a crest line with a hollow side to windward and a slip face to leeward, held clear of the strips, the lagoons and the finds; and `spit`.
+  The lagoons are winding waters (a lake with a `path` of [x, z, half width] instead of a `ring`). `woods.green` is the line beyond which
+  plants grow of themselves (a belt on the west shore); `woods.rims` and `woods.oases` put palms and bushes round the water. The browser
+  draws the sand in two tones with ripples, gravel, salt and tracks (`world/isleskin.js`) and the sand blowing off the crests
+  (`render/inland.js`). A find's place is never moved.
 - **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
 - **Hacklestone** (`hacklestone.js`): a `table` with canyons (`cut`, `near: 190`) and some 950 standing rocks (`rocks`, models in the headset game, `world/needles.js` in the browser). Lay it out again with `node art/scripts/epic/needles.mjs`, which writes `hacklestone-rocks.js`; `needlemap.mjs` draws a map of it.
 

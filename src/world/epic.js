@@ -473,6 +473,50 @@ export const OPS = {
             return h + k * (o.high * (0.3 + 0.7 * a) * (0.35 + 0.65 * b) * (t < 0.8 ? y * e : y) + fine + less);
         };
     },
+    // a sand sea's great dunes (erg), each made of sharp crests: stars: [x, z, height, reach, turn, arms]; barchans: [x, z, height, half span],
+    // crescents whose horns run ahead downwind; walls: [x, z, x, z, height], long crests across the wind; from: the wind's bearing; clear:
+    // [x, z, r] with none. A crest has a long hollow side to windward and a slip face, as steep as sand lies, to leeward; none reaches into a lagoon
+    erg(o, isl) {
+        const S = isl.seed + 1663, R = ergRidges(o, isl), C = 500, grid = new Map(), pt = {};
+        // (the ridges by squares, so that a point asks only those that can reach it)
+        for (const q of R) { const B = q.P.box, m = q.wide + 90; for (let j = Math.floor((B[1] - m) / C); j <= Math.floor((B[3] + m) / C); j++) for (let i = Math.floor((B[0] - m) / C); i <= Math.floor((B[2] + m) / C); i++) { const k = i * 4096 + j; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(q); } }
+        const lagoons = lakesOf(isl);
+        return (h, c) => {
+            if (c.shore < -40) return h;
+            const list = grid.get(Math.floor(c.x / C) * 4096 + Math.floor(c.z / C)); if (!list) return h;
+            let top = 0, low = 0;
+            for (const q of list) {
+                const B = q.P.box, m = q.wide + 90; if (c.x < B[0] - m || c.x > B[2] + m || c.z < B[1] - m || c.z > B[3] + m) continue;
+                crestAt(q.P, c.x + 0.5 * c.jx, c.z + 0.5 * c.jz, pt); if (pt.H <= 0) continue;
+                // (the crest wanders; the wandering is nothing at its ends)
+                const d = pt.sd + (26 * gnoise(pt.t / 240, 3.3, S + q.i) + 9 * gnoise(pt.t / 77, 7.1, S + q.i)) * smooth(0, 160, pt.t) * smooth(q.P.len, q.P.len - 160, pt.t);
+                const e = hypot(pt.off, d), lee = d * q.side > 0, w = pt.H / (lee ? 0.6 : 0.3), u = e / w; if (u >= 1) continue;
+                const v = pt.H * (lee ? (1 - u) * (1 - 0.18 * u * (1 - u) * 4) : dpow(1 - u, 1.7));
+                if (v > top) { low = top; top = v; } else if (v > low) low = v;
+            }
+            if (top <= 0) return h;
+            let y = top + 0.12 * low;
+            y *= smooth(-30, 90, c.shore);
+            for (const p of o.clear) y = Math.min(y, Math.max(0, hypot(c.x - p[0], c.z - p[1]) - p[2]) * 0.55);
+            for (const l of lagoons) { const s = lakeOut(l, c.x, c.z, 420); if (s < 420) y = Math.min(y, Math.max(0, s - 14) * 0.5); }
+            // (ripples of the second order on the windward backs)
+            y += smooth(4, 40, y) * (2.2 * gnoise(c.x / 61, c.z / 61, S + 41) + 0.7 * gnoise(c.x / 23, c.z / 23, S + 42));
+            const base = Math.min(h, 9), k = base + y - h;
+            return k > 0 ? h + k * smooth(0, 12, k) : h;
+        };
+    },
+    // a spit of sand running out into the sea: path [x, z, height, half width]
+    spit(o, isl) {
+        const P = smoothPath(o.path, 3), pt = {}, S = isl.seed + 1669;
+        return (h, c) => {
+            const B = P.box; if (c.x < B[0] - 400 || c.x > B[2] + 400 || c.z < B[1] - 400 || c.z > B[3] + 400) return h;
+            pathAt(P, c.x + c.jx, c.z + c.jz, pt);
+            const w = pt.w * (1 + 0.35 * gnoise(pt.t / 170, 1.5, S)), q = pt.d / w, v = q < 1 ? 0.25 + pt.level * (1 - q * q) : 0.25 - (pt.d - w) * 0.045;
+            if (v <= h) return h;
+            c.shore = Math.max(c.shore, w - pt.d);
+            return v;
+        };
+    },
     // a trough the ice has cut, wide and round at the foot: path [x, z, floor, half width]; a floor under the sea shelves up to a beach over `shelf` m.
     // Its walls rise `wall` m a metre at last, over `foot` m of easing, and `out` m beyond the floor the ground is as it was
     trough(o) {
@@ -509,6 +553,70 @@ export const OPS = {
         };
     },
 };
+
+// ---------- the sand sea's crests ----------
+// an erg's stars, crescents and walls as crest lines: { P: a path of [x, z, height], side: which side its slip face is on, wide, i }
+export function ergRidges(o, isl) {
+    const S = isl.seed + 1667, a0 = o.from * RAD, ux = -dsin(a0), uz = dcos(a0), vx = -uz, vz = ux, out = [];
+    const add = (pts, side) => {
+        const P = smoothPath(pts.map(p => [p[0], p[1], p[2], 0]), 3); let H = 0; for (const p of pts) H = Math.max(H, p[2]);
+        out.push({ P, side, wide: H / 0.3, H, i: out.length * 7 });
+    };
+    let n = 0;
+    for (const [x, z, h, r, turn, arms] of o.stars || []) {
+        for (let a = 0; a < arms; a++) {
+            const i = n++, b = (turn + a * 360 / arms + 34 * (u01(hash2(i, 1, S)) - 0.5)) * RAD, len = r * (0.75 + 0.5 * u01(hash2(i, 2, S))), bend = (u01(hash2(i, 3, S)) - 0.5) * 0.55 * len, dx = dsin(b), dz = -dcos(b);
+            add([[x, z, h], [x + dx * len * 0.33 + dz * bend * 0.7, z + dz * len * 0.33 - dx * bend * 0.7, h * 0.66], [x + dx * len * 0.66 + dz * bend, z + dz * len * 0.66 - dx * bend, h * 0.36], [x + dx * len, z + dz * len, 0]], a & 1 ? 1 : -1);
+        }
+    }
+    // (a crescent: its middle high, its horns low and run ahead downwind; the slip face inside it)
+    for (const [x, z, h, w] of o.barchans || []) {
+        const pts = [];
+        for (let k = -4; k <= 4; k++) { const t = k / 4, at = t * w, on = w * 0.75 * t * t; pts.push([x + vx * at + ux * on, z + vz * at + uz * on, h * (1 - t * t * t * t * 0.96 - 0.04 * t * t)]); }
+        const mx = pts[3], my = pts[4], side = (my[0] - mx[0]) * uz - (my[1] - mx[1]) * ux > 0 ? 1 : -1;
+        add(pts, side);
+    }
+    for (const [x0, z0, x1, z1, h] of o.walls || []) {
+        const dx = x1 - x0, dz = z1 - z0, pts = [];
+        for (let k = 0; k <= 6; k++) { const t = k / 6, w = (u01(hash2(n++, 5, S)) - 0.5) * 150; pts.push([x0 + dx * t + ux * w, z0 + dz * t + uz * w, h * (k === 0 || k === 6 ? 0 : 0.7 + 0.45 * u01(hash2(n++, 6, S)))]); }
+        add(pts, dx * uz - dz * ux > 0 ? 1 : -1);
+    }
+    return out;
+}
+// the nearest of a crest to (x, z): out = { sd: how far to the side, signed; off: how far beyond an end; H: its height there; t: metres along }
+function crestAt(P, x, z, out) {
+    let best = 1e18, bi = 0, bt = 0;
+    const a = P.a;
+    for (let i = 0; i + 1 < P.n; i++) {
+        const o = i * 5, ax = a[o], az = a[o + 1], dx = a[o + 5] - ax, dz = a[o + 6] - az, L2 = dx * dx + dz * dz || 1;
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d2 = ex * ex + ez * ez;
+        if (d2 < best) { best = d2; bi = i; bt = t; }
+    }
+    const o = bi * 5, ax = a[o], az = a[o + 1], dx = a[o + 5] - ax, dz = a[o + 6] - az, L = Math.sqrt(dx * dx + dz * dz) || 1, d = Math.sqrt(best);
+    out.H = a[o + 2] + (a[o + 7] - a[o + 2]) * bt; out.t = a[o + 4] + (a[o + 9] - a[o + 4]) * bt;
+    out.sd = ((x - ax) * dz - (z - az) * dx) / L;
+    out.sd = out.sd < 0 ? -d : d; out.off = 0;
+    return out;
+}
+// ---------- lagoons along a line ----------
+// a lake may be a ring round a middle, or (path: [x, z, half width]) a winding water, both as wide as it says there; lakes of one level join
+export function lakesOf(D) {
+    return D.lakes.map(l => {
+        if (l.path) { const P = smoothPath(l.path.map(p => [p[0], p[1], l.level, p[2]]), 3); let rmax = 0; for (const p of l.path) rmax = Math.max(rmax, p[2]); return { ...l, P, rmax }; }
+        const T = ringTable(l.ring); let rmax = 0, rmin = 1e9; for (const v of T) { if (v > rmax) rmax = v; if (v < rmin) rmin = v; } return { ...l, T, rmax, rmin };
+    });
+}
+const lp = {};
+// how far (x, z) is outside a lake's shore (under 0: in it); `far` and more: not asked
+export function lakeOut(l, x, z, far = 120) {
+    if (l.P) {
+        const B = l.P.box, m = l.rmax * 1.45 + far; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) return far + 1;
+        pathAt(l.P, x, z, lp);
+        return lp.d - lp.w * (1 + 0.3 * gnoise(x / 170, z / 170, 931) + 0.12 * gnoise(x / 47, z / 47, 932));
+    }
+    const dx = x - l.x, dz = z - l.z; if (abs(dx) > l.rmax + far || abs(dz) > l.rmax + far) return far + 1;
+    return hypot(dx, dz) - ringAt(l.T, ringPos(dx, dz));
+}
 
 // ---------- paths: the nearest point of a river's line ----------
 // how far (x, z) is from the path, and the water's level and half width there; out = { d, level, w, t: metres along }
@@ -553,7 +661,7 @@ export function smoothPath(path, rounds = 2) {
 }
 
 // what stands in the sea as well as on land
-const AT_SEA = { stack: 1, pillars: 1, fin: 1, cut: 1, trough: 1, gorge: 1 };
+const AT_SEA = { erg: 1, spit: 1, stack: 1, pillars: 1, fin: 1, cut: 1, trough: 1, gorge: 1 };
 
 // the ground under a cave's roof as an island's data: what `cave.under` gives, the rest from the island over it
 const underOf = (D, cave) => ({ isletsInLake: [], bare: [], trails: [], haunts: {}, ...D.cave.under, key: D.key, at: D.at, seed: D.seed + 41, whole: true, hollows: cave });
@@ -571,7 +679,7 @@ export function rockFinder(D) {
 export function compile(D) {
     const ops = D.relief.map(o => OPS[o.op](o, D)), c = { x: 0, z: 0, wx: 0, wz: 0, shore: 0 }, pt = {};
     const rivers = D.rivers.map(r => ({ ...r, P: smoothPath(r.path) }));
-    const lakes = D.lakes.map(l => { const T = ringTable(l.ring); let rmax = 0, rmin = 1e9; for (const v of T) { if (v > rmax) rmax = v; if (v < rmin) rmin = v; } return { ...l, T, rmax, rmin }; });
+    const lakes = lakesOf(D);
     const islets = D.isletsInLake || [];
     // a cave (world/cave.js): the hollow, and its floor as a ground of its own (under), in the same metres from the same middle
     const cave = D.cave ? makeCave(D) : null, under = cave ? compile(underOf(D, cave)) : null;
@@ -595,7 +703,13 @@ export function compile(D) {
         if (x > D.R || x < -D.R || z > D.R || z < -D.R) return -26;
         let h = relief(x, z), inLake = false, shoreK = 1;
         // the lakes: a bowl under the level, a shore that stands just clear of it
+        // (the winding waters first: the nearest of them, so that two of a level join with no bar between them)
+        let near = 1e9, at = null;
+        for (const l of lakes) { if (!l.P) continue; const s = lakeOut(l, x, z, 60); if (s < near) { near = s; at = l; } }
+        if (near < 0) { inLake = true; h = at.level - 0.4 - (at.depth - 0.4) * smooth(0, 90, -near); }
+        else if (near < 46) { const shore = at.level + 0.25 + near * 0.045, k = smooth(0, 46, near); h = shore + (h - shore) * k; shoreK = Math.min(shoreK, smooth(0, 12, near)); }
         for (const l of lakes) {
+            if (l.P) continue;
             const dx = x - l.x, dz = z - l.z;
             if (abs(dx) > l.rmax + 120 || abs(dz) > l.rmax + 120) continue;
             const r = ringAt(l.T, ringPos(dx, dz)), d = hypot(dx, dz), s = d - r, e = l.hot ? 9 : 46;
@@ -623,9 +737,12 @@ export function compile(D) {
             const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, s2 = s + 13 * gnoise(x / 60, z / 60, S0 + 12) + 6 * gnoise(x / 23, z / 23, S0 + 13);
             const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;
             if (h > lim) h = lim + (h - lim) * smooth(230, 400, d);
+            // (lava builds itself a levee of clinker along both banks)
             // (whole: the built-up bank ends little by little, where the land falls away under the river and where it meets a lake)
             else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; }
             else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
+            // (the ground is filled towards it by as much as it is near: all of it or nothing left a step with sheer sides)
+            if (r.lava && s < 24) { const top = pt.level + 0.3 + 1.2 + 1.3 * gnoise(x / 13, z / 13, S0 + 16); if (h < top) h += (top - h) * smooth(0, 4.5, s) * smooth(24, 5, s) * smooth(pt.level - 12, pt.level - 2, h); }
         }
         // the strips: level ground, held clear of what flies over either end
         for (const p of strips) {
@@ -659,7 +776,7 @@ export function compile(D) {
     function frozen(x, z, h) { let b = 0; for (const f of ices) b = Math.max(b, smooth(-5, -0.5, f(x, z) - h)); return b; }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
     function water(x, z) {
-        for (const l of lakes) { const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
+        for (const l of lakes) { if (l.P) { if (lakeOut(l, x, z, 1) < 0) return l.level; continue; } const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
