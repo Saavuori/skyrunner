@@ -60,8 +60,8 @@
    "lod": 0,
    "node": "walrus_LOD0",
    "herd_node": null,
-   "triangles": 4528,
-   "vertices": 2558,
+   "triangles": 4530,
+   "vertices": 2567,
    "to_m": 20
   },
   {
@@ -69,7 +69,7 @@
    "node": "walrus_LOD1",
    "herd_node": "walrus_herd_LOD1",
    "triangles": 1568,
-   "vertices": 975,
+   "vertices": 987,
    "to_m": 65
   },
   {
@@ -77,15 +77,15 @@
    "node": "walrus_LOD2",
    "herd_node": "walrus_herd_LOD2",
    "triangles": 512,
-   "vertices": 395,
+   "vertices": 391,
    "to_m": 220
   },
   {
    "lod": 3,
    "node": null,
    "herd_node": "walrus_herd_LOD3",
-   "triangles": 146,
-   "vertices": 153,
+   "triangles": 148,
+   "vertices": 154,
    "to_m": 2200
   }
  ],
@@ -166,13 +166,13 @@
  "bounds_gltf": {
   "min": [
    -0.879,
-   -0.041,
+   -0.025,
    -1.86
   ],
   "max": [
    0.879,
-   1.322,
-   1.745
+   1.334,
+   1.786
   ]
  },
  "points_gltf": {

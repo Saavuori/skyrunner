@@ -5151,8 +5151,8 @@
       "path": "creatures/seals_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 63028
+      "version": 2,
+      "size": 70498
     },
     {
       "id": "creature.tex.seals_normal",
@@ -5160,8 +5160,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 110124
+      "version": 2,
+      "size": 134354
     },
     {
       "id": "creature.tex.seals_orm",
@@ -5169,8 +5169,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 7340
+      "version": 2,
+      "size": 7598
     },
     {
       "id": "creature.tex.dragon_color",
@@ -5437,8 +5437,8 @@
       "path": "creatures/boars_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 92132
+      "version": 2,
+      "size": 78258
     },
     {
       "id": "creature.tex.boars_normal",
@@ -5847,16 +5847,16 @@
       "path": "creatures/walrus.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 98520
+      "version": 2,
+      "size": 98732
     },
     {
       "id": "creature.walrus.herd",
       "path": "creatures/walrus_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 90244
+      "version": 2,
+      "size": 90688
     },
     {
       "id": "creature.walrus.bones",
