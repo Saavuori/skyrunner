@@ -35,7 +35,8 @@ export function makeLand(D, ground, burnt) {
     // a node's four numbers (0 to 255), into o at k
     function work(i, j, o, k) {
         const h = height(i, j), x = (i + 0.5) * s - D.R, z = (j + 0.5) * s - D.R;
-        if (h < 0.5) { o[k] = 0; o[k + 1] = o[k + 2] = o[k + 3] = 128; return; }
+        // (under the sea no ice and nothing burnt: a half there bled up the coast's cliffs from the land map, one texel broad)
+        if (h < 0.5) { o[k] = 0; o[k + 1] = o[k + 2] = 128; o[k + 3] = D.ice || D.fire ? 0 : 128; return; }
         const gx = (height(i + 1, j) - height(i - 1, j)) / (2 * s), gz = (height(i, j + 1) - height(i, j - 1)) / (2 * s), g = hypot(gx, gz);
         // hollow or crest: the ground some 35 m off all round, against the ground here
         const w = (height(i + 3, j) + height(i - 3, j) + height(i, j + 3) + height(i, j - 3) - 4 * h) / (12 * s), hollow = smooth(0.04, 0.3, w), crest = smooth(-0.04, -0.3, w);
