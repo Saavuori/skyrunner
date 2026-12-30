@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uv, vec2, vec3, vec4 } from "three/tsl";
+import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, length, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uv, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { draw } from "./tier.js";
 import { hazeColor, hazeOf, skyUniforms } from "./sky.js";
@@ -186,7 +186,7 @@ class CloudsNode extends THREE.Node {
                 const sunC = lin(CL.uSunC), ambC = lin(CL.uAmbC), topC = lin(CL.uTop), sunGrey = mix(sunC, vec3(dot(sunC, vec3(0.2126, 0.7152, 0.0722))), 0.6);
                 // the phase: forward (the silver lining) and a little back-scatter
                 const ph1 = mix(hg(cosT, 0.8), hg(cosT, -0.2), 0.35), ph2 = mix(hg(cosT, 0.4), hg(cosT, -0.1), 0.35), ph3 = mix(hg(cosT, 0.2), hg(cosT, -0.05), 0.35);
-                const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.mul(vec2(5.588, 7.931))));
+                const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.div(U.sub.mul(U.sub)).floor().mul(vec2(5.588, 7.931))));
                 const t = t0.toVar(), fine = float(0).toVar(), miss = float(0).toVar();
                 const haze = hazeColor(rd);
                 Loop(VC.steps, ({ i }) => {
@@ -264,8 +264,13 @@ class CloudsNode extends THREE.Node {
             const ok = q.x.greaterThan(0).and(q.x.lessThan(1)).and(q.y.greaterThan(0)).and(q.y.lessThan(1)).and(U.fresh.lessThan(0.5));
             // (the history may stand a little outside this frame's neighbours, which see only one pixel in four)
             const slack = hi.sub(lo).mul(U.sub.sub(1).mul(0.5)), h = clamp(histTex.sample(q), lo.sub(slack), hi.add(slack));
-            const keep = mine.select(U.sub.greaterThan(1.5).select(float(0.5), float(VC.blend)), float(1));
-            return mix(cur, h, ok.select(keep, float(0)));
+            // (moving, the history is found only nearly and the four pixels drifted apart, a comb along edges: the faster
+            // the picture moves here, the more of this frame's picture goes into the pixels the march didn't draw, and the
+            // tighter the history is held)
+            const moved = clamp(length(q.sub(p).mul(U.res)).mul(0.25), 0, 1).mul(U.sub.sub(1));
+            const held = mix(h, clamp(h, lo, hi), moved);
+            const keep = mine.select(U.sub.greaterThan(1.5).select(float(0.5), float(VC.blend)), mix(float(1), float(0.45), moved));
+            return mix(cur, held, ok.select(keep, float(0)));
         });
         this._depthMat.fragmentNode = depthDown();
         this._marchMat.fragmentNode = march();
