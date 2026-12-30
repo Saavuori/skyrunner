@@ -14,6 +14,8 @@ export default {
             walls: [[-2250, -3200, -2150, -1900, 75], [-1800, -3350, -1700, -2050, 62], [-1330, -3300, -1250, -2000, 70], [-880, -3200, -820, -2150, 55]] },
         // and a long spit of sand out into the sea
         { op: "spit", path: [[-2500, 3150, 6, 260], [-2400, 4100, 5, 170], [-1900, 4750, 4, 110], [-1150, 5050, 3, 70], [-500, 5000, 2, 30]] },
+        // sand drifted against the ship in the dune: along her side and under her bow
+        { op: "drift", x: -664, z: 746, long: 34, wide: 9, ax: 0.977, az: -0.216, h: 3.6 }, { op: "drift", x: -690, z: 737, long: 16, wide: 10, ax: 0.977, az: -0.216, h: 2.6 }, { op: "drift", x: -640, z: 728, long: 26, wide: 12, ax: 0.977, az: -0.216, h: 3 },
     ],
     rivers: [], falls: [],
     lakes: [
@@ -135,7 +137,10 @@ export default {
         { model: "post", n: 91, at: [-3920, 1150], r: 1, move: "still", line: [-1.1, 0.2] },
         { model: "reed", n: 700, rim: "l01", move: "still", at: [0, 0], r: 1, size: 1.3 }, { model: "reed", n: 260, rim: "l03", move: "still", at: [0, 0], r: 1, size: 1.3 }, { model: "reed", n: 300, rim: "long", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 260, rim: "l05", move: "still", at: [0, 0], r: 1, size: 1.2 },
         { model: "tuft", n: 900, patch: 12, move: "still", at: [-1900, 250], r: 900, size: 1.5 }, { model: "tuft", n: 700, patch: 12, move: "still", at: [-700, 900], r: 700, size: 1.5 }, { model: "tuft", n: 600, patch: 12, move: "still", at: [700, 3000], r: 800, size: 1.5 }, { model: "tuft", n: 600, patch: 12, move: "still", at: [2400, 600], r: 800, size: 1.5 }, { model: "tuft", n: 500, patch: 12, move: "still", at: [-300, -900], r: 700, size: 1.5 },
-        { model: "flamingo", n: 26, at: [900, 3080], r: 130, move: "stand", where: "open" },
+        // flamingos: a great flock on the flat of the White Pan, and others in the shallows of two lagoons
+        { model: "flamingo", n: 360, at: [900, 3080], r: 190, band: [[760, 3010], [880, 3060], [980, 3150], [1090, 3170]], wide: 10, move: "flush", ribbon: true, roost: [0, 0], y: [10, 44], ring: [50, 140], speed: 13, wake: 330, size: 2.9 },
+        { model: "flamingo", n: 240, rim: "l01", wade: true, at: [-40, 460], r: 260, move: "flush", ribbon: true, roost: "water", y: [8, 36], ring: [40, 120], speed: 12, wake: 320, size: 2.9 },
+        { model: "flamingo", n: 240, rim: "l05", wade: true, at: [-700, 1850], r: 300, move: "flush", ribbon: true, roost: "water", y: [8, 36], ring: [40, 120], speed: 12, wake: 320, size: 2.9 },
         { model: "gull_flying", n: 18, at: [2050, -2300], r: 300, y: [12, 45], move: "circle", ring: [16, 60], speed: 9, stir: 260 },
         { model: "gull_flying", n: 14, at: [-3900, 900], r: 300, y: [12, 50], move: "circle", ring: [16, 60], speed: 9, stir: 260 },
     ],

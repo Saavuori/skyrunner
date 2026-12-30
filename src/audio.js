@@ -1,5 +1,5 @@
 // ---------- sound ----------
-export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null, surfGain = null, hullGain = null, skiGain = null, skiF = null;
+export let ac = null, eng, eng2, engGain, horn, hornGain, rainGain = null, windGain = null, windF = null, surfGain = null, hullGain = null, skiGain = null, skiF = null, roarGain = null;
 export function startAudio() {
     try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -39,6 +39,10 @@ export function startAudio() {
             skiF = ac.createBiquadFilter(); skiF.type = "bandpass"; skiF.frequency.value = 3000; skiF.Q.value = 0.5;
             skiGain = ac.createGain(); skiGain.gain.value = 0;
             ks.connect(skiF).connect(skiGain).connect(ac.destination); ks.start();
+            // and under it, deep in, the water's roar
+            const rs = ac.createBufferSource(), rf = ac.createBiquadFilter(); rs.buffer = b; rs.loop = true; rs.playbackRate.value = 0.37; rf.type = "lowpass"; rf.frequency.value = 340;
+            roarGain = ac.createGain(); roarGain.gain.value = 0;
+            rs.connect(rf).connect(roarGain).connect(ac.destination); rs.start();
         }
     } catch (e) { ac = null; }
 }
@@ -92,11 +96,12 @@ export function chime(freqs) {
         o.connect(g).connect(ac.destination); o.start(); o.stop(t + 0.55);
     });
 }
-// the tyres on the water: how loud (0: none) and how high
-export function skiSound(gain, freq) {
+// the tyres on the water: how loud (0: none), how high, and how much roar under it
+export function skiSound(gain, freq, roar = 0) {
     if (!ac || !skiGain) return;
     skiGain.gain.setTargetAtTime(gain, ac.currentTime, 0.07);
     skiF.frequency.setTargetAtTime(freq, ac.currentTime, 0.1);
+    roarGain.gain.setTargetAtTime(roar, ac.currentTime, 0.1);
 }
 // the sea's sound: surf (0..1: how loud the surf and the waves' wash are where the listener is) and hull (0..1: the
 // water rushing along the floats)

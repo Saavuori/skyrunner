@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Mouths, shade and runway lights (30 December 2026)
+
+- **River mouths** were a straight tongue between two walls into the sea. The banks now end at the shore, a bar of sand lies across one side and the water widens and fades into the sea. One rule for every island; the ground there moved (the stored determinism values did not).
+- **Cloud shadows** have softer edges and are mild and blue on white salt, sand and snow.
+- **Pale boxes** round the runway lights and glows are gone.
+- For the headset game: the mouths' rule (`compile` in `src/world/epic.js`).
+
 ## Where it stands
 
 Much of the "next level" list is already in the game:
@@ -20,6 +27,30 @@ Much of the "next level" list is already in the game:
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
+
+## The great sights made whole (30 December 2026)
+
+## Each strip in its own ground (30 December 2026)
+
+- **The unpaved strips of the big islands** are laid in what they lie on: black ash on Emberhorn, packed snow and gravel on Winterhark, red earth on Highshade, coral sand on Stillwater, pale sand, salt crust, stone or worn grass elsewhere. Two ruts where the wheels run, wider and darker where they touch down, and edges that fray into the ground round them (`world/stripskin.js`, numbers in `data/isleview.js` `runway`).
+- Mended on the way: the strips that had been coloured from the ground round them came out washed out, because the colour was taken as linear with three's colour management off.
+
+## Hammerheads and flying fish (30 December 2026)
+
+Version 118.
+
+- **Lanternwell's cave** (`world/caveview.js`, `world/cavelight.js`): limestone in beds with wet streaks, lit from the openings by the way each face looks; a still black lake the length of the hall that mirrors the roof holes and drips rings; shafts of sunlight with dust in them, the patch the sun lays on wall and floor, creepers hanging from the lips; puddles and stones on the dry floor. The flying width is as it was. The lake is wider water in the island's data, with fallen blocks standing in it.
+- **Winterhark's glacier** (`render/icecliff.js`): a broken cliff with blue clefts, pillars, notches and leaning towers, meltwater mouths, fallen ice at its foot, and a fall every minute with a splash and spreading foam. Its line is the ground's own (`iceFace`, `iceNotch` in `world/epic.js`).
+- **Hacklestone's fallen blades** are arches of rock with legs down into the walls and teeth along the crown (`world/needles.js`, drawn and hit from the same shape).
+- **The Blank's tar** is black and glossy, heaves in slow domes, has a dried rim, old bones in it and a skin of splashes and plates round it.
+- **Palesand's ship** has sand drifted against her.
+
+
+- **A school of 64 hammerheads** (half as many on Low) mills round over pale sand 900 m from Stillwater's strip, larger than life, readable from 60 m and above.
+- **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
+- **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
+- Stillwater's strip keeps its own colour when the airfield models arrive (it turned brown).
+
 
 ## Waterfalls (30 December 2026)
 
@@ -52,6 +83,10 @@ as bright as dry salt, so its own white swamped a faint reflection of a blurred 
 - Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
 - For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
 
+
+
+## Flamingos in their hundreds (30 December 2026)
+
 ## Beams, blossom and far palms (30 December 2026)
 
 Version 110.
@@ -62,7 +97,29 @@ Version 110.
 
 ## Palesand, a place to fly to (30 December 2026)
 
-Version 108. The island was one even sheet of cream with round pools.
+Version 113.
+
+- **Skyglass and Palesand** have their flamingos: long standing bands on the salt film and out in the lagoons' shallows, some 1,700 in all, pale rose with crimson under the wing. An aircraft near sends a flock up one bird after another into a long winding ribbon, and the salt mirrors it. A new model with wings (`islemodels.js`), `ribbon`, `band` and `wade` on a `life` entry.
+- **To port to the headset game:** the three new fields of a `life` entry and the model.
+
+## Penguins and orcas at Winterhark (30 December 2026)
+
+Version 112.
+
+- **A colony of some 700 emperor penguins** by the gravel strip's north end and on a floe off it, with grey chicks in huddles, files walking to the water, lines porpoising, and snow trodden and stained under them. An aircraft low and fast sends a wave through them: they stream to a few worn places on the edge and pour into the sea; a quarter of a minute after it has gone they hop back and walk home. Low has about 220. `src/data/icelife.js`, `src/life/colony.js`, `src/life/iceview.js`.
+- **A pod of nine orcas,** drawn some half as large again as life (the bull about 14 m), on patrol up and down the fjord on the climb-out's side: shallow enough that their white shows through the water, tall blows, one leaping every 20 to 40 s while somebody is near, and they turn towards the penguins' splashing. A kind of the open sea (`SEA_LIFE`: `orca` and `orcacow`, a home with a `patrol`).
+- **Models** made by the scripts: emperor penguin, its chick, orca bull and cow. `docs/ANIMALS.md` lists every animal, live and planned.
+- **To port to the headset game:** the colony's behaviour and data, the orcas' kinds, patrol and leap in `pods.js`, and the four models (`art/export/quest/creatures/`).
+
+## Hammerheads and flying fish (30 December 2026)
+
+Version 111.
+
+- **A school of 64 hammerheads** (half as many on Low) mills round over pale sand 900 m from Stillwater's strip, larger than life, readable from 60 m and above.
+- **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
+- **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
+- Stillwater's strip keeps its own colour when the airfield models arrive (it turned brown).
+
 
 - **Great dunes:** star dunes to 245 m, fields of crescents and the long crests of the Wind's Staircase (`erg` in `src/world/epic.js`), cream to
   windward and rose on the slip faces, soft dark in the troughs, ripples that follow the flanks, sand smoking off the crests.
@@ -72,6 +129,33 @@ Version 108. The island was one even sheet of cream with round pools.
 - The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
 - For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
   [-150, 3200] from the island's middle.
+
+
+## Nothing stands still (29 December 2026)
+
+Version 109.
+
+- **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
+- **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
+  for *Back to last airstrip*, a change of place and the challenges. The flight begins when the ground, the trees, the
+  scenery and the animals near by are there.
+- **Honest when it is slow**: after 20 s it says it is still working; if nothing comes, it offers *Try again* and *Lower
+  graphics*. A file that fails never leaves the bar standing.
+- Fewer shaders hold the graphics driver while a flight is made ready.
+
+## Emberhorn's fire and warm water (30 December 2026)
+
+Version 118.
+
+- **Lava** (`render/fire.js`): a black crust in drifting rafts, open along a wandering middle and where it falls, closed and cracked at the banks, with a trembling surface near by. Clinker levees stand along both banks, part of the ground (`world/epic.js`). The rock beside it glows from dusk, and the steam where it meets the sea is lit orange.
+- **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
+- **The hot spring** has the colours of a real one, from blue over the vent to rust at the rim, a rim of sinter, and a winding stream of its own in place of the pale stripe.
+
+## The Stone Choir's life (30 December 2026)
+
+- **Seabirds by the thousand** roost on the tops and ledges of the Nave's pillars (about 3,600; 1,300 on Low) and go up in clouds as the aircraft comes, to wheel round their pillar. A few faces each, shaped here.
+- **Golden monkeys** as tall as a house in troops on the beaches under the pillars and on the open ground; **dolphins** of six metres leaping in five schools, two of them along the run through the Nave; larger turtles.
+
 ## A mend: the other islands as they were (30 December 2026)
 
 Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left
@@ -79,12 +163,20 @@ cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water,
 round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
 colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
+
+## Water you can see (30 December 2026)
+
+Version 117.
+
+- **A plume from each main wheel:** torn clumps of water on their own arcs, a wide V from behind, higher and denser the deeper the tyre; warm in a low sun. With it fine drops, a little mist, a wake of lace on the water with a faint ripple V, drops on the windscreen from the seat, a roar under the hiss, a small shake, and "She is settling" while there is still time.
+- **To port to the headset game:** nothing of the flight model; the look is its own.
 ## Stillwater's reef comes alive (December 2026)
 
 - **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.
 - **Two new things to find**, a schooner on the north flat and the whale shark (save version 15: a game that had all six of Stillwater's finds is not paid their bonus twice).
 - **The arrow** says "Mantas in the lagoon" in free flying until a game has once been near them.
 - **A check** that every animal, prop and relic an island's data names is drawn by something, and that every group of animals is placed somewhere (`tests/names.test.js`); the reef's promise is flown in Node (`tests/reef.test.js`).
+
 
 ## Clear water at Stillwater (29 December 2026)
 
@@ -102,6 +194,32 @@ murky, with nothing to see and rocks the waves went through.
   a soft shadow on the floor. The waves lose their height within 16 m of one, in the model too, so floats ride what is
   drawn. The golden flights are unchanged (none go near). **The headset game** has to take over `ROCK` of
   `data/reef.js` and the damping in `world/waves.js` `localSea` (the rest is drawn only).
+
+## Skyglass, the mirror (30 December 2026)
+
+Version 113. The island promised a mirror and showed white salt: the film of water was only the salt's material made smooth, still half
+as bright as dry salt, so its own white swamped a faint reflection of a blurred sky without clouds or hills.
+
+- **A real mirror** (`src/render/saltmirror.js`): sky, cirrus and cumulus (from the cloud field), the hills (the relief map), and, drawn
+  again where their images are seen, the aeroplane, the salt towers and the flamingos. No second render of the scene. Low has sky and clouds.
+- **Salt towers** in four stands (solid), **brine pools** pink and green along the rim, salt flats' hexagons large enough to see on the dry parts,
+  **spray** off the wheels in the film.
+- Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
+- For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
+
+## Palesand, a place to fly to (30 December 2026)
+
+Version 108. The island was one even sheet of cream with round pools.
+
+- **Great dunes:** star dunes to 245 m, fields of crescents and the long crests of the Wind's Staircase (`erg` in `src/world/epic.js`), cream to
+  windward and rose on the slip faces, soft dark in the troughs, ripples that follow the flanks, sand smoking off the crests.
+- **A pass** between the two highest opens on the great lagoon. Fourteen long, winding, turquoise lagoons (lakes with a `path`) replace the
+  fifty round ones, rimmed with grass, reeds and palms; an oasis; a sand spit and two bays on the coast; a colonnade half under the sand.
+- Gravel flats, salt crusts, tracks and tufts of dry grass on the ground between.
+- The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
+- For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
+  [-150, 3200] from the island's middle.
+
 
 ## Skiing only at speed (29 December 2026)
 

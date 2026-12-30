@@ -111,6 +111,24 @@ export const SHAPES = {
         S.fin([[0, 0.02, -0.8], [0, 0.46, -1.22], [0, 0.34, -1.22], [0, 0, -0.98], [0, -0.22, -1.12], [0, -0.03, -0.8]], back, sway);
         return S.done();
     },
+    // half length 1: a great hammerhead: the head a broad plank with an eye at each end, a tall sickle of a back fin
+    hammerhead(rough) {
+        const S = new Shape(), back = [0.028, 0.034, 0.04], belly = [0.55, 0.57, 0.56];
+        const sway = p => [0, 0.2 * Math.pow(Math.max(0, 0.5 - p[2]) / 1.5, 1.7), -p[2] * 2.2];
+        S.grid(rough ? 6 : 12, rough ? 7 : 16, (u, v) => {
+            const a = u * Math.PI * 2, z = 0.82 - v * 1.67, r = 0.15 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(0.985, (0.82 - z) / 1.75 + 0.06), 0.72)), 0.8) + 0.006, p = [Math.cos(a) * r, Math.sin(a) * r * 0.95, z];
+            return { p, c: p[1] < -0.03 ? belly : back, f: sway(p) };
+        });
+        // the head: seen from above a long bar with a gently bowed front edge, thin, its ends a little swept back
+        S.grid(rough ? 4 : 12, 2, (u, v) => {
+            const x = u * 2 - 1, s = Math.abs(x), front = 1.02 - 0.09 * s * s, rear = 0.82 - 0.03 * s - 0.08 * (1 - s) * (1 - s), z = front + (rear - front) * v;
+            return { p: [x * 0.46, 0.025 * (1 - Math.abs(v - 0.5) * 2) + 0.004, z], c: s > 0.86 && v < 0.6 ? [0.005, 0.005, 0.006] : back, f: [0, 0, 0] };
+        });
+        S.fin([[0, 0.12, 0.36], [0, 0.56, 0.02], [0, 0.52, -0.04], [0, 0.11, 0.02]], back, sway);
+        for (const s of [-1, 1]) S.fin([[s * 0.12, -0.07, 0.42], [s * 0.5, -0.13, 0.1], [s * 0.46, -0.13, 0.04], [s * 0.13, -0.08, 0.2]], back, sway);
+        S.fin([[0, 0.02, -0.8], [0, 0.55, -1.3], [0, 0.42, -1.3], [0, 0, -0.98], [0, -0.2, -1.1], [0, -0.03, -0.8]], back, sway);
+        return S.done();
+    },
     // a fish a metre long (they are drawn a third of that and more): eight faces
     fish() {
         const S = new Shape(), back = [0.008, 0.02, 0.045], side = [0.22, 0.3, 0.36], sway = p => [0, p[2] < -0.1 ? 0.14 * (-p[2]) * 2 : 0, -p[2] * 3];

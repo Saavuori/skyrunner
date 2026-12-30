@@ -10,6 +10,7 @@ import { st } from "../flight/physics.js";
 import { clock } from "./daytime.js";
 import { isMade, made3 } from "./islemodels.js";
 import { FLUSH, makeFlock, stepFlock } from "../life/flocks.js";
+import { tierOf } from "../render/tier.js";
 
 // ---------- the authored islands' animals ----------
 // An island's `life` list (src/data/epic.js) says which animals live where and how they move. Each entry is one instanced
@@ -65,18 +66,35 @@ function lifeMaterial(V, L, U) {
     // (gulls glide between a few beats)
     const beats = L.model === "gull_flying" ? smoothstep(-0.2, 0.5, sin(t.mul(0.7).add(ph.mul(2)))) : float(1);
     // a flushed flock: how far this one is from its roost (life/flocks.js aloft, the same sums); at roost the wings are folded down
-    const flush = L.move === "flush", own = fract(ph.mul(7.31)), out = flush ? smoothstep(0, 1, U.up.sub(own.mul(FLUSH.spread)).div(FLUSH.rise)).mul(smoothstep(0, 1, U.down.sub(own.mul(FLUSH.spread)).div(FLUSH.settle)).oneMinus()) : null;
+    // (peel: how long a flock is in coming off its roost: a great one streams away)
+    const flush = L.move === "flush", own = L.ribbon ? fract(ph.mul(1.618)) : fract(ph.mul(7.31)), peel = L.peel || FLUSH.spread, out = flush ? smoothstep(0, 1, U.up.sub(own.mul(peel)).div(FLUSH.rise)).mul(smoothstep(0, 1, U.down.sub(own.mul(FLUSH.spread)).div(FLUSH.settle)).oneMinus()) : null;
     let flap = sin(t.mul(beat).add(ph.mul(9))).mul(amp).mul(beats).add(0.12);
     if (flush) flap = mix(float(-1.35), flap, smoothstep(0, 0.2, out));
     flap = flap.mul(wing);
-    p = P.xyz.add(turnZ(p.sub(P.xyz), flap)); n = turnZ(n, flap);
-    const crop = is(3).mul(sin(t.mul(0.9).add(ph)).mul(0.1).sub(smoothstep(0.86, 0.97, sin(t.mul(0.13).add(ph.mul(3)))).mul(1.0)));
+    // (a flamingo: its wings, built spread, lie back along its sides at rest; off the ground the neck stretches ahead and the legs trail)
+    const pink = L.model === "flamingo", open = flush ? smoothstep(0, 0.12, out) : float(0);
+    if (pink) {
+        const q = p0.sub(P.xyz), far = q.x.abs(), folded = vec3(q.x.mul(0.1).add(q.x.sign().mul(0.035)), q.y.sub(far.mul(0.12)).add(q.z.mul(0.25)), q.z.mul(0.55).sub(far.mul(0.55)));
+        const wings = is(1).add(is(2)), spread = turnZ(q, flap);
+        p = P.xyz.add(mix(q, mix(folded, spread, open), wings));
+        n = mix(n0, mix(vec3(P.x.sign(), 0, 0), turnZ(n0, flap), open), wings);
+        const reach = open.mul(1.35), trail = open.mul(1.45);
+        p = mix(p, P.xyz.add(turnX(p.sub(P.xyz), reach)), is(3)); n = mix(n, turnX(n, reach), is(3));
+        p = mix(p, P.xyz.add(turnX(p.sub(P.xyz), trail)), is(4));
+    } else { p = P.xyz.add(turnZ(p.sub(P.xyz), flap)); n = turnZ(n, flap); }
+    // (flamingos feed head down, many at a time)
+    const crop = is(3).mul(sin(t.mul(0.9).add(ph)).mul(0.1).sub(pink ? smoothstep(0.1, 0.5, sin(t.mul(0.21).add(ph.mul(3)))).mul(2.2).mul(open.oneMinus()).negate() : smoothstep(0.86, 0.97, sin(t.mul(0.13).add(ph.mul(3)))).mul(1.0)));
     p = P.xyz.add(turnX(p.sub(P.xyz), crop)); n = turnX(n, crop);
     // where the animal is, which way it goes and how it leans
     let at = I.xyz, hd = I.w, bank = float(0);
     if (L.move === "circle") {
         const k = U.stir, r = ring.mul(k.mul(1.6).add(1)), a = ph.add(t.mul(Jn.z).div(ring)), wob = sin(t.mul(0.31).add(ph.mul(5)));
         at = at.add(vec3(cos(a).mul(r), wob.mul(4).add(k.mul(26).mul(sin(ph.mul(17)).mul(0.5).add(1))), sin(a).mul(r))); hd = a.negate(); bank = float(-0.3);
+    } else if (flush && L.ribbon) {
+        // up one after another into one long winding band that sweeps round over the place
+        const k = fract(ph.mul(1.618)), a = t.mul(L.speed / L.ring[1]).add(k.mul(3.4)), wide = float(L.ring[1]).add(sin(a.mul(3)).mul(L.ring[0] * 0.5)).add(fract(ph.mul(5.3)).sub(0.5).mul(14)), lift = sin(a.mul(2).add(t.mul(0.4))).mul(0.5).add(0.5).mul(L.y[1] - L.y[0]).add(L.y[0]).add(fract(ph.mul(3.17)).mul(5));
+        const band = vec3(U.mid.x.add(cos(a).mul(wide)), U.mid.y.add(lift), U.mid.z.add(sin(a).mul(wide)));
+        at = mix(I.xyz, band, out).add(vec3(0, sin(out.mul(3.14159)).mul(7), 0)); hd = out.greaterThan(0.1).select(a.negate(), I.w); bank = out.mul(-0.3);
     } else if (flush) {
         // up from its own roost, out into a turning flock over the place, and down again: nose along its way once it is off
         const a = ph.add(t.mul(Jn.z).div(ring)), round_ = vec3(U.mid.x.add(cos(a).mul(ring)), U.mid.y.add(fract(ph.mul(3.17)).mul(L.y[1] - L.y[0]).add(L.y[0])).add(sin(t.mul(0.7).add(ph.mul(5))).mul(3)), U.mid.z.add(sin(a).mul(ring)));
@@ -97,9 +115,12 @@ function lifeMaterial(V, L, U) {
     // gone beyond `far`, shrinking as they go
     const show = smoothstep(U.far, U.far.mul(0.85), length(cameraPosition.sub(at)));
     m.positionNode = at.add(turn(lean).mul(show));
-    const col = isMade(L.model) ? attribute("aCol", "vec3") : packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
+    let col = isMade(L.model) ? attribute("aCol", "vec3") : packColour(L.tint ? (h => vec3(h.r, h.g, h.b).mul(1.6))(lin(L.tint)) : null);
+    // (a flamingo's crimson is under its folded wing: it shows as the wing opens, so that a flock flares as it goes up)
+    if (pink) { const red = varying(float(1).sub(open).mul(is(1).add(is(2))).mul(attribute("aCol", "vec3").g.lessThan(0.06).select(float(1), float(0))).mul(attribute("aCol", "vec3").r.greaterThan(0.4).select(float(1), float(0)))); col = mix(col, vec3(0.92, 0.4, 0.37), red); }
     m.colorNode = vec4(col.rgb.mul(varying(lightAt(V.U, at.xz))), 1);
     if (L.model === "ray") m.side = THREE.DoubleSide;
+    if (pink) m.side = THREE.DoubleSide;
     if (L.move === "flutter") { m.alphaTest = 0.5; m.opacityNode = col.a; }
     m.normalNode = varying(cameraViewDir(turn(turnZ(n, bank))));
     m.hazeNode = tallHaze;
@@ -117,12 +138,14 @@ export function makeLife(V) {
 function build(V, life) {
     V.isle.D.life.forEach((L, i) => {
         const src = made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
-        const list = placeLife(V.isle, L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
+        // (the lower tier has fewer of the great flocks: nLow)
+        const list = placeLife(V.isle, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
         g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
         const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * big, U = { stir: uniform(0), far: uniform(far) };
         const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
-        if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(new THREE.Vector3(...mid)); }
+        // (over: where the flock wheels once it is up, if not above its roost: [x, y, z] from the island's middle)
+        if (mid) { U.up = uniform(0); U.down = uniform(0); U.mid = uniform(L.over ? new THREE.Vector3(V.isle.X + L.over[0], L.over[1], V.isle.Z + L.over[2]) : new THREE.Vector3(...mid)); }
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
         V.group.add(me); life.groups.push({ L, me, U, far: far + L.r, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });

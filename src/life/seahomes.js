@@ -56,7 +56,7 @@ export function homesIn(tile) {
     if (known.size > 600) known.clear();
     known.set(key, L); return L;
 }
-const always = SEA_LIFE.always.map((q, i) => ({ id: q.id, species: q.species, p: homeFrame.toUnit(q.at[0], q.at[1]), n: q.n, calf: q.calf === undefined ? i % 2 === 0 : q.calf, seed: 7001 + i * 131 }));
+const always = SEA_LIFE.always.map((q, i) => ({ id: q.id, species: q.species, p: homeFrame.toUnit(q.at[0], q.at[1]), n: q.n, calf: q.calf === undefined ? i % 2 === 0 : q.calf, patrol: q.patrol, seed: 7001 + i * 131 }));
 // every home within `reach` m of (x, z) of frame F: each with its place there
 export function homesNear(F, x, z, reach) {
     const out = [], seen = new Set(), step = 2000, add = h => { const q = F.fromUnit(h.p), d = hypot(q.x - x, q.z - z); if (d < reach) out.push({ ...h, x: q.x, z: q.z, d }); };

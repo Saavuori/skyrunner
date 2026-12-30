@@ -21,6 +21,7 @@ import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
 import { atHome } from "./origin.js";
 import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.js";
+import { dropIceLife, iceLifeFrame, makeIceLife } from "../life/iceview.js";
 import { choirFrame, forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
 import { LOOK_NEW, surfaceLibrary } from "../render/surfaces.js";
@@ -132,7 +133,7 @@ export function islandUniforms(isle) {
     const lit = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); lit.needsUpdate = true;
     // (the sampler a material gets is its stand-in's: with a DataTexture's own, nearest, the maps would show their texels as squares)
     for (const t of [blank, lit]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
-    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !!isle.D.reef, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
+    return { guano: isle.D.guano || null, at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !!isle.D.reef, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
@@ -173,6 +174,16 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
         rock = mix(ST.dark, ST.light, crack.mul(0.75).add(crack2.mul(0.45)).sub(0.05).clamp(0, 1.1)).mul(mix(vec3(0.9, 0.89, 0.87), vec3(1.12, 1.09, 1.03), smoothstep(0.35, 0.65, bed)));
         rock = mix(mix(rock, ST.rust, rust.mul(0.38)), ST.stain, run.mul(0.62));
         rock = mix(rock, ST.tide, smoothstep(3.4, 1.2, y.add(mid.sub(0.5).mul(2))).mul(0.85));
+    }
+    // where seabirds sit (data/epic.js guano): the pillar white at the top and streaked down from it, seen from kilometres off
+    let white = null;
+    if (U.guano) {
+        let w = float(0);
+        for (const [x, z, top, r] of U.guano) w = max(w, smoothstep(r + 26, r + 2, length(P.sub(vec2(x, z)))).mul(smoothstep(top - 105, top - 4, y)));
+        const drip = sideNoise(19, 420, "r", 0.02, 0.5), speck = n2(3.1, "g", 0.4);
+        // (thick at the very top, then in long drips down the face)
+        white = smoothstep(0.42, 0.72, w.mul(w).mul(0.9).add(drip.sub(0.5).mul(1.5).mul(w)).add(speck.sub(0.5).mul(0.25))).mul(0.92);
+        rock = mix(rock, vec3(0.74, 0.73, 0.66), white);
     }
     // ----- what clings to it: moss and fern on all but the sheerest, in tongues down the gullies
     const hold = up.add(mid.sub(0.5).mul(0.42)).add(fine.sub(0.5).mul(0.22)).add(crack.sub(0.5).mul(0.3)).add(crack2.sub(0.5).mul(0.3)).add(streak.sub(0.5).mul(-0.25).mul(smoothstep(0.84, 0.55, up)));
@@ -311,7 +322,7 @@ function makeView(isle) {
         if (V.dead || !r || !r.idx.length) return;
         const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
-    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
+    V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.iceLife = makeIceLife(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
     EL.views.set(isle.key, V);
     return V;
@@ -552,7 +563,7 @@ function dimFrame(V, cam, dt) {
 export function dropView(V) {
     V.dead = true;
     for (const c of V.chunks.values()) dropChunk(V, c);
-    dropWaters(V); dropLife(V); dropCreatures(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
+    dropWaters(V); dropLife(V); dropCreatures(V); dropIceLife(V); dropFinds(V); if (V.ice) dropIce(V.ice); if (V.cave) dropCave(V);
     V.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
     for (const m of [V.ground, V.rock, V.woods, V.woodShade]) if (m) m.dispose();
     V.U.relief.value.dispose(); V.U.light.value.dispose();
@@ -649,7 +660,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         tilesFrame(V, cam);
         chunksFrame(V, cam);
         dimFrame(V, cam, dt);
-        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
+        watersFrame(V, cam, t, dt); if (V.ice) iceFrame(V); if (V.needles) needlesFrame(V, cam); if (V.cave) caveFrame(V, cam, t, dt, chunksFrame); lifeFrame(V, cam, t, dt); finderFrame(V, cam, t, dt); creaturesFrame(V, cam, dt); iceLifeFrame(V, cam, dt); forestFrame(V, cam, dt); choirFrame(V, cam);
         EL.stats.tiles += V.drawn.size;
     }
     // the sea over the warm islands whose floors are drawn is glass, and knows their rocks (render/clearwater.js)
