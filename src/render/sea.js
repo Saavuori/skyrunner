@@ -116,6 +116,9 @@ export function drawShore(x, z, t = 0) {
 // lines: the thin lines the floats draw within a trail, a vec4 a point = (how far to each side of its middle, half-width, strength, how white the water between them is churned).
 const NT = 16, NR = 8, NC = 4;
 const V4 = n => Array.from({ length: n }, () => new THREE.Vector4());
+// the colour of the shallows: the sea's own, or that of the island one is by (its `water`, src/data/epic.js)
+const SHOAL = new THREE.Vector3(0.16, 0.56, 0.58), shoalU = uniform(SHOAL.clone());
+export function seaShoal(colour, k) { shoalU.value.copy(SHOAL); if (colour) shoalU.value.lerp(new THREE.Vector3(colour[0], colour[1], colour[2]), k); }
 export const seaU = { uTime: uniform(0), uOrigin: uniform(texOrigin), uDeep: uniform(new THREE.Color("#0b3a56")), uDensity: fogDensity, uShoreAt: uniform(SHORE.at), uShoreSize: uniform(SHORE.size), uSunI: uniform(1), uSunC: uniform(new THREE.Color(1, 0.92, 0.78)),
     WA: V4(NWAVES), WB: V4(NWAVES), uDb: uniform(0.5), uSurf: uniform(new THREE.Vector2(0.2, 0)), uCap: uniform(0), uStreak: uniform(0), uPinch: uniform(0.1), uWind: uniform(new THREE.Vector2(0, 1)), uRip: uniform(1), uHs: uniform(0.3),
     uCenter: uniform(new THREE.Vector2()), trail: V4(NT), lines: V4(NT), rings: V4(NR), cells: V4(NC), uFx: uniform(0), uRain: uniform(0), uFxT: uniform(0) };
@@ -395,7 +398,7 @@ const seaMaterial = ({ displace, waves }) => {
     // the shallows: turquoise over the sand, clearer the shallower, out to about 7 m of depth (on the map round the
     // camera; beyond it the sea is all deep blue, as it was)
     const shallow = sstep(7, 0.6, depth).mul(onMap).mul(sstep(3000, 2000, dist));
-    const turq = paintedLight(vec3(0.16, 0.56, 0.58)).mul(dayHere);
+    const turq = paintedLight(shoalU).mul(dayHere);
     // (the flat sea has no body to carry the strip: laid on here)
     const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.oneMinus()));
     const colS = displace ? colS0 : mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85));

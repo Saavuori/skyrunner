@@ -2,6 +2,8 @@
 // ../epic.js, whose header says what every field is.
 export default {
     key: "palesand", name: "Palesand", n: 950, type: "atoll", whole: true,
+    // (the colour of its shallows, and its bed under them)
+    water: [0.3, 0.66, 0.58], seabed: { sand: [0.62, 0.58, 0.46], wet: [0.36, 0.31, 0.21], patch: [0.34, 0.32, 0.23] },
     blurb: "white dunes on the walk, with the rain lying between them",
     at: [8000, 17000], R: 5600, top: 230, seed: 6203,
     relief: [

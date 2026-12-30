@@ -9,6 +9,14 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Coasts (30 December 2026)
+
+- **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
+- **Wet sand.** On every sand beach the sea runs up and drains back, and leaves the sand dark and shining, with a thin rim of froth (`swash` in `src/render/clearwater.js`).
+- **Stillwater** at noon: the sand under its clear water is a little darker, so the shallows are not washed out to white.
+- **Cracks in cliffs.** Where a coarse tile of ground met a fine one across a sheer wall, a thin slit showed the sea through it. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
+- For the headset game: the islands' `water` and `seabed`, the wet sand, and the skirts if its tiles have them.
+
 ## Blue stripes up Winterhark's cliffs (30 December 2026)
 
 - Where Winterhark's cliffs stand in the sea they had upright blue-white stripes, like a bar code. The land map (`src/world/land.js`) wrote "half ice" for every point under the sea, and that half bled up the cliff, one texel of the map wide, and was drawn as glacier ice. Under the sea there is now no ice, and on Emberhorn nothing burnt. On the north shore, where the ice cap itself ends in a sheer drop to the sea, the last twenty metres of the brink are now rock (`frozen` in `src/world/epic.js`): half ice on the brink striped that wall too. The melt holes in the glacier stay ice to their floors.

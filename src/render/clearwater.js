@@ -71,6 +71,15 @@ function rockShade(W) {
     return under.mul(0.38).add(foot.mul(0.25));
 }
 
+// The sea's edge on a sand beach breathes: the last wave's water runs up and drains back, and the sand it wetted stays dark
+// and shining a while. 0..1 wet at world W (only just above the sea), and in y its thin rim of froth
+export function swash(W) {
+    const t = seaU.uTime, n = texture(noiseTex, W.xz.div(97)).r, f = texture(noiseTex, W.xz.div(13)).g;
+    const beat = sin(t.mul(0.9).add(n.mul(17))), top = beat.mul(0.17).add(0.3).add(f.sub(0.5).mul(0.22));
+    const wet = ss(top.add(0.3), top, W.y), rim = ss(0.1, 0.02, abs(W.y.sub(top))).mul(ss(0.42, 0.62, texture(noiseTex, W.xz.div(3.1)).r)).mul(beat.mul(0.3).add(0.7));
+    return { wet, rim };
+}
+
 // ---------- the floor ----------
 // The albedo of a warm island's bed at Q (the island's own metres), d deep: rippled sand with patches, coral where
 // world/reefmask.js says (the same sums), sea grass, rubble on the outer flat. R: the island's `reef` data, or null (sand and

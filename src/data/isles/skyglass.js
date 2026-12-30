@@ -2,6 +2,8 @@
 // it. One island of the list in ../epic.js, whose header says what every field is.
 export default {
     key: "skyglass", name: "Skyglass", n: 960, type: "atoll", whole: true,
+    // (the colour of its shallows, and its bed under them)
+    water: [0.34, 0.58, 0.62], seabed: { sand: [0.6, 0.61, 0.6], wet: [0.34, 0.35, 0.35], patch: [0.3, 0.3, 0.28] },
     blurb: "a plain of salt with the sky lying on it",
     at: [20000, 29000], R: 5200, top: 170, seed: 6311,
     relief: [
