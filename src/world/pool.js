@@ -64,8 +64,9 @@ export function makePools(make) {
     };
 }
 
-// several shapes as one, so that they are one draw: aShape tells each corner which shape it belongs to, and the material
-// draws to nothing those that are not the instance's own (keep, below)
+// several shapes as one, so that they are one draw: each corner is told which shape it belongs to, and the material draws
+// to nothing those that are not the instance's own. It is told in aFlex.y where the shapes have aFlex, else in aShape: the
+// card takes no more than eight buffers for one draw, the shape's and the instances' together
 export function combine(shapes, names) {
     const list = shapes.map(g => g.index ? g.toNonIndexed() : g), total = list.reduce((n, g) => n + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
     for (const name of names) {
@@ -75,7 +76,8 @@ export function combine(shapes, names) {
     }
     const which = new Float32Array(total);
     let at = 0; list.forEach((g, i) => { which.fill(i, at, at += g.attributes.position.count); });
-    out.setAttribute("aShape", new THREE.BufferAttribute(which, 1));
+    if (names.includes("aFlex")) { const f = out.getAttribute("aFlex"); for (let i = 0; i < total; i++) f.setY(i, which[i]); }
+    else out.setAttribute("aShape", new THREE.BufferAttribute(which, 1));
     return out;
 }
 

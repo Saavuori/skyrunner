@@ -116,7 +116,7 @@ function largeMaterial(shadow = false) {
     x = x.add(s.dx.mul(s.k).mul(F.w.oneMinus()).mul(22)); z = z.add(s.dz.mul(s.k).mul(F.w.oneMinus()).mul(22));
     const h = mix(hx, s.dx, s.k.mul(F.w.oneMinus())).atan(mix(hz, s.dz, s.k.mul(F.w.oneMinus())));
     const beat = sin(t.mul(2.2).add(F.z.mul(5)).add(s.k.mul(t).mul(3)).sub(flex.z)).mul(1.1);
-    const p = p0.add(vec3(flex.y.mul(beat), flex.x.mul(beat), 0));
+    const p = p0.add(vec3(0, flex.x.mul(beat), 0));
     if (shadow) {
         // (their shadow on the sand, a little to one side: it doubles what one sees of them)
         const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
@@ -127,7 +127,7 @@ function largeMaterial(shadow = false) {
     }
     const m = lit();
     // (only the corners of its own shape)
-    m.positionNode = turned(p.mul(O.w).mul(step(abs(attribute("aShape", "float").sub(K.x)), 0.5)), h).add(vec3(x, y, z));
+    m.positionNode = turned(p.mul(O.w).mul(step(abs(flex.y.sub(K.x)), 0.5)), h).add(vec3(x, y, z));
     m.normalNode = varying(viewDir(turned(normalize(n0), h)));
     m.colorNode = vec4(varying(attribute("aCol", "vec3")), float(1));
     return m;

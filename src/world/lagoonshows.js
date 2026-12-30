@@ -161,7 +161,7 @@ function bankMaterial(many) {
     let q = vec3(p.x.mul(F.x.sign().abs().mul(k.oneMinus()).mul(0.75).oneMinus()), p.y.add(beat), p.z);
     // (those on the sand are several shapes in one: only the corners of its own)
     const G = attribute("aTint", "vec4");
-    if (many) q = q.mul(step(abs(attribute("aShape", "float").sub(G.w)), 0.5));
+    if (many) q = q.mul(step(abs(F.y.sub(G.w)), 0.5));
     const h = mix(A.w, dx.atan(dz), k);
     return lit(COL().mul(varying(G.xyz)), turned(q.mul(B.x), h).add(at), turned(n, h));
 }
