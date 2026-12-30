@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## No lattice on the green slopes (30 December 2026, version 159)
+
+- On *Low* and *Medium* the green slopes seen from a few kilometres off carried a regular lattice of light lines, like graph paper: the noise of the forest's crowns repeats every 31 m. Far off (700 to 2000 m) its mean now stands for it. No texture read is added.
+
 ## The evening sky (version 158, 30 December 2026)
 
 - The great cumulus stay as the sun goes down (the change-over to the small ones is gone): from 34 degrees of sun cream on the crests, gold at 10, peach and rose at 5, folds blue-violet, no thin pale outlines.
