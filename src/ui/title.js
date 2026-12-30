@@ -68,7 +68,7 @@ function cards() {
         strip.dataset.key = key;
         strip.replaceChildren(...list.map((p, k) => {
             const b = document.createElement("button"), pic = document.createElement("i"), name = document.createElement("b"), note = document.createElement("small");
-            b.type = "button"; b.className = "bcard"; b.append(pic, name, note);
+            b.type = "button"; b.className = "bcard"; b.dataset.id = T.step === 1 ? p.rw.id : p; b.append(pic, name, note);
             name.textContent = T.step === 1 ? p.name : AC[p].name;
             thumb(pic, T.step === 1 ? picKey(p) : `ac-${p}`);
             b.onclick = () => go(k);
