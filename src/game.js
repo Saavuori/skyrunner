@@ -181,7 +181,7 @@ export function play() {
     const L = legText(target(), st.pos.x, st.pos.z);
     if (novice(1)) flash("Take off", `Push the throttle all the way up. Pull back gently at about ${rotateKt(MASS)} knots.`, 8);
     else if (save.job) flash(islandOf(save.at).name, `Deliver ${st.cargo} kg of cargo to ${L.text}.${L.known && save.beams !== false ? " Follow the gold beams." : ""}`, 5);
-    else if (FREE && meeting()) flash(islandOf(save.at).name, meeting().hosts ? `${meeting().hosts.say} The arrow points to the other herds: fly low to see them.` : "Herds graze beside the strip and round the crater lake: fly low to see them run.", 8);
+    else if (FREE && meeting()) flash(islandOf(save.at).name, `${meeting().say} ${meeting().more}`, 8);
     else if (FREE) flash(islandOf(save.at).name, `Go where you like. The arrow points to ${L.text}.`, 5);
     else flash(islandOf(save.at).name, `Next stop: ${L.text}.${L.known && save.beams !== false ? " Follow the gold beams." : ""}`, 5);
 }

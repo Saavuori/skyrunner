@@ -16,6 +16,8 @@ const { playing } = require("./mode.js");
 const { freeTest } = require("./free.test.js");
 const { sightsTest } = require("./sights.test.js");
 const { seaLifeTest } = require("./sealife.test.js");
+const { namesTest } = require("./names.test.js");
+const { reefTest } = require("./reef.test.js");
 const { solidsTest } = require("./solids.test.js");
 const { wildlifeTest } = require("./wildlife.test.js");
 const { challengesTest } = require("./challenges.test.js");
@@ -1299,7 +1301,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         ] }), sv = S.parse(JSON.stringify(v13));
         return { version: sv.version, kept: sv.tracks.map(t => t.pts.length / 4), was: sv.tracks.map(t => (t.was || []).length / 4), again: S.parse(JSON.stringify(sv)).tracks.map(t => t.pts.length / 4) };
     });
-    check("a version-13 save keeps every flight, without the paths that cross where an island now stands", moved.version === 14 && String(moved.kept) === "3,1,1,1" && String(moved.was) === "0,3,2,2" && String(moved.again) === "3,1,1,1",
+    check("a version-13 save keeps every flight, without the paths that cross where an island now stands", moved.version === 15 && String(moved.kept) === "3,1,1,1" && String(moved.was) === "0,3,2,2" && String(moved.again) === "3,1,1,1",
         `points on the map ${moved.kept}, points put by ${moved.was}`);
 
     // an old save (version 5, mid-game) migrates with every field kept, and its discoveries come from where it has been
@@ -1314,7 +1316,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.again = JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv);
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v5.json"), "utf8"));
-    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 14 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
+    check("a version-5 save migrates with all its progress, and its discoveries earned", m6.lost.length === 0 && m6.version === 15 && m6.lv === "3,3,3,0,2,1,0" && /home\.island\.05/.test(m6.leads) && m6.tracks === 0 && m6.dest === "home.strip.06" && m6.problems.length === 0 && m6.again,
         m6.lost.length ? `lost ${m6.lost.join(", ")}` : `every field kept, version ${m6.version}; home, island 4 and easy 1 visited, island 5 a lead, island 6 (the job's) charted, easy 2 sighted, island 7 unknown: ${m6.lv}; leads ${m6.leads}`);
     }
 
@@ -1576,6 +1578,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         check("the Blank's high meadow can be landed on and left again", r.length === 6 && r.every(good), r.map(q => `${q.plane} ${q.touch ? `${q.roll} m to a stop` : "never down"}${q.off && q.off.run ? `, off in ${q.off.run} m` : `, ${q.why || (q.off && q.off.end)}`}`).join("; "));
     }
     await seaLifeTest(check);
+    await namesTest(check);
+    await reefTest(check);
     // the great animals (life/herds.js), an hour of them in Node: none of it needs a page. Feet never slide, nobody drowns or climbs a wall,
     // the hunter's prey runs, a low aircraft scares the nervous ones and a slow one is joined by a pterosaur
     {
@@ -1727,7 +1731,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         const S = await import("/src/save.js"), old = JSON.parse(text), sv = S.parse(text);
         return { lost: Object.keys(old).filter(k => k !== "version" && k !== "leads" && JSON.stringify(old[k]) !== JSON.stringify(sv[k])), version: sv.version, finds: JSON.stringify(sv.finds), lead: sv.leads.some(l => l.id === "epic.veilcrown"), kept: old.leads.every(l => sv.leads.some(m => m.id === l.id)), problems: S.problems(sv) };
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v11.json"), "utf8"));
-    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 14 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
+    check("a version-11 save migrates with all its progress and no finds yet", !m10.lost.length && m10.version === 15 && m10.finds === "[]" && m10.lead && m10.kept && !m10.problems.length, m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept, version ${m10.version}, Veilcrown rumoured`);
     }
 
     if (section("deliveries")) {
@@ -1863,7 +1867,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.loose = variant(o => { o.contracts = []; o.job = { to: "home.strip.01", crates: 2, rate: 30, goods: "mail", kind: "cargo" }; });
         return out;
     }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v7.json"), "utf8"));
-    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 14 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
+    check("a version-7 save's contract becomes a plain delivery", m8.lost.length === 0 && m8.version === 15 && m8.gone && m8.job && m8.job.to === "home.strip.03" && m8.job.crates === 3 && m8.job.from === "home.strip.02" && m8.job.pay === m8.pay && m8.dest === "home.strip.03"
         && m8.problems.length === 0 && m8.again && m8.waits.job === null && m8.waits.dest === "home.strip.01" && m8.here.job && m8.here.job.crates === 3 && m8.scout.job === null && m8.scout.dest === "home.strip.easy.02" && m8.loose.job && m8.loose.job.to === "home.strip.01" && m8.loose.dest === "home.strip.01",
         m8.lost.length ? `lost ${m8.lost.join(", ")}` : `the mail aboard: ${m8.job && m8.job.crates} crates for ${m8.dest}, ${m8.job && m8.job.pay} coins (was 230); a load waiting elsewhere → fly to ${m8.waits.dest}; waiting here → loaded; a scouting contract → ${m8.scout.dest}; a load without a contract kept`);
     }
@@ -2971,12 +2975,12 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.v1import = s4.importText(v1text).coins;
         out.refused = ["not json", '{"hello":1}', JSON.stringify({ game: "skyrunner", save: { coins: 1, max: 0, version: 9 } }), JSON.stringify({ coins: "x", max: 1 })].map(t => { try { s4.importText(t); return "accepted"; } catch (e) { return e.message; } });
         // a save from a newer game is read but never written over
-        const newer = JSON.stringify({ version: 15, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
+        const newer = JSON.stringify({ version: 16, coins: 50, max: 1, at: 1, trips: 0, clock: 9, hovercraft: true });
         const m5 = S.memoryStore({ [S.slotKey(0)]: newer, [S.PREFS_KEY]: JSON.stringify({ version: 2, slot: 0 }) }), s5 = S.saveStore(m5), n5 = s5.load().save;
         out.newer = { coins: n5.coins, wrote: s5.persist(n5), same: m5.getItem(S.slotKey(0)) === newer };
         return out;
     }, v1text);
-    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.gfx && sv.placesAgain && sv.kept && sv.version === 14 && sv.settingsInSlot.length === 0,
+    check("a version-1 save moves into slot 1 with every field", sv.lost.length === 0 && sv.lostAgain.length === 0 && sv.gfx && sv.placesAgain && sv.kept && sv.version === 15 && sv.settingsInSlot.length === 0,
         sv.lost.length || sv.lostAgain.length ? `lost ${[...sv.lost, ...sv.lostAgain].join(", ")}` : `all ${Object.keys(JSON.parse(v1text)).length} fields kept (the places as IDs), now version ${sv.version}, settings moved out of the slot, the old save left in place`);
     const PL = sv.places;
     check("island numbers become stable IDs (save version 5)", PL.at === "home.strip.04" && PL.visited === "home.strip.00,home.strip.01,home.strip.02,home.strip.03,home.strip.04,home.strip.05,home.strip.easy.01,home.strip.easy.03"
@@ -3027,7 +3031,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 `an old save opens in slot 1 ("${ui.label}"); slot 2 is a new game with the same settings; back to slot 1 → ${ui.back.coins} coins${perr.length ? "; errors: " + perr.join(" | ") : ""}`);
             check("an old save resumes in the same place", ui.place.n === 4 && ui.place.on && ui.place.target === 6 && ui.place.reach === 5,
                 `on ${ui.place.name}'s strip (island ${ui.place.n}), bound for island ${ui.place.target}, ${ui.place.reach + 1} islands reached`);
-            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 14 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
+            check("Export and Import in the menu", file.game === "skyrunner" && file.version === 15 && file.save.at === "home.strip.04" && file.save.visited.includes("home.strip.05") && !("max" in file.save) && asked === 1375 && imp.coins === 4242 && imp.bak === 1375 && /4242/.test(imp.label),
                 `exported ${dl.suggestedFilename()}; importing over a game asks first, then slot 1 has ${imp.coins} coins and its old game is the backup`);
         }
         await ctx.close();
@@ -3378,7 +3382,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             const S = await import("/src/save.js"), Dv = await import("/src/data/settlements.js"), old = JSON.parse(text), sv = S.parse(text);
             return { lost: Object.keys(old).filter(k => !["version", "savedAt"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "up" ? Object.assign({}, sv[k], { floats: undefined }) : sv[k])), version: sv.version, settlements: sv.settlements, want: Dv.VERSION, problems: S.problems(sv), again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v8.json"), "utf8"));
-        check("a version-8 save loads with the settlements' version (save version 14)", m9.lost.length === 0 && m9.version === 14 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
+        check("a version-8 save loads with the settlements' version (save version 15)", m9.lost.length === 0 && m9.version === 15 && m9.settlements === m9.want && m9.problems.length === 0 && m9.again,
             m9.lost.length ? `lost ${m9.lost.join(", ")}` : `every field kept, version ${m9.version}, settlements ${m9.settlements}`);
 
         // repositioning across the frames: from Home Key to a generated airfield you own (lit by its new lights), the
@@ -3424,7 +3428,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             out.odd = odd && { bases: JSON.stringify(odd.bases), home: odd.home, moves: odd.moves.length };
             return out;
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v9.json"), "utf8"));
-        check("a version-9 save loads with Home Key owned (save version 14)", m10.lost.length === 0 && m10.version === 14 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
+        check("a version-9 save loads with Home Key owned (save version 15)", m10.lost.length === 0 && m10.version === 15 && m10.bases === '{"home.strip.00":[]}' && m10.home === "home.strip.00" && m10.moves === "[]" && m10.problems.length === 0 && m10.again
             && m10.odd && m10.odd.bases === '{"home.strip.01":["depot","hangar"],"home.strip.00":[]}' && m10.odd.home === "home.strip.00" && m10.odd.moves === 1,
             m10.lost.length ? `lost ${m10.lost.join(", ")}` : `every field kept; bases ${m10.bases}, home ${m10.home}; a hand-edited one becomes ${m10.odd && m10.odd.bases}, home ${m10.odd && m10.odd.home}, ${m10.odd && m10.odd.moves} move`);
         // a version-10 save: everything kept, and the Floats upgrade there, not fitted
@@ -3433,7 +3437,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             return { lost: Object.keys(old).filter(k => !["version", "savedAt", "up"].includes(k) && JSON.stringify(old[k]) !== JSON.stringify(k === "leads" ? sv[k].filter(l => !/^epic/.test(l.id)) : k === "fx" ? Object.fromEntries(Object.keys(old.fx).map(q => [q, sv.fx[q]])) : sv[k])), version: sv.version, up: JSON.stringify(sv.up), was: JSON.stringify(old.up), problems: S.problems(sv),
                 again: JSON.stringify(S.normalize(S.migrate(JSON.parse(JSON.stringify(sv))))) === JSON.stringify(sv) };
         }, fs.readFileSync(path.join(__dirname, "fixtures", "save-v10.json"), "utf8"));
-        check("a version-10 save loads with its upgrades and no floats (save version 14)", m11.lost.length === 0 && m11.version === 14 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
+        check("a version-10 save loads with its upgrades and no floats (save version 15)", m11.lost.length === 0 && m11.version === 15 && m11.up === m11.was.replace("}", ',"floats":0}') && m11.problems.length === 0 && m11.again,
             m11.lost.length ? `lost ${m11.lost.join(", ")}` : `every field kept; upgrades ${m11.up}`);
     }
     }
