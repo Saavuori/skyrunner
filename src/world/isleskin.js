@@ -43,7 +43,7 @@ export function skin(m, V, solid = false) {
     };
 
     if (K.kind === "dry") recolour(K.grass, K.rock);
-    if (K.kind === "dry" && K.strata) {
+    if (K.kind === "dry" && K.beds) {
         // The beds of the rock, as a canyon has them (K.beds: [thickness in m, colour], from the sea up, over and over): a few thick cliff
         // makers and packets of thin ones, colours near one another; broken by small faults where a bed jumps; dark varnish and pale streaks
         // running down over them; and at the foot, fans of scree the colour of what lies above

@@ -739,6 +739,8 @@ export function compile(D) {
             const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;
             if (h > lim) h = lim + (h - lim) * smooth(230, 400, d);
             // (whole: the built-up bank ends little by little, where the land falls away under the river and where it meets a lake)
+            // (flat: a river that lies in its own flats and has no banks built up)
+            else if (r.flat) continue;
             else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; }
             else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
         }
