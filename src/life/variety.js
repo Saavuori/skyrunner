@@ -2,7 +2,7 @@
 // where each kind keeps to; how they stand together is nature's: very uneven groups (many small, a few huge), new ones in the
 // stretches round the old haunts, a shape and a doing to each, never its neighbour's. The numbers are data/creatures.js
 // GROUPS. Deterministic: the island's own seed and the project's own stream.
-import { rng } from "../util.js";
+import { rng } from "../world/dmath.js";
 import { GROUPS } from "../data/creatures.js";
 
 const TAU = Math.PI * 2;
