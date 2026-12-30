@@ -9,9 +9,9 @@ export const VERSION = 1;
 // (a single fish does not show from the air: a shoal does, as a body. So each is many, long and dense, dark over pale
 // sand; r: half the body's length (m); ball: round, breathing and now and then bursting open)
 export const SHOALS = {
-    dark: { share: 0.45, n: [300, 650], size: [1.0, 1.5], r: [7, 14], colours: ["#14242f", "#1b2a3a", "#10222a"], spin: 0.35, flash: 0.6 },
-    great: { share: 0.15, n: [700, 900], size: [1.0, 1.5], r: [14, 20], colours: ["#182636", "#232038"], spin: 0.2, flash: 0.8 },
-    olive: { share: 0.2, n: [200, 450], size: [0.9, 1.4], r: [6, 11], colours: ["#2c3318", "#3a2c14"], spin: 0.3, flash: 0.4 },
+    dark: { share: 0.45, n: [300, 650], size: [1.4, 2.0], r: [7, 14], colours: ["#14242f", "#1b2a3a", "#10222a"], spin: 0.35, flash: 0.6 },
+    great: { share: 0.15, n: [700, 900], size: [1.4, 2.0], r: [14, 20], colours: ["#182636", "#232038"], spin: 0.2, flash: 0.8 },
+    olive: { share: 0.2, n: [200, 450], size: [1.3, 1.9], r: [6, 11], colours: ["#2c3318", "#3a2c14"], spin: 0.3, flash: 0.4 },
     bright: { share: 0.14, n: [200, 380], size: [1.0, 1.5], r: [6, 10], colours: ["#d9a100", "#1560c8", "#c4470c"], spin: 0.4 },
     ball: { share: 0.06, n: [500, 700], size: [0.8, 1.1], r: [6, 9], colours: ["#101c28"], spin: 0.7, ball: 1, flash: 0.7 },
 };

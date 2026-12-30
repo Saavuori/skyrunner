@@ -42,6 +42,12 @@ function instanced(src, n, attrs) {
     g.instanceCount = n; return g;
 }
 
+// a square's own buffers are freed; the shape it was made from is shared by every other square, and stays
+function free(g) {
+    for (const name of Object.keys(g.attributes)) if (!g.attributes[name].isInstancedBufferAttribute) g.deleteAttribute(name);
+    g.setIndex(null); g.dispose();
+}
+
 // ----- the shoals -----
 function fishMaterial() {
     // aHome: the shoal's middle and how far it spreads; aOwn: this fish's place in it (angle, share of the way out),
@@ -73,6 +79,24 @@ function fishMaterial() {
     m.colorNode = vec4(mix(varying(C), vec3(1.0, 1.02, 1.05), varying(flash)), float(1));
     m.emissiveNode = varying(C).mul(0.04).add(vec3(0.5, 0.55, 0.6).mul(varying(flash)).mul(0.35));
     return m;
+}
+
+// ----- a shoal's body -----
+// what one sees of a shoal from the air is its body: soft dark rounds lying along the same wandering way as its fish,
+// so that together they stream, stretch and turn like smoke. aHome, aHow as the fish; aSlot: how far along the body
+function bodyMaterial() {
+    const H = attribute("aHome", "vec4"), W = attribute("aHow", "vec4"), u = attribute("aSlot", "float"), p = attribute("position", "vec3");
+    const t = U.t, seed = fract(H.x.mul(0.137).add(H.z.mul(0.093))).mul(6.283), ball = W.z, w1 = float(2.1).div(H.w.mul(1.6)), w2 = w1.mul(0.71);
+    const q = t.sub(u.mul(H.w).mul(ball.oneMinus()));
+    const c = vec3(H.x.add(sin(q.mul(w1).add(seed)).mul(H.w).mul(1.6)), H.y.sub(0.15), H.z.add(sin(q.mul(w2).add(seed.mul(1.7))).mul(H.w).mul(1.6)));
+    const s = shy(c), at = c.add(vec3(s.dx.mul(s.k).mul(15), s.k.mul(-0.4), s.dz.mul(s.k).mul(15)));
+    const open = mix(float(1), float(0.6).add(smoothstep(0.82, 1, sin(t.mul(0.23).add(seed))).mul(1.8)), ball);
+    const wide = H.w.mul(mix(float(0.34).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.6))), float(0.9), ball)).mul(open);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    m.positionNode = p.mul(wide.mul(1.25)).add(vec3(at.x, at.y.min(-0.35), at.z));
+    // (thinner where it has burst open, and where the aircraft goes over)
+    m.colorNode = vec4(0.008, 0.035, 0.055, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(1.6).min(1).div(open).mul(s.k.mul(0.6).oneMinus())).mul(0.42));
+    return under(m);
 }
 
 // ----- the large ones -----
@@ -211,7 +235,7 @@ export function lagoonView(L) {
     const by = (list, key) => { const out = new Map(); for (const q of list) (out.get(q[key]) || out.set(q[key], []).get(q[key])).push(q); return out; };
     function ready() {
         if (mats) return;
-        mats = { fish: fishMaterial(), large: largeMaterial(), shade: largeMaterial(true), jump: jumperMaterial(), sand: sandMaterial(), foam: sandMaterial([0.95, 0.98, 1]), sway: {} };
+        mats = { body: bodyMaterial(), fish: fishMaterial(), large: largeMaterial(), shade: largeMaterial(true), jump: jumperMaterial(), sand: sandMaterial(), foam: sandMaterial([0.95, 0.98, 1]), sway: {} };
         fish = fishShape();
         fish.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(fish.attributes.position.count * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
         disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
@@ -233,6 +257,9 @@ export function lagoonView(L) {
                 }
                 yield;
             }
+            const bodies = what.shoals.length, K = 9, bh = new Float32Array(bodies * K * 4), bw = new Float32Array(bodies * K * 4), bu = new Float32Array(bodies * K);
+            what.shoals.forEach((q, k) => { const S = SHOALS[q.kind]; for (let e = 0; e < K; e++) { const j = k * K + e; bh.set([q.x, q.y, q.z, q.r], j * 4); bw.set([q.spin, S.flash || 0, S.ball || 0, 0], j * 4); bu[j] = e / (K - 1); } });
+            put(cell, LAGOON.far.shoals, instanced(disc, bodies * K, [["aHome", 4, bh], ["aHow", 4, bw], ["aSlot", 1, bu]]), mats.body);
             put(cell, LAGOON.far.shoals, instanced(fish, n, [["aHome", 4, home], ["aOwn", 4, own], ["aHow", 4, how], ["aCol", 3, col]]), mats.fish);
         }
         if (what.jumpers.length) put(cell, LAGOON.far.shoals, instanced(fish, what.jumpers.length, [["aJump", 4, new Float32Array(what.jumpers.flatMap(q => [q.x, q.ph, q.z, q.period]))], ["aOwn", 2, new Float32Array(what.jumpers.flatMap(q => [q.hd, 0.9]))]]), mats.jump);
@@ -323,15 +350,15 @@ export function lagoonView(L) {
             U.mind.value = Math.max(0, Math.min(1, (LAGOON.mind.under - craft.y) / (LAGOON.mind.under * 0.5)));
             for (const [key, c] of cells) {
                 const d = Math.hypot(c.x - ex, c.z - ez), reach = (REACH[key[0]] || LAGOON.meetingReach) + c.size * 1.5;
-                if (d > reach && !work) { for (const m of c.meshes) { group.remove(m.me); m.me.geometry.dispose(); } cells.delete(key); continue; }
+                if (d > reach && !work) { for (const m of c.meshes) { group.remove(m.me); free(m.me.geometry); } cells.delete(key); continue; }
                 for (const m of c.meshes) m.me.visible = d < m.far;
             }
         },
         drop() {
             scene.remove(group);
-            for (const c of cells.values()) for (const m of c.meshes) m.me.geometry.dispose();
+            for (const c of cells.values()) for (const m of c.meshes) free(m.me.geometry);
             cells.clear();
-            if (mats) for (const m of [mats.fish, mats.large, mats.shade, mats.jump, mats.sand, mats.foam, ...Object.values(mats.sway)]) m.dispose();
+            if (mats) for (const m of [mats.body, mats.fish, mats.large, mats.shade, mats.jump, mats.sand, mats.foam, ...Object.values(mats.sway)]) m.dispose();
         },
     };
     return V;
