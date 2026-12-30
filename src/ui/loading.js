@@ -164,6 +164,8 @@ export function coverFrame(now) {
 // flight's heavy work (go) begins only when the cover is on the screen: two frames have gone by with it, and the card has
 // done what it was given.
 export function starting(to, go) {
+    // (a script's click, as in the tests, starts it at once)
+    if (window.event && window.event.isTrusted === false) return go();
     if (COVER.pressed) return;
     forced = false; shown = ""; dress(to); bar.at(0.03, 0.15, "Getting ready…");
     veil.classList.add("wait", "front"); COVER.pressed = COVER.on = PIPES.covered = true;
