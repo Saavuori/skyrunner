@@ -19,7 +19,9 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
 // (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
-export const VC = { steps: 180, light: 6, div: 2, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
+// (div: the march's pixels are a `div`th of the screen's each way, and more on a wide screen, held to about `wide`
+// across: what they cost goes with their number, and the temporal pass gathers the detail back)
+export const VC = { steps: 180, light: 3, div: 2, wide: 860, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -50,7 +52,8 @@ class CloudsNode extends THREE.Node {
     }
     getTextureNode() { return this._textureNode; }
     setSize(w, h) {
-        w = Math.max(1, Math.round(w / VC.div)); h = Math.max(1, Math.round(h / VC.div));
+        const div = Math.max(VC.div, w / VC.wide);
+        w = Math.max(1, Math.round(w / div)); h = Math.max(1, Math.round(h / div));
         if (this._march.width === w && this._march.height === h) return false;
         this._march.setSize(w, h); this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h); this._front.setSize(w, h);
         this.U.res.value.set(w, h);
@@ -180,14 +183,14 @@ class CloudsNode extends THREE.Node {
                 const t = t0.toVar(), fine = float(0).toVar(), miss = float(0).toVar();
                 const haze = hazeColor(rd);
                 Loop(VC.steps, ({ i }) => {
-                    If(t.greaterThanEqual(t1).or(T.lessThan(0.01)), () => { Break(); });
+                    If(t.greaterThanEqual(t1).or(T.lessThan(0.03)), () => { Break(); });
                     // (the short steps never so short that the steps left can't reach the march's end: from inside a
                     // cloud they would run out a few hundred metres in, and the sky show through)
                     const least = t1.sub(t).div(float(VC.steps).sub(i.toFloat()).max(1)).min(40);
                     // two paces: long strides through clear air (longer still where the map has no cloud), and where
                     // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
                     // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
-                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 45), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0032), 3.5, 60), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
                     const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
                     If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
                     If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
@@ -197,11 +200,12 @@ class CloudsNode extends THREE.Node {
                         If(sig.lessThan(0.0002), () => { miss.addAssign(1); If(miss.greaterThan(8), () => { fine.assign(0); }); });
                         If(sig.greaterThanEqual(0.0002), () => {
                             miss.assign(0);
-                            // light towards the sun: six samples, further apart as they go
+                            // light towards the sun: three samples, much further apart as they go, of the density without its
+                            // fine erosion (six with it in the nearer ones cost more than all the rest of the march)
                             const od = float(0).toVar(), s0 = float(0).toVar();
                             for (let k = 0; k < VC.light; k++) {
-                                const s1 = 14 * Math.pow(1.9, k);
-                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), k > 2, t).mul(s1 - (k ? 14 * Math.pow(1.9, k - 1) : 0)));
+                                const s1 = 16 * Math.pow(3.6, k);
+                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), true).mul(s1 - (k ? 16 * Math.pow(3.6, k - 1) : 0)));
                                 s0.assign(s1);
                             }
                             const base = cfU.uBase.add(m.b.mul(LIFT)), h = clamp(P.y.sub(base).div(max(m.g.mul(TOPS), 1)), 0, 1);
