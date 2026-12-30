@@ -45,18 +45,16 @@ export const cfU = { uAt: uniform(new THREE.Vector2()), uSize: uniform(CF.size),
 // about it instead of blowing away
 const CELL = 1900, SMALL = new Map(), BIG = 11000, TOWERS = new Map();
 const cellSeed = (i, j, k) => Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ k;
-// a heap of puffs `W` m wide and `H` m tall (as the cover map will make it), its foot at the cloud's height; `n` puffs
-function heap(r, W, H, n, anvil = 0) {
-    const puffs = [], turn = r() * 6.283, c = Math.cos(turn), s = Math.sin(turn);
-    const put = (a, h, b, size) => puffs.push([a * c - b * s, Math.max(0, h / (WIDE ? 1.5 : RISE) - size * 0.42), a * s + b * c, size]);
-    // (one body, broad at the foot and heaped higher towards its middle: every puff overlaps its neighbours deeply, or the
-    // heap stands as loose tufts on threads)
-    for (let q = 0; q < n; q++) {
-        const t = (q + 0.5) / n, a = q * 2.4 + r(), d = W * 0.34 * (1 - t) * (0.5 + 0.5 * r());
-        put(Math.cos(a) * d, H * (0.3 + 0.7 * Math.pow(t, 1.3)) * (0.88 + 0.12 * r()), Math.sin(a) * d * 0.75, W * (0.62 - 0.2 * t) * (0.85 + 0.3 * r()));
-    }
-    // (a broad head spreading where the tower reaches the cold air)
-    for (let q = 0; q < anvil; q++) put((r() - 0.3) * W * 1.1, H * (0.9 + 0.1 * r()), (r() - 0.5) * W * 0.7, W * (0.26 + 0.16 * r()));
+// a tall cumulus `W` m wide and `H` m tall (as the cover map will make it), its foot at the cloud's height: a broad low
+// body, and standing out of it one great head and a few lesser ones of different heights. Its puffs are marked round: the
+// map gives them a solid core and a domed top (the march's noise does the cauliflower); thin-rimmed puffs piled up came
+// out as cones of cotton with dots trailing round them
+function heap(r, W, H, heads = 3) {
+    const puffs = [], turn = r() * 6.283;
+    const put = (a, d, h, wide) => { const s = wide * 2 / SPREAD; puffs.push([Math.cos(a) * d, Math.max(0, h / (WIDE ? 1.5 : RISE) - s * 0.42), Math.sin(a) * d * 0.8, s, 1]); };
+    put(turn, W * 0.06, H, W * 0.27);
+    for (let q = 0; q < heads; q++) put(turn + 1 + q * 5.2 / heads + r() * 0.6, W * (0.2 + 0.14 * r()), H * (0.42 + 0.38 * r()), W * (0.19 + 0.07 * r()));
+    for (let q = 0; q < 6; q++) put(turn + q * 1.047 + r() * 0.5, W * (0.28 + 0.16 * r()), H * (0.2 + 0.14 * r()), W * (0.17 + 0.08 * r()));
     return puffs;
 }
 const cloud = puffs => ({ x: 0, y: 0, z: 0, sy: 1, k: 1, dark: 0, puffs });
@@ -80,8 +78,8 @@ function smallClouds(list, cx, cz, half) {
                     const a = (r() - 0.5) * W, b = (r() - 0.5) * W * 0.55, edge = Math.max(0, 1 - Math.hypot(a, b * 1.6) / W * 1.7), s = (50 + W * 0.3 * (0.5 + r())) * (0.5 + 0.7 * edge);
                     puffs.push([a * Math.cos(turn) - b * Math.sin(turn), s * 0.2 + r() * W * (0.18 + 0.4 * big) * edge, a * Math.sin(turn) + b * Math.cos(turn), s]);
                 }
-                const tw = 520 + 420 * r(), th = tw * (1.3 + 0.9 * r());
-                cell.push({ at, want, low, roll, c: cloud(puffs), tall: cloud(heap(r, tw, Math.min(th, 2000), 16)) });
+                const tw = 800 + 550 * r(), th = tw * (0.9 + 0.7 * r());
+                cell.push({ at, want, low, roll, c: cloud(puffs), tall: cloud(heap(r, tw, Math.min(th, 1900), 2 + Math.floor(3 * r()))) });
             }
             SMALL.set(key, cell);
         }
@@ -101,8 +99,8 @@ function smallClouds(list, cx, cz, half) {
         const key = i * 100003 + j;
         let t = TOWERS.get(key);
         if (!t) {
-            const r = rngF(cellSeed(i, j, 0x70e2)), at = [(0.15 + 0.7 * r()) * BIG, (0.15 + 0.7 * r()) * BIG], want = r(), W = 2100 + 900 * r();
-            TOWERS.set(key, t = { at, want, c: cloud(heap(r, W, 2600 + 300 * r(), 22, 9)) });
+            const r = rngF(cellSeed(i, j, 0x70e2)), at = [(0.15 + 0.7 * r()) * BIG, (0.15 + 0.7 * r()) * BIG], want = r(), W = 2600 + 1100 * r();
+            TOWERS.set(key, t = { at, want, c: cloud(heap(r, W, 2600 + 300 * r(), 5)) });
         }
         // (towers: how many stand in the 32 km square round one; a square of BIG m is an eighth of it)
         if (t.want > CF.towers / 8) continue;
@@ -118,8 +116,8 @@ function smallClouds(list, cx, cz, half) {
         if (!q.own) {
             const r = rngF(Math.imul(q.n, 2654435761) ^ 0x151e), n = q.low ? 8 : 5;
             q.own = Array.from({ length: n }, (_, k) => {
-                const a = (k + 0.3 + 0.4 * r()) / n * 6.283, d = (q.low ? 0.1 + 0.7 * r() : 0.2 + 0.45 * r()) * q.R, tw = q.low ? 800 + 500 * r() : 650 + 550 * r();
-                return { a, d, c: cloud(heap(r, tw, q.low ? 500 + 300 * r() : 900 + 900 * r(), q.low ? 12 : 18)) };
+                const a = (k + 0.3 + 0.4 * r()) / n * 6.283, d = (q.low ? 0.1 + 0.7 * r() : 0.2 + 0.45 * r()) * q.R, tw = q.low ? 900 + 500 * r() : 900 + 600 * r();
+                return { a, d, c: cloud(heap(r, tw, q.low ? 550 + 300 * r() : 900 + 900 * r(), q.low ? 2 : 4)) };
             });
         }
         for (const o of q.own) {
@@ -148,17 +146,17 @@ function* drawing(list, cx, cz) {
     if (!Number.isFinite(lo)) lo = 650;
     const x0 = at[0] - half, z0 = at[1] - half;
     for (const c of all) {
-        for (const [px, py, pz, s] of c.puffs) {
+        for (const [px, py, pz, s, round] of c.puffs) {
             const wx = c.x + px * c.k * SPREAD, wz = c.z + pz * c.k * SPREAD, r = s * 0.5 * c.k * SPREAD, top = (py + s * 0.42) * c.sy * (WIDE ? 1.5 : RISE), r2 = r * r;
             const i0 = Math.max(0, Math.floor((wx - r - x0) / t)), i1 = Math.min(N - 1, Math.ceil((wx + r - x0) / t));
             const j0 = Math.max(0, Math.floor((wz - r - z0) / t)), j1 = Math.min(N - 1, Math.ceil((wz + r - z0) / t));
             for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
                 const dx = x0 + (i + 0.5) * t - wx, dz = z0 + (j + 0.5) * t - wz, d2 = (dx * dx + dz * dz) / r2;
                 if (d2 >= 1) continue;
-                const f = 1 - d2, k = j * N + i, v = f * f * (3 - 2 * f);
+                const f = 1 - d2, k = j * N + i, g = round ? Math.min(1, f * 2.2) : f, v = g * g * (3 - 2 * g);
                 // puffs add up (two overlapping are more cloud than one), their tops domed
                 cov[k] = 1 - (1 - cov[k]) * (1 - v * 0.85);
-                const h = top * (WIDE ? Math.pow(f, 0.75) : Math.sqrt(f));
+                const h = top * (WIDE && !round ? Math.pow(f, 0.75) : Math.sqrt(f));
                 if (h > hgt[k]) { hgt[k] = h; lift[k] = c.y - lo; }
                 if (c.y + h > hi) hi = c.y + h;
                 if (c.dark > dark[k]) dark[k] = c.dark * Math.min(1, v * 3);
