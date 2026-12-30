@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { abs, attribute, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, fract, length, max, mix, normalize, normalWorldGeometry, positionWorld, pow, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
+import { abs, attribute, modelWorldMatrix, step, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, fract, length, max, mix, normalize, normalWorldGeometry, positionWorld, pow, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { noiseTex } from "../render/sea.js";
 import { skyColor } from "../render/sky.js";
 import { TAU, dcos, dsin, hash2, u01 } from "./dmath.js";
@@ -69,7 +69,11 @@ function shaftMesh(V, w, floor, inner) {
     // thin at its edges, in rays that slowly move, fading out towards the floor, and not in your eyes
     const rays = texture(noiseTex, vec2(round.mul(5), h.mul(0.25).add(U.time.mul(0.006)))).g.mul(1.7).sub(0.3).clamp(0, 1.3).mul(texture(noiseTex, vec2(round.mul(13).sub(U.time.mul(0.004)), h.mul(0.6))).r.add(0.45));
     const soft = pow(face, 2.2).mul(smoothstep(0.03, 0.34, h)).mul(mix(float(1), float(0.3), smoothstep(0.35, 1, h))).mul(smoothstep(1, 0.86, h)).mul(smoothstep(8, 90, dist));
-    m.colorNode = vec4(vec3(1, 0.9, 0.66).mul(rays.mul(soft).mul(lit(U)).mul(inner ? 0.2 : 0.13)), 1);
+    // (from below, a beam shows only against the rock: where the way on from the eye leaves by the opening, into the sky, it is gone)
+    const mouth = modelWorldMatrix.mul(vec4(w.x, w.rim, w.z, 1)).xyz, ray = positionWorld.sub(cameraPosition), out = cameraPosition.xz.add(ray.xz.mul(mouth.y.sub(cameraPosition.y).div(ray.y.max(0.001)))).sub(mouth.xz);
+    const off = length(vec2(out.x.mul(w.s).add(out.y.mul(w.c)).div(w.long), out.x.mul(w.c).sub(out.y.mul(w.s)).div(w.wide)));
+    const rock = mix(float(1), smoothstep(0.92, 1.3, off), step(cameraPosition.y, mouth.y).mul(step(0.001, ray.y)));
+    m.colorNode = vec4(vec3(1, 0.9, 0.66).mul(rays.mul(soft).mul(rock).mul(lit(U)).mul(inner ? 0.2 : 0.13)), 1);
     m.fog = false;
     const me = new THREE.Mesh(g, m); me.position.set(0, 0, 0); me.renderOrder = 6; me.name = "shaft"; return me;
 }
