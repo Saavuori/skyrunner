@@ -9,6 +9,14 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Low: shallows with a colour, not a white sheet (30 December 2026)
+
+- On *Low* a flat beach's shallows (Palesand's) were a blank white sheet: the flat sea's froth is not torn into lace, and it lay everywhere the water was thin. Froth on *Low* now comes with a wave only; past some 30 cm of depth the island's own water colour wins over the sand; the water thins to nothing at the edge (`src/render/sea.js`). The dunes' islands have the dark wet strip along the water on every tier (`src/world/isleskin.js`).
+
+## Far islands are no white smears (30 December 2026)
+
+- A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: from 4 to 15 km dark ground keeps about two thirds to five sixths of it (more at its foot, so an island sits in the air), pale sand and snow half, and sand is warmed a little; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
+- For the headset game: the same two numbers, if it draws its far islands with this haze.
 ## Hacklestone's two cut mounds taken out (30 December 2026, version 151)
 
 The two terraces levelled for goats (version 148) looked from the air like cut steps: a flat-topped mound by the strip and a sharp-edged slab in the court. Both are gone, with the goats kept on them. For the headset game: `src/data/isles/hacklestone.js` has no `bench` terraces, `keeps` or bare ground there any more (the determinism fixture is unchanged).

@@ -18,7 +18,7 @@ import { SKYLIGHT } from "./sky.js";
 import { ac, noiseBed } from "../audio.js";
 import { state } from "../game.js";
 import { clock } from "../world/daytime.js";
-import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
+import { reliefH, reliefUv, skyHaze, tallHaze } from "../world/epicland.js";
 import { dropFire, makeFire } from "./fire.js";
 import { ergRidges } from "../world/epic.js";
 import { dropMirror, makeMirror, mirrorFrame } from "./saltmirror.js";
@@ -380,7 +380,7 @@ function mistMaterial(bank) {
     c = c.add(vec3(0.9, 0.22, 0.03).mul(smoothstep(1.5, 2, vK.x)).mul(float(1).sub(smoothstep(0.1, 0.45, skyUniforms.uSun.y))).mul(smoothstep(1.4, 0.2, uv().y.add(vLife.mul(0.6)))).mul(0.8));
     asLight(m).colorNode = paintedLight(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
     m.opacityNode = shape.mul(vK.z).mul(amount).mul(bank ? smoothstep(own.base.sub(30), own.base.add(50), W.y).mul(CL.uBank) : soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
-    m.hazeNode = tallHaze;
+    m.hazeNode = skyHaze;
     // (the clouds a little nearer the eye than they are, so a wall inside one is veiled by it and not cut through it)
     m.setupPositionView = () => modelViewMatrix.mul(vec4(positionLocal, 1)).xyz.mul(mix(float(1), float(0.96), smoothstep(3.4, 3.6, kind)));
     return m;

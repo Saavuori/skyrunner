@@ -26,8 +26,12 @@ export const VERSION = 4;
 //   foot, low the island's lowest `foot` m keep `low` of the haze, so that it stands in the mist over the water
 //   clear    the haze's density (world/daytime.js: the weather's, with rain) up to which all this is so, and at which none of it is
 //   fade     shares of the camera's reach over which an island goes wholly into the haze, so that none is cut by it
+//   thin     in clear weather, the share of the haze taken off an island's dark ground in the middle distance: [at its foot,
+//            from `peak` m up]; pale: that share for pale sand and snow, which would else be a flat white smear; warm: what
+//            sand's light is multiplied by there; band: it all comes in from [0] to [1] m off and is gone again from [2] to
+//            [3], well inside where an island first comes out of the haze
 //   white    far off, nothing on an island is brighter than this many times the sky low in its direction (white sand and rock)
-export const FAR = { haze: 0.55, from: 5000, to: 17000, foot: 160, low: 0.92, clear: [0.00009, 0.000115], fade: [0.84, 0.98], white: 0.92 };
+export const FAR = { haze: 0.55, from: 5000, to: 17000, foot: 160, low: 0.92, clear: [0.00009, 0.000115], fade: [0.84, 0.98], white: 0.92, thin: [0.15, 0.33], peak: 500, pale: 0.5, warm: [1, 0.93, 0.82], band: [2000, 4000, 15000, 25000] };
 
 // A low island that would hardly be told from the sea has a bank of cloud standing over it, in fair and clear weather only:
 // VIEW's `bank`: n cards within r m of the middle, their middles at y m over the sea, give or take h; each's size (m) and how
