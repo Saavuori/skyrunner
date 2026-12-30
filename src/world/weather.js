@@ -251,6 +251,14 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     CF.fill = CF.vol ? Math.min(1, 0.52 * (wx.cover || 1)) : 0;
     cloudFieldFrame(FL.list, camera.position.x, camera.position.z, wx.drift.x * dt, wx.drift.z * dt, dt);
     cloudMat.visible = cloudMatDark.visible = !solidCloudFrame(clouds, CF.vol, cloudMatDark) && !CF.vol;
+    // (does the land stand between the eye and a low sun: looked at now and then, for the haze's glow, render/sky.js)
+    if (cloudGround && (CK.looked = (CK.looked || 0) - dt) <= 0) {
+        CK.looked = 0.5; let open = 1;
+        if (SUN.y < 0.45) for (let s = 300; s < 24000 && open; s *= 1.18) if (camera.position.y + SUN.y * s < cloudGround(camera.position.x + SUN.x * s, camera.position.z + SUN.z * s)) open = 0;
+        CK.open = open; if (CK.sun === undefined) CK.sun = open;
+    }
+    CK.sun = (CK.sun ?? 1) + ((CK.open ?? 1) - (CK.sun ?? 1)) * Math.min(1, dt * 0.8 || 1);
+    skyUniforms.uSunOpen.value = CK.sun;
     const k = inCloud(camera.position);
     CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
     _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);
