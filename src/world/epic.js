@@ -758,7 +758,7 @@ export function compile(D) {
             // (flat: a river that lies in its own flats and has no banks built up)
             else if (r.flat) continue;
             else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK * seaK; }
-            else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
+            else if (h < foot && s < 40 && h > pt.level - 25) h += (foot + (h - foot) * smooth(10, 40, s) - h) * seaK;
         }
         // the bars at the rivers' mouths
         for (const m of mouths) {
