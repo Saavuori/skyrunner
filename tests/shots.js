@@ -1198,9 +1198,9 @@ const SCENES = [
         s.freeCam = { pos: from, at, fov: 36 }; SH.frames(20);
     } })),
     // Veilcrown's river from the gorge in the evening, the stags at the water: the title screen's first picture
-    ...[[1.2, 200, 45, 17.4], [1.2, 320, 90, 17.6], [2.6, 240, 60, 17.4], [0.2, 240, 60, 17.5]].map(([from, far, up, clock], i) => ({ name: `cover-veil-river-${i + 1}`, area: true, run: async () => { document.body.classList.add("noui"); await SH.herd("stag", -2640, 802, far, up, { clock, from, secs: 3 }); } })),
+    ...[[1.2, 200, 45, 17.4], [1.2, 320, 90, 17.6], [2.6, 240, 60, 17.4], [0.2, 240, 60, 17.5]].map(([from, far, up, clock], i) => ({ name: `cover-veil-river-${i + 1}`, area: true, arg: [from, far, up, clock], run: async ([from, far, up, clock]) => { document.body.classList.add("noui"); await SH.herd("stag", -2640, 802, far, up, { clock, from, secs: 3 }); } })),
     // Home Key, over its north-east bay and over the harbour: its picture on the title screen and the cover
-    ...[["bay", [330, 75, -200], [190, 0, -420]], ["harbour", [-640, 70, 260], [-400, 0, 100]]].map(([n, p, at]) => ({ name: `cover-home-${n}`, area: true, run: async () => {
+    ...[["bay", [330, 75, -200], [190, 0, -420]], ["harbour", [-640, 70, 260], [-400, 0, 100]]].map(([n, p, at]) => ({ name: `cover-home-${n}`, area: true, arg: [p, at], run: async ([p, at]) => {
         const s = __sky, V = s.st.pos.constructor; s.clock = 9.5; s.respawn(); s.setWeather("fair"); document.body.classList.add("noui"); s.freeCam = { pos: new V(...p), at: new V(...at), fov: 55 };
         SH.frames(40); if (s.sceneryReady) await s.sceneryReady(60000); SH.frames(60);
     } })),
