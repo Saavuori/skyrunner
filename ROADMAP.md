@@ -21,6 +21,13 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Waterfalls (30 December 2026)
+
+Version 115.
+
+- **The falls** were flat blue sheets leaning on the cliffs. Now white, broken water that follows the rock down, jumps off ledges and fans into strands falling at two speeds, narrow at the lip and wide at the foot; mist where it strikes, foam and surf on the water at its foot, the rock round it wet and dark. The Veil, the Thread, The Blank's and Winterhark's falls, and the one in Lanternwell's cave.
+- For the headset game: `fallShape` (`src/world/watershape.js`) and the falls' material.
+
 ## Beams, blossom and far palms (30 December 2026)
 
 Version 110.

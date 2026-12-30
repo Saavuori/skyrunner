@@ -65,7 +65,7 @@ export function riverShape(isle, r) {
 // where it ends, for the mist there.
 // aFall (side -1..1, seconds the water has been falling, the layer: 0 veil, 1 strand, 2 rock, 3 foam, half a strand's
 // width: the card turned to the eye in the shader), aDir (the way it goes, and how far down, 0..1), aSeed
-export function fallShape(isle, f, sheets) {
+export function fallShape(isle, f, sheets, mist = 1) {
     const C = isle.C, [lx, ly, lz] = f.lip, foot = f.foot[1], H = ly - foot, dx = f.foot[0] - lx, dz = f.foot[2] - lz, L = Math.hypot(dx, dz) || 1, ox = dx / L, oz = dz / L, ax = -oz, az = ox, W = f.width, r = rng(Math.round(lx * 7 + lz * 13 + W));
     const ground = (s, u) => C.ground(lx + ox * s + ax * u, lz + oz * s + az * u);
     // the way down, s m out from the lip and y m high
@@ -115,9 +115,13 @@ export function fallShape(isle, f, sheets) {
     }
     // the foam where it comes down
     {
-        const ex = lx + ox * end.s, ez = lz + oz * end.s, level = (C.water(ex, ez) ?? foot) + 0.35, R = W * 1.3 + 9;
-        for (let i = 0; i <= 3; i++) for (let a = 0; a <= 24; a++) { const th = a / 24 * Math.PI * 2, c = Math.cos(th), n = Math.sin(th), k = i / 3; vert([ex + c * R * k, level, ez + n * R * k], [k, 0, 3, 0], [c, 0, n, 1], 0); }
-        grid(3, 24);
+        // (into the sea it is surf, wide: it fills the cove a fall has cut)
+        const sea = foot < 1, cove = sea ? isle.D.relief.find(o => o.op === "hollow" && o.floor < 0 && Math.hypot(o.x - f.foot[0], o.z - f.foot[2]) < o.r * 1.6) : null;
+        let ex = lx + ox * end.s, ez = lz + oz * end.s, R = sea ? 80 : W * 1.3 + 9;
+        if (cove) { R = Math.max(R, cove.r * 1.25 + Math.hypot(cove.x - ex, cove.z - ez) * 0.4); ex += (cove.x - ex) * 0.6; ez += (cove.z - ez) * 0.6; }
+        const level = (C.water(ex, ez) ?? foot) + (sea ? 1.0 : 0.35);
+        for (let i = 0; i <= 6; i++) for (let a = 0; a <= 32; a++) { const th = a / 32 * Math.PI * 2, c = Math.cos(th), n = Math.sin(th), k = i / 6; vert([ex + c * R * k, level, ez + n * R * k], [k, 0, 3, 0], [c, 0, n, 1], 0); }
+        grid(6, 32);
     }
     // the way of a layer's row i: the direction it goes there
     const heading = (i) => { const a = rows[Math.max(0, i - 1)], b = rows[Math.min(N, i + 1)], l = Math.hypot(b.s - a.s, b.y - a.y) || 1; return [ox * (b.s - a.s) / l, (b.y - a.y) / l, oz * (b.s - a.s) / l]; };
@@ -141,6 +145,25 @@ export function fallShape(isle, f, sheets) {
         }
         grid(N, 1);
     }
-    const spots = { foot: [lx + ox * end.s, foot, lz + oz * end.s], hits, width: W, H };
+    // the mist: many thin layers, only where water strikes (the ledges, the foot, and the low drift off the foot into the
+    // woods). Each card is moved out along the fall's way, lifted or made smaller until no rock stands in its middle part,
+    // so that it has no edge where it meets a wall. [x, y, z, size, strength, how wide against high]
+    const cards = [], thin = W > 30 ? 0.68 : 1;
+    const card = (x, y, z, size, str, wide) => {
+        for (let k = 0; k < 9; k++) {
+            const R = size * wide * 0.27; let top = C.ground(x, z) - y + size * 0.16;
+            for (let a = 0; a < 6; a++) top = Math.max(top, C.ground(x + Math.cos(a * 1.047) * R, z + Math.sin(a * 1.047) * R) - y + size * 0.05);
+            if (top <= 0) break;
+            x += ox * size * 0.09; z += oz * size * 0.09; y += Math.min(top, size * 0.12); if (k > 2) { size *= 0.85; wide = Math.max(1, wide * 0.92); }
+        }
+        cards.push([x, y, z, size, str, wide]);
+    };
+    {
+        const fx = lx + ox * end.s, fz = lz + oz * end.s, top = Math.min(95, H * 0.3);
+        for (let i = 0, n = Math.round((W > 30 ? 40 : 26) * mist); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (W * 0.9 + 6), up = r() ** 1.8 * top; card(fx + Math.cos(a) * d, foot + 6 + up, fz + Math.sin(a) * d, W * (1 + r() * 1.2) + 18 + up * 0.45, 0.23 * thin * (1 - up / (top * 1.2)), 1.5); }
+        for (let i = 0, n = Math.round(10 * mist); i < n; i++) { const d = W * (0.8 + 2.4 * r()) + 15, q = (r() - 0.5) * (W * 2 + 40); card(fx + ox * d + ax * q, foot + 8 + r() * 14, fz + oz * d + az * q, W * 1.5 + 40, 0.14 * thin, 2.6); }
+        for (const [hx, hy, hz] of hits) for (let i = 0, n = Math.round(7 * mist); i < n; i++) card(hx + ox * r() * 5 + ax * (r() - 0.5) * W * 0.7, hy - 1 + r() * r() * 9, hz + oz * r() * 5 + az * (r() - 0.5) * W * 0.7, W * 0.7 + 12 + r() * 12, 0.15 * thin, 1.6);
+    }
+    const spots = { cards };
     return { pos: Float32Array.from(pos), fall: Float32Array.from(fall), dir: Float32Array.from(dir), seed: Float32Array.from(seed), idx: Uint32Array.from(idx), spots };
 }
