@@ -301,13 +301,17 @@ export function skin(m, V, solid = false) {
             // the delta: black sand, the old channels dark and wet, braided across it
             if (K.delta) {
                 const [dx, dz, r] = K.delta, inside = smoothstep(1.05, 0.7, length(P.sub(vec2(dx, dz))).div(r).add(rag.mul(0.5))).mul(smoothstep(7, 4, y)).mul(smoothstep(-0.6, 0.2, y));
-                // (the channels fan out from the toe of the old tongue, `apex`, and widen as they go)
-                const from = P.sub(vec2(K.apex[0], K.apex[1])), side = from.x.div(from.y.abs().add(140)).add(n(260, "g", 0.2).sub(0.5).mul(0.7)).add(n(61).sub(0.5).mul(0.12));
-                const braid = smoothstep(0.09, 0.02, fract(side.mul(2.6)).sub(0.5).abs()).add(smoothstep(0.05, 0.01, fract(side.mul(5.3).add(n(170, "r", 0.6))).sub(0.5).abs())).clamp(0, 1).mul(smoothstep(60, 180, length(from)));
+                // (the channels fan out from the toe of the old tongue, `apex`: each wanders only with how far out it is, so
+                // that none closes on itself; widths in metres. Above the sea only: nothing of them is drawn under it)
+                const from = P.sub(vec2(K.apex[0], K.apex[1])), far = length(from), out = from.y.abs().add(140), side = from.x.div(out).add(sin(far.div(47)).mul(0.022)).add(sin(far.div(19).add(from.x.div(150))).mul(0.008));
+                const off = (many, shift) => fract(side.mul(many).add(shift)).sub(0.5).abs().div(many).mul(out).add(n(7.3, "g").sub(0.5).mul(2.5)), a0 = off(2.6, 0), a1 = off(5.3, 0.31), second = smoothstep(0.42, 0.6, n(130, "r", 0.6));
+                const ashore = smoothstep(80, 220, far).mul(smoothstep(0.3, 0.8, y)).mul(inside);
+                const damp = max(smoothstep(12, 6, a0), smoothstep(6.5, 2.5, a1).mul(second)).mul(ashore), water = max(smoothstep(7, 4.5, a0), smoothstep(3, 1.5, a1).mul(second)).mul(ashore), deep = max(smoothstep(5, 0.5, a0), smoothstep(2, 0, a1).mul(second));
                 const sand = mix(vec3(0.028, 0.026, 0.026), vec3(0.085, 0.077, 0.07), n(19, "r", 0.5).mul(0.6).add(n(3.3, "g").mul(0.4)));
                 put(sand, inside, float(0.88));
-                put(vec3(0.17, 0.155, 0.135), inside.mul(smoothstep(0, 0.35, braid)), float(0.7));
-                put(vec3(0.012, 0.022, 0.026), inside.mul(smoothstep(0.45, 0.85, braid)), float(0.22));
+                // wet black sand fading into the dry, then water so shallow that the sand shows grey-brown through it, with the sky in it
+                put(sand.mul(0.3), damp.mul(0.85), float(0.34));
+                put(mix(vec3(0.05, 0.04, 0.03), vec3(0.022, 0.022, 0.021), deep).add(n(2.1, "r").sub(0.5).mul(0.012)), water, float(0.14));
             }
             // flat shelves of black rock at the sea, wet towards their middles
             for (const [bx, bz] of K.shelves || []) {
