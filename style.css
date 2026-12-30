@@ -654,7 +654,9 @@ body.free #pMenu .bcard.sel{border-color:var(--gold);background:#2a2710}
 body.free #pMenu .bsmall{order:6;font:600 clamp(13px,1.4vh,21px) Barlow,sans-serif;background:rgba(6,20,34,.86);min-height:36px;padding:2px 1.2em;text-decoration:underline}
 body.free #pMenu.step2 .bsmall{visibility:hidden}
 body.free #pMenu button:focus-visible,body.free #pMenu button:hover{outline:3px solid var(--gold);outline-offset:1px}
-body.free #menuBusy{order:7;max-width:320px}
+body.free #menuBusy{order:7;width:min(420px,70vw);background:rgba(6,20,34,.86);border-radius:10px;padding:.3em .9em}
+body.free #menuBusy[hidden]{display:none}
+body.free #menuBusy .cstep{font-size:clamp(13px,1.4vh,22px)}
 /* saved games, how to fly and the version: one small line at the bottom */
 body.free #pMenu .foot{order:8;flex:none;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px}
 body.free #pMenu .foot>*,body.free #pMenu .newer{margin:0;font-size:clamp(12px,1.2vh,19px);background:rgba(6,20,34,.86);border-radius:10px;padding:.2em .8em}

@@ -10,6 +10,7 @@ import { byId, islandOf } from "../world/islands.js";
 import { epicPlaceId } from "../world/ids.js";
 import { stripSuits } from "../world/jobs.js";
 import { bearing, compass } from "../discovery.js";
+
 import { picture, picKey } from "./loading.js";
 import { openName } from "./startlist.js";
 import { choose } from "./freefly.js";
@@ -32,10 +33,11 @@ function places() {
 const planes = () => Object.keys(AC);
 const isHome = is => is.rw.id === HOME;
 const kindOf = is => isHome(is) ? "Home" : openName(is) || (is.epic ? "A great island" : "A small island");
+const WAY = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" };
 const far = m => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
 function facts(is) {
     const home = islandOf(HOME), out = [];
-    if (!isHome(is)) out.push(`${far(Math.hypot(is.rw.x - home.rw.x, is.rw.z - home.rw.z))} ${compass(bearing(home.rw.x, home.rw.z, is.rw.x, is.rw.z))} of home`);
+    if (!isHome(is)) out.push(`${far(Math.hypot(is.rw.x - home.rw.x, is.rw.z - home.rw.z))} ${WAY[compass(bearing(home.rw.x, home.rw.z, is.rw.x, is.rw.z))]} of home`);
     const E = is.epic, all = E ? E.D.finds.length : 0;
     if (all) {
         const left = all - E.D.finds.filter(f => save.finds.includes(`epic.${E.key}.find.${f.id}`)).length;
