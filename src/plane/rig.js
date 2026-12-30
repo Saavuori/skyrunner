@@ -5,7 +5,7 @@ import { glowTex, lin } from "../render/graphics.js";
 import { discMat, panelTex } from "./model.js";
 import { inCraftLight } from "../render/landlight.js";
 import { noiseTex } from "../render/sea.js";
-import { mirrors, skyUniforms } from "../render/sky.js";
+import { skyUniforms } from "../render/sky.js";
 import { worn } from "../render/wear.js";
 import { wetHull } from "../render/waterline.js";
 import { foldTurn } from "./boat.js";
@@ -61,12 +61,12 @@ function prepare(gltf) {
         if (!o.isMesh) return;
         const mat = o.material, name = mat.name || "";
         if (/Glass$/.test(name)) {
-            if (!glass.has(mat)) glass.set(mat, mirrors([inCraftLight(glassMaterial(mat))])[0]);
+            if (!glass.has(mat)) glass.set(mat, inCraftLight(glassMaterial(mat)));
             o.material = glass.get(mat); o.castShadow = false; o.receiveShadow = false; o.renderOrder = 2;
             return;
         }
         // the exporter made every material double-sided; the meshes are closed and their normals face out
-        mat.side = THREE.FrontSide; inCraftLight(mat); mirrors([mat]);
+        mat.side = THREE.FrontSide; inCraftLight(mat);
         if (mat.clearcoat > PAINT.coat) { mat.clearcoat = PAINT.coat; mat.clearcoatRoughness = PAINT.rough; mat.envMapIntensity = PAINT.mirror; }
         // a flying boat's outside is wet to just above the water it lies in
         if (/^tide(_lod1)?\.(Paint|Trim|Parts)$/.test(name) && !mat.colorNode) wetHull(mat, noiseTex);

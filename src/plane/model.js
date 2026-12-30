@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { V3, clamp } from "../util.js";
 import { movers } from "../render/shadowkeep.js";
 import { UP, canvas, canvasTex, glowTex, lin, phys, scene, std } from "../render/graphics.js";
-import { mirrors } from "../render/sky.js";
 
 // ---------- the aeroplane (metres; forward is -Z, wings at y 0.72, wheels touch at y -1.55) ----------
 function crs(a, b, c, d, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3); }
@@ -82,7 +81,6 @@ export const PM = {
     bladeSolid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }),
     gold: std("#c9952f", { metalness: 0.85, roughness: 0.28 }),
 };
-mirrors(Object.values(PM));
 // plane: what the game moves about; proc: the procedural model in it, the fallback when the authored model (plane/rig.js)
 // hasn't loaded, which plane/aircraft.js puts beside it
 export const plane = new THREE.Group(), proc = new THREE.Group();

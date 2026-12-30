@@ -85,18 +85,20 @@ const glare = (col, sceneTex, cloudTex) => {
 // away from it, at a quarter of the frame's size, in the sun's own colour (the evening's gold). uRays: how strong, by
 // the sun's height and whether it is in or near the picture (none: the pass is not drawn at all)
 const uRays = uniform(0), uRayCol = uniform(new THREE.Color(1, 0.8, 0.55)), RAYS = 24;
+// (for the pictures: 1 shows the shafts' own pass by itself, bright)
+export const RAYS_TEST = uniform(0);
 let rays = null;
 const godRays = (depth, cloudTex) => {
     const mask = Fn(() => {
-        const p = uv(), step_ = uSun.sub(p).mul(0.85 / RAYS), jit = interleavedGradientNoise(screenCoordinate.xy);
+        const p = uv(), step_ = uSun.sub(p).mul(0.95 / RAYS), jit = interleavedGradientNoise(screenCoordinate.xy);
         const sum = float(0).toVar(), weight = float(1).toVar();
         Loop(RAYS, ({ i }) => {
             const q = p.add(step_.mul(float(i).add(jit)));
             const open = step(0.99999, depth.sample(q).r).mul(cloudTex ? cloudTex.sample(q).a : float(1)).mul(step(0, q.x)).mul(step(q.x, 1)).mul(step(0, q.y)).mul(step(q.y, 1));
             // (only near the sun is the sky bright enough to make a shaft)
-            const near = exp(length(q.sub(uSun).mul(vec2(uAspect, 1))).mul(-4.5));
+            const near = exp(length(q.sub(uSun).mul(vec2(uAspect, 1))).mul(-7));
             sum.addAssign(open.mul(near).mul(weight));
-            weight.mulAssign(0.955);
+            weight.mulAssign(0.97);
         });
         return vec4(sum.div(RAYS), 0, 0, 1);
     })();
@@ -186,7 +188,12 @@ function build(scn, f) {
     if (f.lens) x = glare(x, color, ct);
     // (the shafts: High and Ultra)
     rays = null;
-    if (f.lens && f.gi) { const g = rays = godRays(depth, ct); nodes.push(g); x = x.add(uRayCol.mul(g.sample(uv()).r).mul(uRays).mul(exp(length(uv().sub(uSun).mul(vec2(uAspect, 1))).mul(-1.6)))); }
+    if (f.lens && f.gi) { const g = rays = godRays(depth, ct); nodes.push(g);
+        // (less where the picture is bright already: shafts over the dark, never a white veil over the sky)
+        const shaft = g.sample(uv()).r;
+        x = x.add(uRayCol.mul(shaft).mul(uRays).mul(1.3).mul(exp(length(uv().sub(uSun).mul(vec2(uAspect, 1))).mul(-1.2))).div(luminance(x).mul(1.5).add(1)));
+        x = mix(x, vec3(shaft.mul(3)), RAYS_TEST);
+    }
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
     // (the vignette is worked out in light: on display colours it is the same darkening to the power 1/2.2)
