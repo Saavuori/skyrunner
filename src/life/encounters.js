@@ -15,7 +15,7 @@ const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Ma
 const grown = (species, d) => { const S = SEEN.small; if (!S.kinds.includes(species)) return 1; const q = clamp((d - S.from) / (S.to - S.from), 0, 1); return 1 + (S.most - 1) * q * q * (3 - 2 * q); };
 
 // ----- other kinds of meeting (birds, the sea): plug-ins -----
-// plug: { id, start(P, key) }. When a meeting is due the director may give the turn to one (never twice running): start it
+// plug: { id, start(P, key) }. When a meeting is due the director may give the turn to one (never twice running, unless the herds are overdue): start it
 // there and then and return true, or return false and the herds take the turn. P as step() has it.
 export const PLUGS = new Map();
 export const plugMeeting = plug => { PLUGS.set(plug.id, plug); };
@@ -118,7 +118,7 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
     }
     function bring(P, agl) {
         const late = M.due !== null && M.t - M.due > E.overdue;
-        if (PLUGS.size && !M.plugged && (late || R() < PLUGS.size / (PLUGS.size + 2)) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
+        if (PLUGS.size && (late || !M.plugged && R() < PLUGS.size / (PLUGS.size + 2)) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
         // (with no herd to bring, the plug-ins may take the next turn too: else birds alone would be asked once a flight)
         const C = choose(agl, late); if (!C) { if (!pool.length) M.plugged = false; return false; }
         if (M.list.reduce((s, m) => s + m.n, 0) + C.n > most) return false;
