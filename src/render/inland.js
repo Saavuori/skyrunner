@@ -175,6 +175,7 @@ export function waterMaterial(V, cave = null) {
     // and round a wheeled aeroplane standing in it
     const wade = wadeWater(noiseTex).toVar();
     c = mix(mix(c.mul(wade.w.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
+<<<<<<< HEAD
     // (a river hides its bed sooner than still water does)
     const clear = smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
     const see = cave ? smoothstep(0, 0.25, depth) : max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar)), stone);
@@ -184,6 +185,10 @@ export function waterMaterial(V, cave = null) {
     const silt = paintedLight(vec3(0.44, 0.38, 0.22).mul(amb.mul(0.9).add(sunHere.mul(0.7)))), green = paintedLight(vec3(0.16, 0.52, 0.48).mul(amb.mul(0.9).add(sunHere.mul(0.7))));
     c = mix(mix(c, silt, atSea.mul(smoothstep(0.62, 0.34, eddy)).mul(0.45)), green, smoothstep(0.1, 0.8, far).mul(0.7));
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1).mul(smoothstep(0.1, 0.95, far).oneMinus()), transparent: true, depthWrite: false, toneMapped: false }));
+=======
+    const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(own0 && own0.murk ? 0.85 : 0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: (dark ? c.mul(dark(W)) : c).min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
+>>>>>>> 1dc7402e
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
