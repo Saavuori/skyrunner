@@ -15,6 +15,7 @@ import { EL, epicDrawn, epicWooded } from "../world/epicland.js";
 import { sceneryState } from "../world/scenery.js";
 import { PIPES } from "../render/engine.js";
 import { warmPending, warmStart, warmStep } from "../render/warm.js";
+import { LOAD } from "../world/load.js";
 import { POST } from "../render/post.js";
 import { camera, renderer, scene } from "../render/graphics.js";
 import { assetUrl, loading } from "../assets.js";
@@ -175,6 +176,10 @@ export function coverFrame(now) {
             warmStep(0, VIEW_OF, coming);
         }
     }
+    // how hard the workers may go (world/load.js): all out under the cover and while standing
+    const down = st.wheels > 0 || st.afloat > 0;
+    LOAD.ground = state === "fly" && (on || down);
+    LOAD.flying = state === "fly" && !on && !(down && st.vel.lengthSq() < 2);
     EL.first = on && isle ? isle.key : null;
     // (a cover only for a wait worth one)
     // (behind the menu at once: a place just picked would else be seen as open sea until it is made)

@@ -27,6 +27,7 @@ import { noiseTex, seaU, SHORE } from "../render/sea.js";
 import { LAGOON } from "../render/lagoon.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { LAYER, camera, lin, scene } from "../render/graphics.js";
+import { LOAD, room } from "./load.js";
 import { blendLayers, wetten } from "../render/surfaces.js";
 import { dropAt } from "../render/curve.js";
 import { HEIGHT, PREDICT, TIERS, TILES } from "../data/terrain.js";
@@ -543,8 +544,9 @@ function nextJob() {
     for (const r of ST.cache.values()) if (r.state === "queued" && (!best || r.pri < best.pri)) best = r;
     return best;
 }
+LOAD.busy.push(() => ST.jobs.size);
 function dispatch() {
-    while (ST.idle.length) {
+    while (ST.idle.length && room()) {
         const r = nextJob();
         if (!r) break;
         const w = ST.idle.pop(), id = ST.nextId++;

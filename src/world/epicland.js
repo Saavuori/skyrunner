@@ -15,6 +15,7 @@ import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
+import { LOAD, grounded, room } from "./load.js";
 import { BUILD, TIERS } from "../data/epic.js";
 import { built, seenOnce } from "../render/engine.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
@@ -58,6 +59,7 @@ const tierKey = () => tier() + tier("trees");
 
 // ---------- jobs ----------
 const J = EL.jobs;
+LOAD.busy.push(() => J.wait.size);
 function workers() {
     if (J.workers || J.failed) return J.workers;
     if (typeof Worker === "undefined" || /[?&]noworkers\b/.test(location.search)) { J.failed = true; return null; }
@@ -75,7 +77,8 @@ function workers() {
 // ask for a piece: pri, the lower the sooner (a number or a function, asked again each time); at: a worker by number, for
 // jobs that lean on what it keeps
 const mainState = {};
-export function job(m, pri, at = -1) { return new Promise(done => { J.queue.push({ m, pri, done, at }); }); }
+// (hold: asked while the aircraft has not left the ground; true: not started before it has)
+export function job(m, pri, at = -1, hold = null) { return new Promise(done => { J.queue.push({ m, pri, done, at, hold }); }); }
 // (EL.first: the island someone waits for, its work before the others')
 const priOf = q => (typeof q.pri === "function" ? q.pri() : q.pri) + (EL.first && q.m.key !== EL.first ? 1e8 : 0);
 function pump() {
@@ -85,7 +88,8 @@ function pump() {
     if (W) {
         for (let k = 0; k < W.length; k++) {
             const w = W[k]; if (w.busy) continue;
-            const i = J.queue.findIndex(q => q.at < 0 || q.at === k);
+            if (!room()) break;
+            const i = J.queue.findIndex(q => (q.at < 0 || q.at === k) && !(q.hold && grounded() && q.hold()));
             if (i < 0) continue;
             const q = J.queue.splice(i, 1)[0], id = J.id++;
             w.busy = true; J.wait.set(id, q); w.postMessage(Object.assign({ id }, q.m));
@@ -313,6 +317,7 @@ function landMat(U, look, lib, solid) {
 
 // ---------- a view of one island ----------
 const WAIT_SCANS = 5000, NEAR_SHOWN = 6000;   // ms; m from its shore
+const MAPS = 6000;
 const ROCKS = 9000;   // m from its shore: beyond it an island's standing rock is not drawn (and its shader not wanted)
 function makeView(isle) {
     const group = new THREE.Group(); group.name = "epic " + isle.key;
@@ -332,11 +337,14 @@ function makeView(isle) {
     // the far mesh first, then the relief map in strips, then the solids
     const ROOT = V.top * TOP; V.root = -ROOT / 2;
     job({ what: "tile", key: isle.key, x0: -ROOT / 2, z0: -ROOT / 2, size: ROOT, n: T.farCells }, -3e6).then(r => EL.ready.push(() => { if (V.dead || !r) return; V.far = tileMesh(V, r, -ROOT / 2, -ROOT / 2, ROOT); V.far.name = "epic far"; }));
+    // (the maps are the dearest work: another island's wait until the aircraft is up, the nearest first. One flown towards
+    // is wanted in time: within MAPS m of its shore it waits for nothing)
+    const later = () => V.isle.key !== EL.first && !(V.near <= MAPS), by = base => () => base + 20 * Math.max(0, V.near || 0);
     const strips = 8, N = T.relief, half = new Uint16Array(N * N * 4), H = new Float32Array(N * N); let left = strips;
-    for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, -2e6 + k).then(r => { if (r) { half.set(r.half, k * N / strips * N * 4); H.set(r.H, k * N / strips * N); } if (!--left) EL.ready.push(() => reliefIn(V, half, H, N)); });
+    for (let k = 0; k < strips; k++) job({ what: "relief", key: isle.key, N, j0: k * N / strips, j1: (k + 1) * N / strips }, by(-2e6 + k), -1, later).then(r => { if (r) { half.set(r.half, k * N / strips * N * 4); H.set(r.H, k * N / strips * N); } if (!--left) EL.ready.push(() => reliefIn(V, half, H, N)); });
     if (land) {
         const L = new Uint8Array(LN * LN * 4); let to = strips;
-        for (let k = 0; k < strips; k++) job({ what: "land", key: isle.key, j0: k * LN / strips, j1: (k + 1) * LN / strips }, -2.5e6 + k).then(r => { if (r) L.set(r.out, k * LN / strips * LN * 4); if (!--to) EL.ready.push(() => landIn(V, L)); });
+        for (let k = 0; k < strips; k++) job({ what: "land", key: isle.key, j0: k * LN / strips, j1: (k + 1) * LN / strips }, by(-2.5e6 + k), -1, later).then(r => { if (r) L.set(r.out, k * LN / strips * LN * 4); if (!--to) EL.ready.push(() => landIn(V, L)); });
     }
     isle.made3d.forEach((s, i) => s.unseen || job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
         if (V.dead || !r || !r.idx.length) return;
@@ -725,7 +733,9 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
 // for the tests and screenshots: resolves once everything asked for is in; step() draws a frame
 export async function epicReady(step, ms = 60000) {
     const t0 = performance.now(); let quiet = 0;
+    LOAD.off = true;
     while (performance.now() - t0 < ms && quiet < 4) { step(); await new Promise(ok => setTimeout(ok, 15)); quiet = J.queue.length || J.wait.size || EL.ready.length ? 0 : quiet + 1; }
+    LOAD.off = false;
     return epicInfo();
 }
 export const epicInfo = () => ({ ...EL.stats, reef: reefInfo(), queue: J.queue.length + J.wait.size, ready: EL.ready.length, views: [...EL.views.values()].map(V => ({ key: V.isle.key, tiles: V.drawn.size, held: V.tiles.size, relief: V.N, lit: !!V.light.sun, solids: V.solids.length })), workers: J.workers ? J.workers.length : 0 });
