@@ -153,7 +153,7 @@ function creatureMaterial(V, K, lod, deep = false) {
     return m;
 }
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
-const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + a.lag * 0.99 : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + (a.hue ?? a.lag) * 0.99 : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
 const STRIDE = 12;
 // the first n numbers of a buffer to the graphics card, once (no DynamicDrawUsage: three.js would send all of it in every frame)
 const send = (buf, n) => { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; };
