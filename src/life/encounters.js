@@ -19,11 +19,11 @@ export const plugMeeting = plug => { PLUGS.set(plug.id, plug); };
 
 // ground(x, z) and woods(x, z): what can hide an animal; places: [[x, z, type], ...], the open ground known so far (it may grow)
 export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, tier = "high" } = {}) {
-    const kinds = E.isles[key]; if (!kinds) return null;
+    const kinds = E.isles[key]; if (!kinds) return null;   // ({}: no herds here, only the plug-ins' meetings)
     const R = rng(seed ^ 0x3e7c11), between = (a, b) => a + (b - a) * R(), pick = L => L[Math.floor(R() * L.length)], most = E.most[tier] ?? E.most.high;
     const pool = [];
     for (const [species, k] of Object.entries(kinds)) for (const n of k.pool) { const H = W.pool({ species, n: Math.max(1, Math.round(n * (tier === "high" ? 1 : 0.5))) }); if (H) pool.push(H); }
-    if (!pool.length) return null;
+    if (!pool.length && !PLUGS.size) return null;
     const M = { list: [], log: [], t: 0, next: between(...E.first), due: null, job: null, looked: 0, great: -1e9, last: {}, tick: 0, hd: null, rate: 0, pool };
 
     // is (x, y, z) seen from (ex, ey, ez), past the ground and the woods' crowns?
