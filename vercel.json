@@ -6,6 +6,7 @@
   "outputDirectory": ".",
   "cleanUrls": false,
   "trailingSlash": false,
+  "git": { "deploymentEnabled": { "claude/*": false, "worktree-*": false } },
   "headers": [
     {
       "source": "/assets/(.*)",

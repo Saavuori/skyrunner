@@ -1674,12 +1674,13 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
         out.sense = [270, 90].map(d => { const w = { from: d * Math.PI / 180, spd: 6 }, tt = Object.assign(Object.create(mere), { wind: w }); return [B.landingSense(tt, 0, 0), B.takeoffSense(mere.rw, main, w)].join(); }).join("|");
         out.diff = s.delivery.difficulty(mere).level;
         // the rock and the water: into the arch, through its opening, into the lake
-        const { gameTick } = await import("/src/tick.js"), fly = (x, y, z, hd, secs) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 45, 0, -Math.cos(a) * 45); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
+        const { gameTick } = await import("/src/tick.js"), fly = (x, y, z, hd, secs, v = 45) => { sv.at = main.rw.id; s.refreshLand(); s.respawn(); s.state = "fly"; const a = -hd * Math.PI / 180; st.pos.set(isle.X + x, y, isle.Z + z); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * v, 0, -Math.cos(a) * v); st.w.set(0, 0, 0); st.parked = false; st.wheels = 0; st.airT = 5; st.thr = st.rpm = 0.7; let n = 0; for (; n < secs * 60 && s.state === "fly"; n++) gameTick(1 / 60); return s.state + (s.state === "crashed" ? ":" + document.getElementById("crashWhy").textContent : ""); };
         const eye = isle.D.finds.find(f => f.id === "eyelet"), nx = Math.sin(eye.hdg * Math.PI / 180), nz = -Math.cos(eye.hdg * Math.PI / 180);
         sv.finds = [];
         out.through = fly(eye.at[0] - nx * 90, 55, eye.at[1] - nz * 90, eye.hdg, 4) + " " + sv.finds.join();
         out.leg = fly(eye.at[0] - nx * 90, 104, eye.at[1] - nz * 90, eye.hdg, 4);
-        out.lake = fly(250, 291.5, 60, 0, 3);
+        // (too slow for the water to carry her: at speed she skims it, data/shallows.js ski)
+        out.lake = fly(250, 291.5, 60, 0, 5, 20);
         // on floats the same lake is a place to land: let down onto it at 1 m/s, then left to settle
         const up0 = JSON.stringify(sv.up); sv.up.floats = 1; s.spec();
         out.floats = fly(250, 293.2, 200, 0, 0.01); st.vel.set(0, -1, -26); st.thr = st.rpm = 0;
@@ -3438,6 +3439,15 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     // The flights here look at numbers, and each sets the weather, which bakes the sky's light into pictures again: thousands of small jobs for the
     // graphics card that nobody looks at. Without a card they were 25 minutes of waiting at the first answer asked of it, so nothing is drawn meanwhile
     await page.evaluate(async () => { const { renderer } = await import("/src/render/graphics.js"), draw = renderer.render; window.__unseen = on => { renderer.render = on ? () => {} : draw; }; window.__unseen(true); });
+    // ---------- rocks standing in it (world/reefmask.js): the sea that floats ride is calm round them ----------
+    const calm = await page.evaluate(async () => {
+        const W = await import("/src/world/waves.js"), J = await import("/src/world/jobs.js"), E = await import("/src/world/epic.js"), R = await import("/src/world/reefmask.js");
+        const I = E.epicIsles.find(i => i.key === "stillwater"), s = I.made3d.find(s => s.id === "i17"), [cx, cz] = s.islet.at, S = W.setSea(W.makeSea(), 0, 6, "fair");
+        let d = 90; while (d > 0 && R.rockDist(I, cx + d, cz) > 1) d -= 0.5;
+        const at = x => W.localSea(S, J.groundAt, I.X + x, I.Z + cz, {}), foot = at(cx + d), off = at(cx + d + 30);
+        return { foot: foot.ks, off: off.ks, d, dist: R.rockDist(I, cx + d, cz) };
+    });
+    check("the waves lose their height at a rock's foot, and only near it (the floats ride what is drawn)", calm.dist <= 1 && calm.off > 0.3 && calm.foot < calm.off * 0.35, `the swell's scale at the foot ${calm.foot.toFixed(2)}, 30 m off ${calm.off.toFixed(2)}`);
     // ---------- the sea as one wave model (data/sea.js, world/waves.js): drawn, ridden and heard from the same numbers ----------
     {
         const sea = await page.evaluate(async () => {
