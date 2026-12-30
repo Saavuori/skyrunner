@@ -11,6 +11,7 @@ import { scene } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { active } from "../run.js";
 import { dcos, dsin, hypot, rng } from "./dmath.js";
+import { makePool, makePools } from "./pool.js";
 
 const TAU = 6.283185307179586;
 const T = uniform(0), PX = uniform(0), PZ = uniform(0), MIND = uniform(0);
@@ -35,22 +36,24 @@ function part(g, colour, flap = 0) {
     q.setAttribute("aCol", new THREE.BufferAttribute(col, 3)); q.setAttribute("aFlex", new THREE.BufferAttribute(f, 3));
     return q;
 }
-const ball = (rx, ry, rz, x, y, z, c, flap) => { const g = new THREE.SphereGeometry(1, 7, 5); g.scale(rx, ry, rz); g.translate(x, y, z); return part(g, c, flap); };
+const ball = (rx, ry, rz, x, y, z, c, flap, seg = 7) => { const g = new THREE.SphereGeometry(1, seg, seg > 5 ? 5 : 3); g.scale(rx, ry, rz); g.translate(x, y, z); return part(g, c, flap); };
 const spike = (r, h, x, y, z, c, lean = 0, roll = 0) => { const g = new THREE.ConeGeometry(r, h, 4); g.translate(0, h / 2, 0); g.rotateX(lean); g.rotateZ(roll); g.translate(x, y, z); return part(g, c); };
 const WHITE = [0.85, 0.86, 0.84], PINK = [0.95, 0.22, 0.3], SCARLET = [0.85, 0.03, 0.02], INK = [0.012, 0.012, 0.016], GREY = [0.16, 0.19, 0.24], DARK = [0.02, 0.03, 0.045];
 // a standing wader, feet at 0, about 1.5 m tall at size 1: legs, body, a neck curving up, head and bill
+// (a flock is thousands: its shapes are of few faces)
+const few = (rx, ry, rz, x, y, z, c, flap) => ball(rx, ry, rz, x, y, z, c, flap, 5);
 const wader = (c, neck) => () => join([
-    ball(0.2, 0.19, 0.4, 0, 0.85, 0, c), spike(0.035, 0.78, -0.09, 0, 0, c), spike(0.035, 0.78, 0.09, 0, 0, c),
-    spike(0.07, neck, 0, 0.9, 0.28, c, 0.45), ball(0.09, 0.09, 0.13, 0, 0.9 + neck * 0.9, 0.28 + neck * 0.45, c), spike(0.04, 0.22, 0, 0.9 + neck * 0.9, 0.38 + neck * 0.45, INK, 1.9),
-    ball(0.5, 0.035, 0.17, -0.48, 0.93, -0.03, c, 1), ball(0.5, 0.035, 0.17, 0.48, 0.93, -0.03, c, 1),
+    few(0.2, 0.19, 0.4, 0, 0.85, 0, c), spike(0.035, 0.78, -0.09, 0, 0, c), spike(0.035, 0.78, 0.09, 0, 0, c),
+    spike(0.07, neck, 0, 0.9, 0.28, c, 0.45), few(0.09, 0.09, 0.13, 0, 0.9 + neck * 0.9, 0.28 + neck * 0.45, c), spike(0.04, 0.22, 0, 0.9 + neck * 0.9, 0.38 + neck * 0.45, INK, 1.9),
+    few(0.5, 0.035, 0.17, -0.48, 0.93, -0.03, c, 1), few(0.5, 0.035, 0.17, 0.48, 0.93, -0.03, c, 1),
 ]);
 const reefShape = kind => () => { const g = SHAPES[kind](true); return g.index ? g.toNonIndexed() : g; };
 const MAKE = {
     flamingo: wader(PINK, 0.75), ibis: wader(SCARLET, 0.45),
-    tern: () => join([ball(0.11, 0.11, 0.26, 0, 0.22, 0, WHITE), ball(0.075, 0.075, 0.1, 0, 0.33, 0.23, INK), ball(0.55, 0.02, 0.1, -0.5, 0.26, -0.03, WHITE, 1), ball(0.55, 0.02, 0.1, 0.5, 0.26, -0.03, WHITE, 1), spike(0.05, 0.3, 0, 0.22, -0.2, WHITE, -1.7)]),
-    seal: () => join([ball(0.32, 0.26, 0.85, 0, 0.24, 0, [0.09, 0.07, 0.05]), ball(0.2, 0.2, 0.22, 0, 0.48, 0.78, [0.08, 0.06, 0.045]), ball(0.3, 0.05, 0.14, 0, 0.1, -0.9, [0.06, 0.045, 0.035])]),
-    hauled: () => join([ball(0.55, 0.3, 0.7, 0, 0.25, 0, [0.06, 0.09, 0.035]), ball(0.14, 0.13, 0.2, 0, 0.26, 0.82, [0.16, 0.14, 0.07]), ball(0.42, 0.05, 0.16, -0.62, 0.08, 0.35, [0.1, 0.1, 0.05]), ball(0.42, 0.05, 0.16, 0.62, 0.08, 0.35, [0.1, 0.1, 0.05])]),
-    crab: () => join([ball(0.16, 0.07, 0.11, 0, 0.08, 0, [0.8, 0.1, 0.02])]),
+    tern: () => join([few(0.11, 0.11, 0.26, 0, 0.22, 0, WHITE), few(0.075, 0.075, 0.1, 0, 0.33, 0.23, INK), few(0.55, 0.02, 0.1, -0.5, 0.26, -0.03, WHITE, 1), few(0.55, 0.02, 0.1, 0.5, 0.26, -0.03, WHITE, 1), spike(0.05, 0.3, 0, 0.22, -0.2, WHITE, -1.7)]),
+    seal: () => join([few(0.32, 0.26, 0.85, 0, 0.24, 0, [0.09, 0.07, 0.05]), few(0.2, 0.2, 0.22, 0, 0.48, 0.78, [0.08, 0.06, 0.045]), few(0.3, 0.05, 0.14, 0, 0.1, -0.9, [0.06, 0.045, 0.035])]),
+    hauled: () => join([few(0.55, 0.3, 0.7, 0, 0.25, 0, [0.06, 0.09, 0.035]), few(0.14, 0.13, 0.2, 0, 0.26, 0.82, [0.16, 0.14, 0.07]), few(0.42, 0.05, 0.16, -0.62, 0.08, 0.35, [0.1, 0.1, 0.05]), few(0.42, 0.05, 0.16, 0.62, 0.08, 0.35, [0.1, 0.1, 0.05])]),
+    crab: () => join([few(0.16, 0.07, 0.11, 0, 0.08, 0, [0.8, 0.1, 0.02])]),
     dolphin: () => join([ball(0.3, 0.33, 1.05, 0, 0, 0, GREY), ball(0.24, 0.2, 0.8, 0, -0.14, 0.12, WHITE), ball(0.1, 0.08, 0.32, 0, -0.05, 1.2, GREY), spike(0.16, 0.48, 0, 0.24, -0.1, GREY, -0.7), ball(0.55, 0.04, 0.17, 0, 0, -1.25, GREY)]),
     fin: () => join([spike(0.28, 1.1, 0, -0.1, 0, DARK, -0.45)]),
     drop: () => join([ball(0.5, 0.5, 0.5, 0, 0, 0, WHITE)]),
@@ -171,24 +174,24 @@ function buildShow(kind, L) {
 }
 // (the order they take turns in; deep: the water each wants, side: how far beside the way, run: how fast it runs on)
 const SHOWS = [
-    { kind: "mantas", deep: 2.5, side: [30, 60] }, { kind: "boil", deep: 2, side: [40, 75] }, { kind: "dolphins", deep: 2.5, side: [25, 40], run: 26 },
+    { kind: "mantas", deep: 2.5, side: [30, 60] }, { kind: "boil", deep: 2, side: [40, 75] }, { kind: "dolphins", deep: 2.5, side: [18, 30], run: 34 },
     { kind: "burst", deep: 1.5, side: [30, 55] }, { kind: "whale", deep: 5, side: [35, 65] },
 ];
 
 // ----- the flocks of the banks: [kind, how many (least, most), spread (m), size, how high they go up, share] -----
 const FLOCKS = [
-    ["flamingo", 90, 220, 16, 1.4, 14, 0.3], ["ibis", 40, 110, 12, 1.4, 16, 0.18], ["tern", 50, 120, 9, 1.5, 12, 0.22],
-    ["hauled", 3, 8, 14, 1.3, 0, 0.1], ["seal", 5, 14, 10, 1.3, 0, 0.1], ["crab", 160, 260, 14, 1.3, 0, 0.1],
+    ["flamingo", 120, 280, 18, 1.5, 16, 0.36], ["ibis", 60, 140, 13, 1.5, 18, 0.24], ["tern", 60, 150, 9, 1.6, 14, 0.2],
+    ["hauled", 3, 8, 14, 1.3, 0, 0.07], ["seal", 5, 14, 10, 1.3, 0, 0.07], ["crab", 160, 260, 14, 1.3, 0, 0.06],
 ];
 const CELL = 400;
-function bankCell(L, i, j, material) {
-    const r = rng((L.seed + Math.imul(i, 73856093) + Math.imul(j, 19349663)) >>> 0), meshes = [], by = {}, taken = [];
+function bankCell(L, i, j) {
+    const r = rng((L.seed + Math.imul(i, 73856093) + Math.imul(j, 19349663)) >>> 0), parts = [], by = {}, taken = [];
     const [sx, sz, sdx, sdz, len] = L.strip;
     // (never on the airstrip)
-    const off = (x, z) => { const t = Math.max(-80, Math.min(len + 80, (x - sx) * sdx + (z - sz) * sdz)); return hypot(x - sx - sdx * t, z - sz - sdz * t) > 75; };
-    for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) {
-        const x = (i + (a + r()) / 8) * CELL, z = (j + (b + r()) / 8) * CELL, h = L.ground(x, z);
-        if (h < 0.1 || h > 1.9 || !off(x, z) || taken.some(q => hypot(q[0] - x, q[1] - z) < 60)) continue;
+    const off = (x, z) => { const t = Math.max(-80, Math.min(len + 80, (x - sx) * sdx + (z - sz) * sdz)); return hypot(x - sx - sdx * t, z - sz - sdz * t) > 50; };
+    for (let b = 0; b < 11; b++) for (let a = 0; a < 11; a++) {
+        const x = (i + (a + r()) / 11) * CELL, z = (j + (b + r()) / 11) * CELL, h = L.ground(x, z);
+        if (h < 0.1 || h > 1.9 || !off(x, z) || taken.some(q => hypot(q[0] - x, q[1] - z) < 42)) continue;
         taken.push([x, z]);
         let u = r() * FLOCKS.reduce((s, f) => s + f[6], 0), F = FLOCKS[0]; for (const f of FLOCKS) { u -= f[6]; if (u <= 0) { F = f; break; } }
         const [kind, lo, hi, spread, size, rise] = F, n = Math.round(lo + (hi - lo) * r()), face = r() * TAU, list = by[kind] || (by[kind] = []);
@@ -203,28 +206,31 @@ function bankCell(L, i, j, material) {
     for (const [kind, list] of Object.entries(by)) {
         const n = list.length / 2, A = new Float32Array(n * 4), B = new Float32Array(n * 4);
         for (let k = 0; k < n; k++) { A.set(list[k * 2], k * 4); B.set(list[k * 2 + 1], k * 4); }
-        const me = new THREE.Mesh(instanced(kind, [["aA", 4, A], ["aB", 4, B]], n), material); me.frustumCulled = false; meshes.push(me);
+        parts.push({ pool: kind, far: 1100, n, data: [A, B] });
     }
-    return meshes;
+    return parts;
 }
 
 // ----- one island's shows -----
 let current = null;
 plugMeeting({ id: "lagoon", start: (P, key) => !!current && current.key === key && current.start(P) });
+// (for the picture jobs and the console)
+export const shown = () => current;
 export function lagoonShows(L) {
     const group = new THREE.Group(); group.name = "lagoon shows"; group.position.set(L.X, 0, L.Z); scene.add(group);
-    const bank = bankMaterial(), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
+    const bank = bankMaterial(), banks = makePools(kind => makePool(group, shape(kind), bank, [["aA", 4], ["aB", 4]], 6000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
     const director = makeEncounters({ herds: [], pool: () => null, release() {}, run() {}, summon: () => null }, L.key, { ground: L.ground, woods: () => 0, places: [] }, { seed: (Math.random() * 1e9) | 0 });
     let turn = 0, last = 0;
     const V = {
         key: L.key, group, log: [],
         // beside the way, where the aircraft will be in some seconds; false: no water for any of them there
-        start(P) {
+        start(P, wanted = null) {
             const v = Math.hypot(P.vx, P.vz), dx = P.vx / v, dz = P.vz / v;
             for (let k = 0; k < SHOWS.length; k++) {
                 const show = SHOWS[(turn + k) % SHOWS.length];
+                if (wanted && show.kind !== wanted) continue;
                 for (let go = 0; go < 6; go++) {
-                    const ahead = v * (4 + r() * 2), side = (go & 1 ? -1 : 1) * (show.side[0] + r() * (show.side[1] - show.side[0]));
+                    const ahead = v * (5 + r()), side = (go & 1 ? -1 : 1) * (show.side[0] + r() * (show.side[1] - show.side[0]));
                     // (those that run with the aircraft start behind where it will look)
                     const back = show.run ? ahead * 0.45 : 0, x = P.x + dx * (ahead - back) - dz * side, z = P.z + dz * (ahead - back) + dx * side;
                     if (-L.ground(x, z) < show.deep || -L.ground(x + dx * 40, z + dz * 40) < show.deep * 0.8) continue;
@@ -252,13 +258,10 @@ export function lagoonShows(L) {
             let one = false;
             for (let j = Math.floor((ez - R) / CELL); j <= Math.floor((ez + R) / CELL) && !one; j++) for (let i = Math.floor((ex - R) / CELL); i <= Math.floor((ex + R) / CELL) && !one; i++) {
                 const key = i + "," + j; if (cells.has(key)) continue;
-                const meshes = bankCell(L, i, j, bank); for (const m of meshes) group.add(m); cells.set(key, { meshes, x: (i + 0.5) * CELL, z: (j + 0.5) * CELL }); one = true;
+                cells.set(key, { parts: bankCell(L, i, j), x: (i + 0.5) * CELL, z: (j + 0.5) * CELL, size: CELL }); one = true;
             }
-            for (const [key, c] of cells) {
-                const d = Math.hypot(c.x - ex, c.z - ez);
-                if (d > R + 900) { for (const m of c.meshes) { group.remove(m); m.geometry.dispose(); } cells.delete(key); continue; }
-                for (const m of c.meshes) m.visible = d < R + 200;
-            }
+            for (const [key, c] of cells) if (Math.hypot(c.x - ex, c.z - ez) > R + 900) cells.delete(key);
+            banks.show(cells, ex, ez);
         },
     };
     return V;
