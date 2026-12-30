@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Two edges one saw (30 December 2026)
+
+- **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).
+- **Winterhark's north-west wall** had a thin slit from top to bottom with the sea showing through: a coarse tile of ground beside a fine one. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
+- For the headset game: the skirts, if its tiles have them.
+
 ## The pillar of fire at sunset (version 138, 30 December 2026)
 
 - With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.

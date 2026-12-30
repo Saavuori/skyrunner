@@ -90,7 +90,10 @@ const vignette = c => c.mul(float(1).sub(smoothstep(0.35, 1.25, length(uv().sub(
 // which the shadow maps are too coarse for. The sky's part of a surface's light is worked out from its colour and the light
 // in the shade (lightU.uShade): the hidden sky takes from that part, the thin shadow from the sun's part.
 const lit = builder => { const m = builder.material; return !!(m.isMeshStandardNodeMaterial || m.isMeshStandardMaterial || m.isMeshLambertNodeMaterial || m.isMeshLambertMaterial || m.isMeshPhongNodeMaterial); };
-const albedoOut = Fn((_, builder) => lit(builder) ? vec4(diffuseColor.rgb, 1) : vec4(0))();
+// (the sea is unlit but hides what it lies over: it wipes that colour by as much as it covers, and below, a place with
+// next to none takes no shade or bounced light. Else the ground under the sea, drawn in cells where it is not too deep, took
+// them through the water, and its cells' edge lay on the sea as a line of many corners round a pillar standing in it)
+const albedoOut = Fn((_, builder) => lit(builder) ? vec4(diffuseColor.rgb, 1) : builder.material.userData.covers ? vec4(0, 0, 0, diffuseColor.a) : vec4(0))();
 const normalOut = Fn((_, builder) => lit(builder) ? vec4(directionToColor(normalView), 1) : vec4(0.5, 0.5, 1, 0))();
 const uTurn = uniform(0);
 function bounced(sp, color, depth, scale, nodes) {
@@ -114,10 +117,11 @@ function bounced(sp, color, depth, scale, nodes) {
             thin.addAssign(shade.sample(p.add(vec2(cos(t), sin(t)).mul(Math.sqrt((i + 0.5) / 8) * 1.2).mul(px))).r.mul(near)); w.addAssign(near);
         }
         sum.divAssign(w); thin.divAssign(w);
-        const far = smoothstep(LOOK.bounceFar, LOOK.bounceFar * 0.3, z).mul(a.a);
+        const bare = smoothstep(0, 0.012, max(a.r, max(a.g, a.b))).mul(a.a);
+        const far = smoothstep(LOOK.bounceFar, LOOK.bounceFar * 0.3, z).mul(bare);
         const sky = clamp(luminance(lightU.uShade.mul(a.rgb)).div(max(luminance(c), 1e-4)), 0, 1);
         const hidden = mix(float(1), sum.a, sky.mul(0.85).add(0.15).mul(far));
-        const touch = mix(float(1), thin, sky.oneMinus().mul(LOOK.contact).mul(a.a).mul(smoothstep(70, 25, z)));
+        const touch = mix(float(1), thin, sky.oneMinus().mul(LOOK.contact).mul(bare).mul(smoothstep(70, 25, z)));
         return vec4(c.mul(hidden).mul(touch).add(sum.rgb.mul(a.rgb).mul(far)), 1);
     })();
 }
