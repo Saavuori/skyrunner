@@ -23,17 +23,17 @@ Playwright is not in the repo. Point Node at an installed copy whose browsers ar
 
 ```
 export NODE_PATH="C:/Users/samps/AppData/Local/skyrunner-tools/node_modules"   # Playwright 1.66 (browsers: npx playwright install chromium chromium-headless-shell)
-node tests/flight.test.js            # the short check, about 50 checks in 2 minutes, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
+node tests/flight.test.js            # the short check, a few minutes at most, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
 node tests/shots.js <outDir>         # screenshots of fixed scenes on the real GPU (installed Chrome, WebGPU)
 node tests/shots.js <outDir> --gfx=low --only=232-blank-valley,06-low-sea   # on another tier (low, medium, high, ultra), and only these scenes (whole names: SCENES in the file)
 node tests/steady.js                 # each tree's size and brightness with distance, model and picture (docs/SPEED_AND_QUALITY.md)
 node tests/perf.js                   # real-time frame and GPU times, draw calls and triangles on the real GPU (docs/PERFORMANCE.md)
 ```
 
-**How much to test** (the owner's rule: little, and new checks only for what broke).
+**How much to test** (the owner's rule: nothing that is not really needed and shown to catch real faults).
 - One run of the short check on what will be merged, and none again on unchanged files. Documents alone need none.
 - While working, nothing of your own, unless the change touches flying, crashing or saves.
-- A new check only when something really broke for players, and then one, in `tests/flight.test.js`. None "to be safe", none for new content, no limits of our own (budgets, seconds) as checks. The suite stays within 55 checks and 2 minutes: a new one may replace one that never finds anything.
+- A new check only when something really broke for players, and then one, in `tests/flight.test.js`. None "to be safe", none for new content, no limits of our own (budgets, seconds) as checks. A check with no real fault behind it goes out, but for these: the game starts without errors, old saves load, the world's maths is the headset game's.
 - Pictures are to judge looks, not to prove: one job of a few, when you believe it is finished. Speed is measured when asked.
 
 The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose header lists the npm tools it needs (install them outside the repo).

@@ -193,9 +193,7 @@ The code is in ES modules under `src/`, loaded by `src/main.js`:
 
 Other modules can read a module's variables but not assign them, so the few that are changed from outside have setters (`setState`, `setClock`, …). When you add a module, add it to `CORE` in `sw.js` too; the tests check that.
 
-`node tests/flight.test.js` is a short check, about 2 minutes, of what would keep somebody from playing: the game starts on WebGPU,
-offline files are listed, old saves load, take-off, landing and water, the same flight at any frame rate, clear strips, the world's
-maths, each island's start, the menu on desktop and phone, and a challenge. It needs Playwright with its Chromium. GitHub runs it once
+`node tests/flight.test.js` is a short check: the game starts on WebGPU without errors, old saves load, the world's maths is the headset game's, and faults that have really happened stay mended (files missing offline, plants and animals where they must not be, the menu on a phone, the answer to Fly, frame rates, shallow water). It needs Playwright with its Chromium. GitHub runs it once
 a night (docs/ARCHITECTURE.md, "The tests on GitHub").
 
 `ROADMAP.md` lists where the game is going next.
