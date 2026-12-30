@@ -2520,6 +2520,7 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
             "isleskin.js": "colours the ground of the islands of sand, salt, ash and ice",
             "islemodels.js": "the shapes of a few small animals and things, drawn only",
             "caveview.js": "draws the cave (cave.js, which is checked, says where it is)",
+            "cavelight.js": "the daylight in a cave as it is drawn: shafts, dust, creepers, loose stones (nothing that is hit or placed from it)",
             "wildlife.js": "draws and moves the animals",
             "props.js": "draws and animates the props",
             "scenery.js": "streams the scenery in and out and bobs the boats",
