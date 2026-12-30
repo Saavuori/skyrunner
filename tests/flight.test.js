@@ -84,6 +84,12 @@ function helpers() {
 // the web fonts: the pages opened after the first leave them out, so they don't depend on the network (the game runs
 // the same without them, as offline), and their failed requests aren't page errors
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+// a shader or pipeline that fails throws nothing: three.js and Chrome only say so in the console, so that is an error too
+const GPU_ERROR = /WebGPU|GPU|shader|pipeline|WGSL|THREE\.TSL/i, GPU_WARNING = /GPUValidationError|Invalid (RenderPipeline|ComputePipeline|ShaderModule|CommandBuffer|BindGroup)|While (validating|encoding)/i;
+const watch = (p, said) => {
+    p.on("pageerror", e => said.push(e.message));
+    p.on("console", m => { const t = m.text(), k = m.type(); if ((k === "error" && GPU_ERROR.test(t)) || (k === "warning" && GPU_WARNING.test(t))) if (said.length < 8) said.push(t.slice(0, 300)); });
+};
 // Opens the game in a page opened after the first, and waits for it to start. Returns "" once it has, or why it hasn't
 // after two minutes (and what it was still loading), for a failed check rather than a stopped run. Every wait on a
 // game page polls on a timer: Playwright's default re-checks on animation frames, which the tests hold, so a wait that
@@ -255,7 +261,7 @@ async function pure() {
 
     // ---------- the game, its own steps ----------
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
-    page.on("pageerror", e => errors.push(e.message));
+    watch(page, errors);
     await page.addInitScript(holdFrames);
     const why = await openGame(page, `${base}?noenv`);
     if (why) throw new Error(why);
@@ -331,7 +337,7 @@ async function pure() {
     // the game draws a frame on WebGPU, its scenery and all
     {
         const p = await browser.newPage({ viewport: { width: 640, height: 360 } }), gerr = [];
-        p.on("pageerror", e => gerr.push(e.message));
+        watch(p, gerr);
         await p.addInitScript(holdFrames);
         const why = await openGame(p, base);
         if (!why) await p.evaluate(async () => { await window.__sky.ready; window.__raf(performance.now(), true); });
@@ -344,7 +350,7 @@ async function pure() {
     // the home islands' scenery: nothing planted on a strip or in its approaches
     {
         const p = await browser.newPage({ viewport: { width: 640, height: 360 } });
-        p.on("pageerror", e => errors.push(e.message));
+        watch(p, errors);
         await p.addInitScript(holdFrames);
         const why = await openGame(p, `${base}?noepic`);
         const r = why ? null : await p.evaluate(async () => {
@@ -372,7 +378,7 @@ async function pure() {
     {
         const real = via === "installed Chrome";
         const ctx = await launched.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }), p = await ctx.newPage();
-        p.on("pageerror", e => errors.push(e.message));
+        watch(p, errors);
         await p.route(FONTS, r => r.abort());
         // (the press as the page has it: a click by the test waits for its own things first)
         await p.addInitScript(() => { window.__skyMode = "free"; addEventListener("click", () => window.__pressed = Date.now(), true); });
@@ -414,7 +420,7 @@ async function pure() {
     // ---------- free flying: the menu on a phone ----------
     const open = async (viewport, store = {}, touch = false) => {
         const ctx = await launched.newContext({ viewport, hasTouch: touch, isMobile: touch, serviceWorkers: "block" }), p = await ctx.newPage();
-        p.on("pageerror", e => errors.push(e.message));
+        watch(p, errors);
         await p.addInitScript(holdFrames);
         await p.addInitScript(st => { window.__skyMode = "free"; if (!sessionStorage.put) { sessionStorage.put = 1; for (const k in st) localStorage.setItem(k, st[k]); } }, store);
         const why = await openGame(p, `${base}?noenv`);
@@ -442,7 +448,7 @@ async function pure() {
         await p.context().close();
     }
 
-    check("no page errors", errors.length === 0, errors.join(" | ") || "none");
+    check("no page errors or shader errors", errors.length === 0, errors.join(" | ") || "none");
     await browser.close(); srv.closeAllConnections(); srv.close();
     const failed = results.filter(r => !r).length;
     console.log(`${failed ? `${failed} of ${results.length} failed` : `all ${results.length} passed`} in ${Math.round((Date.now() - started) / 1000)} s`);
