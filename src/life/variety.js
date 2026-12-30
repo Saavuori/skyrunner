@@ -17,7 +17,9 @@ export function varied(D, C) {
     for (const q of D.herds || []) if (own(q)) { herds.push(q); for (const h of q.haunts || []) taken.push({ x: haunts[h].at[0], z: haunts[h].at[1] }); }
 
     const h0 = (x, z) => C.ground(x, z);
-    const good = (x, z, y0, low) => {
+    const good = (x, z, y0, low, wide = 0) => {
+        // (a great crowd wants dry ground all round it, not only under its middle)
+        for (let r = 30; r <= wide; r += 20) for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; if (C.water(x + Math.cos(a) * r, z + Math.sin(a) * r) !== null) return false; }
         if (C.water(x, z) !== null) return false;
         const y = h0(x, z); if (y < low || Math.abs(y - y0) > 60) return false;
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, px = x + Math.cos(a) * 16, pz = z + Math.sin(a) * 16; if (C.water(px, pz) !== null || Math.abs(h0(px, pz) - y) > 5) return false; }
@@ -31,7 +33,7 @@ export function varied(D, C) {
     function place(bases, n, low) {
         for (const apart of [190, 140, 90]) for (let i = 0; i < 90; i++) {
             const b = haunts[pick(bases)], a = R() * TAU, q = R(), d = 150 + q * q * (i < 60 ? 1100 : 2200), x = Math.round(b.at[0] + Math.cos(a) * d), z = Math.round(b.at[1] + Math.sin(a) * d);
-            if (!taken.every(t => Math.hypot(t.x - x, t.z - z) > apart) || !good(x, z, h0(b.at[0], b.at[1]), low)) continue;
+            if (!taken.every(t => Math.hypot(t.x - x, t.z - z) > apart) || !good(x, z, h0(b.at[0], b.at[1]), low, n > 60 ? roomy(n) + 30 : 0)) continue;
             taken.push({ x, z }); return add([x, z], n, b.do === "rest" ? "rest" : "graze");
         }
         return null;
@@ -61,7 +63,7 @@ export function varied(D, C) {
                 else at = place(base, g.n, low) || pick(base);
             } else {
                 // (the old places go to the great ones and some of the small: the rest stand in the stretches between)
-                if (spare.length && (i < 2 || R() < 0.3)) at = spare.splice(Math.floor(R() * spare.length), 1)[0];
+                if (spare.length && g.n <= 60 && (i < 3 || R() < 0.3)) at = spare.splice(Math.floor(R() * spare.length), 1)[0];
                 else at = place(base, g.n, low) || pick(base);
                 if (g.n > 20) haunts[at] = { ...haunts[at], r: Math.max(haunts[at].r, roomy(g.n)) };
                 // (a great crowd at a water's edge would be pushed in)
