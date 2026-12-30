@@ -25,7 +25,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 213552
+      "size": 219636
     },
     {
       "id": "loading.lanternwell",
@@ -57,7 +57,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 219870
+      "size": 216378
     },
     {
       "id": "loading.choir",
@@ -81,7 +81,7 @@
       "kind": "texture",
       "lazy": true,
       "version": 1,
-      "size": 85360
+      "size": 126574
     },
     {
       "id": "loading.highshade",
