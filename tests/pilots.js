@@ -37,7 +37,7 @@ const FLY = (M, st, ctl, x, y, z, v, o = {}) => {
     const V = Math.hypot(st.vel.x, st.vel.z), dx = x - st.pos.x, dz = z - st.pos.z, D = Math.hypot(dx, dz) || 1;
     // the angle from the way it moves to the way to the point, + to the right
     const err = Math.atan2(st.vel.x * dz - st.vel.z * dx, st.vel.x * dx + st.vel.z * dz);
-    const bank = Math.max(-0.7, Math.min(0.7, Math.atan(V * V * 2 * Math.sin(err) / (D * 9.81)) * (o.turn || 2.2) / 2)), now = Math.asin(c(-r.y));
+    const most = o.most || 0.7, bank = Math.max(-most, Math.min(most, Math.atan(V * V * 2 * Math.sin(err) / (D * 9.81)) * (o.turn || 2.2) / 2)), now = Math.asin(c(-r.y));
     const rate = (now - (M.b ?? now)) * 240; M.b = now;
     ctl.a = c((bank - now) * 3 - rate * 0.6);
     RUDDER(st, ctl);
@@ -47,30 +47,57 @@ const FLY = (M, st, ctl, x, y, z, v, o = {}) => {
     st.thr = Math.max(0, Math.min(1, (o.thr || 0.35) + (v - V) * 0.08 + Math.max(0, vy) * 0.08 + Math.min(0, vy) * 0.02));
 };
 PILOTS.gates = skill => {
-    const K = { pip: { miss: 13, high: 9, v: 34, turn: 1.8, look: 100 }, tansy: { miss: 8, high: 5, v: 35.5, turn: 2.2, look: 90 }, bram: { miss: 6, high: 4, v: 39, turn: 2.4, look: 95 }, ottilie: { miss: 0.5, high: 0, v: 46, turn: 3, look: 90 } }[skill];
+    const K = { pip: { miss: 2, high: 1, v: 32.5, turn: 3, look: 62, lead: 0.6, k1: 1, k2: 0.008 }, tansy: { miss: 2, high: 1, v: 35, turn: 3, look: 62, lead: 0.9, k1: 1.2, k2: 0.012 }, bram: { miss: 1, high: 1, v: 38, turn: 3, look: 62, lead: 0.9, k1: 1.2, k2: 0.012 }, ottilie: { miss: 0.3, high: 0, v: 41, turn: 3, look: 62, lead: 1.2, k1: 1.6, k2: 0.02 } }[skill];
     const M = {};
+    let line = null, k = 0;
     return (t, st, ctl) => {
-        const R = window.__sky.challenges.run, G = R.G, P = [[G.start.x, G.start.z, G.start.y], ...G.gates.map(g => [g.x, g.z, (g.y[0] + g.y[1]) / 2])];
-        P.push([P[P.length - 1][0] + 300, P[P.length - 1][1], P[P.length - 1][2] + 15]);
-        const at = x => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < x) i++; const a = P[i], b = P[i + 1], k = (x - a[0]) / (b[0] - a[0]); return [x, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
-        const [x, z, y] = at(st.pos.x + K.look), wob = Math.sin(t * 0.9) * K.miss;
-        FLY(M, st, ctl, x, y + Math.cos(t * 0.7) * K.high, z + wob, K.v, { turn: K.turn, kh: 0.8 });
+        const R = window.__sky.challenges.run, G = R.G;
+        // the course winds: a smooth line through the start and the gates, followed by the way along it
+        if (!line || t < 0.01) {
+            const P = [[G.start.x, G.start.z, G.start.y], ...G.gates.map(g => [g.x, g.z, (g.y[0] + g.y[1]) / 2])], n = P.length - 1;
+            P.push([2 * P[n][0] - P[n - 1][0], 2 * P[n][1] - P[n - 1][1], P[n][2]]);
+            line = []; k = 0;
+            for (let i = 0; i + 1 < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for (let u = 0; u < 1; u += 0.04) line.push([0, 1, 2].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u))); }
+        }
+        const far = i => Math.hypot(line[i][0] - st.pos.x, line[i][1] - st.pos.z);
+        while (k + 1 < line.length && far(k + 1) <= far(k)) k++;
+        let j = k; while (j + 1 < line.length && far(j) < K.look) j++;
+        const [x, z, y] = line[j], wob = Math.sin(t * 0.9) * K.miss, dx = line[j][0] - line[Math.max(0, j - 3)][0], dz = line[j][1] - line[Math.max(0, j - 3)][1], l = Math.hypot(dx, dz) || 1;
+        FLY(M, st, ctl, x - dz / l * wob, y + Math.cos(t * 0.7) * K.high, z + dx / l * wob, K.v, { turn: K.turn, kh: 0.8, most: 0.95 });
+        // and across, along the line itself: the bank its bend asks for, a little before it comes, and a correction towards it (a winding course
+        // flown by aiming at a point ahead alone swings wide)
+        const V = Math.hypot(st.vel.x, st.vel.z), dir = i => { const p = line[Math.max(0, i - 2)], q = line[Math.min(line.length - 1, i + 2)]; return Math.atan2(q[1] - p[1], q[0] - p[0]); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+        let ahead = k, run = 0; while (ahead + 1 < line.length && run < V * (K.lead || 0.9)) { run += Math.hypot(line[ahead + 1][0] - line[ahead][0], line[ahead + 1][1] - line[ahead][1]); ahead++; }
+        const i0 = Math.max(0, ahead - 4), i1 = Math.min(line.length - 1, ahead + 4), turned = wrap(dir(i1) - dir(i0)) / (Math.hypot(line[i1][0] - line[i0][0], line[i1][1] - line[i0][1]) || 1);
+        const th = dir(k), e = Math.cos(th) * (line[k][1] - st.pos.z) - Math.sin(th) * (line[k][0] - st.pos.x) + wob, off = wrap(th - Math.atan2(st.vel.z, st.vel.x));
+        const want = Math.max(-0.95, Math.min(0.95, Math.atan(V * V * turned / 9.81) + off * (K.k1 || 1.2) + e * (K.k2 || 0.012)));
+        const r = new st.pos.constructor(1, 0, 0).applyQuaternion(st.q), now = Math.asin(Math.max(-1, Math.min(1, -r.y))), rate = (now - (M.n ?? now)) * 240; M.n = now;
+        ctl.a = Math.max(-1, Math.min(1, (want - now) * 3.4 - rate * 0.55));
     };
 };
 PILOTS.skim = skill => {
     const M = {};
-    const K = { pip: { h: 8, wob: 4, off: 14, v: 34, amp: 4 }, tansy: { h: 6, off: 10, v: 33, amp: 2.5 }, bram: { h: 3, off: 3, v: 33, amp: 1.2 }, ottilie: { h: 2.2, off: 1, v: 30, amp: 0.1 } }[skill];
+    // h: the height flown; on, of: the wheels are put to the water for the first `on` of every `of` seconds (deep: this far
+    // under it in the middle stretch)
+    const K = { pip: { h: 2, off: 10, v: 33, amp: 1, on: 5, of: 8 }, tansy: { h: 1.5, off: 8, v: 32, amp: 0.6, on: 7, of: 9 }, bram: { h: 1.5, off: 3, v: 32, amp: 0.3, on: 10, of: 11 }, ottilie: { h: 1.5, off: 1, v: 31, amp: 0, on: 1, of: 1, deep: 0.1 } }[skill];
     return (t, st, ctl) => {
         const R = window.__sky.challenges.run, G = R.G, L = G.line;
         let best = 1e18, k = 0; for (let i = 0; i < L.length; i++) { const d = (L[i].x - st.pos.x) ** 2 + (L[i].z - st.pos.z) ** 2; if (d < best) { best = d; k = i; } }
         let j = k; while (j < L.length - 1 && L[j].s < L[k].s + 100) j++;
         const a = L[j], b = L[Math.min(L.length - 1, j + 1)], before = L[Math.max(0, j - 1)], dx = b.x - before.x, dz = b.z - before.z, l = Math.hypot(dx, dz) || 1, w = Math.sin(t * 0.7) * K.off;
         const c = a => Math.max(-1, Math.min(1, a));
-        FLY(M, st, ctl, a.x - dz / l * w, 30, a.z + dx / l * w, K.v, { turn: 2.2 });
-        // the height held by the stick, gently near the water
-        const want = 1.55 + K.h + Math.sin(t * 1.1) * K.amp, vy = Math.max(-1.6, Math.min(2.5, (want - st.pos.y) * 0.4));
-        const acc = (st.vel.y - (M.sy ?? st.vel.y)) * 240; M.sy = st.vel.y;
-        ctl.e = Math.max(-0.4, Math.min(0.6, (vy - st.vel.y) * 0.12 - acc * 0.05 + 0.02));
-        st.thr = c(Math.max(0, 0.45 + (K.v - Math.hypot(st.vel.x, st.vel.z)) * 0.08));
+        FLY(M, st, ctl, a.x - dz / l * w, 30, a.z + dx / l * w, K.v, { turn: 2.6 });
+        // the height held by the stick; to the water at a metre a second, and then held there with a steady hand
+        const ski = K.on > 0 && t % K.of < K.on, deep = ski && K.deep && L[k].s > 420 && L[k].s < 560;
+        const want = ski ? deep ? 1.55 - K.deep : 1.45 : 1.55 + K.h + Math.sin(t * 1.1) * K.amp;
+        if (ski && st.pos.y < 2.4 && st.vel.y > -1) ctl.e = Math.max(-0.12, Math.min(0.5, (want - st.pos.y) * 0.8 - st.vel.y * 0.5));
+        else {
+            const vy = Math.max(-1.2, Math.min(2.5, (want - st.pos.y) * (ski ? 0.8 : 0.4))), acc = (st.vel.y - (M.sy ?? st.vel.y)) * 240;
+            ctl.e = Math.max(-0.4, Math.min(0.6, (vy - st.vel.y) * (ski ? 0.3 : 0.12) - acc * (ski ? 0.04 : 0.05) + 0.02));
+        }
+        M.sy = st.vel.y;
+        // (the water drags: more throttle while on it, and the wings kept near level)
+        if (ski && st.pos.y < 2.2) { const tilt = -new st.pos.constructor(1, 0, 0).applyQuaternion(st.q).y; if (Math.abs(tilt) > 0.3) ctl.a = c(ctl.a - 2.5 * (tilt - 0.3 * Math.sign(tilt))); }
+        st.thr = c(Math.max(0, (ski ? 0.7 : 0.45) + (K.v - Math.hypot(st.vel.x, st.vel.z)) * (ski ? 0.2 : 0.08)));
     };
 };

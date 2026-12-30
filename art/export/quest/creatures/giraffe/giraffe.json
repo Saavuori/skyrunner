@@ -1,0 +1,260 @@
+{
+ "id": "giraffe",
+ "name": "Table giraffe",
+ "kind": "giraffe",
+ "what": "the tallest thing on the open table",
+ "length_m": 5.3,
+ "height_m": 9.2,
+ "hip_height_m": 3.6,
+ "mass_kg": 2400,
+ "speeds": {
+  "walk": 1.45,
+  "run": 5.5
+ },
+ "herd": {
+  "min": 3,
+  "max": 16,
+  "young": 0,
+  "spacing_m": 9
+ },
+ "habitat": [
+  "umbrella groves",
+  "open table"
+ ],
+ "diet": "browses the umbrella trees",
+ "senses": {
+  "notice_m": 600,
+  "look_m": 450,
+  "wake_m": 300,
+  "flee_m": 80,
+  "foot_notice_m": 80,
+  "foot_flee_m": 25
+ },
+ "group_speed_variation": 0.1,
+ "turn_radius_m": 3.5,
+ "behaviour": "Watches from far off over the trees; canters away from a low pass.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "long soft strides",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 80
+  },
+  {
+   "id": "call",
+   "what": "a low cough",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 200
+  }
+ ],
+ "material": "creatures.Plain",
+ "atlas": "plain",
+ "bones": 32,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "neck3",
+  "neck4",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "giraffe.glb",
+  "herd": "giraffe_herd.glb",
+  "bones": "giraffe_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "giraffe_LOD0",
+   "herd_node": null,
+   "triangles": 6990,
+   "vertices": 4102,
+   "to_m": 40
+  },
+  {
+   "lod": 1,
+   "node": "giraffe_LOD1",
+   "herd_node": "giraffe_herd_LOD1",
+   "triangles": 1932,
+   "vertices": 1269,
+   "to_m": 120
+  },
+  {
+   "lod": 2,
+   "node": "giraffe_LOD2",
+   "herd_node": "giraffe_herd_LOD2",
+   "triangles": 552,
+   "vertices": 416,
+   "to_m": 380
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "giraffe_herd_LOD3",
+   "triangles": 152,
+   "vertices": 167,
+   "to_m": 2400
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 10.8,
+   "fps": 15.0,
+   "frames": 162,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 163
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 9.6,
+   "fps": 15.0,
+   "frames": 144,
+   "speed_mps": 0.0,
+   "fade_s": 1.68,
+   "texture_row": 163,
+   "texture_rows": 145,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.7,
+   "fps": 30.0,
+   "frames": 51,
+   "speed_mps": 1.45,
+   "stride_m": 2.465,
+   "fade_s": 0.42,
+   "texture_row": 308,
+   "texture_rows": 52,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": 0.0
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 1.0,
+   "fps": 30.0,
+   "frames": 30,
+   "speed_mps": 5.5,
+   "stride_m": 5.5,
+   "fade_s": 0.42,
+   "texture_row": 360,
+   "texture_rows": 31,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": 0.0
+   },
+   "note": "the slow-looking gallop"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 7.2,
+   "fps": 15.0,
+   "frames": 108,
+   "speed_mps": 0.0,
+   "fade_s": 0.84,
+   "texture_row": 391,
+   "texture_rows": 109,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.0,
+   "fps": 24.0,
+   "frames": 72,
+   "speed_mps": 0.0,
+   "fade_s": 0.48,
+   "texture_row": 500,
+   "texture_rows": 72,
+   "note": "starts and ends in the idle pose; a low cough"
+  }
+ ],
+ "bone_texture": {
+  "width": 64,
+  "height": 572,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 585728
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.698,
+   0.026,
+   -1.908
+  ],
+  "max": [
+   0.698,
+   9.138,
+   3.69
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.165,
+   8.46,
+   3.0
+  ],
+  "eye_R": [
+   -0.165,
+   8.46,
+   3.0
+  ],
+  "mouth": [
+   0.0,
+   7.95,
+   3.52
+  ],
+  "chest": [
+   0.0,
+   4.15,
+   0.85
+  ],
+  "tail_tip": [
+   0.0,
+   1.75,
+   -1.8
+  ]
+ }
+}

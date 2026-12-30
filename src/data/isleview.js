@@ -63,6 +63,8 @@ export const VIEW = {
     highshade: {
         runway: { base: "#8c5134", patch: "#a26a43", stone: "#c9a77a", rut: "#6e3b24", stones: 0.3 },
         mark: { hood: "Stone country", say: "gorges and umbrella trees", sign: [["#ffc935", "M-15 -2a15 11 0 0 1 30 0zM-2 -2h4v15h-4z"]] },
+        // (its river and pools are muddy: brown-green in the shallows, so that they are told from the grass and hide what wades in them)
+        water: { shallow: [0.38, 0.31, 0.17], deep: [0.07, 0.11, 0.07], murk: true },
         ground: { kind: "dry", grass: "#b59a58", rock: "#b59372", beds: [[52, "#cfae82"], [5, "#a5603f"], [3, "#c99461"], [6, "#96543a"], [4, "#d6bd97"], [31, "#bd8655"], [2.5, "#7f5a60"], [47, "#a96842"], [6, "#c49260"], [3, "#dcc49c"], [8, "#8f5b41"], [4, "#c99a6a"], [23, "#b5774c"], [58, "#c39a6e"], [5, "#9d5a3c"], [3, "#d2b48c"], [7, "#a86b47"]] }, map: { low: [214, 196, 146], high: [128, 146, 88], from: 60, to: 260, rock: [206, 198, 180] }, strip: [158, 140, 96],
     },
     emberhorn: {
@@ -91,7 +93,9 @@ export const VIEW = {
         runway: { base: "#8b867b", patch: "#a19b8d", stone: "#c3bdae", rut: "#68614f", stones: 0.6 },
         bank: { n: 30, r: 2800, y: 900, h: 140, size: 1500, wide: 2.6, strength: 0.9, base: 690 },
         mark: { hood: "Stone country", say: "lanes of stone blades", sign: [["#ffc935", "M-13 12L-10.5 -8L-8 12zM-6 12L-3.5 -13L-1 12zM1 12L3.5 -10L6 12zM8 12L10.5 -14L13 12z"]] },
-        ground: { kind: "dry", grass: null, rock: "#a9a59b" },
+        // (tones: the stone from the depths to the tips, and its rusty patches)
+        water: { shallow: [0.24, 0.72, 0.66], deep: [0.02, 0.2, 0.24] },
+        ground: { kind: "dry", grass: null, rock: "#a9a59b", tones: ["#565f6a", "#96806a", "#d6c094", "#a65c34"], gold: "#eeb65a", court: [442, -130, 252], tooth: [440, -80] },
         relics: [{ what: "bridge", from: [122, 209.3, 88], to: [122.2, 209.3, 117], wide: 1.6, sag: 0.9 }, { what: "bridge", from: [138, 209.3, 87], to: [157, 209.3, 84.6], wide: 1.6, sag: 0.6 }],
     },
     lanternwell: { runway: { base: "#8f8468", patch: "#76763f", stone: "#b4ad9a", rut: "#7a6348", stones: 0.3 }, bank: { n: 40, r: 4200, y: 1100, h: 140, size: 1500, wide: 2.6, strength: 0.8, base: 900 }, mark: { hood: "Stone country", say: "a hall under the island", sign: [["#ffc935", "M-15 11V2a15 15 0 0 1 30 0v9H7V5a7 7 0 0 0 -14 0v6z"]] }, near: 30000, ground: { kind: "karst" } },
