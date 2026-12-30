@@ -6,6 +6,8 @@ import { groundAt } from "../world/jobs.js";
 import { appr } from "../world/beacons.js";
 import { UP, camera, renderer } from "./graphics.js";
 import { st } from "../flight/physics.js";
+import { WETS } from "../flight/ditch.js";
+import { WATER } from "../data/shallows.js";
 import { jolt, state, target } from "../game.js";
 import { live as liveOf } from "../world/fields.js";
 import { AIR } from "../plane/aircraft.js";
@@ -125,7 +127,10 @@ function shakeAmp() {
     const q = Math.min(1.5, st.ias / 40);
     const turb = (st.turb || 0) * q * 0.004, buffet = st.airT > 0.5 && st.ias > 8 ? smooth(0.2, 0.27, st.alpha) * 0.006 : 0;
     const ground = st.wheels > 0 && st.surf ? (st.surf.bump || 0) * Math.min(1, st.ias / 25) * 0.15 : 0;
-    return Math.min(0.012, turb + buffet + ground) * k;
+    // the tyres on the water: more the deeper they go
+    let water = 0;
+    for (let i = 0; i < 2; i++) { const W = WETS[i]; if (W.h > 0) water = Math.max(water, WATER.ski.shake * Math.min(2, W.deep / WATER.ski.warn) * Math.min(1, W.v / 25)); }
+    return Math.min(0.012, turb + buffet + ground + water) * k;
 }
 function applyShake(amp, t, inside) {
     if (amp > 1e-5) {

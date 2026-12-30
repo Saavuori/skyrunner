@@ -45,6 +45,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | Save | `save.js` (295) | Save slots, versions and migrations (the assists switch became the control profile in version 3; `withAssist` keeps `save.assist` working on top of it; island numbers became stable IDs in version 5; discovery in 6; contracts and the pilot record in 7, gone again in 8, where a contract became a plain delivery), backup and recovery, export and import. Pure: no DOM, no three.js. |
 | | `progress.js` (50) | The live save (`save`, `persist`), `reach()` (the farthest main island reached, from `save.visited`), `profile()` (the control profile in use), `devMode()` and `price()` (developer mode, from the setting or `?dev`: every upgrade and aircraft costs nothing), and `spec()`, which turns the aircraft and its upgrades into the flight numbers `SP` and `MASS`. |
 | | `devmode.js` (68) | Developer mode's map and travel: every home place whatever has been found (`homePlaces`), the ground's height anywhere (`groundOver`, `safeHeight`), and the home islands built near the aircraft (`landNear`, `landFrame`, through `extraLand` in `world/airfield.js`). The teleports themselves are in `game.js`, their buttons in `ui/atlas.js` and `ui/geomap.js`. |
+| | `stripskin.js` | The material an authored island's unpaved strip is laid in (`data/isleview.js` `runway`); drawn only |
 | Content | `data/aircraft.js`, `upgrades.js`, `missions.js`, `pay.js`, `islands.js`, `weather.js`, `profiles.js`, `scenery.js`, `world.js`, `biomes.js` | Plain data with a `VERSION` each: the world's identity (seed, generator and definition versions), the planet's radius, the tile levels and the home region's anchor tile (`world.js`), the aircraft, upgrades (prices, effects, looks), the crate and the landing rewards (`missions.js`), what a delivery pays and how hard each strip is to land on (`pay.js`), island names and types, strip surfaces, weather profiles and forecast chances, the island scenery's rules (`scenery.js`: every env model, the ground sets per island type, where plants, rocks, villages, boats and landmarks go, the airfield layout, and each graphics tier's distances), and the control profiles (Arcade, Pilot, Simulation: coordinated rudder, turn coordinator, de-crab, auto-trim, P-factor, wing drop, stall break, engine model, systems). |
 | | `data/validate.js` (425) | Checks all of the above (ranges, ids, chance tables, cross-references); the tests run it. |
 | Loading | `ui/loading.js` | The cover before a flight ("Loading" below). |
@@ -136,7 +137,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `plane/rig.js` | An authored aircraft model (`assets/aircraft/*.glb`) by its node names (`assets/aircraft/README.md`): control surfaces, propellers with blade sets and blur discs, gear legs and wheels, light anchors with glows, the cockpit panel showing the instruments, glass, upgrade parts (`dressRig`), the pose of the moving parts (`poseRig`). |
 | | `plane/frame.js`, `plane/boat.js`, `plane/jet.js`, `plane/likeness.js` | What differs on an aircraft of another shape (the eye, cameras, hangar views, tyre height, panel); the flying boat, the jet and (one table entry each, `likeness.js` `SHAPES`) the others made in code, shown until their models have loaded. |
 | | `render/waterline.js` | Where a floating hull meets the water: the foam line and darker patch drawn by the sea's and the lakes' own materials (`hullWater`, no extra draw), the wet edge in the hull's (`wetHull`), set each frame by `lineFrame`. The hull's outline is a baked distance picture (`art/scripts/tide_waterline.py`); the numbers are `WATERLINE` in `data/hull.js`. |
-| | `plane/touch.js`, `render/dust.js`, `render/spray.js` (the water off skiing tyres), `data/touch.js` | What the wheels and the floats throw up: `touchFrame` reads each wheel's contact once a frame (a burst as it meets the ground, a trail as it rolls; `groundKind` says of what) and the floats' meeting the water; `dust` throws soft puffs, all one instanced draw whose shader works out their whole way, faded by height over the ground, at the rim and before the eye. Drawn only. |
+| | `plane/touch.js`, `render/dust.js`, `render/spray.js` (the water off skiing tyres: drops, the plume's clumps, mist, one instanced draw), `render/slalom.js` (the wake left on the water), `render/glass.js` (drops on the windscreen from the seat), `data/touch.js` | What the wheels and the floats throw up: `touchFrame` reads each wheel's contact once a frame (a burst as it meets the ground, a trail as it rolls; `groundKind` says of what) and the floats' meeting the water; `dust` throws soft puffs, all one instanced draw whose shader works out their whole way, faded by height over the ground, at the rim and before the eye. Drawn only. |
 | | `plane/spray.js` | The sheets of water a planing hull throws off its chines: two ribbons of ballistic points in one mesh (`hullSpray`). |
 | | `plane/aircraft.js` | Which model the plane draws (`useModel`): the authored one once loaded, else the procedural one; `poseAircraft`, the cockpit, the replay's ghost (full model near, far model beyond 140 m) and the parked sister ship (far model). |
 | | `plane/upgrades.js` (90) | What each upgrade level looks like on the plane (`dressPlane`: unbake, dress the authored model or the procedural one, merge it again with `bakeSkinned`). |
@@ -504,12 +505,12 @@ says when a map is due. `render/shapes.js` draws the leaf batches' depth first a
 **The islands that are not green** (`data/isleview.js` says what each looks like here; the headset game does not read it). `world/isleskin.js` lays sand, salt, ash, ice or dry
 stone over the ground's own material, near, far and solid rock alike. `render/fire.js` is lava (a material for a lake's or river's mesh), the smoke and the glowing seam, and
 `world/fire.js` what they do to an aircraft (`tick.js`, `systems.js` by `st.ash`). `world/bergs.js` turns the ice list into solids; `render/ice.js` draws floes, the broken front
-and the aurora. `world/needles.js` has one shape for the standing rocks, for the mesh and for `epicSolid`. `world/islemodels.js` makes the small models the pack lacks.
+and the aurora; `render/icecliff.js` is the glacier's cliff and what falls from it (its line and its notches are the ground's: `iceFace`, `iceNotch` in `world/epic.js`). `world/needles.js` has one shape for the standing rocks, for the mesh and for `epicSolid`. `world/islemodels.js` makes the small models the pack lacks.
 What stands or runs in a lake or river says so to its shader in `aWater.z` (`world/watershape.js`): 0 water, 1 to 2 a hot pool (middle to rim),
 3 to 4 a warm stream (middle to banks), under 0 tar, and for lava how far across or out it is.
 
 **A cave** (`world/cave.js` is the hollow): `cavegen.js` meshes the rock and the floor in the workers, with the daylight at every corner; `caveview.js` draws them, and on the floor a view of its own
-(river, woods, glow, life). `epic.js setRoof`, called before each physics step, says whether the aircraft is under the roof: then `epicH` and `epicWater` answer with the cave's floor for everybody. The walls are
+(river, woods, glow, life); `cavelight.js` is the daylight in it: what the water mirrors, the sun's way down a well, the shafts, the creepers and stones. `epic.js setRoof`, called before each physics step, says whether the aircraft is under the roof: then `epicH` and `epicWater` answer with the cave's floor for everybody. The walls are
 `-hollow` in `epicSolid`. The eye opens in the dark: `uEye` brightens the rock as `dimFrame` lowers the light on all else.
 
 **Finds** (`finds.js`): `look(save, p, q, cond)` tests the path flown between two looks (every `CADENCE`, in the physics
@@ -568,6 +569,8 @@ An authored island's `herds`, `haunts` and `trails` (`data/epic.js`) become anim
   own), `over` (the deepest it runs across), `pale` (the colour of the rare one a herd list marks `pale`; `size` in a herd list makes a giant, `stay` keeps it there). A haunt
   with `do: "wallow"` puts them in the water; one that says `plain` has no bush in flower round it (`world/epicgen.js`). Running and wading throw dust and spray
   (`HERD_DUST`, drawn by `render/dust.js`).
+- **Emberhorn's** (`tortoise`, `sealion`: `creature_def_tortoise.py`, `creature_def_sealion.py`). `many` makes a herd step less often the farther it is from the
+  eye; `sea` lets it stand in the surf, and a herd with `surf` (a haunt's name) gallops there from a low aircraft and hauls out again after half a minute or so.
 - **Flocks that rise** (`life/flocks.js`, pure; drawn by `world/wildlife.js`): a `life` entry with `move: "flush"` sits in the trees (`roost: [low, high]` m over the
   ground) or wades (`roost: "water"`) until the aircraft is within `wake` m, goes up bird by bird, circles and settles. The shader works each bird's way out from two
   numbers a flock (seconds since it went up, and since it began to come down).
@@ -645,8 +648,10 @@ first light (`doorAt`).
 `render/inland.js`; the sea keeps to `render/sea.js`. One material draws an island's lakes and rivers from two vertex
 attributes: how deep, how broken, how hot, how fast; and the flow's own coordinates. It reflects the sky's table and,
 by following the reflected ray 20 steps (High) or 7 (Balanced) over the relief map, the mountains, lit as they are by
-the light map: no second view of the scene. The banks fade by depth. Falls are sheets along the arc the water takes,
-their streaks laid out by the time the water has been falling, so they stretch as they speed up. Spray, dawn mist
+the light map: no second view of the scene. The banks fade by depth. Running water has pools and riffles down its bed, stones along its banks and across the riffles (drawn by the material, none from far off) and foam that runs, collars and trails with the current. A fall's shape is made in the island's worker (`fallShape`, `world/watershape.js`): the water leaves the lip, follows the
+rock down, jumps off ledges, and is one mesh of wet dark rock, foam on the water at the foot, a thin veil and strands
+turned to the eye, their pattern coming down at two speeds (`fallMaterial`); its mist is put only where it strikes, each
+card kept clear of the rock. Spray, dawn mist
 (by the clock), steam and the cloud on the peaks are instanced cards, torn by noise, faded where the relief map says
 the ground is, with a rainbow in the spray when the sun is behind you. The falls' roar and the river's rush are
 filtered noise, as loud as the nearest is near. To the flight model a lake is flat water at its level (`physics.js

@@ -18,10 +18,12 @@ export default {
         { op: "rough", scale: 150, amp: 9 },
         { op: "bands", step: 44, k: 0.6, above: 40 },
         // the Long Cut: from the south-east shore to the middle of the island, and out over the top at its head
-        { op: "gorge", step: 58, wall: 1.9, path: [[3700, 3350, -10, 170], [3000, 2820, -7, 120], [2450, 2560, -3, 84], [2050, 2080, 2, 60], [1380, 1960, 10, 50], [980, 1420, 22, 46], [1060, 820, 38, 44], [560, 380, 58, 42], [40, 420, 84, 40], [-420, 60, 118, 40], [-340, -520, 160, 42], [-760, -900, 214, 54], [-1300, -1020, 292, 90]] },
+        { op: "gorge", step: 58, wall: 1.9, path: [[3700, 3350, -8, 190], [3300, 3050, -2.2, 230], [3000, 2820, 1.5, 210], [2450, 2560, 2, 140], [2050, 2080, 3, 110], [1700, 2150, 3.6, 100], [1380, 1960, 4, 95], [980, 1420, 5, 80], [1190, 1130, 6, 75], [1060, 820, 7, 85], [760, 640, 8, 75], [560, 380, 9, 125], [250, 520, 10, 75], [20, 420, 11, 75], [-90, 120, 11, 80], [-420, 60, 12, 85], [-520, -260, 12, 75], [-340, -540, 13, 75], [-500, -830, 13, 90], [-800, -900, 14, 190], [-1180, -830, 60, 85], [-1600, -930, 150, 62], [-2050, -1060, 240, 62], [-2500, -1100, 310, 90]] },
         // the side gorge, too narrow for most wings, and the round hole at its end
         { op: "gorge", step: 58, wall: 1.9, path: [[1060, 820, 38, 24], [1420, 700, 44, 17], [1700, 860, 50, 15], [1960, 720, 56, 17], [2140, 760, 58, 40]] },
         { op: "hollow", x: 2235, z: 770, r: 118, floor: 60, wall: 5.2 },
+        // the head of the Long Cut: a sheer bay the great fall drops into
+        { op: "hollow", x: -810, z: -960, r: 200, floor: 14, wall: 6 },
         // two shorter ones: down to the north-west shore, and to the cove in the east
         { op: "gorge", step: 58, wall: 1.9, path: [[-2560, -3180, -8, 120], [-2220, -2660, 4, 60], [-1980, -2180, 60, 34], [-1560, -2020, 150, 30], [-1380, -1720, 250, 40]] },
         { op: "gorge", step: 58, wall: 1.9, path: [[4100, -640, -8, 130], [3420, -520, 3, 56], [2880, -700, 60, 34], [2500, -420, 150, 30], [2240, -520, 236, 40]] },
@@ -29,8 +31,19 @@ export default {
         { op: "rolls", scale: 150, amp: 8 },
         { op: "stack", x: -2300, z: -3560, r: 44, h: 92 }, { op: "stack", x: -2408, z: -3488, r: 26, h: 58 }, { op: "stack", x: 900, z: -4080, r: 52, h: 110 }, { op: "stack", x: 4320, z: -900, r: 34, h: 64 },
     ],
-    rivers: [], falls: [],
+    // the river of the Long Cut, deep and slow, with pools broad enough for a school of hippos (below)
+    rivers: [{ id: "cut", name: "the Long Cut's river", path: [[-800, -930, 12.5, 28], [-690, -860, 12.3, 24], [-588, -890, 12.15, 21], [-500, -830, 12, 24], [-460, -663, 11.8, 21], [-340, -540, 11.6, 24], [-391, -375, 11.3, 21], [-520, -260, 11, 24], [-514, -86, 10.8, 21], [-420, 60, 10.6, 24], [-247, 45, 10.3, 21], [-90, 120, 10, 24], [-78, 286, 9.8, 21], [20, 420, 9.6, 24], [153, 428, 9.3, 21], [250, 520, 9, 24], [424, 492, 8.05, 21], [560, 380, 7.1, 24], [660, 510, 7.05, 21], [760, 640, 7, 24], [811, 724, 6.75, 21], [1009, 736, 6.25, 21], [1060, 820, 6, 24], [1083, 993, 5.5, 21], [1190, 1130, 5, 24], [1175, 1229, 4.75, 21], [995, 1321, 4.25, 21], [980, 1420, 4, 24], [1084, 1483, 3.83, 21], [1143, 1717, 3.5, 21], [1350, 1843, 3.17, 21], [1380, 1960, 3, 24], [1437, 2047, 2.92, 21], [1620, 2103, 1.98, 21], [1700, 2150, 1.35, 24], [1788, 2133, 1.05, 21], [1953, 2052, 0.95, 21], [2050, 2080, 0.95, 24], [2081, 2189, 0.84, 21], [2285, 2291, 0.73, 21], [2348, 2509, 0.61, 21], [2450, 2560, 0.61, 24], [2750, 2700, 0.61, 40], [3150, 2950, 0.61, 55]], depth: 3.2, bank: 18, wall: 0.35, flat: true }, { id: "braid1", name: "a braid of the river", path: [[2250, 2330, 1.35, 12], [2520, 2400, 1.2, 14], [2760, 2520, 1.05, 16], [2950, 2680, 0.85, 14], [3200, 2900, 0.65, 18]], depth: 1.4, bank: 5, wall: 0.05, flat: true }, { id: "braid2", name: "a braid of the river", path: [[2450, 2560, 1.3, 12], [2560, 2760, 1.15, 13], [2830, 2870, 0.9, 15], [3050, 3060, 0.65, 18]], depth: 1.4, bank: 5, wall: 0.05, flat: true }],
+    falls: [
+        // the great fall at the head of the Cut, and the side gorge's own where it hangs over the main one
+        { id: "head", name: "the Head of the Cut", lip: [-810, 279, -1268], foot: [-810, 13, -1125], width: 46 },
+        { id: "side", name: "the side door's fall", lip: [1175, 39, 804], foot: [1125, 7, 815], width: 16 },
+    ],
     lakes: [
+        // where the animals' developer puts the hippos (and elephants on the gravel beside them): the Broad Water [560, 380] and the Lower Pool [1700, 2150];
+        // the Fall's Pool [-800, -900] for elephants; all 4 to 6 m deep
+        { id: "broad", name: "the Broad Water", soft: true, level: 7.1, depth: 6, path: [[760, 520, 30], [600, 420, 85], [500, 330, 80], [360, 420, 32]] },
+        { id: "lower", name: "the Lower Pool", soft: true, level: 1.3, depth: 5, path: [[1520, 2070, 30], [1700, 2150, 75], [1900, 2120, 60], [2000, 2090, 40]] },
+        { id: "plunge", name: "the Fall's Pool", soft: true, level: 12.5, depth: 8, path: [[-690, -880, 45], [-800, -930, 100], [-900, -930, 60]] },
         { id: "eye", name: "the Cool Eye", x: 2235, z: 770, level: 66, depth: 12, soft: true, ring: [[0, 84], [50, 92], [100, 80], [150, 88], [200, 94], [250, 82], [300, 90]] },
     ], isletsInLake: [],
     places: [
@@ -41,6 +54,9 @@ export default {
     solids: [
         // the Lintel: a bridge of stone the gorge left standing, level with the top on both sides
         { id: "lintel", cell: 4, chain: [[985, 226, 1934, 46], [1062, 236, 1846, 34], [1138, 246, 1759, 24], [1215, 250, 1671, 19], [1292, 247, 1583, 22], [1368, 237, 1496, 33], [1452, 226, 1400, 46]] },
+        // and two more arches higher up the Cut, to fly under
+        { id: "window", cell: 4, rough: 2.6, melt: 9, chains: [[[324, 227, 124, 50], [311, 235, 219, 36], [302, 247, 301, 28], [287, 253, 394, 21], [264, 252, 477, 20], [260, 250, 565, 22], [250, 246, 656, 23], [232, 241, 745, 33], [221, 230, 830, 49]], [[287, 225, 125, 50], [275, 240, 215, 32], [263, 246, 302, 27], [261, 251, 385, 21], [247, 249, 481, 21], [232, 253, 560, 23], [218, 243, 652, 25], [202, 236, 743, 37], [187, 224, 826, 48]], [[309, 145, 125, 39], [296, 197, 214, 26], [283, 226, 302, 17], [270, 239, 390, 11], [256, 242, 478, 9], [243, 240, 566, 11], [230, 227, 654, 17], [217, 198, 742, 26], [203, 147, 831, 39]]] },
+        { id: "needle", cell: 4, rough: 2.6, melt: 9, chains: [[[-163, 122, -337, 50], [-182, 142, -233, 36], [-195, 167, -140, 28], [-214, 186, -37, 21], [-241, 198, 57, 20], [-250, 208, 156, 22], [-265, 217, 259, 23], [-288, 225, 358, 33], [-303, 227, 453, 49]], [[-200, 120, -337, 50], [-217, 147, -238, 32], [-234, 166, -140, 27], [-240, 184, -47, 21], [-258, 195, 60, 21], [-278, 211, 151, 23], [-297, 214, 253, 25], [-318, 220, 355, 37], [-336, 221, 448, 48]], [[-178, 40, -337, 39], [-196, 104, -238, 26], [-214, 146, -140, 17], [-231, 172, -41, 11], [-249, 188, 58, 9], [-267, 198, 157, 11], [-285, 198, 256, 17], [-303, 182, 354, 26], [-320, 144, 453, 39]]] },
         // the ring of stones on the flat hill
         { id: "ring", cell: 0.6, rough: 0.16, stones: { at: [1150, -1420, 379.1], r: 15, n: 9, h: [2.6, 3.5], w: 0.9, door: 214, gone: [5] } },
         // and the ninth, left lying on the beach, its end towards the hill
@@ -48,7 +64,10 @@ export default {
     ],
     mists: [],
     // (stand: the umbrella trees, which only the headset build has; here nothing grows yet; elders: giants by themselves, [x, z, scale, which: 0 bent, 1 wide, 2 many-limbed])
-    woods: { stand: "umbrella", elders: [[-900, 560, 2.0, 0], [-1374, 860, 1.9, 1], [-1249, 644, 1.8, 2], [-1073, 752, 1.9, 0], [-1500, 906, 1.8, 1], [-1553, 815, 1.9, 2], [-1580, 948, 1.9, 0], [-1624, 828, 1.8, 1], [-1666, 992, 2.0, 2], [-1718, 849, 1.9, 0], [1065, 1874, 1.9, 1], [980, 1740, 1.8, 0], [870, 1220, 1.9, 2], [1180, 1060, 1.8, 1], [1320, 900, 1.7, 0], [-150, 400, 1.9, 1], [-460, -390, 1.8, 2]], slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
+    // for the animals' developer (tests keep these free of trees): hippos in the Broad Water [560, 380] and the Lower Pool [1700, 2150];
+    // elephants on the gravel by the Fall's Pool [-800, -900] and at [250, 560]; giraffes and zebras on the open table round [300, -800] and
+    // [-1900, 200]
+    woods: { stand: "umbrella", clear: [[560, 380, 150], [1700, 2150, 160], [-800, -900, 170], [250, 560, 90], [300, -800, 260], [-1900, 200, 280]], elders: [[300, 80, 6.8, 1], [700, -450, 3, 0], [-200, -1500, 2.6, 2], [-1900, 1000, 3.2, 1], [1650, -300, 2.8, 0], [-2300, -500, 2.5, 1], [200, 1500, 3, 2], [-900, 560, 2.0, 0], [-1374, 860, 1.9, 1], [-1249, 644, 1.8, 2], [-1073, 752, 1.9, 0], [-1500, 906, 1.8, 1], [-1553, 815, 1.9, 2], [-1580, 948, 1.9, 0], [-1624, 828, 1.8, 1], [-1666, 992, 2.0, 2], [-1718, 849, 1.9, 0], [1065, 1874, 1.9, 1], [980, 1740, 1.8, 0], [870, 1220, 1.9, 2], [1180, 1060, 1.8, 1], [1320, 900, 1.7, 0], [-150, 400, 1.9, 1], [-460, -390, 1.8, 2]], slope: [0.8, 0.5], line: [2, 4], giants: 0, palms: 0, green: [1, 0, 90000, 1], glades: [], groves: [] },
     finds: [
         { id: "lintel", name: "The Lintel", at: [1200, 1686], how: "gate", hdg: 312, w: 95, y: [18, 228], coins: 150, hint: "Follow the Long Cut up from the sea. Somewhere in it you will be in the shade of something that is not a cloud.", text: "The river took the wall and left the beam over the door. The river has gone since. The door is still open." },
         { id: "eye", name: "The Cool Eye", at: [2235, 770], how: "near", r: 190, agl: 230, coins: 110, hint: "The Long Cut has a side door on the right-hand bank, too narrow for most wings. It leads to the only water on the island.", text: "Round, green and twelve metres deep, at the bottom of a hole with the sky for a lid. Every hoofprint on Highshade leads here, or away from here." },
@@ -63,6 +82,7 @@ export default {
     complete: { coins: 600, text: "All nine. In the ring of stones, where the ninth should be, there is a flat place just the size of one flying machine. It would seem that they were expecting you." },
     props: [],
     life: [
+        { model: "reed", n: 500, rim: "braid1", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 400, rim: "braid2", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 900, rim: "cut", move: "still", at: [0, 0], r: 1, size: 1.3 },
         { model: "gull_flying", n: 70, at: [-2392, -3505], r: 260, y: [30, 150], abs: true, move: "circle", ring: [25, 100], speed: 10, stir: 380, size: 1.7 },
         { model: "gull_flying", n: 36, at: [-2600, 3300], r: 320, y: [12, 60], abs: true, move: "circle", ring: [20, 80], speed: 10, stir: 300, size: 1.4 },
         { model: "eagle_soaring", n: 4, at: [1300, 1500], r: 260, y: [300, 420], abs: true, move: "circle", ring: [60, 140], speed: 12, size: 1.6 },
