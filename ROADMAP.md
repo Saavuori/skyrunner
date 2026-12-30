@@ -13,6 +13,11 @@ Rules for every step:
 
 The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins. Veilcrown has new long openings beside the ways and the river (`src/data/epic.js` woods.glades), so that more places are open for them; `tests/fixtures/determinism.json` is recorded anew, and the headset game must take over Veilcrown's glades.
 
+## Far animals keep their fur (30 December 2026, version 141)
+
+- Far off, an animal's colour now goes to a set brightness instead of being multiplied: on dark ground never more than 1.35 times its own, nowhere lighter than 0.45 (linear), and brightened coats gain no colour. The pale-gold stags no longer burn orange; their tint is tawny. Grazing clumps stand a little wider.
+- For the headset game: the same rules, if it draws them (`SEEN`, `TINTS` in `src/data/creatures.js`).
+
 ## Clear meadows (30 December 2026, version 139)
 
 - The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
