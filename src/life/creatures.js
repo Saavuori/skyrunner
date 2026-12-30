@@ -189,10 +189,10 @@ function patches(V, cap) {
     if (V.U) {
         far = smoothstep(SEEN.near[0], SEEN.near[1], length(cameraPosition.sub(modelWorldMatrix.mul(vec4(A.xyz, 1)).xyz))).mul(seenFar);
         const away = normalize(V.U.sun.xz.add(vec2(0.0001, 0))).negate();
-        at = w.add(away.mul(dot(w, away).mul(far.mul(1.2)).add(far.mul(B.y))));
+        at = w.add(away.mul(dot(w, away).mul(far.mul(2.4)).add(far.mul(B.y).mul(2))));
     }
     m.positionNode = vec3(A.x.add(at.x), A.y.add(at.x.mul(B.z)).add(at.y.mul(B.w)).add(0.12), A.z.add(at.y));
-    m.opacityNode = smoothstep(1, 0.15, length(varying(p.xz))).mul(varying(far.mul(0.16).add(0.5)));
+    m.opacityNode = smoothstep(1, 0.15, length(varying(p.xz))).mul(varying(far.mul(0.2).add(0.5)));
     if (V.U) m.hazeNode = tallHaze;
     const me = new THREE.Mesh(g, m); me.position.set(V.isle.X, 0, V.isle.Z); me.frustumCulled = false; me.renderOrder = 1; me.name = "creature shade"; V.group.add(me);
     return { me, buf, n: 0 };
