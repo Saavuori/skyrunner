@@ -142,13 +142,14 @@ function foamMaterial(S) {
     m.colorNode = vec4(0.96, 0.99, 1, smoothstep(1, 0.55, d).mul(smoothstep(0, 0.7, d).mul(0.6).add(0.4)).mul(k.oneMinus()).mul(0.7).mul(there(S)));
     return m;
 }
-// the wake a swimmer leaves: flecks where it was a moment ago. aA: the swimmer's place; aB: how long ago (s), size
+// the wake a swimmer leaves: flecks where it was a moment ago, strewn unevenly, spreading and dying away behind. aA: the
+// swimmer's place; aB: how long ago (s), size, how far to one side, strength
 function wakeMaterial(S) {
     const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p = attribute("position", "vec3");
-    const at = local(S, A.xy, T.sub(S.t0).sub(B.x).max(0));
+    const at = local(S, A.xy, T.sub(S.t0).sub(B.x).max(0)).add(turned(vec3(B.z.mul(B.x.mul(3).add(0.3)), 0, 0), S.h));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, forceSinglePass: true });
-    m.positionNode = p.mul(B.y).add(at).add(vec3(0, 0.1, 0));
-    m.colorNode = vec4(0.95, 0.99, 1, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1)).mul(B.x.mul(-1.3).add(1)).mul(there(S)));
+    m.positionNode = p.mul(B.y.mul(B.x.mul(1.8).add(0.7))).add(at).add(vec3(0, 0.1, 0));
+    m.colorNode = vec4(0.95, 0.99, 1, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1)).mul(varying(B.w.mul(B.x.mul(-1.2).add(1).max(0)))).mul(there(S)));
     return m;
 }
 // going round. aA: angle, speed (rad/s), radius, height; aB: size, how deep it dips (birds that plunge), how often (s), phase
@@ -226,7 +227,7 @@ function buildShow(kind, L) {
     if (kind === "dolphins") {
         const pod = list(5, i => ({ x: (i & 1 ? 1 : -1) * (1.5 + i * 0.6), y: 9 - i * 4.5, delay: i * 0.36, period: 1.8, far: 5, high: 3 + r() * 0.3, size: 0.76 + r() * 0.06, way: 0 }));
         leapers("dolphin", pod, 1.2, { bend: 0.16, grow: true }, 14, 2, -1);
-        add("disc", wakeMaterial(S), pod.length * 16, AB, i => { const q = pod[i >> 4], k = i & 15; return [[q.x, q.y, 0, 1], [k * 0.045, 1.15 - k * 0.04, 0, 0]]; });
+        add("disc", wakeMaterial(S), pod.length * 20, AB, i => { const q = pod[(i / 20) | 0], k = i % 20; return [[q.x, q.y, 0, 1], [k * 0.036 + r() * 0.04, 0.3 + r() * 0.5, (r() - 0.5) * 1.3, 0.2 + r() * 0.4]]; });
     }
     if (kind === "burst") leapers("fish", list(120, i => ({ x: (r() - 0.5) * 9, y: i * 0.9 - 54, delay: i * 0.018 + r() * 0.25, period: 3.4, far: 5 + r() * 4, high: 1.2 + r() * 1.8, size: 1.2 + r() * 0.3, way: (r() - 0.5) * 0.5 })), 0.9, {}, 3, 1.6);
     if (kind === "boil") {
