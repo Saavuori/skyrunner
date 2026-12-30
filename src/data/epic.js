@@ -453,12 +453,15 @@ export const ISLES = [
             { x: 2150, z: 1750, y: 62, r: 90, h: 6, n: 12, size: 24, wide: 1.2, strength: 0.1, kind: 2 },
         ],
         // elders: trees by themselves, far bigger than the rest: [x, z, how many times its kind's size]
-        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[-1232, 290, 105], [-1175, 430, 150], [-1110, 590, 130], [-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
+        woods: { slope: [0.8, 0.6], line: [820, 1120], giants: 0.1, palms: 90, elders: [[-2850, -1550, 7]], bloom: 0.97, stars: 0.07, plains: [[1500, -700, 760], [600, -850, 420], [850, 2000, 420], [-350, 650, 325], [1720, 2340, 330], [2680, 200, 330]], glades: [[40, -90, 170], [-60, 1060, 150], [270, 1440, 170], [640, -1560, 180], [560, 1700, 140], [-1232, 290, 105], [-1175, 430, 150], [-1110, 590, 130], [-2850, -1550, 92], [880, -2760, 26], [1720, 2340, 330], [1500, -700, 760, 0.8], [600, -850, 420, 0.7], [850, 2000, 420, 0.7], [-350, 650, 330, 0.5], [-330, -2420, 210], [2680, 200, 330], [2140, 1720, 300], [1000, 1480, 200], [2170, 170, 200], [1380, -140, 260], [420, -420, 190]], groves: [[-300, -2900, 900, 0.2], [-900, 2400, 600, 0.2]] },
         // where the animals go: a haunt each, r m across, for what they do there; and the trails they have worn between them
         haunts: {
             northshore: { at: [1420, -190], r: 150, do: "drink" }, eastshore: { at: [2170, 150], r: 90, do: "drink" }, southshore: { at: [1010, 1500], r: 110, do: "drink" }, westshore: { at: [-110, 660], r: 90, do: "drink" },
             plain: { at: [1520, -780], r: 330, do: "graze" }, plainwest: { at: [560, -880], r: 220, do: "graze" }, meadow: { at: [820, 2020], r: 230, do: "graze" }, mid: { at: [-380, 640], r: 170, do: "graze" },
             northfoot: { at: [640, -1560], r: 130, do: "graze" }, tar: { at: [2010, 1880], r: 110, do: "graze" }, lair: { at: [-1760, 1960], r: 50, do: "rest" }, nests: { at: [-330, -2420], r: 120, do: "rest" }, lake: { at: [1050, 520], r: 330, do: "swim" },
+            // (open ground under the ways a pilot takes, where some of them always are)
+            barplain: { at: [1850, -340], r: 120, do: "graze" }, fordplain: { at: [950, -800], r: 130, do: "graze" }, midwood: { at: [40, -90], r: 110, do: "graze" },
+            saddle: { at: [-60, 1060], r: 100, do: "graze" }, southwood: { at: [270, 1440], r: 120, do: "graze" }, westrun: { at: [560, 1700], r: 110, do: "graze" },
             barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouthsand: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4064, -752], r: 20, do: "rest" },
         },
         trails: [
@@ -467,7 +470,8 @@ export const ISLES = [
             ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
         ],
         // ground trodden bare: [x, z, r]
-        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60], [2641, 320, 25], [3762, -724, 25]],   // (the last two: where the dragons lie)
+        bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60], [2641, 320, 25], [3762, -724, 25],   // (the last two of these: where the dragons lie)
+            [1850, -340, 75], [950, -800, 80], [40, -90, 70], [-60, 1060, 65], [270, 1440, 75], [560, 1700, 70], [640, -1560, 80]],   // (and the trampled ground of the herds under the flight)
         // the great animals (src/life/herds.js): how many of which, and the haunts each herd goes between. young: that many of their
         // young with them; stay: they never leave; rings: the circles flown, [x, z, height, radius, way round]
         herds: [
@@ -486,6 +490,11 @@ export const ISLES = [
             // (the big lizards: src/life/lizards.js. On the dry ground above the bar, by the river beside it, and at its mouth)
             { species: "dragon", n: 2, least: 2, haunts: ["barslope"], stay: true }, { species: "iguana", n: 6, haunts: ["barbank"], stay: true },
             { species: "dragon", n: 1, haunts: ["mouthsand"], stay: true }, { species: "iguana_shore", n: 8, haunts: ["mouthrocks"], stay: true },
+            // (those that stay where they are flown over. Last in the list: the herds above stand where they always have)
+            { species: "duckbill", n: 14, haunts: ["barplain"], stay: true }, { species: "horned", n: 8, haunts: ["fordplain"], stay: true },
+            { species: "sauropod", n: 4, haunts: ["midwood"], stay: true }, { species: "horned", n: 6, haunts: ["saddle"], stay: true },
+            { species: "duckbill", n: 16, haunts: ["southwood"], stay: true }, { species: "runner", n: 10, haunts: ["westrun"], stay: true },
+            { species: "duckbill", n: 8, haunts: ["nests"], stay: true }, { species: "runner", n: 8, haunts: ["nests"], stay: true },
         ],
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
         perches: [
