@@ -821,10 +821,15 @@ export function compile(D) {
     const ices = D.ice ? D.relief.filter(o => o.op === "glacier").map(o => iceTop(o, D)) : [];
     ices.front = D.ice ? D.relief.find(o => o.op === "glacier").front : 0;
     function frozen(x, z, h) {
-        let b = 0; for (const f of ices) { const over = f(x, z) - h; b = Math.max(b, smooth(-5, -0.5, over) * smooth(60, 30, over)); }
-        // (not at the brink of a sheer fall, far from the glacier's own face: the land map is one number a texel, and half ice
-        // there and none in the sea below is drawn as stripes down the whole cliff)
-        if (b > 0 && z < ices.front - 200 && Math.min(ground(x - 24, z), ground(x + 24, z), ground(x, z - 24), ground(x, z + 24)) < h - 45) return 0;
+        let b = 0, over = 0; for (const f of ices) { const y = f(x, z) - h; b = Math.max(b, smooth(-5, -0.5, y)); over = Math.max(over, y); }
+        // (not by a sheer fall into the sea, far from the glacier's own face: the land map is one number a texel, and half ice
+        // there and none in the sea below is drawn as stripes down the whole cliff. Only by the sea: the melt holes' walls
+        // and floors are ice however deep they go)
+        if (b > 0 && z < ices.front - 200) {
+            const low = r => Math.min(ground(x - r, z), ground(x + r, z), ground(x, z - r), ground(x, z + r)), by = low(24);
+            if (by < 0.5 && h - by > 45) return 0;
+            if (over > 30 && low(48) < 0.5) b *= smooth(60, 30, over);
+        }
         return b;
     }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
