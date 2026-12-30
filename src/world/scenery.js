@@ -144,10 +144,10 @@ function place(is, G) {
     const S = placeSettlements(is, G);
     // Home Key has more to it than the others (world/homekey.js): its places are kept clear before anything is scattered
     const home = isHome(is);
-    if (home) S.keep.push(...homeKeep());
+    if (home) S.keep.push(...homeKeep(is));
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
     // (they stand on the ground as it is drawn)
-    if (home) homeDress(is, plants, (model, x, y, z, yaw) => S.props.push({ model, x, y, z, yaw }), (model, x, z, yaw, ph) => { const b = { model, x, z, yaw, ph }; S.boats.push(b); return b; });
+    if (home) homeDress(is, plants, (model, x, y, z, yaw, size) => S.props.push({ model, x, y, z, yaw, size }), (model, x, z, yaw, ph) => { const b = { model, x, z, yaw, ph }; S.boats.push(b); return b; });
     const stand = L => { for (let i = 0; i < L.x.length; i++) L.y[i] += landLift(is, L.x[i], L.z[i]); };
     stand(plants); stand(rocks);
     // what would stand in the way of a place to come upon (world/sights.js) is left out, after all the chances are drawn, so
@@ -175,7 +175,7 @@ function place(is, G) {
         ask(name);
     });
     for (const p of S.props) {
-        _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(Y, p.yaw), _s.setScalar(1));
+        _m.compose(_p.set(p.x, p.y, p.z), _q.setFromAxisAngle(Y, p.yaw), _s.setScalar(p.size || 1));
         p.item = addProp(is, p.model, _m);
         ask(p.model);
     }

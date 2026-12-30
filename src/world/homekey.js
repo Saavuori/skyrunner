@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { attribute, instanceIndex, positionLocal, sin, uniform, vec3 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { CATAMARAN, FIELD, GARDENS, GROVES, HOUSES, ISLAND, KITES, MOORED, PADDOCK, PATHS, PIERS, SHORE_THINGS, STALLS, TRAWLER, WASHING } from "../data/homekey.js";
+import { APRON, BAR, BEACHED, BOATS, CATAMARAN, FIELD, GARDENS, GROVES, HOUSES, ISLAND, KITES, LEAPERS, MOORED, PADDOCK, PATHS, PIERS, ROW, SHORE_THINGS, STALLS, SWIMMERS, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
 import { PLANT_NAMES, PLANT_TOPS, inApproach } from "./scatter.js";
@@ -14,6 +14,9 @@ import { landLift } from "./scanground.js";
 import { atHome } from "./origin.js";
 import { scene } from "../render/graphics.js";
 import { tierOf } from "../render/tier.js";
+import { seaRing } from "../render/sea.js";
+import { parkedCopy, whenModel } from "../plane/aircraft.js";
+import { st } from "../flight/physics.js";
 
 const TAU = Math.PI * 2;
 export const isHome = is => !is.epic && !is.gen && is.n === ISLAND;
@@ -21,9 +24,17 @@ export const isHome = is => !is.epic && !is.gen && is.n === ISLAND;
 const yawTo = (dx, dz) => datan2(dx, dz);
 const groundY = (is, x, z) => landH(is, x, z) + landLift(is, x, z);
 
+// the strip's own frame (data/homekey.js APRON): a along it, c to the left of take-off
+const strip = (is, a, c) => [is.rw.x + is.rw.dx * a + is.rw.dz * c, is.rw.z + is.rw.dz * a - is.rw.dx * c];
+// how far off the north shore one is at x: the first water going north, and `out` m on
+function offShore(is, x, out) { let z = -340; while (z > -520 && landH(is, x, z) > -0.3) z -= 2; return z - out; }
+const rowAt = is => ROW.x.map(x => [x, offShore(is, x, ROW.out)]);
+
 // ---------- what world/scenery.js places with the island ----------
 // where its own scattered plants and rocks stay out of
-export const homeKeep = () => [
+export const homeKeep = is => [
+    ...[APRON.terminal, APRON.truck, ...APRON.parked, ...APRON.beds].map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 7 }; }),
+    ...Array.from({ length: 16 }, (_, i) => [APRON.lawn.along[0] + (i >> 1) * 28, i % 2 ? 31 : -31]).map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 19 }; }),
     ...HOUSES.map(([, x, z]) => ({ x, z, r: 9 })), ...GARDENS.map(([x, z, l, w]) => ({ x, z, r: Math.max(l, w) * 0.65 })), ...STALLS.map(([x, z]) => ({ x, z, r: 6 })),
     { x: FIELD.at[0], z: FIELD.at[1], r: FIELD.long * 0.62 }, { x: PADDOCK.at[0], z: PADDOCK.at[1], r: PADDOCK.r + 2 },
     ...PATHS.flatMap(P => walk(P, 5).map(([x, z]) => ({ x, z, r: 2.6 }))),
@@ -31,6 +42,7 @@ export const homeKeep = () => [
 // add(model, x, y, z, yaw); boat(model, x, z, yaw, ph) returns the boat, which may then be sailed
 export function homeDress(is, plants, add, boat) {
     for (const [model, x, z, dx, dz] of HOUSES) add(model, x, Math.max(-0.2, groundY(is, x, z)) - 0.1, z, yawTo(dx, dz));
+    for (const [x, z] of rowAt(is)) add("house_stilt", x, 0.1, z, yawTo(0.15, -1), ROW.size);
     for (const [model, x, z, dx, dz] of PIERS) add(model, x, 0, z, yawTo(dx, dz));
     for (const [model, x, z, dx, dz] of SHORE_THINGS) add(model, x, Math.max(0.1, groundY(is, x, z)) - 0.05, z, yawTo(dx, dz));
     MOORED.forEach(([model, x, z, dx, dz], i) => boat(model, x, z, yawTo(dx, dz), i * 1.7));
@@ -46,11 +58,19 @@ export function homeDress(is, plants, add, boat) {
         plants.x.push(x); plants.y.push(h - 0.15); plants.z.push(z); plants.s.push(s); plants.yaw.push(yaw); plants.lx.push(0); plants.lz.push(0);
         plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(keep); plants.tint.push(tint); if (plants.rule) plants.rule.push(0); n++;
     }
+    for (const c of APRON.palms.across) for (let a = APRON.palms.along[0]; a <= APRON.palms.along[1]; a += APRON.palms.step) {
+        const [x, z] = strip(is, a + r() * 6, c + r() * 4), name = ["palm_a", "palm_b"][Math.floor(r() * 2)];
+        if (landH(is, x, z) < 1.1) continue;
+        plants.x.push(x); plants.y.push(landH(is, x, z) - 0.15); plants.z.push(z); plants.s.push(0.75 + r() * 0.2); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
+        plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(r() * 0.3); plants.tint.push(r()); if (plants.rule) plants.rule.push(0);
+    }
     build(is);
 }
 export function homeDrop() {
     if (!H.group) return;
     scene.remove(H.group);
+    // (the parked aircraft share the model's own shapes: taken out, not thrown away)
+    for (const o of [...H.group.children]) if (o.userData.borrowed) H.group.remove(o);
     H.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     H.group = null; H.trawler = null;
 }
@@ -81,6 +101,32 @@ function part(g, colour, m, flex = null) {
 const at = (x, y, z, yaw = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromAxisAngle(Y, yaw), _s.set(sx, sy, sz)).clone();
 // a box w × h × d standing at (x, y, z) of a frame M
 const box = (out, M, w, h, d, x, y, z, colour, yaw = 0) => out.push(part(new THREE.BoxGeometry(w, h, d), colour, M.clone().multiply(at(x, y + h / 2, z, yaw))));
+// a piece of ground-laid cloth: w × l m about (x, z), turned by hdg, following the ground; colour(u, v) of each square
+function draped(out, is, x, z, hdg, w, l, step, lift, colour) {
+    const nx = Math.ceil(w / step), nz = Math.ceil(l / step), c = Math.cos(hdg), s = Math.sin(hdg);
+    const P = (i, j) => { const px = -w / 2 + i * w / nx, pz = -l / 2 + j * l / nz, qx = x + px * c + pz * s, qz = z - px * s + pz * c; return [qx, groundY(is, qx, qz) + lift, qz]; };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const g = new THREE.BufferGeometry(), a = P(i, j), b = P(i + 1, j), d = P(i, j + 1), e = P(i + 1, j + 1);
+        g.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...d, ...b, ...b, ...d, ...e], 3));
+        g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+        out.push(part(g, colour((i + 0.5) / nx, (j + 0.5) / nz, i, j), new THREE.Matrix4()));
+    }
+}
+const ball = (out, M, rx, ry, rz, x, y, z, colour) => out.push(part(new THREE.SphereGeometry(1, 9, 7), colour, M.clone().multiply(at(x, y, z, 0, rx, ry, rz))));
+const rod = (out, M, r0, r1, len, x, y, z, colour, tilt = 0) => out.push(part(new THREE.CylinderGeometry(r1, r0, len, 7), colour, M.clone().multiply(new THREE.Matrix4().makeRotationZ(tilt).setPosition(x, y + len / 2, z))));
+// a person, standing: legs, a shirt, a head
+function person(out, M, x, z, shirt) {
+    for (const s of [-1, 1]) rod(out, M, 0.09, 0.11, 0.8, x + s * 0.13, 0, z, "#3a3f52");
+    ball(out, M, 0.28, 0.42, 0.2, x, 1.15, z, shirt); ball(out, M, 0.17, 0.19, 0.17, x, 1.72, z, "#a8714a");
+}
+// a catamaran with its sail, the hulls 8.6 m
+function catamaran(out, M, sailColour) {
+    for (const s of [-1, 1]) { box(out, M, 0.8, 0.9, 8.6, s * 1.9, -0.25, 0, "#f6f4ee"); box(out, M, 0.5, 0.6, 1.6, s * 1.9, -0.05, 4.9, "#f6f4ee"); box(out, M, 0.82, 0.18, 8.6, s * 1.9, 0.35, 0, "#1f6fb5"); }
+    box(out, M, 4.2, 0.16, 4.6, 0, 0.65, -0.6, "#caa571");
+    box(out, M, 0.18, 10.5, 0.18, 0, 0.8, 0.6, "#dcdcdc");
+    const sail = (pts, colour) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.Float32BufferAttribute(pts.flat(), 3)); t.computeVertexNormals(); out.push(part(t, colour, M)); };
+    sail([[0.05, 11.2, 0.5], [0.45, 2, -4.2], [0.05, 2, 0.5]], "#fff8ea"); sail([[0.05, 8.2, 0.6], [0.05, 1.2, 0.7], [0.35, 1.3, 4.8]], sailColour);
+}
 function material({ flutter = 0, side = THREE.FrontSide, gulls = false } = {}) {
     const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side });
     if (flutter) {
@@ -134,26 +180,27 @@ function build(is) {
         for (let i = 0; i < 9; i++) box(still, M, 0.3, 0.25, 0.3, -1.6 + i * 0.4, 1.02, 0.5 + (r() - 0.5) * 0.5, BLOOM[i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 5]);
         box(still, M, 0.9, 0.7, 0.7, -1.3, 0, -0.7, "#8a6a42"); box(still, M, 0.7, 0.55, 0.7, 1.4, 0, -0.8, "#8a6a42");
     });
-    // the games field: mown ground, its lines, two goals
+    // the games field: mown ground laid on the land, its lines, two goals at its ends
     {
-        const [x, z] = FIELD.at, M = at(x, y(x, z), z, FIELD.hdg), w = FIELD.wide, l = FIELD.long;
-        for (let i = 0; i < 8; i++) box(still, M, w, 0.04, l / 8, 0, 0.02, -l / 2 + l / 16 + i * l / 8, i % 2 ? "#4f8a2e" : "#5c9a35");
-        for (const s of [-1, 1]) { box(still, M, 0.3, 0.03, l, s * (w / 2 - 0.5), 0.07, 0, "#f4f4ee"); box(still, M, w - 1, 0.03, 0.3, 0, 0.07, s * (l / 2 - 0.5), "#f4f4ee"); }
-        box(still, M, w - 1, 0.03, 0.3, 0, 0.07, 0, "#f4f4ee");
-        for (let i = 0; i < 24; i++) box(still, M, 1.1, 0.03, 0.25, dsin(i / 24 * TAU) * 5, 0.07, dcos(i / 24 * TAU) * 5, "#f4f4ee", i / 24 * TAU);
-        for (const s of [-1, 1]) {
-            for (const sx of [-1, 1]) box(still, M, 0.22, 2.4, 0.22, sx * 3.6, 0, s * (l / 2 - 0.6), "#ffffff");
-            box(still, M, 7.4, 0.22, 0.22, 0, 2.3, s * (l / 2 - 0.6), "#ffffff");
+        const [x, z] = FIELD.at, w = FIELD.wide, l = FIELD.long, c = Math.cos(FIELD.hdg), s = Math.sin(FIELD.hdg);
+        const P = (px, pz) => [x + px * c + pz * s, z - px * s + pz * c];
+        const lay = (px, pz, sw, sl, lift, colour) => draped(still, is, ...P(px, pz), FIELD.hdg, sw, sl, 4, lift, colour);
+        lay(0, 0, w, l, 0.12, (u, v) => Math.floor(v * 8) % 2 ? "#63a838" : "#72b944");
+        for (const k of [-1, 1]) { lay(k * (w / 2 - 0.5), 0, 0.35, l - 1, 0.16, () => "#f4f4ee"); lay(0, k * (l / 2 - 0.5), w - 1, 0.35, 0.16, () => "#f4f4ee"); }
+        lay(0, 0, w - 1, 0.35, 0.16, () => "#f4f4ee");
+        for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; lay(Math.sin(a) * 5, Math.cos(a) * 5, 0.6, 0.6, 0.17, () => "#f4f4ee"); }
+        for (const k of [-1, 1]) {
+            const [gx, gz] = P(0, k * (l / 2 - 0.6)), M = at(gx, y(gx, gz), gz, FIELD.hdg);
+            for (const sx of [-1, 1]) box(still, M, 0.24, 2.5, 0.24, sx * 3.6, 0, 0, "#ffffff");
+            box(still, M, 7.45, 0.24, 0.24, 0, 2.4, 0, "#ffffff");
+            for (let i = -3; i <= 3; i++) box(still, M, 0.05, 2.4, 0.05, i * 1.1, 0, k * 1.4, "#d8dce0");
         }
-        // two sides' worth of children in their shirts
-        for (let i = 0; i < 10; i++) {
-            const px = (r() - 0.5) * (w - 6), pz = (r() - 0.5) * (l - 8), shirt = i < 5 ? "#e8382f" : "#2f66d8";
-            box(still, M, 0.34, 0.55, 0.22, px, 0, pz, "#3a2d24"); box(still, M, 0.56, 0.62, 0.32, px, 0.55, pz, shirt); box(still, M, 0.34, 0.34, 0.34, px, 1.17, pz, "#a8714a");
-        }
+        for (let i = 0; i < 10; i++) { const [px, pz] = P((r() - 0.5) * (w - 8), (r() - 0.5) * (l - 10)); person(still, at(px, y(px, pz), pz, r() * TAU), 0, 0, i < 5 ? "#e8382f" : "#2f66d8"); }
     }
     // the paddock's fence
     {
         const [x, z] = PADDOCK.at, R = PADDOCK.r;
+        draped(still, is, x, z, 0, R * 1.45, R * 1.45, 4, 0.08, (u, v, i, j) => (i + j) % 2 ? "#8fbd55" : "#97c45c");
         for (let i = 0; i < 40; i++) {
             const a = i / 40 * TAU, b = (i + 1) / 40 * TAU, px = x + dcos(a) * R, pz = z + dsin(a) * R, qx = x + dcos(b) * R, qz = z + dsin(b) * R, M = at(px, y(px, pz), pz, yawTo(qx - px, qz - pz));
             box(still, M, 0.22, 1.3, 0.22, 0, 0, 0, "#8a6b47");
@@ -176,14 +223,20 @@ function build(is) {
     // goats in the paddock
     {
         const g = [], M = new THREE.Matrix4();
-        box(g, M, 0.5, 0.55, 1.1, 0, 0.55, 0, "#ffffff"); box(g, M, 0.34, 0.38, 0.45, 0, 1.0, 0.68, "#ffffff"); box(g, M, 0.3, 0.16, 0.2, 0, 1.0, 0.95, "#8a7a66");
-        for (const sx of [-1, 1]) { box(g, M, 0.06, 0.28, 0.06, sx * 0.1, 1.36, 0.58, "#cbbda0"); for (const sz of [-1, 1]) box(g, M, 0.13, 0.58, 0.13, sx * 0.17, 0, sz * 0.38, "#6a5a48"); }
+        ball(g, M, 0.36, 0.34, 0.62, 0, 0.82, 0, "#ffffff");
+        rod(g, M, 0.16, 0.12, 0.5, 0, 0.9, 0.48, "#ffffff"); ball(g, M, 0.18, 0.18, 0.27, 0, 1.45, 0.66, "#ffffff"); ball(g, M, 0.11, 0.1, 0.13, 0, 1.39, 0.9, "#9a8a76");
+        for (const sx of [-1, 1]) {
+            rod(g, M, 0.045, 0.012, 0.34, sx * 0.09, 1.55, 0.6, "#cbbda0", -sx * 0.35); ball(g, M, 0.14, 0.04, 0.07, sx * 0.24, 1.48, 0.6, "#e8ddcc");
+            for (const sz of [-1, 1]) rod(g, M, 0.05, 0.09, 0.66, sx * 0.19, 0, sz * 0.38, "#7a6a58");
+        }
+        ball(g, M, 0.07, 0.14, 0.07, 0, 1.05, -0.62, "#ffffff");
         const n = low ? PADDOCK.goatsLow : PADDOCK.goats, me = new THREE.InstancedMesh(mergeGeometries(g), material(), n);
         for (const q of g) q.dispose();
-        const goats = Array.from({ length: n }, (_, i) => ({ a: r() * TAU, d: 3 + r() * (PADDOCK.r - 6), ph: r() * TAU, s: 1.15 + r() * 0.35 }));
-        goats.forEach((q, i) => me.setColorAt(i, _c.set(["#f2ede2", "#c99a6a", "#8a6a50", "#e8e0d0"][i % 4]).convertSRGBToLinear()));
+        const goats = Array.from({ length: n }, () => ({ a: r() * TAU, d: 3 + r() * (PADDOCK.r - 7), ph: r() * TAU, s: 1.2 + r() * 0.35 }));
+        goats.forEach((q, i) => me.setColorAt(i, _c.set(["#f2ede2", "#c99a6a", "#a8826a", "#e8e0d0"][i % 4]).convertSRGBToLinear()));
         me.castShadow = me.receiveShadow = true; me.frustumCulled = false; H.group.add(me);
-        H.goats = { me, goats, y: y(PADDOCK.at[0], PADDOCK.at[1]) };
+        H.goats = { me, goats };
+        H.ground = (x, z) => y(x, z);
     }
     // kites: a diamond with its tail, on a string from whoever holds it
     H.kites = KITES.map(([x, z, high, size], i) => {
@@ -210,14 +263,12 @@ function build(is) {
     }
     // the catamaran under sail
     {
-        const g = [], M = new THREE.Matrix4();
-        for (const s of [-1, 1]) { box(g, M, 0.8, 0.9, 8.6, s * 1.9, -0.25, 0, "#f6f4ee"); box(g, M, 0.5, 0.6, 1.6, s * 1.9, -0.05, 4.9, "#f6f4ee"); box(g, M, 0.82, 0.18, 8.6, s * 1.9, 0.35, 0, "#1f6fb5"); }
-        box(g, M, 4.2, 0.16, 4.6, 0, 0.65, -0.6, "#caa571");
-        box(g, M, 0.18, 10.5, 0.18, 0, 0.8, 0.6, "#dcdcdc");
-        const sail = (pts, colour) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.Float32BufferAttribute(pts.flat(), 3)); t.computeVertexNormals(); g.push(part(t, colour, M)); };
-        sail([[0.05, 11.2, 0.5], [0.45, 2, -4.2], [0.05, 2, 0.5]], "#fff8ea"); sail([[0.05, 8.2, 0.6], [0.05, 1.2, 0.7], [0.35, 1.3, 4.8]], "#f26a3c");
+        const g = [];
+        catamaran(g, new THREE.Matrix4(), "#f26a3c");
         H.cat = mesh(g, material({ side: THREE.DoubleSide }));
     }
+    apron(is);
+    bay(is, r, low);
     // wakes: a widening trail of foam behind the two under way
     H.wakes = [TRAWLER, CATAMARAN].map(W => {
         const N = 40, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 8), idx = [];
@@ -238,6 +289,175 @@ function build(is) {
         H.blink.position.set(tx, y(tx, tz) + 18.2, tz); H.group.add(H.blink);
     }
 }
+// the strip's edges: what one sees from where one starts
+function apron(is) {
+    const g = [], cloth = [], y = (x, z) => groundY(is, x, z), r = rng(0xa9a), h = yawTo(is.rw.dx, is.rw.dz);
+    const frame = (a, c, turn = 0) => { const [x, z] = strip(is, a, c); return at(x, y(x, z), z, h + turn); };
+    const L = APRON.lawn, mid = (L.along[0] + L.along[1]) / 2, long = L.along[1] - L.along[0], wide = L.across[1] - L.across[0];
+    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); draped(g, is, x, z, h, wide, long, 6, 0.07, (u, v) => Math.floor(v * long / 9) % 2 ? "#7fae45" : "#8aba4d"); }
+    // the terminal: wooden walls, a deep veranda on posts facing the strip (its -x), a tin roof
+    {
+        const M = frame(...APRON.terminal);
+        box(g, M, 8, 3.4, 16, 1, 0.3, 0, "#b98452"); box(g, M, 12.6, 0.3, 17.6, -1, 0, 0, "#8a6238");
+        for (let i = -7; i <= 7; i += 3.5) { rod(g, M, 0.14, 0.14, 2.9, -5, 0.3, i, "#efe6d2"); if (i < 7) box(g, M, 0.1, 0.1, 3.5, -5, 1.25, i + 1.75, "#efe6d2"); }
+        for (const i of [-5.2, -1.8, 1.8, 5.2]) box(g, M, 0.12, 1.3, 1.6, -3.02, 1.5, i, "#2d4a63");
+        box(g, M, 0.14, 2.4, 1.5, -3.04, 0.3, 0, "#3d2b1c");
+        const roof = (cx, w, tilt, height) => g.push(part(new THREE.BoxGeometry(w, 0.18, 18.4), "#b3432f", M.clone().multiply(new THREE.Matrix4().makeRotationZ(tilt).setPosition(cx, height, 0))));
+        roof(-4.1, 4.4, 0.12, 3.5); roof(-0.7, 4.9, 0.42, 4.75); roof(3.3, 4.9, -0.42, 4.75);
+        box(g, M, 0.2, 0.7, 5, -5.15, 3.2, 0, "#f2ead8");
+        for (let i = 0; i < 4; i++) { box(g, M, 0.8, 0.45, 0.8, -4.2, 0.3, -6 + i * 3.3, "#6f8f9e"); person(g, M, -4.4 + (i % 2) * 0.9, -4.6 + i * 3.1, ["#f5c33b", "#2f8fd0", "#e8455a", "#3fae7a"][i]); }
+    }
+    // the flag, torn by the wind
+    {
+        const M = frame(...APRON.flag);
+        rod(g, M, 0.14, 0.09, 8.5, 0, 0, 0, "#d8d8d8");
+        for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(2.8 - (k % 2) * 0.55, 0.5, 8, 1), w = p.parameters.width; cloth.push(part(p, ["#e8382f", "#f4f1e8", "#2f66d8"][k], M.clone().multiply(at(0, 8.1 - k * 0.5, w / 2, Math.PI / 2)), px => (w / 2 + px) / w * 1.5)); }
+    }
+    for (const [a, c] of APRON.crates) { const M = frame(a, c, r() * 2); box(g, M, 1.1, 0.9, 1.1, 0, 0, 0, "#9b7447"); box(g, M, 0.9, 0.75, 0.9, 1.25, 0, 0.2, "#b08a54"); box(g, M, 0.8, 0.65, 0.8, 0.3, 0.9, 0.1, "#8a6a42"); }
+    // the fuel truck
+    {
+        const M = frame(...APRON.truck, 0.25);
+        box(g, M, 2.3, 0.5, 6.2, 0, 0.6, 0, "#3a3d42"); box(g, M, 2.4, 1.7, 1.8, 0, 1.1, 2.3, "#e9b62f"); box(g, M, 2.2, 0.7, 0.1, 0, 1.9, 3.22, "#2d4a63");
+        g.push(part(new THREE.CylinderGeometry(1.15, 1.15, 3.7, 14), "#e7e9ec", M.clone().multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 2.2, -0.9))));
+        box(g, M, 2.35, 0.25, 3.0, 0, 2.1, -0.9, "#c8362c");
+        for (const sx of [-1, 1]) for (const sz of [2.1, -0.9, -2.3]) g.push(part(new THREE.CylinderGeometry(0.62, 0.62, 0.45, 12), "#17181a", M.clone().multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(sx * 1.2, 0.62, sz))));
+    }
+    { const M = frame(...APRON.mechanic, 1.2); person(g, M, 0, 0, "#2f66d8"); box(g, M, 0.7, 0.45, 0.4, 0.7, 0, 0.2, "#c8362c"); }
+    // flower beds along both edges
+    const BLOOM = ["#e8455a", "#f5c33b", "#f08bd0", "#ffffff", "#8a62d8", "#ff7a2f"];
+    APRON.beds.forEach(([a, c], k) => {
+        const M = frame(a, c);
+        box(g, M, 1.6, 0.16, 7, 0, 0, 0, "#6e4a30");
+        for (let i = 0; i < 22; i++) { const px = (i % 3 - 1) * 0.48, pz = -3.2 + i * 0.3; ball(g, M, 0.22, 0.2, 0.22, px, 0.26, pz, "#3f7a32"); ball(g, M, 0.17, 0.13, 0.17, px + 0.06, 0.46, pz, BLOOM[(k + (i % 5 === 0 ? 2 : 0)) % BLOOM.length]); }
+    });
+    mesh(g, material()); mesh(cloth, material({ flutter: 0.5, side: THREE.DoubleSide }), false);
+    // two aircraft parked, once their far model is in
+    const group = H.group;
+    whenModel("runner", 1).then(() => {
+        if (H.group !== group) return;
+        for (const [a, c, turn] of APRON.parked) {
+            const p = parkedCopy("runner");
+            if (!p) continue;
+            const [x, z] = strip(is, a, c);
+            p.userData.borrowed = true; p.position.set(x, y(x, z) + 1.05, z); p.rotation.y = h + Math.PI + turn; group.add(p);
+        }
+    });
+    // the birds that go up as the engine does
+    {
+        const q = [], tri = (a, b, c) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); t.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); q.push(part(t, "#ffffff", new THREE.Matrix4(), x => Math.abs(x) * 1.1)); };
+        tri([0, 0.03, 0.3], [-0.12, 0, 0], [0.12, 0, 0]); tri([-0.12, 0, 0], [0, 0.01, -0.45], [0.12, 0, 0]);
+        for (const s of [-1, 1]) { tri([s * 0.08, 0.01, 0.13], [s * 0.85, 0.02, -0.08], [s * 0.08, 0.01, -0.1]); }
+        const n = tierOf({ high: false, balanced: true }, "life") ? APRON.flockLow : APRON.flock, me = new THREE.InstancedMesh(mergeGeometries(q), material({ gulls: true, side: THREE.DoubleSide }), n);
+        for (const o of q) o.dispose();
+        me.frustumCulled = false; H.group.add(me);
+        const list = Array.from({ length: n }, (_, i) => ({ x: (r() - 0.5) * 14, z: (r() - 0.5) * 14, rad: 9 + r() * 22, high: 9 + r() * 20, ph: r() * TAU, w: 0.45 + r() * 0.35, late: r() * 0.9, s: 0.75 + r() * 0.35 }));
+        list.forEach((b, i) => me.setColorAt(i, _c.set(["#ffffff", "#ffffff", "#2fbf4a", "#e8382f", "#ffffff", "#1f8fe0", "#f5c33b"][i % 7]).convertSRGBToLinear()));
+        const [x, z] = strip(is, ...APRON.birds);
+        H.flock = { me, list, x, z, y: y(x, z), up: 0, at: null, last: 0 };
+    }
+}
+// the north bay: walkways along the row, the bar on its pier, boats, beached catamarans, swimmers, dolphins
+function bay(is, r, low) {
+    const g = [], row = rowAt(is), y = (x, z) => groundY(is, x, z);
+    const walkway = (x0, z0, x1, z1, wide) => {
+        const len = hypot(x1 - x0, z1 - z0), M = at(x0, 1.15, z0, yawTo(x1 - x0, z1 - z0));
+        box(g, M, wide, 0.18, len, 0, 0, len / 2, "#b08a5c");
+        for (let d = 1; d < len; d += 4.5) for (const s of [-1, 1]) box(g, M, 0.22, 2.6, 0.22, s * (wide / 2 - 0.15), -2.4, d, "#6a4c30");
+    };
+    // (in front of the doors, on the shore's side)
+    for (let i = 0; i + 1 < row.length; i++) walkway(row[i][0], row[i][1] + 7, row[i + 1][0], row[i + 1][1] + 7, 2.4);
+    for (const i of [0, 5, 9]) walkway(row[i][0], row[i][1] + 7, row[i][0], offShore(is, row[i][0], -6), 2);
+    // the bar: a long pier out from the row, a deck at its end under thatch, lanterns along it
+    {
+        const x = BAR.x, z0 = offShore(is, x, ROW.out - 7), z1 = z0 - BAR.long, M = at(x, 1.15, z1);
+        walkway(x, z0, x, z1, 3.4);
+        box(g, M, 17, 0.25, 13, 0, 0, -5, "#a97f50");
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { rod(g, M, 0.2, 0.2, 3.4, sx * 6.5, 0, -5 + sz * 4.5, "#6a4c30"); rod(g, M, 0.2, 0.2, 2.6, sx * 8, -2.4, -5 + sz * 6, "#6a4c30"); }
+        g.push(part(new THREE.ConeGeometry(10.5, 3.6, 8), "#c9a35c", M.clone().multiply(at(0, 5.1, -5, Math.PI / 8))));
+        box(g, M, 6.5, 1.15, 1.1, 0, 0.25, -7, "#7a4c2a");
+        for (let i = -2; i <= 2; i++) person(g, M.clone().multiply(at(0, 0.25, 0)), i * 2.3, -3.4 - (i & 1) * 1.6, ["#f5c33b", "#e8455a", "#ffffff", "#2f8fd0", "#3fae7a"][i + 2]);
+        const lamps = [];
+        for (let d = 4; d < BAR.long; d += 6) for (const s of [-1, 1]) lamps.push([x + s * 1.6, z0 - d]);
+        for (let i = -3; i <= 3; i++) lamps.push([x + i * 2.7, z1 - 11.2]);
+        for (const [lx, lz] of lamps) box(g, at(lx, 1.3, lz), 0.1, 1.2, 0.1, 0, 0, 0, "#3d2b1c");
+        const glow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 7, 5), new THREE.MeshBasicMaterial({ color: "#ffd27a", toneMapped: false }), lamps.length);
+        lamps.forEach(([lx, lz], i) => { _m.makeTranslation(lx, 2.6, lz); glow.setMatrixAt(i, _m); });
+        glow.frustumCulled = false; H.group.add(glow);
+    }
+    // catamarans drawn up on the sand
+    BEACHED.forEach(([x, turn], i) => { const z = offShore(is, x, -5); catamaran(g, at(x, Math.max(0.3, y(x, z)) + 0.2, z, turn), ["#2fbf9a", "#f5c33b"][i % 2]); });
+    mesh(g, material({ side: THREE.DoubleSide }));
+    // boats of many colours, lying off the row
+    {
+        const q = [], I = new THREE.Matrix4();
+        box(q, I, 2.2, 0.8, 5.4, 0, -0.1, 0, "#ffffff"); q.push(part(new THREE.ConeGeometry(1.1, 2.2, 4), "#ffffff", new THREE.Matrix4().makeRotationX(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 4)).setPosition(0, 0.3, 3.75)));
+        box(q, I, 1.6, 0.9, 1.8, 0, 0.7, -1, "#e8e4da"); box(q, I, 2.35, 0.14, 5.5, 0, 0.55, 0, "#d8d2c4");
+        const n = low ? BOATS.nLow : BOATS.n, me = new THREE.InstancedMesh(mergeGeometries(q), material(), n), list = [];
+        for (const o of q) o.dispose();
+        for (let i = 0; list.length < n && i < 400; i++) {
+            const x = BOATS.at[0] + (r() - 0.5) * 2 * BOATS.spread[0], z = BOATS.at[1] + (r() - 0.5) * 2 * BOATS.spread[1];
+            if (landH(is, x, z) > -1.5 || list.some(b => hypot(b.x - x, b.z - z) < 14)) continue;
+            list.push({ x, z, yaw: r() * TAU, ph: r() * TAU, s: 1 + r() * 0.5 });
+        }
+        list.forEach((b, i) => me.setColorAt(i, _c.set(["#e8382f", "#2f8fd0", "#f5c33b", "#2fbf6a", "#ff7a2f", "#8a62d8", "#ffffff"][i % 7]).convertSRGBToLinear()));
+        me.count = list.length; me.castShadow = true; me.frustumCulled = false; H.group.add(me);
+        H.boats = { me, list };
+    }
+    // swimmers in the shallows: a head, two arms, a ring of broken water
+    {
+        const q = [], I = new THREE.Matrix4();
+        ball(q, I, 0.34, 0.34, 0.34, 0, 0.3, 0, "#a8714a"); for (const s of [-1, 1]) ball(q, I, 0.55, 0.1, 0.14, s * 0.7, 0.08, 0, "#a8714a");
+        const ring = new THREE.RingGeometry(0.9, 1.35, 12).rotateX(-Math.PI / 2); q.push(part(ring, "#dff6f4", new THREE.Matrix4().makeTranslation(0, 0.06, 0)));
+        const n = low ? SWIMMERS.nLow : SWIMMERS.n, me = new THREE.InstancedMesh(mergeGeometries(q), material({ side: THREE.DoubleSide }), n), list = [];
+        for (const o of q) o.dispose();
+        for (let i = 0; list.length < n && i < 500; i++) {
+            const x = SWIMMERS.x[0] + r() * (SWIMMERS.x[1] - SWIMMERS.x[0]), z = offShore(is, x, -2 + r() * 12);
+            if (landH(is, x, z) < -0.5) list.push({ x, z, yaw: r() * TAU, ph: r() * TAU });
+        }
+        me.count = list.length; me.frustumCulled = false; H.group.add(me);
+        H.swim = { me, list };
+    }
+    // dolphins leaping under the climb-out
+    {
+        const q = [], I = new THREE.Matrix4(), back = "#3d5568", belly = "#b8c6d0";
+        ball(q, I, 0.42, 0.45, 1.5, 0, 0, 0, back); ball(q, I, 0.36, 0.3, 1.2, 0, -0.18, 0.1, belly); ball(q, I, 0.13, 0.11, 0.45, 0, -0.08, 1.6, back);
+        q.push(part(new THREE.ConeGeometry(0.34, 0.75, 3), back, new THREE.Matrix4().makeRotationX(-0.7).setPosition(0, 0.62, -0.1)));
+        for (const s of [-1, 1]) { ball(q, I, 0.5, 0.05, 0.22, s * 0.36, 0, -1.55, back); ball(q, I, 0.42, 0.05, 0.16, s * 0.55, -0.2, 0.5, back); }
+        const me = new THREE.InstancedMesh(mergeGeometries(q), material(), LEAPERS.n);
+        for (const o of q) o.dispose();
+        me.castShadow = true; me.frustumCulled = false; H.group.add(me);
+        H.leap = { me, list: Array.from({ length: LEAPERS.n }, (_, i) => ({ x: (r() - 0.5) * 34, z: (r() - 0.5) * 34, late: i * 0.55 + r() * 0.4, up: false })) };
+    }
+}
+// every frame: the flock by the strip, the bay
+function moving(t) {
+    const F = H.flock, dt = Math.min(0.1, Math.max(0, t - F.last)); F.last = t;
+    // (up as the engine opens with the aircraft near; down again a while after it has gone)
+    const near = hypot(st.pos.x - F.x, st.pos.z - F.z);
+    if (F.at === null && st.thr > 0.12 && near < 220) F.at = t;
+    else if (F.at !== null && near > 900) F.at = null;
+    F.list.forEach((b, i) => {
+        const u = F.at === null ? 0 : Math.max(0, Math.min(1, (t - F.at - b.late) / 3.5)), k = u * u * (3 - 2 * u), a = b.ph + t * b.w;
+        const x = F.x + b.x + Math.cos(a) * b.rad * k, z = F.z + b.z + Math.sin(a) * b.rad * k;
+        _m.compose(_p.set(x, F.y + 0.25 + b.high * k + Math.sin(a * 2.3) * 1.5 * k, z), _q.setFromAxisAngle(Y, k ? Math.atan2(-Math.sin(a), Math.cos(a)) : b.ph), _s.set(k > 0.02 ? b.s : b.s * 0.35, b.s, b.s));
+        F.me.setMatrixAt(i, _m);
+    });
+    F.me.instanceMatrix.needsUpdate = true;
+    H.boats.list.forEach((b, i) => { _m.compose(_p.set(b.x, Math.sin(t * 0.9 + b.ph) * 0.14, b.z), _q.setFromEuler(new THREE.Euler(Math.sin(t * 0.6 + b.ph) * 0.03, b.yaw, Math.sin(t * 0.8 + b.ph) * 0.05, "YXZ")), _s.setScalar(b.s)); H.boats.me.setMatrixAt(i, _m); });
+    H.boats.me.instanceMatrix.needsUpdate = true;
+    H.swim.list.forEach((b, i) => { _m.compose(_p.set(b.x + Math.sin(t * 0.21 + b.ph) * 2, Math.sin(t * 2.1 + b.ph) * 0.07, b.z + Math.cos(t * 0.17 + b.ph) * 2), _q.setFromAxisAngle(Y, b.yaw + Math.sin(t * 0.3 + b.ph)), _s.setScalar(1.15 + Math.sin(t * 3 + b.ph) * 0.06)); H.swim.me.setMatrixAt(i, _m); });
+    H.swim.me.instanceMatrix.needsUpdate = true;
+    H.leap.list.forEach((d, i) => {
+        // (a bow out of the water and in again, one after another, travelling round a slow circle)
+        const c = ((t - d.late) % LEAPERS.every + LEAPERS.every) % LEAPERS.every, u = c / 1.7, a = t * 0.05, x = LEAPERS.at[0] + Math.cos(a) * 14 + d.x + (u < 1 ? (u - 0.5) * 9 * -Math.sin(a) : 0), z = LEAPERS.at[1] + Math.sin(a) * 14 + d.z + (u < 1 ? (u - 0.5) * 9 * Math.cos(a) : 0);
+        const up = u < 1, h = up ? Math.sin(Math.PI * u) * 3.4 - 0.7 : -4;
+        if (up !== d.up) { d.up = up; seaRing(x, z, 0.6, 1.4, 0.4, 0.5); }
+        _m.compose(_p.set(x, h, z), _q.setFromEuler(new THREE.Euler(up ? -Math.cos(Math.PI * u) * 1.0 : 0, Math.atan2(-Math.sin(a), Math.cos(a)), 0, "YXZ")), _s.setScalar(1.45));
+        H.leap.me.setMatrixAt(i, _m);
+    });
+    H.leap.me.instanceMatrix.needsUpdate = true;
+}
+
 // (building again, when the island's scenery is placed anew: the trawler just asked for stays)
 function homeDropKeepBoat() { const t = H.trawler; homeDrop(); H.trawler = t; }
 
@@ -275,7 +495,7 @@ export function homeFrame(cam, t) {
     H.goats.goats.forEach((g, i) => {
         // (a few steps round, a stop to graze, on again)
         const s = t * 0.07 + g.ph, a = g.a + Math.floor(s) * 0.5 + Math.min(1, (s % 1) * 2.5) * 0.5, x = px + Math.cos(a) * g.d, z = pz + Math.sin(a) * g.d;
-        _m.compose(_p.set(x, H.goats.y, z), _q.setFromAxisAngle(Y, Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(g.ph * 5) * 0.6), _s.setScalar(g.s));
+        _m.compose(_p.set(x, H.ground(x, z), z), _q.setFromAxisAngle(Y, Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(g.ph * 5) * 0.6), _s.setScalar(g.s));
         H.goats.me.setMatrixAt(i, _m);
     });
     H.goats.me.instanceMatrix.needsUpdate = true;
@@ -285,6 +505,7 @@ export function homeFrame(cam, t) {
         _p.set(x - k.x, h - k.y - 1.3, z - k.z);
         k.line.position.set(k.x, k.y + 1.3, k.z); k.line.scale.set(1, _p.length(), 1); k.line.quaternion.setFromUnitVectors(Y, _p.normalize());
     }
+    moving(t);
     H.beam.rotation.y = t * 0.9;
     H.blink.visible = t % 1.6 < 0.35;
 }

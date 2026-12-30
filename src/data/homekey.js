@@ -8,15 +8,12 @@ export const ISLAND = 0;
 
 // models: [model, x, z, dx, dz]: where, and which way its front looks. water: stands at the sea's level, not on the ground
 export const HOUSES = [
-    // the north bay, left of the climb-out: bungalows over the water (straight ahead is the approach from the other end:
-    // nothing tall there)
-    ["house_stilt", 244, -392, 1, -0.4], ["house_stilt", 224, -424, 0.6, -1], ["house_stilt", 197, -438, 0, -1], ["house_stilt", 170, -430, 0, -1], ["house_stilt", 143, -415, -0.2, -1], ["house_stilt", 118, -406, -0.3, -1], ["house_stilt", 236, -408, 1, -0.7], ["house_stilt", 93, -403, 0, -1],
     // the harbour, west
     ["house_stilt", -438, 55, -1, 0], ["house_stilt", -442, 96, -1, 0], ["house_stilt", -423, 188, -1, 0],
     // a chapel on the knoll north of the strip, and a few cottages round the north-east
     ["chapel", 31, -352, 1, 1], ["house_tin_cottage", 140, -330, 1, -1], ["house_tin_cottage_b", 165, -352, 1, 0], ["house_concrete_a", 118, -372, 0, -1], ["shop", 82, -205, 1, 0],
 ];
-export const PIERS = [["jetty", 268, -318, 1, 0], ["jetty", 244, -396, 1, 0], ["jetty", -437, 76, -1, 0], ["jetty", -421, 165, -1, 0]];
+export const PIERS = [["jetty", 268, -318, 1, 0], ["jetty", -437, 76, -1, 0], ["jetty", -421, 165, -1, 0]];
 export const SHORE_THINGS = [
     ["canoe_outrigger", 256, -362, 1, 0.3], ["canoe_outrigger", 286, -306, 1, -0.2], ["canoe_outrigger", -395, 45, -1, 0.3], ["canoe_outrigger", -418, 150, -1, -0.2],
     ["net_rack", -430, 92, -1, 0], ["net_rack", -420, 138, -1, 0], ["net_rack", 250, -345, 1, 0], ["drums_cluster", -424, 118, 1, 0], ["drums_cluster", 262, -326, 0, 1],
@@ -60,3 +57,25 @@ export const GROVES = [
     { at: [-170, -145], r: 80, n: 140, trees: WOOD, hill: true }, { at: [-280, -108], r: 55, n: 80, trees: WOOD, hill: true },
     { at: [160, 320], r: 70, n: 120, trees: WOOD, hill: true }, { at: [305, 70], r: 55, n: 90, trees: WOOD, hill: true }, { at: [80, 370], r: 40, n: 50, trees: WOOD, hill: true },
 ];
+
+// ---------- the strip's edges, seen from where one starts ----------
+// In the strip's own frame: [a, c]: metres along it from its middle (the threshold one starts at is -325), and across to
+// the left of take-off (+). Nothing stands within 16 m of its middle line.
+export const APRON = {
+    lawn: { along: [-322, -110], across: [13, 50] },        // mown grass on both sides
+    terminal: [-228, 37], flag: [-214, 24], crates: [[-246, 23], [-243, 26], [-190, 22]], truck: [-186, 29], mechanic: [-262, 19],
+    parked: [[-257, 31, 2.2], [-204, 27, 1.1]],
+    beds: [[-270, 18], [-238, 18], [-205, 18], [-172, 18], [-250, -19], [-215, -19], [-180, -19]],
+    palms: { along: [-285, -110], step: 27, across: [46, -34] },
+    // the birds that go up as the engine does: from here
+    birds: [-205, -30], flock: 46, flockLow: 20,
+};
+// ---------- the north bay ----------
+// The row of bungalows over the water (at these x, `out` m off the shore), joined by walkways; the bar's pier; boats of
+// many colours, catamarans drawn up on the sand, swimmers, leaping dolphins under the climb-out
+export const ROW = { x: [100, 116, 132, 148, 164, 180, 196, 212, 228, 243], out: 17, size: 1.5 };
+export const BAR = { x: 188, long: 46 };
+export const BOATS = { at: [190, -500], spread: [110, 40], n: 14, nLow: 8 };
+export const BEACHED = [[124, 1.9], [158, -1.2]];
+export const SWIMMERS = { x: [112, 236], n: 16, nLow: 8 };
+export const LEAPERS = { at: [372, -386], n: 7, every: 4.5 };
