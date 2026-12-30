@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Home Key's little reef (30 December 2026)
+
+Version 134.
+
+- Off the north bay the water is clear over a shelf of sand and coral, with two shoals, turtles and rays. Drawn only: the sea's real bed, the waves and the flying are as they were.
+- By the start, what one can fly into (terminal, shed, flagpole, parked aircraft) now stands 42 m or more from the strip's middle line, and is solid.
+
 ## Lanternwell's fall (30 December 2026, version 131)
 
 - The fall drops free down the well and breaks into mist, in place of a hard white line.

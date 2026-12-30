@@ -23,6 +23,12 @@ export const KINDS = {
 };
 
 export const REEFS = {
+    // Home Key's little reef off the north bay (data/homekey.js REEF)
+    home: {
+        fish: [{ at: [150, -505], r: 40, n: [70, 34] }, { at: [224, -512], r: 36, n: [60, 26] }],
+        turtle: [{ at: [190, -510], r: 62, n: [5, 3] }],
+        ray: [{ at: [204, -508], r: 52, n: [3, 2] }],
+    },
     stillwater: {
         // manta trains, each follow-my-leader round a slow ring of radius r; oval: [along x, z, half length, half width] for one
         // drawn out. The first lies along the beach off the strip, to the left of the climb-out

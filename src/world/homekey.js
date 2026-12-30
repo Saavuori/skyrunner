@@ -4,12 +4,18 @@
 // (paths, mown grass, the games field, washing, kites, the flag, birds, wakes, the lamps), a few draws in all. Drawn only: nothing here moves the ground, a strip or
 // anything that is flown into.
 import * as THREE from "three";
-import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, vec3 } from "three/tsl";
+import { attribute, float, instanceIndex, max, positionLocal, positionWorld, sin, smoothstep, texture, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { floraAdd, floraDrop } from "./flora.js";
-import { homePlants, strip, walk } from "./homeplan.js";
+import { homePlants, homeSolids, reefBed, strip, walk } from "./homeplan.js";
+import { floorPaint, seaPatch, underWater } from "../render/clearwater.js";
+import { dropReefView, makeReefView, reefFrame } from "../life/reefview.js";
+import { islandUniforms } from "./epicland.js";
+import { HEAD_SHAPES } from "./reefheads.js";
+import { FLOOR } from "../data/reef.js";
+import { craftShape } from "../flight/hit.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { APRON, BAR, BEACHED, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
+import { APRON, BAR, BEACHED, BUILDINGS, REEF, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
 import { landLift } from "./scanground.js";
@@ -60,7 +66,7 @@ export function homeDress(is, add, boat) {
     // the terminal and the shed by the start, and drums: the islands' own buildings
     {
         const h = yawTo(is.rw.dx, is.rw.dz);
-        for (const [model, [a, c], turn, size] of [["shop", APRON.terminal, -Math.PI / 2, 1.25], ["house_tin_cottage_b", APRON.shed, Math.PI / 2, 1]]) { const [x, z] = strip(is, a, c); add(model, x, groundY(is, x, z) - 0.08, z, h + turn, size); }
+        for (const [key, B] of Object.entries(BUILDINGS)) { const [x, z] = strip(is, ...APRON[key]); add(B.model, x, groundY(is, x, z) - 0.08, z, h + B.turn, B.size); }
         APRON.drums.forEach(([a, c], i) => { const [x, z] = strip(is, a, c); add("drums_cluster", x, groundY(is, x, z) - 0.03, z, h + i * 1.9); });
     }
     const r = rng(0x40e5);
@@ -80,6 +86,9 @@ export function homeDress(is, add, boat) {
     return plants;
 }
 export function homeDrop() {
+    seaPatch(0, 0, 1, 0);
+    if (H.reef) { dropReefView(H.reef.V.reef); H.reef = null; }
+    H.solids = [];
     floraDrop(H.planted);
     if (!H.group) return;
     scene.remove(H.group);
@@ -90,8 +99,11 @@ export function homeDrop() {
 }
 
 
+// the buildings, the flagpole and the parked aircraft by the start, as the aircraft meets them
+export const homeSolidList = () => H.solids;
+
 // ---------- the small things, made here ----------
-const H = { planted: { name: "home key planting" }, group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
+const H = { reef: null, solids: [], planted: { name: "home key planting" }, group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // a coloured copy of geometry g placed by matrix m; flex: how much each vertex moves in the wind
 function part(g, colour, m, flex = null) {
@@ -126,8 +138,9 @@ function lawns(list) {
     const band = sin(at.x.mul(Math.PI).div(of.z)).mul(0.5).add(0.5);
     _c.set("#4b6f2c").convertSRGBToLinear();
     m.colorNode = vec3(_c.r, _c.g, _c.b).mul(band.mul(0.22).add(0.89)).mul(fine.mul(0.7).add(0.65)).mul(broad.mul(0.3).add(0.85));
-    const edge = of.x.sub(at.x.abs()).min(of.y.sub(at.y.abs()));
-    m.opacityNode = smoothstep(0, 2.5, edge.add(fine.sub(0.5).mul(4)).add(broad.sub(0.5).mul(5))).mul(of.w);
+    // (no ruled line: the edge wanders metres in and out, in big tongues and small, and fades over a wide band)
+    const edge = of.x.sub(at.x.abs()).min(of.y.sub(at.y.abs())), tongue = texture(noiseTex, positionWorld.xz.div(37)).r;
+    m.opacityNode = smoothstep(0, 7, edge.sub(3).add(tongue.sub(0.5).mul(18)).add(broad.sub(0.5).mul(9)).add(fine.sub(0.5).mul(4))).mul(of.w);
     mesh(list, m, false);
 }
 // the home flag, ours: a white wing over a yellow sun on sea blue
@@ -229,7 +242,10 @@ function build(is) {
         H.gulls = { me, near: low ? 250 : 900, list: Array.from({ length: n }, () => ({ back: 4 + r() * r() * 55, off: (r() - 0.5) * 18, high: 3 + r() * 13, ph: r() * TAU, w: 0.5 + r() * 0.9, s: 1.3 + r() * 0.7 })) };
     }
     apron(is, low);
+    // (solid as it is drawn: src/solids.js asks)
+    H.solids = homeSolids(is, low, craftShape("runner").parts);
     if (!low) lanterns(is);
+    reef(is, low);
     // wakes: a widening trail of foam behind the two under way
     H.wakes = (low ? [] : [TRAWLER, SLOOP]).map(W => {
         const N = 40, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 8), idx = [];
@@ -311,6 +327,74 @@ function lanterns(is) {
     list.forEach(([px, py, pz], i) => { _m.makeTranslation(px, py - 0.75, pz); posts.setMatrixAt(i, _m); _m.makeTranslation(px, py, pz); glow.setMatrixAt(i, _m); });
     posts.frustumCulled = glow.frustumCulled = false; H.group.add(posts, glow);
 }
+// the little reef off the north bay: its bed under clear water, coral heads standing up from it, and who swims there
+function reef(is, low) {
+    const [cx, cz] = REEF.at, R = REEF.r, step = 4, n = Math.ceil(2.6 * R / step), pos = [], idx = [], at = new Int32Array((n + 1) * (n + 1)).fill(-1), own = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const x = cx - 1.3 * R + i * step, z = cz - 1.3 * R + j * step, y = reefBed(is, x, z);
+        const land = landH(is, x, z), clear = y > land + 0.4;
+        own.push(clear);
+        // (elsewhere it runs well under the land, so that what shows ends on a soft line, not on the steps of its squares)
+        at[j * (n + 1) + i] = pos.length / 3; pos.push(x, clear ? y : land - 1.8, z);
+    }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const k = j * (n + 1) + i, q = [k, k + 1, k + n + 1, k + n + 2];
+        if (q.some(v => own[v])) idx.push(at[q[0]], at[q[2]], at[q[1]], at[q[1]], at[q[2]], at[q[3]]);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const F = floorPaint({}, positionWorld.xz, max(positionWorld.y.negate(), 0), positionWorld, low);
+    const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
+    // (darker than a lagoon's floor: it lies beside open sea, and is not to shine out of it)
+    m.colorNode = vec4(F.albedo.mul(0.7), float(1));
+    m.afterLight = lit => underWater(lit, positionWorld);
+    const group = new THREE.Group(); group.name = "home reef"; H.group.add(group);
+    const bed = new THREE.Mesh(g, m); bed.receiveShadow = true; group.add(bed);
+    if (!low) {
+        // coral heads, the shapes of Stillwater's (world/reefheads.js: mounds, tables, thickets, fans, sea grass), in
+        // gardens with sand between
+        const COUNT = [0.3, 0.16, 0.3, 0.12, 0.12], lists = HEAD_SHAPES.map(() => []), r = rng(0xc0a1);
+        let count = 0;
+        for (let i = 0; i < REEF.heads * 6 && count < REEF.heads; i++) {
+            // (in gardens: round a middle drawn now and then)
+            const g0 = rng(0x9a + Math.floor(i / 36)), a0 = g0() * TAU, d0 = Math.sqrt(g0()) * R * 0.78;
+            const a = r() * TAU, d = r() * 8, x = cx + dcos(a0) * d0 + dcos(a) * d, z = cz + dsin(a0) * d0 + dsin(a) * d, y = reefBed(is, x, z);
+            if (y > -1.4 || y < -6 || y <= landH(is, x, z) + 0.4) continue;
+            let p = r(), k = 0; while (k < 4 && p > COUNT[k]) p -= COUNT[k++];
+            const tall = Math.min(0.35 + r() * r() * 1.2, -y - 0.45), wide = Math.max(tall, 0.5) * HEAD_SHAPES[k].wide * (0.8 + 0.7 * r());
+            // (a garden keeps to two or three colours: ochre, rose, violet, rust, cream)
+            const c = k === 4 ? FLOOR.grass : FLOOR.coral[[0, 4, 2, 5, 0, 4, 1][(Math.floor(g0() * 7) + (r() < 0.3 ? 1 : 0)) % 7]], lit = 0.85 + 0.45 * r();
+            lists[k].push([x, y - 0.05, z, wide, tall, r() * TAU, c[0] * lit, c[1] * lit, c[2] * lit]);
+            count++;
+        }
+        lists.forEach((L, k) => {
+            if (!L.length) return;
+            const shape = HEAD_SHAPES[k].make(), cm = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: k < 3 ? THREE.FrontSide : THREE.DoubleSide });
+            cm.colorNode = vec4(vec3(attribute("aShade", "float")), float(1));
+            cm.afterLight = lit => underWater(lit, positionWorld);
+            const me = new THREE.InstancedMesh(shape, cm, L.length);
+            L.forEach(([x, y, z, wide, tall, turn, cr, cg, cb], i) => {
+                _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(Y, turn), _s.set(wide, tall, wide)); me.setMatrixAt(i, _m);
+                me.setColorAt(i, _c.setRGB(cr, cg, cb));
+            });
+            me.receiveShadow = true; me.frustumCulled = false; group.add(me);
+        });
+    }
+    // the animals are the reefs' own (life/reefview.js), told of this reef as of an island
+    const isle = { key: "home", X: 0, Z: 0, D: { seed: 640, R: 600 }, C: { ground: (x, z) => reefBed(is, x, z) } };
+    const V = { isle, group, U: islandUniforms(isle), near: 0, reef: null };
+    V.reef = makeReefView(V);
+    H.reef = { V, group, far: low ? REEF.farLow : REEF.far };
+}
+// the reef's frame: the sea's clear patch, and the animals
+function reefMoves(cam, dt) {
+    const Q = H.reef, [x, z] = REEF.at, d = hypot(cam.x - x, cam.z - z), on = atHome() && d < Q.far;
+    Q.group.visible = on;
+    seaPatch(x, z, REEF.r, on ? 1 : 0);
+    if (!on) return;
+    Q.V.near = Math.max(0, d - REEF.r);
+    reefFrame(Q.V, cam, dt);
+}
+
 // every frame: the flock by the strip, the bay
 function moving(t) {
     const F = H.flock, dt = Math.min(0.1, Math.max(0, t - F.last)); F.last = t;
@@ -345,6 +429,8 @@ export function homeFrame(cam, t) {
     if (H.trawler) { H.trawler.x = T.x; H.trawler.z = T.z; H.trawler.yaw = Math.atan2(T.dx, T.dz); }
     const C = sailing(SLOOP, t);
     if (H.sloop) { H.sloop.x = C.x; H.sloop.z = C.z; H.sloop.yaw = Math.atan2(C.dx, C.dz); }
+    if (H.reef) reefMoves(cam, Math.min(0.1, Math.max(0, t - (H.at ?? t))));
+    H.at = t;
     if (!H.group.visible) return;
     H.t.value = t % 1000;
     for (const w of H.wakes) {
