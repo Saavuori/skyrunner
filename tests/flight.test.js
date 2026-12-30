@@ -176,6 +176,36 @@ async function pure() {
         check("the game has its own version number, the same as the site's", build > 0 && build === cache && (!changed || build > main), `version.js ${build}, sw.js ${cache}${changed ? `, main ${main}` : ""}`);
     }
     {
+        // no swimmer goes tail first over the ground, and a dolphin's leap is a throw: out nose first, its nose along its way
+        const { makePods } = await load("life/pods.js"), { makeReef } = await load("life/reef.js"), { makeFlyfish } = await load("life/flyfish.js"), E = await load("world/epic.js");
+        const art = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/creatures/creatures.json"), "utf8")), DT = 1 / 20, back = {}, seen = {}, leaps = [];
+        const see = (kind, a, x, z) => { const f = ((a.x - x) * Math.sin(a.hd) + (a.z - z) * Math.cos(a.hd)) / DT; seen[kind] = 1; if (f < -0.15) back[kind] = (back[kind] || 0) + 1; return f; };
+        const craft = (y, z) => ({ x: 0, y, z, vx: 0, vy: 0, vz: 40, speed: 40, afloat: false, hd: 0 });
+        for (const species of ["dolphin", "orca", "humpback"]) {
+            const W = makePods(art, { ground: () => -90, wave: () => 0, lane: () => false, homes: () => [{ id: species, species, x: 0, z: 0, n: species === "humpback" ? 3 : 9, seed: 11 }], boats: () => [] }, {}), air = new Map();
+            for (let i = 0; i < 20 * 300; i++) {
+                const was = W.agents.filter(a => !a.gone).map(a => [a, a.x, a.z, a.y + W.pose(a).mid]);
+                W.step(DT, species === "dolphin" ? null : craft(120, 0), { x: 0, z: 0 });
+                for (const [a, x, z, y] of was) {
+                    const f = see(a.id, a, x, z), q = W.pose(a), my = a.y + q.mid; let L = air.get(a);
+                    if (species === "dolphin" && /^leap(_turn)?$/.test(a.shot || "") && my > 0 && !(L && L.done)) {
+                        const way = Math.atan2((my - y) / DT, f) * 180 / Math.PI; if (!L) air.set(a, L = { x, z, out: way, off: 0, top: 0, d: 0 });
+                        L.top = Math.max(L.top, my); L.off = Math.max(L.off, Math.abs(q.lean - a.pitch * 180 / Math.PI - way)); L.d = Math.hypot(a.x - L.x, a.z - L.z);
+                    } else if (L) { if (!L.done) { L.done = true; leaps.push(L); } if (!a.shot) air.delete(a); }
+                }
+            }
+        }
+        const I = E.epicIsle("stillwater"), R = makeReef("stillwater", I.D.seed, (x, z) => I.C.ground(x, z), {}), F = makeFlyfish(7, () => -30, () => 0);
+        for (let i = 0; i < 20 * 120; i++) {
+            const was = R.animals.map(a => [a.x, a.z]), fish = F.fish.map(f => [f.x, f.z, f.gone]);
+            R.step(DT, { x: 1994 + Math.sin(i / 300) * 250, y: 12, z: 1543 + Math.cos(i / 300) * 250 }); F.step(DT, craft(8, i * 2));
+            R.animals.forEach((a, k) => { if (/^(hammerhead|ray|manta|shark|whaleshark|turtle)$/.test(a.kind)) see(a.kind, a, was[k][0], was[k][1]); });
+            F.fish.forEach((f, k) => { if (!f.gone && !fish[k][2]) see("flying fish", f, fish[k][0], fish[k][1]); });
+        }
+        const range = k => [Math.min(...leaps.map(L => L[k])), Math.max(...leaps.map(L => L[k]))], [o0, o1] = range("out"), [t0, t1] = range("top"), [d0, d1] = range("d"), [, off] = range("off"), kinds = Object.keys(seen).length;
+        check("no swimmer moves tail first, and a dolphin leaps in a throw, nose along its way", !Object.keys(back).length && kinds >= 9 && leaps.length >= 5 && o0 > 35 && o1 < 60 && t0 > 1.4 && t1 < 3 && d0 > 4 && d1 < 7.8 && off < 18, `${kinds} kinds, tail first: ${JSON.stringify(back)}; ${leaps.length} leaps, out at ${o0.toFixed(0)} to ${o1.toFixed(0)} degrees, ${t0.toFixed(1)} to ${t1.toFixed(1)} m high, ${d0.toFixed(1)} to ${d1.toFixed(1)} m over the water, the nose ${off.toFixed(0)} degrees off its way at most`);
+    }
+    {
         const { makeHitter, craftShape, plantShape } = await load("flight/hit.js"), H = 1 / 240;
         const E = await load("world/epic.js"), G = await load("world/epicgen.js"), { PLANT_NAMES } = await load("world/scatter.js"), bad = []; let strips = 0, trees = 0;
         for (const { D: I, C } of E.epicIsles) for (const rw of C.strips || []) {
