@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Far animals keep their fur (30 December 2026, version 141)
+
+- Far off, an animal's colour now goes to a set brightness instead of being multiplied: on dark ground never more than 1.35 times its own, nowhere lighter than 0.45 (linear), and brightened coats gain no colour. The pale-gold stags no longer burn orange; their tint is tawny. Grazing clumps stand a little wider.
+- For the headset game: the same rules, if it draws them (`SEEN`, `TINTS` in `src/data/creatures.js`).
+
 ## Clear meadows (30 December 2026, version 139)
 
 - The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
