@@ -30,7 +30,7 @@ export default {
         { op: "spit", path: [[420, 3980, 4, 130], [520, 4180, 2.4, 150], [640, 4380, 1, 90]] },
         { op: "spit", path: [[450, 4020, 3, 100], [300, 4300, 1.8, 90], [210, 4490, 0.8, 55]] },
         { op: "spit", path: [[470, 4020, 3, 100], [760, 4180, 1.6, 85], [930, 4300, 0.8, 50]] },
-        // two flat shelves of rock at the sea's edge, where the swell blows up through holes
+        // two flat shelves of rock at the sea's edge, where the iguanas lie
         { op: "plate", x: 3838, z: 336, r: 26, ease: 16, h: 2.4 }, { op: "plate", x: 1309, z: -3598, r: 26, ease: 16, h: 2.4 },
         // the eastern head with the tunnel through it
         { op: "fin", path: [[3420, -1330, 118, 150], [3900, -1300, 112, 130], [4330, -1230, 78, 95]] },
