@@ -178,7 +178,12 @@ export function waterMaterial(V, cave = null) {
     // (a river hides its bed sooner than still water does)
     const clear = smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
     const see = cave ? smoothstep(0, 0.25, depth) : max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar)), stone);
-    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1).mul(smoothstep(0.05, 1, out).oneMinus()), transparent: true, depthWrite: false, toneMapped: false }));
+    // at a mouth the river runs out into the sea in tongues that the waves break up, brown with what it carries, taking on the
+    // sea's own green as it goes (`out`: how far gone, watershape.js)
+    const eddy = texture(noiseTex, W.xz.div(61).add(vec2(t.mul(0.011), 0.21))).r.mul(0.6).add(texture(noiseTex, W.xz.div(17).sub(vec2(0, t.mul(0.028)))).g.mul(0.4)), atSea = smoothstep(0, 0.2, out), far = clamp(out.add(eddy.sub(0.52).mul(1.9).mul(atSea)), 0, 1);
+    const silt = paintedLight(vec3(0.44, 0.38, 0.22).mul(amb.mul(0.9).add(sunHere.mul(0.7)))), green = paintedLight(vec3(0.16, 0.52, 0.48).mul(amb.mul(0.9).add(sunHere.mul(0.7))));
+    c = mix(mix(c, silt, atSea.mul(smoothstep(0.62, 0.34, eddy)).mul(0.45)), green, smoothstep(0.1, 0.8, far).mul(0.7));
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1).mul(smoothstep(0.1, 0.95, far).oneMinus()), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
