@@ -7,7 +7,7 @@ import { uniform } from "../render/uniforms.js";
 import { LAGOON, SHOALS } from "../data/lagoon.js";
 import { SHAPES } from "../life/reefshapes.js";
 import { underWater } from "../render/clearwater.js";
-import { make } from "./lagoon.js";
+import { lagoon } from "./lagoon.js";
 import { rng } from "./dmath.js";
 import { coralAt, grassAt } from "./reefmask.js";
 import { noiseTex } from "../render/sea.js";
@@ -188,96 +188,116 @@ const shapes = {};
 const shapeOf = kind => shapes[kind] || (shapes[kind] = kind === "dugong" ? dugongShape() : SHAPES[kind](true));
 export function lagoonView(L) {
     const low = !!tierOf({ high: false, balanced: true }, "reef");
-    const plan = make(L, { low }), group = new THREE.Group(); group.name = "lagoon life"; group.visible = false;
+    const sea = lagoon(L, { low }), group = new THREE.Group(); group.name = "lagoon life"; group.visible = false;
     group.position.set(L.X, 0, L.Z); scene.add(group);
-    const sectors = [], S = LAGOON.sector;
-    let done = false, mats = null;
-    // a mesh of the kind in a square of the sea, shown when the eye is within `far` of it
-    function put(x, z, far, geometry, material, S = LAGOON.sector) {
-        const me = new THREE.Mesh(geometry, material); me.frustumCulled = true; me.receiveShadow = false;
-        geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3((x + 0.5) * S, -4, (z + 0.5) * S), S * 0.75 + 150);
-        group.add(me); sectors.push({ me, x: (x + 0.5) * S, z: (z + 0.5) * S, far: far + S * 0.7 });
+    // the squares made, by "s|w,i,j": { meshes: [{ me, far }], x, z, size }
+    const cells = new Map(), SIZE = { s: LAGOON.cell, w: LAGOON.wide }, REACH = { s: LAGOON.far.shoals, w: LAGOON.far.large };
+    let mats = null, fish = null, work = null, disc = null;
+    function put(cell, far, geometry, material) {
+        const me = new THREE.Mesh(geometry, material); me.receiveShadow = false;
+        geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(cell.x, -4, cell.z), cell.size * 0.75 + 150);
+        group.add(me); cell.meshes.push({ me, far: far + cell.size * 0.6 });
     }
-    const bySector = (list, key, S = LAGOON.sector) => { const out = new Map(); for (const q of list) { const k = `${Math.floor(q.x / S)},${Math.floor(q.z / S)}${key ? "," + key(q) : ""}`; (out.get(k) || out.set(k, []).get(k)).push(q); } return out; };
-    function* build() {
+    const by = (list, key) => { const out = new Map(); for (const q of list) (out.get(q[key]) || out.set(q[key], []).get(q[key])).push(q); return out; };
+    function ready() {
+        if (mats) return;
         mats = { fish: fishMaterial(), large: largeMaterial(), jump: jumperMaterial(), sand: sandMaterial(), sway: {} };
-        const r = rng(L.seed + 1), fish = fishShape();
+        fish = fishShape();
         fish.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(fish.attributes.position.count * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
-        for (const [k, list] of bySector(plan.shoals)) {
-            const [sx, sz] = k.split(",").map(Number), n = list.reduce((s, q) => s + q.n, 0);
+        disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+    }
+    function* small(cell, i, j) {
+        const what = yield* sea.small(i, j), r = rng(L.seed + i * 31 + j * 977);
+        ready();
+        const n = what.shoals.reduce((s, q) => s + q.n, 0);
+        if (n) {
             const home = new Float32Array(n * 4), own = new Float32Array(n * 4), how = new Float32Array(n * 4), col = new Float32Array(n * 3);
-            let i = 0;
-            for (const q of list) {
+            let at = 0;
+            for (const q of what.shoals) {
                 const K = SHOALS[q.kind], c = lin(q.colour);
-                for (let f = 0; f < q.n; f++, i++) {
-                    home.set([q.x, q.y, q.z, q.r], i * 4);
-                    own.set([q.a + r() * 6.283, Math.sqrt(r() * 0.93 + 0.07), r() * 6.283, q.size * (0.8 + r() * 0.4)], i * 4);
-                    how.set([q.spin, K.flash || 0, K.ball || 0, K.along || 0], i * 4);
-                    const v = 0.85 + r() * 0.3; col.set([c.r * v, c.g * v, c.b * v], i * 3);
+                for (let f = 0; f < q.n; f++, at++) {
+                    home.set([q.x, q.y, q.z, q.r], at * 4);
+                    own.set([q.a + r() * 6.283, Math.sqrt(r() * 0.93 + 0.07), r() * 6.283, q.size * (0.8 + r() * 0.4)], at * 4);
+                    how.set([q.spin, K.flash || 0, K.ball || 0, K.along || 0], at * 4);
+                    const v = 0.85 + r() * 0.3; col.set([c.r * v, c.g * v, c.b * v], at * 3);
                 }
+                yield;
             }
-            put(sx, sz, LAGOON.far.shoals, instanced(fish, n, [["aHome", 4, home], ["aOwn", 4, own], ["aHow", 4, how], ["aCol", 3, col]]), mats.fish);
+            put(cell, LAGOON.far.shoals, instanced(fish, n, [["aHome", 4, home], ["aOwn", 4, own], ["aHow", 4, how], ["aCol", 3, col]]), mats.fish);
+        }
+        if (what.jumpers.length) put(cell, LAGOON.far.shoals, instanced(fish, what.jumpers.length, [["aJump", 4, new Float32Array(what.jumpers.flatMap(q => [q.x, q.ph, q.z, q.period]))], ["aOwn", 2, new Float32Array(what.jumpers.flatMap(q => [q.hd, 0.9]))]]), mats.jump);
+        for (const [kind, list] of by(what.bed, "what")) {
+            const B = BED[kind], m = list.length, at = new Float32Array(m * 4), turn = new Float32Array(m), tint = new Float32Array(m * 3);
+            list.forEach((q, k) => { at.set([q.x, q.y - 0.05, q.z, q.s * B.size], k * 4); turn[k] = q.turn; const c = lin(B.colours[q.k]); tint.set([c.r, c.g, c.b], k * 3); });
+            put(cell, LAGOON.far.bed, instanced(shapeCache(kind, B), m, [["aAt", 4, at], ["aTurn", 1, turn], ["aTint", 3, tint]]), mats.sway[kind] || (mats.sway[kind] = swayMaterial(B.sway)));
             yield;
         }
-        // (the large ones are few: squares twice as wide, or each kind in each square would be a draw of its own)
-        for (const [k, list] of bySector(plan.groups, q => q.kind, S * 2)) {
-            const [sx, sz, kind] = k.split(","), n = list.reduce((s, q) => s + q.n, 0);
-            const path = new Float32Array(n * 4), own = new Float32Array(n * 4), off = new Float32Array(n * 4), sand = [];
-            let i = 0;
+    }
+    function* wide(cell, i, j) {
+        const what = yield* sea.wide(i, j), r = rng(L.seed + i * 53 + j * 613), sand = [];
+        ready();
+        for (const [kind, list] of by(what.groups, "kind")) {
+            const n = list.reduce((s, q) => s + q.n, 0), path = new Float32Array(n * 4), own = new Float32Array(n * 4), off = new Float32Array(n * 4);
+            let at = 0;
             for (const g of list) {
                 const y = Math.max(g.bed + (kind === "dugong" ? 0.8 : 1.0), kind === "hammerhead" ? -4.5 : kind === "dugong" ? -5 : -2.2);
-                for (let m = 0; m < g.n; m++, i++) {
-                    path.set([g.x, Math.min(y, -0.45) - r() * 0.3, g.z, g.path * (g.together ? 0.35 + r() * 0.8 : 1)], i * 4);
+                for (let m = 0; m < g.n; m++, at++) {
+                    path.set([g.x, Math.min(y, -0.45) - r() * 0.3, g.z, g.path * (g.together ? 0.35 + r() * 0.8 : 1)], at * 4);
                     // (in a line: one behind another with uneven gaps; else loosely about the first)
                     const line = kind === "manta", across = line ? (r() - 0.5) * 3 : m ? (r() - 0.5) * (6 + g.n) : 0, along = line ? -m * (g.size * 2.6 + r() * 4) : m ? (r() - 0.5) * (6 + g.n) : 0;
-                    own.set([g.a + (g.together ? r() * 6.283 : 0), g.speed / Math.max(8, g.path), 0, g.size * (m && !line ? 0.75 + r() * 0.3 : 0.85 + r() * 0.3)], i * 4);
-                    off.set([across, along, r() * 6.283, kind === "turtle" ? 1 : 0], i * 4);
+                    own.set([g.a + (g.together ? r() * 6.283 : 0), g.speed / Math.max(8, g.path), 0, g.size * (m && !line ? 0.75 + r() * 0.3 : 0.85 + r() * 0.3)], at * 4);
+                    off.set([across, along, r() * 6.283, kind === "turtle" ? 1 : 0], at * 4);
                     if (kind === "dugong") sand.push([g.x + Math.cos(g.a + m) * g.path, g.bed + 0.25, g.z + Math.sin(g.a + m) * g.path, 4 + r() * 3]);
                 }
             }
-            put(+sx, +sz, LAGOON.far.large, instanced(shapeOf(kind), n, [["aPath", 4, path], ["aOwn", 4, own], ["aOff", 4, off]]), mats.large, S * 2);
-            if (sand.length) {
-                const disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
-                put(+sx, +sz, LAGOON.far.shoals, instanced(disc, sand.length, [["aAt", 4, new Float32Array(sand.flat())]]), mats.sand, S * 2);
-            }
+            put(cell, LAGOON.far.large, instanced(shapeOf(kind), n, [["aPath", 4, path], ["aOwn", 4, own], ["aOff", 4, off]]), mats.large);
             yield;
         }
-        for (const [k, list] of bySector(plan.jumpers)) {
-            const [sx, sz] = k.split(",").map(Number);
-            put(sx, sz, LAGOON.far.shoals, instanced(fish, list.length, [["aJump", 4, new Float32Array(list.flatMap(q => [q.x, q.ph, q.z, q.period]))], ["aOwn", 2, new Float32Array(list.flatMap(q => [q.hd, 0.7]))]]), mats.jump);
-        }
-        for (const [k, list] of bySector(plan.bed, q => q.what)) {
-            const [sx, sz, what] = k.split(","), B = BED[what], n = list.length, at = new Float32Array(n * 4), turn = new Float32Array(n), tint = new Float32Array(n * 3);
-            list.forEach((q, i) => { at.set([q.x, q.y - 0.05, q.z, q.s * B.size], i * 4); turn[i] = q.turn; const c = lin(B.colours[q.k]); tint.set([c.r, c.g, c.b], i * 3); });
-            const src = shapeCache(what, B);
-            put(+sx, +sz, LAGOON.far.bed, instanced(src, n, [["aAt", 4, at], ["aTurn", 1, turn], ["aTint", 3, tint]]), mats.sway[what] || (mats.sway[what] = swayMaterial(B.sway)));
-            yield;
-        }
+        if (sand.length) put(cell, LAGOON.far.shoals, instanced(disc, sand.length, [["aAt", 4, new Float32Array(sand.flat())]]), mats.sand);
     }
-    let work = null;
+    // the nearest square within reach that is not made yet (ex, ez: the eye, from the lagoon's middle)
+    function next(ex, ez) {
+        let best = null, bd = Infinity;
+        for (const k of ["s", "w"]) {
+            const S = SIZE[k], R = REACH[k] + 100;
+            for (let j = Math.floor((ez - R) / S); j <= Math.floor((ez + R) / S); j++) for (let i = Math.floor((ex - R) / S); i <= Math.floor((ex + R) / S); i++) {
+                const d = Math.hypot(Math.max(i * S - ex, ex - (i + 1) * S, 0), Math.max(j * S - ez, ez - (j + 1) * S, 0));
+                if (d < R && d < bd && !cells.has(k + i + "," + j) && sea.holds(i, j, S)) { bd = d; best = { k, i, j }; }
+            }
+        }
+        return best;
+    }
     const V = {
-        group, plan,
+        group, cells,
         // cam: the eye in the frame the game is in
         frame(cam, on = true) {
-            const craft = st.pos, t = performance.now() / 1000;
-            // (placed first, then built, a couple of milliseconds a frame: nothing waits on it, and each square is seen as
-            // soon as it is there; held back until all of them were, the lagoon stayed empty for many seconds)
-            if (!done) {
-                const till = performance.now() + 2;
-                if (!work) { let ready = false; while (!ready && performance.now() < till) ready = plan.more(); if (ready) work = build(); }
-                if (work) do done = work.next().done; while (!done && performance.now() < till);
-            }
+            const craft = st.pos, t = performance.now() / 1000, ex = cam.x - L.X, ez = cam.z - L.Z;
             group.visible = on;
             if (!on) return;
+            // (a couple of milliseconds a frame, the nearest square first: nothing waits on it)
+            const till = performance.now() + 2;
+            do {
+                if (!work) {
+                    const q = next(ex, ez); if (!q) break;
+                    const S = SIZE[q.k], cell = { x: (q.i + 0.5) * S, z: (q.j + 0.5) * S, size: S, meshes: [] };
+                    cells.set(q.k + q.i + "," + q.j, cell);
+                    work = (q.k === "s" ? small : wide)(cell, q.i, q.j);
+                }
+                if (work.next().done) work = null;
+            } while (performance.now() < till);
             U.t.value = t % 3600;
             U.x.value = craft.x - L.X; U.z.value = craft.z - L.Z;
             U.mind.value = Math.max(0, Math.min(1, (LAGOON.mind.under - craft.y) / (LAGOON.mind.under * 0.5)));
-            const ex = cam.x - L.X, ez = cam.z - L.Z;
-            for (const s of sectors) s.me.visible = (s.x - ex) ** 2 + (s.z - ez) ** 2 < s.far * s.far;
+            for (const [key, c] of cells) {
+                const d = Math.hypot(c.x - ex, c.z - ez), reach = REACH[key[0]] + c.size * 1.5;
+                if (d > reach && !work) { for (const m of c.meshes) { group.remove(m.me); m.me.geometry.dispose(); } cells.delete(key); continue; }
+                for (const m of c.meshes) m.me.visible = d < m.far;
+            }
         },
         drop() {
             scene.remove(group);
-            for (const s of sectors) s.me.geometry.dispose();
+            for (const c of cells.values()) for (const m of c.meshes) m.me.geometry.dispose();
+            cells.clear();
             if (mats) for (const m of [mats.fish, mats.large, mats.jump, mats.sand, ...Object.values(mats.sway)]) m.dispose();
         },
     };

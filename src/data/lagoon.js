@@ -7,11 +7,11 @@ export const VERSION = 1;
 // shoals: share, how many fish (least, most), a fish's length (m), how far the shoal spreads (m), colours (sRGB), how fast
 // it circles (rad/s); flash: turns silver side up as one; ball: a tight ball that opens; along: drawn out into a band
 export const SHOALS = {
-    silver: { share: 0.2, n: [300, 600], size: [0.55, 0.9], r: [9, 17], colours: ["#c9d8e2", "#aebfca", "#dfe8ee"], spin: 0.35, flash: 1 },
-    band: { share: 0.24, n: [60, 160], size: [0.45, 0.7], r: [10, 18], colours: ["#f2c11d", "#2f7fe0", "#f7d548", "#3fd0c0"], spin: 0.22, along: 1 },
-    small: { share: 0.42, n: [20, 90], size: [0.35, 0.65], r: [4, 9], colours: ["#ff7a1f", "#38c172", "#e8455a", "#7d5fd3", "#1fb5d8", "#f4f0d8"], spin: 0.5 },
-    big: { share: 0.1, n: [1, 6], size: [1.3, 2.3], r: [5, 12], colours: ["#2a9d8f", "#c5508a", "#6b4a34", "#3b6ea5"], spin: 0.16 },
-    ball: { share: 0.04, n: [350, 500], size: [0.4, 0.6], r: [6, 9], colours: ["#1d2a36", "#253444"], spin: 0.7, ball: 1 },
+    silver: { share: 0.2, n: [300, 600], size: [0.9, 1.4], r: [9, 15], colours: ["#5f7788", "#7d97a8", "#4d6678"], spin: 0.35, flash: 1 },
+    band: { share: 0.24, n: [60, 160], size: [0.8, 1.2], r: [9, 16], colours: ["#f2c11d", "#2f7fe0", "#f7d548", "#3fd0c0"], spin: 0.22, along: 1 },
+    small: { share: 0.42, n: [20, 90], size: [0.65, 1.05], r: [4, 8], colours: ["#ff7a1f", "#38c172", "#e8455a", "#7d5fd3", "#1fb5d8", "#f4f0d8"], spin: 0.5 },
+    big: { share: 0.1, n: [1, 6], size: [1.8, 3.0], r: [5, 11], colours: ["#2a9d8f", "#c5508a", "#6b4a34", "#3b6ea5"], spin: 0.16 },
+    ball: { share: 0.04, n: [350, 500], size: [0.7, 1.0], r: [6, 9], colours: ["#1d2a36", "#253444"], spin: 0.7, ball: 1 },
 };
 
 // the large ones, set out along a jittered grid `every` m apart over the coral, the kinds turning about so that no two
@@ -26,12 +26,15 @@ export const GROUPS = {
     hammerhead: { share: 0.14, n: [3, 20], size: [2.8, 3.6], speed: 1.5, path: [30, 55], deep: 4 },
 };
 // gatherings: turtles together over the sea grass, so many at each of this many places
-export const GATHERING = { n: 15, places: 3 };
+export const GATHERING = { n: 15 };
 
 export const LAGOON = {
-    shoals: 210, shoalsLow: 80, fishLow: 0.45, every: 170, largeLow: 0.5,
-    // coral things on the bed by each shoal that is over coral: anemones, clams, starfish
+    // one shoal in each square of `spacing` m of shallow water near the eye, one large group in each of `every` m; small
+    // (Home Key's bay, a circle of its own): closer set
+    spacing: 70, spacingSmall: 36, every: 135, everySmall: 55, lowStep: 1.55, fishLow: 0.45,
+    // coral things on the bed by each shoal, and the fish that jump there
     bed: { anemone: 7, clam: 3, star: 4 }, jumpers: 3,
-    // how far things are drawn (m), and how near and low an aircraft must be for them to mind it
-    far: { shoals: 900, large: 1600, bed: 420 }, mind: { radius: 30, under: 90 }, sector: 500,
+    // what is made is the squares (m) round the eye, and dropped again beyond them: shoals, bed and jumpers in the small
+    // ones, the large animals in the wide ones; how far each is drawn
+    cell: 400, wide: 1200, far: { shoals: 650, large: 1600, bed: 420 }, mind: { radius: 30, under: 90 },
 };
