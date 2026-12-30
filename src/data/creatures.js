@@ -41,7 +41,7 @@ export const SPECIES = {
     tortoise: { many: true, scale: 2.25, step: 0.85, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
     sealion: { many: true, sea: true, bulls: 1.5, scale: 1.3, step: 0.9, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
     // Highshade's own (creature_def_hippo.py, creature_def_elephant.py, creature_def_giraffe.py, creature_def_zebra.py)
-    hippo: { many: true, nerve: "bolt", rest: [120, 300], still: [4, 14], tilt: 0.4, see: 240, feet: 4, neck: [0.5, 0.9], scale: 1.3, step: 0.9, wade: 1.7, wallow: [0.9, 1.6], deep: 2.6, yawn: 0.98, voice: { kind: "horn", hz: 90, secs: 2.2 } },
+    hippo: { many: true, nerve: "bolt", rest: [120, 300], still: [4, 14], tilt: 0.4, see: 240, feet: 4, neck: [0.5, 0.9], scale: 1.3, step: 0.9, wade: 1.7, wallow: [0.9, 1.6], deep: 2.3, yawn: 0.98, voice: { kind: "horn", hz: 90, secs: 2.2 } },
     elephant: { many: true, nerve: "calm", rest: [30, 80], still: [5, 14], tilt: 0.3, see: 420, feet: 4, neck: [0.4, 0.5], step: 0.95, wade: 1.3, file: true, calves: 0.55, salute: true, voice: { kind: "horn", hz: 210, secs: 2.4 } },
     giraffe: { many: true, nerve: "calm", rest: [60, 160], still: [6, 18], tilt: 0.3, see: 500, feet: 4, neck: [0.5, 0.6], scale: 1.05, calves: 0.7, voice: { kind: "grunt", hz: 90, secs: 1.0 } },
     zebra: { many: true, nerve: "bolt", rest: [30, 90], still: [4, 12], tilt: 0.7, see: 320, feet: 4, neck: [1.0, 1.7], scale: 1.15, leash: 200, calves: 0.65, voice: { kind: "bark", hz: 300, secs: 0.9 } },

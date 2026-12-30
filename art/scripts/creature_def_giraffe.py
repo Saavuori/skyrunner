@@ -35,11 +35,14 @@ EYE = dict(c=(.165, 3.0, 8.46), r=.05); LOOK = (1, -.45, 0); MOUTH_BACK = (0, 3.
 def hard(lod):
     out = []
     if lod < 2: v, f, t = ball(EYE['c'], EYE['r'], *[(10, 6), (5, 3)][lod]); out.append(('eye', 'eye', 'head', v, f, t))
+    if lod < 2:
+        for nm, bn, x, fr in (('hoof', 'toes.L', .44, -.98), ('paw', 'fingers.L', .44, 1.11)):
+            v, f, t = horn([(x, fr - .06, .17), (x, fr + .04, .09), (x, fr + .11, .022)], [.14, .135, .09], [6, 4][lod], [2, 1][lod], tip=False); out.append((f'{nm}0', 'claw', bn, v, orient(v, f), t))
     seg = [6, 5, 4, 3][lod]; v, f, t = horn([(.09, 2.76, 8.58), (.12, 2.68, 8.88), (.13, 2.62, 9.12)], [.07, .06, .05 if lod < 3 else .07], seg, [4, 3, 2, 1][lod], tip=False); out.append(('horn', 'claw', 'head', v, orient(v, f), t))
     return out
 
 
-TRIS = (6600, 1800, 520, 140); REGION = (1024, 1024); DENSITY = {'head': 1.5, 'ear': 1.0, 'eye+': 2.5, 'eye-': .4, 'sole': .4, 'in_hind': .6, 'in_fore': .6, 'horn': .6}
+TRIS = (6600, 1800, 520, 140); REGION = (1024, 1024); DENSITY = {'head': 1.5, 'ear': 1.0, 'eye+': 2.5, 'eye-': .4, 'sole': .4, 'in_hind': .6, 'in_fore': .6, 'horn': .6, 'hoof0': .6, 'paw0': .6}
 FAR = 1.0
 BREATH = ((0, .25, 3.4), (.9, 1.3, 1.1), .5)
 

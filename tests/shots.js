@@ -279,12 +279,12 @@ function helpers() {
             put(); this.quiet();
         },
         // the nearest herd of a kind to (x, z) from the middle of Veilcrown, seen from `far` m off (the eye `up` m over it)
-        async herd(kind, x, z, far, up, { clock = 10, from = 0.6, secs = 6 } = {}) {
-            await this.isle([x + Math.sin(from) * far, -up, z + Math.cos(from) * far], [x, -1.5, z], { clock });
-            const s = window.__sky, W = s.epic.EL.views.get("veilcrown").creatures.W;
+        async herd(kind, x, z, far, up, { clock = 10, from = 0.6, secs = 6, key = "veilcrown" } = {}) {
+            await this.isle([x + Math.sin(from) * far, -up, z + Math.cos(from) * far], [x, -1.5, z], { clock, key });
+            const s = window.__sky, W = s.epic.EL.views.get(key).creatures.W;
             const H = W.herds.filter(h => h.id === kind).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
-            const E = s.epic.epicIsle("veilcrown"), y = Math.max(E.C.ground(H.x, H.z), 0), flat = Math.sqrt(far * far - up * up);
-            await this.isle([H.x + Math.sin(from) * flat, y + up, H.z + Math.cos(from) * flat], [H.x, y + 1.5, H.z], { clock, secs, hold: true });
+            const E = s.epic.epicIsle(key), y = Math.max(E.C.ground(H.x, H.z), E.C.water(H.x, H.z) ?? 0, 0), flat = Math.sqrt(far * far - up * up);
+            await this.isle([H.x + Math.sin(from) * flat, y + up, H.z + Math.cos(from) * flat], [H.x, y + 1.5, H.z], { clock, secs, hold: true, key });
             const c = s.freeCam.pos, d = H.all.map(a => Math.hypot(a.x + E.X - c.x, a.y - c.y, a.z + E.Z - c.z)).sort((p, q) => p - q);
             console.log(`${kind}: ${d.length} of the herd, nearest ${d[0] | 0} m, middle ${d[d.length >> 1] | 0} m`);
         },
@@ -562,6 +562,18 @@ const SCENES = [
     { name: "310-ember-sealions-90m", run: () => SH.isle([-2253 - 70, 35, 2985 + 50], [-2253, 2, 2990], { key: "emberhorn", secs: 3 }) },
     { name: "311-ember-shore-from-strip", run: () => SH.isle([-2600, 60, 2560], [-2000, 0, 3100], { key: "emberhorn", secs: 6 }) },
     { name: "312-ember-tortoises-90m", run: () => SH.isle([-2401 - 60, 75, 2590 + 60], [-2401, 8, 2590], { key: "emberhorn", secs: 3 }) },
+    { name: "320-high-hippo-22m", run: () => SH.herd("hippo", 360, 410, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "320-high-hippo-60m", run: () => SH.herd("hippo", 360, 410, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "320-high-hippo-150m", run: () => SH.herd("hippo", 360, 410, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "321-high-elephant-22m", run: () => SH.herd("elephant", -800, -800, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "321-high-elephant-60m", run: () => SH.herd("elephant", -800, -800, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "321-high-elephant-150m", run: () => SH.herd("elephant", -800, -800, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-22m", run: () => SH.herd("giraffe", 210, -750, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-60m", run: () => SH.herd("giraffe", 210, -750, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-150m", run: () => SH.herd("giraffe", 210, -750, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "323-high-zebra-22m", run: () => SH.herd("zebra", -1800, 300, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "323-high-zebra-60m", run: () => SH.herd("zebra", -1800, 300, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "323-high-zebra-150m", run: () => SH.herd("zebra", -1800, 300, 150, 45, { key: "highshade", from: 0.7 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
