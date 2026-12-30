@@ -505,6 +505,14 @@ export const OPS = {
         const top = iceTop(o, isl);
         return (h, c) => Math.max(h, top(c.x, c.z));
     },
+    // sand (or snow) drifted against something: a long low heap at [x, z], 'long' m by 'wide', its long axis along (ax, az), h m high
+    drift(o) {
+        const l = hypot(o.ax, o.az), ax = o.ax / l, az = o.az / l;
+        return (h, c) => {
+            const dx = c.x - o.x, dz = c.z - o.z, a = (dx * ax + dz * az) / o.long, b = (dz * ax - dx * az) / o.wide, q = a * a + b * b;
+            return q >= 1 ? h : h + o.h * (1 - q) * (1 - q);
+        };
+    },
     plate(o) {
         return (h, c) => {
             const d = hypot(c.x - o.x, c.z - o.z);

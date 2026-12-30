@@ -1201,6 +1201,9 @@ const SCENES = [
         st.pos.set(E.X + 1650, 1.45, E.Z + 1380); st.q.set(0, Math.sin(a / 2), 0, Math.cos(a / 2)); st.vel.set(-Math.sin(a) * 26, -0.2, -Math.cos(a) * 26); st.w.set(0, 0, 0); st.t = 0; st.impact = 0; st.thr = st.rpm = 0.85; st.parked = false; st.wheels = 0; st.airT = 10;
         s.setCam("orbit", true); Object.assign(s.cam.orbit, { yaw: 2.6, pitch: 0.24, dist: 17 });
         for (let i = 0; i < 90; i++) SH.frames(1); document.body.classList.add("noui"); console.log(`sight skim y ${st.pos.y.toFixed(2)} v ${st.vel.length().toFixed(1)} ${s.state}`); } },
+    // Palesand's ship (--only=448*)
+    { name: "448-ship-port", run: () => SH.isle([-625,42,800], [-662,8,740], { key: "palesand", clock: 16 }) },
+    { name: "449-ship-bow", run: () => SH.isle([-745,30,790], [-668,10,738], { key: "palesand", clock: 10 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
     // Stillwater low over its lagoon (--only=reef-*): [eye, looking at, the aircraft that far ahead of the eye], metres from the isle's middle
     ...[["15m", [1500, 15, 1250], [1100, 0, 900], 16], ["50m", [1650, 50, 1350], [900, 0, 700], 0], ["200m", [1700, 200, 1500], [400, 0, 200], 0],
