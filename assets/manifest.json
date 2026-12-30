@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 16,
-      "size": 188706
+      "version": 17,
+      "size": 188726
     },
     {
       "id": "creature.duckbill",
@@ -5015,8 +5015,8 @@
       "path": "creatures/plain_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 1,
-      "size": 164018
+      "version": 2,
+      "size": 158418
     },
     {
       "id": "creature.tex.plain_normal",
@@ -5024,8 +5024,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 221874
+      "version": 2,
+      "size": 237904
     },
     {
       "id": "creature.tex.plain_orm",
@@ -5033,8 +5033,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 1,
-      "size": 23452
+      "version": 2,
+      "size": 23378
     },
     {
       "id": "creature.tortoise",
@@ -5185,64 +5185,64 @@
       "path": "creatures/elephant.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 285612
+      "version": 2,
+      "size": 284836
     },
     {
       "id": "creature.elephant.herd",
       "path": "creatures/elephant_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 118896
+      "version": 2,
+      "size": 118788
     },
     {
       "id": "creature.elephant.bones",
       "path": "creatures/elephant_bones.bin",
       "kind": "binary",
       "lazy": true,
-      "version": 1,
-      "size": 522240
+      "version": 2,
+      "size": 517440
     },
     {
       "id": "creature.giraffe",
       "path": "creatures/giraffe.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 297820
+      "version": 2,
+      "size": 296912
     },
     {
       "id": "creature.giraffe.herd",
       "path": "creatures/giraffe_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 105408
+      "version": 2,
+      "size": 108508
     },
     {
       "id": "creature.giraffe.bones",
       "path": "creatures/giraffe_bones.bin",
       "kind": "binary",
       "lazy": true,
-      "version": 1,
-      "size": 594944
+      "version": 2,
+      "size": 585728
     },
     {
       "id": "creature.zebra",
       "path": "creatures/zebra.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 224056
+      "version": 2,
+      "size": 225124
     },
     {
       "id": "creature.zebra.herd",
       "path": "creatures/zebra_herd.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 1,
-      "size": 95508
+      "version": 2,
+      "size": 97284
     },
     {
       "id": "creature.zebra.bones",

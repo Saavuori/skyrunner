@@ -8,8 +8,8 @@
  "hip_height_m": 3.6,
  "mass_kg": 2400,
  "speeds": {
-  "walk": 1.7,
-  "run": 6.5
+  "walk": 1.45,
+  "run": 5.5
  },
  "herd": {
   "min": 3,
@@ -99,32 +99,32 @@
    "lod": 0,
    "node": "giraffe_LOD0",
    "herd_node": null,
-   "triangles": 6894,
-   "vertices": 4010,
+   "triangles": 6990,
+   "vertices": 4102,
    "to_m": 40
   },
   {
    "lod": 1,
    "node": "giraffe_LOD1",
    "herd_node": "giraffe_herd_LOD1",
-   "triangles": 1900,
-   "vertices": 1226,
+   "triangles": 1932,
+   "vertices": 1269,
    "to_m": 120
   },
   {
    "lod": 2,
    "node": "giraffe_LOD2",
    "herd_node": "giraffe_herd_LOD2",
-   "triangles": 550,
-   "vertices": 404,
+   "triangles": 552,
+   "vertices": 416,
    "to_m": 380
   },
   {
    "lod": 3,
    "node": null,
    "herd_node": "giraffe_herd_LOD3",
-   "triangles": 150,
-   "vertices": 162,
+   "triangles": 152,
+   "vertices": 167,
    "to_m": 2400
   }
  ],
@@ -155,35 +155,35 @@
   {
    "name": "walk",
    "loop": true,
-   "seconds": 1.9,
+   "seconds": 1.7,
    "fps": 30.0,
-   "frames": 57,
-   "speed_mps": 1.7,
-   "stride_m": 3.23,
+   "frames": 51,
+   "speed_mps": 1.45,
+   "stride_m": 2.465,
    "fade_s": 0.42,
    "texture_row": 308,
-   "texture_rows": 58,
+   "texture_rows": 52,
    "foot_slide_mps": {
     "worst": 0.0,
-    "mean": NaN,
-    "lowest": 0.0
+    "mean": 0.0,
+    "lowest": -0.034
    }
   },
   {
    "name": "run",
    "loop": true,
-   "seconds": 1.1,
+   "seconds": 1.0,
    "fps": 30.0,
-   "frames": 33,
-   "speed_mps": 6.5,
-   "stride_m": 7.15,
+   "frames": 30,
+   "speed_mps": 5.5,
+   "stride_m": 5.5,
    "fade_s": 0.42,
-   "texture_row": 366,
-   "texture_rows": 34,
+   "texture_row": 360,
+   "texture_rows": 31,
    "foot_slide_mps": {
     "worst": 0.0,
-    "mean": NaN,
-    "lowest": 0.0
+    "mean": 0.0,
+    "lowest": -0.034
    },
    "note": "the slow-looking gallop"
   },
@@ -195,7 +195,7 @@
    "frames": 108,
    "speed_mps": 0.0,
    "fade_s": 0.84,
-   "texture_row": 400,
+   "texture_row": 391,
    "texture_rows": 109,
    "note": "turn the neck further towards the aircraft if the game can"
   },
@@ -207,21 +207,21 @@
    "frames": 72,
    "speed_mps": 0.0,
    "fade_s": 0.48,
-   "texture_row": 509,
+   "texture_row": 500,
    "texture_rows": 72,
    "note": "starts and ends in the idle pose; a low cough"
   }
  ],
  "bone_texture": {
   "width": 64,
-  "height": 581,
+  "height": 572,
   "format": "RGBA32F, little endian, row 0 first",
-  "bytes": 594944
+  "bytes": 585728
  },
  "bounds_gltf": {
   "min": [
    -0.698,
-   0.042,
+   -0.046,
    -1.908
   ],
   "max": [

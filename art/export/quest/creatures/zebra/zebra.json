@@ -96,16 +96,16 @@
    "lod": 0,
    "node": "zebra_LOD0",
    "herd_node": null,
-   "triangles": 6598,
-   "vertices": 3883,
+   "triangles": 6694,
+   "vertices": 3955,
    "to_m": 24
   },
   {
    "lod": 1,
    "node": "zebra_LOD1",
    "herd_node": "zebra_herd_LOD1",
-   "triangles": 1738,
-   "vertices": 1135,
+   "triangles": 1770,
+   "vertices": 1168,
    "to_m": 75
   },
   {
@@ -162,8 +162,8 @@
    "texture_rows": 33,
    "foot_slide_mps": {
     "worst": 0.0,
-    "mean": NaN,
-    "lowest": 0.0
+    "mean": 0.0,
+    "lowest": -0.017
    }
   },
   {
@@ -179,8 +179,8 @@
    "texture_rows": 16,
    "foot_slide_mps": {
     "worst": 0.0,
-    "mean": NaN,
-    "lowest": 0.0
+    "mean": 0.0,
+    "lowest": -0.017
    },
    "note": "a bounding gallop"
   },
@@ -218,7 +218,7 @@
  "bounds_gltf": {
   "min": [
    -0.41,
-   0.018,
+   -0.022,
    -1.319
   ],
   "max": [

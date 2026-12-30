@@ -8,8 +8,8 @@
  "hip_height_m": 3.2,
  "mass_kg": 9000,
  "speeds": {
-  "walk": 1.5,
-  "run": 3.8
+  "walk": 1.35,
+  "run": 3.2
  },
  "herd": {
   "min": 8,
@@ -106,8 +106,8 @@
    "lod": 1,
    "node": "elephant_LOD1",
    "herd_node": "elephant_herd_LOD1",
-   "triangles": 2172,
-   "vertices": 1351,
+   "triangles": 2170,
+   "vertices": 1355,
    "to_m": 120
   },
   {
@@ -115,7 +115,7 @@
    "node": "elephant_LOD2",
    "herd_node": "elephant_herd_LOD2",
    "triangles": 616,
-   "vertices": 470,
+   "vertices": 472,
    "to_m": 380
   },
   {
@@ -123,7 +123,7 @@
    "node": null,
    "herd_node": "elephant_herd_LOD3",
    "triangles": 180,
-   "vertices": 206,
+   "vertices": 198,
    "to_m": 2400
   }
  ],
@@ -154,34 +154,34 @@
   {
    "name": "walk",
    "loop": true,
-   "seconds": 1.5,
+   "seconds": 1.4,
    "fps": 30.0,
-   "frames": 45,
-   "speed_mps": 1.5,
-   "stride_m": 2.25,
+   "frames": 42,
+   "speed_mps": 1.35,
+   "stride_m": 1.89,
    "fade_s": 0.42,
    "texture_row": 272,
-   "texture_rows": 46,
+   "texture_rows": 43,
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": 0.0
+    "lowest": -0.002
    }
   },
   {
    "name": "run",
    "loop": true,
-   "seconds": 1.0,
-   "fps": 30.0,
-   "frames": 30,
-   "speed_mps": 3.8,
-   "stride_m": 3.8,
+   "seconds": 0.95,
+   "fps": 29.474,
+   "frames": 28,
+   "speed_mps": 3.2,
+   "stride_m": 3.04,
    "fade_s": 0.42,
-   "texture_row": 318,
-   "texture_rows": 31,
+   "texture_row": 315,
+   "texture_rows": 29,
    "foot_slide_mps": {
-    "worst": 0.1267,
-    "mean": 0.007,
+    "worst": 0.0,
+    "mean": 0.0,
     "lowest": 0.0
    },
    "note": "a fast shuffling walk"
@@ -194,7 +194,7 @@
    "frames": 108,
    "speed_mps": 0.0,
    "fade_s": 0.84,
-   "texture_row": 349,
+   "texture_row": 344,
    "texture_rows": 109,
    "note": "turn the neck further towards the aircraft if the game can"
   },
@@ -206,16 +206,16 @@
    "frames": 86,
    "speed_mps": 0.0,
    "fade_s": 0.48,
-   "texture_row": 458,
+   "texture_row": 453,
    "texture_rows": 86,
    "note": "starts and ends in the idle pose; head thrown back, the trunk up, trumpeting"
   }
  ],
  "bone_texture": {
   "width": 60,
-  "height": 544,
+  "height": 539,
   "format": "RGBA32F, little endian, row 0 first",
-  "bytes": 522240
+  "bytes": 517440
  },
  "bounds_gltf": {
   "min": [
