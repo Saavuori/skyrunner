@@ -28,6 +28,13 @@ cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water,
 round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
 colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
+## Stillwater's reef comes alive (December 2026)
+
+- **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.
+- **Two new things to find**, a schooner on the north flat and the whale shark (save version 15: a game that had all six of Stillwater's finds is not paid their bonus twice).
+- **The arrow** says "Mantas in the lagoon" in free flying until a game has once been near them.
+- **A check** that every animal, prop and relic an island's data names is drawn by something, and that every group of animals is placed somewhere (`tests/names.test.js`); the reef's promise is flown in Node (`tests/reef.test.js`).
+
 ## Clear water at Stillwater (29 December 2026)
 
 Version 105.

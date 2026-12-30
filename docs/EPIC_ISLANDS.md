@@ -368,6 +368,8 @@ Each has six finds.
 
 - **Stillwater** (`stillwater.js`): a ring of reef and sandbanks round calm water, with a round hole 320 m across. Thirty islets
   undercut by the sea are six shapes, turned and sized. The closed lake's bed must lie above the sea (level minus depth over 0), or the sea shows in it.
+  Its animals are not in its `life` list but in `src/data/reeflife.js` (see docs/ARCHITECTURE.md, "A reef's animals"); eight finds, the last
+  two being the schooner (a `shipwreck` prop) and the whale shark (`how: "see"`, seen through the reef's `met`).
 - **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line
   beyond which plants grow, here a narrow belt on the west shore.
 - **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
