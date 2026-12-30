@@ -21,6 +21,15 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Penguins and orcas at Winterhark (30 December 2026)
+
+Version 112.
+
+- **A colony of some 700 emperor penguins** by the gravel strip's north end and on a floe off it, with grey chicks in huddles, files walking to the water, lines porpoising, and snow trodden and stained under them. An aircraft low and fast sends a wave through them: they stream to a few worn places on the edge and pour into the sea; a quarter of a minute after it has gone they hop back and walk home. Low has about 220. `src/data/icelife.js`, `src/life/colony.js`, `src/life/iceview.js`.
+- **A pod of nine orcas,** drawn some half as large again as life (the bull about 14 m), on patrol up and down the fjord on the climb-out's side: shallow enough that their white shows through the water, tall blows, one leaping every 20 to 40 s while somebody is near, and they turn towards the penguins' splashing. A kind of the open sea (`SEA_LIFE`: `orca` and `orcacow`, a home with a `patrol`).
+- **Models** made by the scripts: emperor penguin, its chick, orca bull and cow. `docs/ANIMALS.md` lists every animal, live and planned.
+- **To port to the headset game:** the colony's behaviour and data, the orcas' kinds, patrol and leap in `pods.js`, and the four models (`art/export/quest/creatures/`).
+
 ## Skiing only at speed (29 December 2026)
 
 Version 103.
