@@ -22,7 +22,7 @@ import { plantMatch, sceneryFrame, sceneryReady, sceneryState, wantScenery } fro
 import { groundFiles } from "./world/ground.js";
 import { propsAtlas } from "./world/props.js";
 import { PAPI_R, PAPI_W, refreshLand } from "./world/airfield.js";
-import { appr, beams, guideMat, landingSense, placeGuide, setAppr } from "./world/beacons.js";
+import { appr, guideMat, landingSense, placeBeams, placeGuide, setAppr } from "./world/beacons.js";
 import { WEATHER, clouds, deck, forecast, placeCloud, rain, setCloudGround, setWeather, shafts, visKm, wx } from "./world/weather.js";
 import { LIGHT, airAt, applySky, clock, isNight, rainAt, risingAt, rwGlowMat, setClock, sunAt, weatherFrame } from "./world/daytime.js";
 import { LAMP, carryLamp, cockpit, discMat, landLight, plane } from "./plane/model.js";
@@ -48,6 +48,7 @@ import { hullSpray, noSpray, spraying } from "./plane/spray.js";
 import { TOUCH, dustNow, groundKind, sprayNow, touchFrame } from "./plane/touch.js";
 import { shiftDust } from "./render/dust.js";
 import { shiftSpray } from "./render/spray.js";
+import { shiftSlalom } from "./render/slalom.js";
 import { LINES } from "./data/touch.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
@@ -86,6 +87,7 @@ import * as sights from "./world/sights.js";
 import { SL, sightsFrame, sightsInfo, sightsReady } from "./world/sightland.js";
 import { LIFE, pointOf } from "./life/creatures.js";
 import { SEALIFE, openSeaFrame, shiftSeaLife } from "./life/opensea.js";
+import { flyfishFrame, shiftFlyfish } from "./life/flyfishview.js";
 import * as CREATURES from "./data/creatures.js";
 import { nearbyFrame, views as nearbyViews } from "./life/nearby.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
@@ -117,6 +119,7 @@ import { active, board, challengeStep, leaveChallenge, run, startChallenge } fro
 import { recordLine, recorder } from "./recording.js";
 import { challengeLine } from "./ui/challenges.js";
 import { courseFrame } from "./render/course.js";
+import { COVER, coverFrame } from "./ui/loading.js";
 
 // ---------- render loop ----------
 export { camF };
@@ -142,7 +145,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -153,6 +156,7 @@ export function reanchor(F) {
     syncSea(wind, wx.kind, wx.gust); seaAfter(st.pos.x, st.pos.z); shiftSeaFx(mp);
     setFrame(F);
     shiftSeaLife(A, F, turn);
+    shiftFlyfish((x, z) => mapPoint(A, F, x, z), turn);
     SHORE.dirty = true;
 }
 // is a built (authored) island within km of home-frame point (x, z)?
@@ -277,35 +281,6 @@ function frame(now) {
     statsFrame(now, cpu);
     if (PERF.log) { const r = renderer.info.render; PERF.log.push(now, cpu, PERF.draw, r.drawCalls, r.triangles, renderer.getPixelRatio()); }
 }
-// A flight that starts on an authored island (free flying, with one just picked) waits for its ground, which takes some
-// seconds to make, and for its trees, whose files may still be on their way (on a first visit): a cover says so meanwhile,
-// for 45 s at most (a slow phone, a slow line) or 20 s from when the ground is there, if that is later; and that
-// island's work goes before the others'
-let groundT = 0, treesT = 0, quiet = 0, heldT = 0;
-function groundWait(now) {
-    // (a challenge waits for its island too, in either game, before the aircraft moves: src/run.js)
-    const course = active() && !run.over && run.t === 0 && state === "fly";
-    const isle = atHome() && (course || (FREE && (state === "menu" || state === "fly") && st.vel.lengthSq() < 1)) && (course ? run.G.isle : islandOf(save.at).epic);
-    const ground = isle && epicDrawn(isle);
-    // and, for a challenge, everything round it in view: the trees' leaves, the scenery, the materials on their way. It has
-    // to have been so for a few frames on end (a thing is asked for when it is first drawn); trying again, all is there
-    let more = false;
-    if (course) {
-        const sc = ground && epicWooded(isle) && sceneryState(), busy = !sc || sc.pending || sc.queued || PIPES.pending;
-        quiet = busy ? 0 : quiet + 1;
-        heldT ||= now;
-        // (and the first time, long enough to read the one line that matters)
-        more = (quiet < (run.seen ? 2 : 20) || run.brief && now - heldT < 3500) && now - heldT < 45000;
-        if (!more) { run.seen = true; heldT = 0; }
-    } else quiet = heldT = 0;
-    if (!isle || (!course && ground && epicWooded(isle))) groundT = treesT = 0; else { groundT ||= now; if (ground) treesT ||= now; }
-    const on = course ? more : groundT > 0 && (now - groundT < 45000 || (treesT > 0 && now - treesT < 20000));
-    EPIC.first = on ? isle.D.key : null;
-    // (a cover only for a wait worth one)
-    const cover = on && (!course || run.brief || now - groundT > 250);
-    if ($("veil").classList.toggle("wait", cover)) $("veilTxt").textContent = course ? run.brief ? run.G.C.brief : "Getting the course ready…" : ground ? `Waiting for the trees on ${isle.D.name}…` : `Getting ${isle.D.name} ready…`;
-    return on;
-}
 // Auto's test (render/quality.js), behind the menu or the pause card, once the view is all there
 function autoTest(cpu) {
     if ((state !== "menu" && state !== "paused") || !autoWanted() || $("pLoad").classList.contains("on") || sceneryState().pending) return;
@@ -318,9 +293,12 @@ function frame0(now) {
     // (never backwards: the tests' clock can be ahead of the browser's)
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     pollInput(dt);
+    if (COVER.pressed) return;
     // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
     if (atlasOn()) return;
-    if (!groundWait(now) && state === "fly") { gameTick(dt); recTick(dt); }
+    if (!coverFrame(now) && state === "fly") { gameTick(dt); recTick(dt); }
+    // (the cover has just been put up: it gets on screen before the frame that may take long)
+    if (COVER.skip) { COVER.skip = false; return; }
     if (state !== "hangar") followOrigin();
     if (state === "fly" && (devMode() || FREE)) devmode.landFrame(toHome(st.pos.x, st.pos.z), dt);
     if (state === "fly" || state === "replay") adaptQuality(dt);
@@ -399,11 +377,10 @@ function frame0(now) {
     const t = live(target());
     if (appr.n !== t.n) setAppr({ n: t.n, s: landingSense(t, st.pos.x, st.pos.z) });
     {
-        const rw = t.rw, Lx = rw.dx * appr.s, Lz = rw.dz * appr.s, h = rw.len / 2, fade = 0.3 + 0.7 * smooth(600, 3000, Math.hypot(rw.x - st.pos.x, rw.z - st.pos.z));
-        beams[0].position.set(rw.x - Lx * h, 700, rw.z - Lz * h); beams[1].position.set(rw.x + Lx * h, 700, rw.z + Lz * h);
+        const rw = t.rw, Lx = rw.dx * appr.s, Lz = rw.dz * appr.s, h = rw.len / 2;
         // the beams mark a strip the pilot has seen: none over a place known only by rumour (src/discovery.js)
         const seen = level(save, t.id) >= SIGHTED;
-        beams.forEach(b => { b.material.opacity = b.userData.o * fade; b.visible = seen && save.beams !== false && !active(); });
+        placeBeams(camera.position, [[rw.x - Lx * h, rw.z - Lz * h], [rw.x + Lx * h, rw.z + Lz * h]], seen && save.beams !== false && !active());
         placeGuide(t, appr.s);
         guideMat.uniforms.uTime.value = tt;
         guideMat.uniforms.uScale.value = rwGlowMat.uniforms.uScale.value = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5];
@@ -431,10 +408,11 @@ function frame0(now) {
     if (EPIC.views.size) wantScenery();
     sceneryFrame(camera.position, tt);
     // the authored islands (world/epicland.js), and their strips once one is near
-    epicFrame(camera.position, tt, state === "paused" ? 0 : dt, state !== "crashed" && (state !== "fly" || st.parked), st.q);   // (not while a wreck is burning in view)
+    epicFrame(camera.position, tt, state === "paused" ? 0 : dt, state !== "crashed" && !COVER.on && (state !== "fly" || st.parked), st.q);   // (not while a wreck is burning in view, nor while a flight is being made ready)
     // the places to come upon and the shores' small life (world/sightland.js)
     sightsFrame(camera.position, state === "hangar" ? null : { x: st.pos.x, y: st.pos.y, z: st.pos.z, v: st.vel.length() }, state === "paused" ? 0 : dt);
     openSeaFrame(camera.position, state === "paused" ? 0 : dt, seaT);
+    flyfishFrame(camera.position, state === "paused" ? 0 : dt);
     nearbyFrame(camera.position, state === "paused" ? 0 : dt);
     // (not of those only made ready from afar)
     { const near = [...EPIC.views.values()].filter(V => V.within).map(V => V.isle.key); if (near.length !== epicNear.size || near.some(k => !epicNear.has(k))) { epicNear.clear(); for (const k of near) epicNear.add(k); refreshLand(); } }
@@ -476,16 +454,22 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 // The loading screen, until the files the game waits for (assets/manifest.json) are in, failed or late; then the
 // menu, unless something (a test) has already moved on. ready never fails.
 { const id = AC[save.plane] ? save.plane : "runner"; loadFirst([modelId(id), modelId(id, 1), `${modelId(id)}.waterline`]); }
+// (the loading screen's bar, index.html: the game's code is in, the files next)
+const boot = window.__boot;
+boot.at(0.55, 0.65, "Warming the engine…");
 const ready = loadAssets(L => {
-    if (!L.total) return;
-    $("loadbar").classList.add("known"); $("loadfill").style.width = `${Math.round(100 * L.done / L.total)}%`;
-    $("loadTxt").textContent = `Loading ${L.done} of ${L.total}…`;
+    if (L.total) boot.at(0.55 + 0.15 * L.done / L.total, 0.72, "Fetching the islands…");
 }).then(() => {
     // the aircraft you fly is worth the wait (at most FIRST_MS more): the menu shows it parked, in the authored model
     const id = AC[save.plane] ? save.plane : "runner";
     if (rigFor(id)) return;
-    $("loadTxt").textContent = "Loading the aircraft…";
+    boot.at(0.7, 0.9, "Rolling out your aircraft…");
     return Promise.race([wantModels(id), new Promise(ok => setTimeout(ok, FIRST_MS))]);
+}).then(() => {
+    boot.at(0.92, 1, "Painting the islands…");
+    // (the words get on screen before the first look at the scene, which takes a while; not by requestAnimationFrame,
+    // which the tests hold for the game's frames)
+    return new Promise(ok => { const later = () => setTimeout(ok, 0); $("loadbar").animate(null, 1).finished.then(later, later); setTimeout(ok, 100); });
 }).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
 // for tests: how many objects the renderer drew while fn ran (every pass: the shadow map, the view, the post chain),
 // split by kind. It is this count, not renderer.info's draw calls (which on WebGPU read every copy in a BatchedMesh as

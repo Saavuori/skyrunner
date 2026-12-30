@@ -3,6 +3,7 @@ import { attribute, cameraPosition, clamp, dot, float, length, max, mix, normalL
 import { noiseTex } from "./sea.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
 import { rng } from "../util.js";
+import { makeCliff } from "./icecliff.js";
 
 // ---------- a frozen water: floes, the broken front of a glacier, and the light over it at night ----------
 // The bergs are solids (world/bergs.js), drawn as the island's rock is, in ice (world/isleskin.js). This is what is too small or too thin
@@ -12,6 +13,15 @@ function slab(sides, r) {
     const pos = [0, 1, 0], idx = [], k = Array.from({ length: sides }, () => 0.72 + r() * 0.5);
     for (const [y, s] of [[1, 0.93], [0.25, 1], [-1.6, 0.86]]) for (let i = 0; i < sides; i++) { const a = i / sides * 6.2832; pos.push(Math.cos(a) * k[i] * s, y, Math.sin(a) * k[i] * s); }
     for (let i = 0; i < sides; i++) { const n = (i + 1) % sides; idx.push(0, 1 + n, 1 + i); for (const o of [0, sides]) idx.push(1 + o + i, 1 + o + n, 1 + o + sides + i, 1 + o + n, 1 + o + sides + n, 1 + o + sides + i); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const f = g.toNonIndexed(); f.computeVertexNormals(); return f;
+}
+// a tooth of broken ice: a ragged foot, shoulders, and a point off its middle
+function tooth(sides, r) {
+    const pos = [], idx = [], ring = [[-0.25, 1], [0.3, 0.7], [0.66, 0.42]];
+    for (const [y, s] of ring) for (let i = 0; i < sides; i++) { const a = (i + 0.5 * r()) / sides * 6.2832, k = s * (0.65 + r() * 0.7); pos.push(Math.cos(a) * k, y + (r() - 0.5) * 0.22, Math.sin(a) * k); }
+    pos.push((r() - 0.5) * 0.7, 1, (r() - 0.5) * 0.7);
+    for (let j = 0; j + 1 < ring.length; j++) for (let i = 0; i < sides; i++) { const a = j * sides + i, b = j * sides + (i + 1) % sides; idx.push(a, a + sides, b, b, a + sides, b + sides); }
+    for (let i = 0; i < sides; i++) idx.push((ring.length - 1) * sides + i, ring.length * sides, (ring.length - 1) * sides + (i + 1) % sides);
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const f = g.toNonIndexed(); f.computeVertexNormals(); return f;
 }
 function iceMaterial(V) {
@@ -47,10 +57,11 @@ export function makeIce(V) {
     // towers of broken ice along the glacier's edge, taller in the middle, and more of them behind it
     const front = [], [fx, fz] = I.front.at, long = I.front.step * (I.front.kinds.length - 1);
     for (let i = 0, n = Math.round(I.front.towers * T * 1.6); i < n; i++) {
-        const u = r(), x = fx - 30 + u * (long + 60), z = fz - 26 - r() ** 1.8 * 210, h = C.ground(x, z); if (h < 6 || C.frozen(x, z, h) < 0.6) continue; const s = 5 + r() * 10, tall = (6 + r() * 15) * (0.6 + 0.8 * Math.sin(u * Math.PI));
+        const u = r(), x = fx - 30 + u * (long + 60), z = fz - 75 - r() ** 1.8 * 210, h = C.ground(x, z); if (h < 6 || C.frozen(x, z, h) < 0.6) continue; const s = 3.5 + r() * 7, tall = (5 + r() * 11) * (0.6 + 0.8 * Math.sin(u * Math.PI));
         front.push([x, h - 4, z, r() * 6.2832, s, tall, s * (0.6 + r() * 0.7)]);
     }
-    meshes.push(strewn(V, mat(9000), "seracs", front, slab(5, r), 9000));
+    meshes.push(strewn(V, mat(9000), "seracs", front, tooth(6, r), 9000));
+    for (const me of makeCliff(V, mat, strewn, slab)) { meshes.push(me); mats.push(me.material); }
     // the light at night: curtains high over the ice
     if (V.T.triplanar !== false) {
         const N = 90, pos = [], uvs = [], idx = []; for (let k = 0, b = 0; k < 3; k++) { for (let i = 0; i <= N; i++) { const t = i / N, x = (t - 0.5) * 21000, z = -7600 - k * 1500 + Math.sin(t * 7 + k * 2) * 1500 + Math.sin(t * 17 + k) * 420; for (const v of [0, 1]) { pos.push(x, 2300 + k * 260 + v * (2600 + k * 300), z - v * 500); uvs.push(t, v); } if (i) idx.push(b - 2, b, b - 1, b - 1, b, b + 1); b += 2; } }

@@ -17,11 +17,13 @@ import { chime, noiseBurst } from "./audio.js";
 import { look } from "./finds.js";
 import { EL } from "./world/epicland.js";
 import { seenOn } from "./life/creatures.js";
+import { REEFVIEW } from "./life/reefview.js";
 import { epicAt, epicSolid, epicWater, setRoof } from "./world/epic.js";
 import { sightHit } from "./world/sights.js";
 import { SL } from "./world/sightland.js";
 import { syncSea } from "./world/seastate.js";
 import { WATER } from "./data/shallows.js";
+import { WETS } from "./flight/ditch.js";
 import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
@@ -56,7 +58,7 @@ function approachCue(t) {
     if (shower) cues.push(`<span class="w">shower near the field</span>`);
     cues.push(`<span>fly ${approachKt(MASS + st.cargo)} kt</span>`);
     setCue(cues.join(" "), t);
-    if (novice(2)) final = { n: t.n, text: `${save.beams !== false ? "Line up the two gold beams and follow" : "Follow"} the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}` };
+    if (novice(2)) final = { n: t.n, text: `Follow the flashing lights. Two red, two white lights: on the glide path.${crossText(t)}` };
 }
 export const windText = w => `from ${String(Math.round(((w.from * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, "0")}° at ${Math.round(w.spd * 1.944)} kt`;
 // The physics runs in fixed steps of STEP whatever the frame rate, so a flight comes out the same on a 60 Hz phone,
@@ -83,7 +85,7 @@ const CHARTED_SECS = 5;
 let chartedTill = -1, final = null;
 // where the aircraft was at the last look for hidden things (src/finds.js)
 let lookFrom = null, runs = {};
-const seenHere = p => { const e = epicAt(p.x, p.z); return e ? seenOn(EL.views.get(e.key)) : null; };
+const seenHere = p => { const e = epicAt(p.x, p.z), seen = e ? seenOn(EL.views.get(e.key)) : null, reef = e && e.key === REEFVIEW.key ? REEFVIEW.met : null; return reef ? new Set([...(seen || []), ...reef]) : seen; };
 // the aircraft in the home frame, where the places, the tracks and the map are (world/origin.js); null too far round
 const homeP = new V3();
 function homePos() { const h = toHome(st.pos.x, st.pos.z); return h && homeP.set(h.x, st.pos.y, h.z); }
@@ -212,7 +214,7 @@ function metAtSea(dt) {
         st.vel.x += (st.pos.x - a.wx) / l * k; st.vel.z += (st.pos.z - a.wz) / l * k; return;
     }
 }
-let waded = false, stuck = 0;
+let waded = false, stuck = 0, skiWarn = 0;
 // how to brake, said at a touchdown until the player has done it at a few landings (save.braked, a setting of the device)
 const LEARNT = 3;
 let braked = false;
@@ -240,6 +242,9 @@ export function gameTick(dt) {
     if (!active()) setClock(clock + (dt * 12 / 3600)); applySky(false);
     // the missions run on the flight's own time: the steps just taken (none in a frame shorter than a step)
     if (n) missionTick(n * STEP);
+    // skiing and getting too slow: the water is letting her in, said while there is still time
+    skiWarn = Math.max(0, skiWarn - dt);
+    if (!skiWarn && st.inWater && !st.wheels && [0, 1].some(i => WETS[i].h > WATER.ski.warn * SP.tyre * 0.5 && WETS[i].skim > 0.05 && WETS[i].skim < 0.9)) { skiWarn = 6; chime([392, 311]); flash("She is settling", "Too slow for the water to carry her: full power, now, and hold the nose a little up.", 2.5); }
     if (st.feed < 0.5 && st.thr > 0.2 && !starveWarned && !st.engineOut && st.fuel > 0) { starveWarned = true; flash("Engine starved", "Under negative g the fuel stops reaching the carburettor and the engine quits. Ease the push or roll upright and it catches again.", 4); }
     else if (st.feed > 0.95) starveWarned = false;
     if (SP.sail && st.furl === 1 && !sailTold && st.airT > 5) { sailTold = true; flash("Engine off", "Now you are sailing: look for rising air along the hills and under the white clouds. Open the throttle and the engine starts again.", 6); }

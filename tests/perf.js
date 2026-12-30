@@ -74,12 +74,18 @@ const SCENES = {
     // Veilcrown's herds and flocks, from the climb-out of Landfall; -without: the same view with the animals left out
     "veil-herds": async () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-3550, 90, 480, 174); },
     "veil-herds-without": async () => { const s = __sky; s.clock = 10.5; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-3550, 90, 480, 174); const V = s.epic.EL.views.get("veilcrown"); V.creatures.state = "none"; for (const m of V.group.children) if (/^creature/.test(m.name)) m.visible = false; for (const g of V.life.groups) g.me.geometry.instanceCount = 0; },
+    // Winterhark's penguins and orcas (src/life/iceview.js), low past the colony; -without: the same view with them left out
+    "winter-colony": async () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-150, 45, 1600, 5, "winterhark"); for (let i = 0; i < 100; i++) { const P = s.epic.EL.views.get("winterhark").iceLife, C = P.creatures; if (C.state === "on" && [...C.kinds.values()].every(k => k.kit) && s.sealife.cost.drawn > 3) break; await new Promise(r => setTimeout(r, 100)); } isle(-150, 45, 1600, 5, "winterhark"); },
+    "winter-colony-without": async () => { const s = __sky; s.clock = 11; s.respawn(); s.setWeather("fair", 5); s.setWind(0); s.sealife.on = false; await isleIn(-150, 45, 1600, 5, "winterhark"); const V = s.epic.EL.views.get("winterhark"); V.iceLife.creatures.state = "none"; for (const m of V.group.children) if (/^creature (penguin|orca)|^colony|^creature shade/.test(m.name)) m.visible = false; },
     // the dolphins off Home Key, low over them with the islands behind; and the whales off Veilcrown with its shore behind
     "sea-dolphins": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); isle(-880 - 17500 + 260, 45, -800 + 5500 + 260, 315); for (let i = 0; i < 400 && !(s.sealife.cost.drawn > 3); i++) await new Promise(r => setTimeout(r, 50)); },
     "sea-whales": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(8000, 120, 3100, 288); for (let i = 0; i < 400 && !s.sealife.W; i++) await new Promise(r => setTimeout(r, 50)); for (const g of s.sealife.W.groups) if (g.whale) s.sealife.W.rise(g); },
     // the Stone Choir: into the Nave from the Door, and the whole bay from off its open side
     "choir-nave": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-420, 70, -390, 130, "choir"); },
     "choir-bay": async () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2900, 260, 2700, 310, "choir"); },
+    // Stillwater: low over its lagoon from the strip's side, among the coral and past the rocks; and by one of them
+    "reef-low": async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair", 5); s.setWind(2, 1); await isleIn(1500, 30, 1250, 310, "stillwater"); },
+    "reef-rock": async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair", 5); s.setWind(2, 1); await isleIn(-1300, 25, -120, 40, "stillwater"); },
     // a generated settlement (step 5a-5): the mainland's gateway port, its strip, buildings and houses, flown over low
     // from 1.2 km out along its runway
     "gen-field": async () => { const s = __sky, gw = await s.world.fields.gateway(); s.clock = 10.5; Object.assign(s.save, { at: gw.rw.id, dest: null, job: null }); s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(-1200, 90, 75, 0, 0.55); },

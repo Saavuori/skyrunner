@@ -136,6 +136,11 @@ for (const [i, u, dir] of [[0, -420, 1], [2, 520, -1], [4, -470, 1], [6, 640, 1]
     // (what its head leans on)
     const q = dir > 0 ? i + 1 : i, v = vOf(q, u); for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (o.y === null && Math.abs(o.z - v) < 14 && Math.abs(o.x - u) < 24 + HALF[o.kind] * o.s * 0.6) rocks.splice(k, 1); } put("wall_long", u, v, -slope(q, u), 1.5);
 }
+// and a blade under any end of an arch that would hang in the air (world/needles.js: the arch reaches 52 m along, 14 m under, at either end)
+for (const f of rocks.filter(r => r.kind === "fallen")) for (const q of [-52, 52]) {
+    const X = q * Math.cos(f.tilt * RAD) * f.s, x = f.x + X * Math.cos(f.turn * RAD), z = f.z - X * Math.sin(f.turn * RAD), y = f.y + (q * Math.sin(f.tilt * RAD) - 14) * f.s, g = G(x, z);
+    if (g < y + 2) put("spire", x, z, 360 * rnd(970, rocks.length, 0), Math.max(0.7, Math.min(2.2, (y + 14 - g) / 62)));
+}
 // the height each stands at: the lowest ground under its foot
 let sunk = 0;
 for (const r of rocks) {

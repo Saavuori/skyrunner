@@ -3,10 +3,10 @@
 // they return (and runs them itself, a little at a time, where there are no workers). All positions are from the
 // island's middle. docs/ARCHITECTURE.md ("The Sleeping Isles").
 import { needleMesh } from "./needles.js";
-import { lakeShape, riverShape } from "./watershape.js";
+import { fallShape, lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, iceFace, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -17,9 +17,12 @@ const PLANT_NAMES = Object.keys(PLANTS), KI = n => PLANT_NAMES.indexOf(n), UI = 
 // x0, z0, size: its square; n: cells along an edge. Heights on its grid and one row round it (for the normals), and
 // what lies on it: aMix (canopy 0..1, how near fresh water 0..1, mown ground 0..1, 1 less how trodden bare 0..1). Skirts hang from its edges.
 export function buildTile(key, x0, z0, size, n) {
-    const { C } = epicIsle(key), s = size / n, m = n + 3, H = new Float32Array(m * m);
+    const { D, C } = epicIsle(key), s = size / n, m = n + 3, H = new Float32Array(m * m), ice = D.ice && D.relief.find(o => o.op === "glacier");
+    // (a glacier's cliff is drawn by render/icecliff.js: the drawn ground ends a little way behind it, so none of its coarse steps
+    // show through)
+    const drawn = (x, z) => { if (ice) { const face = iceFace(ice.front, D.seed, x); if (z > face - 15 && z <= face + 4) { const h = C.ground(x, z), sea = C.ground(x, face + 9); return sea < 0 ? Math.min(h, sea) : h; } } return C.ground(x, z); };
     let hi = -1e9;
-    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const h = C.ground(x0 + (i - 1) * s, z0 + (j - 1) * s); H[j * m + i] = h; if (h > hi) hi = h; }
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const h = drawn(x0 + (i - 1) * s, z0 + (j - 1) * s); H[j * m + i] = h; if (h > hi) hi = h; }
     if (hi < -25) return { empty: true };
     const e = n + 1, V = e * e + 4 * e, pos = new Float32Array(V * 3), nrm = new Float32Array(V * 3), mix = new Uint8Array(V * 4);
     let lo = 1e9;
@@ -379,7 +382,7 @@ export function runJob(m, state) {
         case "caverock": return buildCaveRock(m.key, m.x0, m.z0);
         case "cavefloor": return buildCaveFloor(m.key, m.x0, m.z0) || { idx: new Uint32Array(0) };
         case "needles": { const { D, needles } = epicIsle(m.key); return needleMesh(needles.list.filter(r => r.x >= m.x0 && r.x < m.x0 + m.size && r.z >= m.z0 && r.z < m.z0 + m.size), D.seed, m.fine); }
-        case "water": { const I = epicIsle(m.key); return m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
+        case "water": { const I = epicIsle(m.key); return m.kind === "fall" ? fallShape(I, I.D.falls[m.i], m.sheets, m.mist) : m.kind === "lake" ? lakeShape(I, I.C.lakes[m.i]) : riverShape(I, I.C.rivers[m.i]); }
         case "heights": state[m.key] = m.H; return {};
         case "light": return { out: buildLight(state[m.key], m.N, m.size, m.M, m.sun[0], m.sun[1], m.sun[2], m.sky) };
         default: throw new Error("unknown job " + m.what);

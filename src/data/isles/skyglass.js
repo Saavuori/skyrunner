@@ -105,7 +105,8 @@ export default {
         // (still: things that never move, small shapes made in code; line: each so far from the one before)
         { model: "cactus", n: 90, at: [-820, 540], r: 150, move: "still", size: 1.5 }, { model: "cactus", n: 9, at: [-560, 700], r: 45, move: "still", size: 0.8 },
         { model: "salt_ring", n: 1, at: [1650, -1180], r: 1, move: "still" }, { model: "salt_room", n: 1, at: [-2250, -1500], r: 1, move: "still" },
-        { model: "flamingo", n: 44, at: [-1500, 2050], r: 210, move: "stand", where: "open" },
-        { model: "flamingo", n: 14, at: [-900, 2250], r: 90, move: "stand", where: "open" },
+        // the flamingos of The Other Leg: great flocks standing on their own reflections, up in a long pink ribbon as one comes by
+        { model: "flamingo", n: 620, at: [-1470, 2080], r: 260, band: [[-1700, 1960], [-1560, 2040], [-1440, 2050], [-1330, 2150], [-1230, 2250]], wide: 11, move: "flush", ribbon: true, roost: [0, 0], y: [10, 46], ring: [50, 150], speed: 13, wake: 330, size: 2.9 },
+        { model: "flamingo", n: 260, at: [-950, 2010], r: 120, band: [[-1060, 1980], [-950, 2030], [-830, 2000]], wide: 9, move: "flush", ribbon: true, roost: [0, 0], y: [8, 34], ring: [40, 110], speed: 12, wake: 280, size: 2.9 },
     ],
 };

@@ -2,7 +2,7 @@
 // Plain data, no logic. What each animal is (its size, speeds, clips, senses, voice) comes with its art, in
 // assets/creatures/creatures.json; an island says which live there and where (src/data/epic.js herds, haunts, trails);
 // this says how they go about it (src/world/herds.js) and what each graphics tier draws (src/world/creatures.js).
-export const VERSION = 5;
+export const VERSION = 6;
 
 // The species, by their art's names, and the ways each differs from the rest:
 //   nerve   how it takes an aircraft: "calm" bunches and calls, walks off only from a very low pass; "stand" turns to face
@@ -13,6 +13,9 @@ export const VERSION = 5;
 //   leash   how far (m) from the haunt nearest it a fleeing herd runs before it swings round, so that it stays in its meadow
 //   scale   × the art's own size (they are lost-world islands); step: × the clips' rate, so that the great ones step slower;
 //           pale: the colour (linear) of the rare great one a herd list marks pale: true, over the picture's light and dark
+//   many: true for those that live in many herds: the far ones are moved less often; sea: true for one that goes into the sea
+//           (a herd with surf: a haunt's name gallops there from a low aircraft and hauls out again)
+//   bulls: every ninth is this much larger again
 //   over: the deepest it runs across when it flees (2.4; on the way back it wades as deep as any)
 //   see     how near (m) an aircraft must come to have seen one, for the finds
 //   neck    how far (radians) the head and neck turn to either side to watch something, and how fast (radians a second)
@@ -28,8 +31,11 @@ export const SPECIES = {
     sauropod_young: { nerve: "calm", rest: [150, 330], still: [6, 16], tilt: 1, see: 200, feet: 4, neck: [1.0, 0.8], voice: { kind: "low", hz: 88, secs: 2.4 } },
     horned: { nerve: "stand", rest: [120, 280], still: [6, 18], tilt: 1, see: 280, feet: 4, neck: [0.55, 0.9], voice: { kind: "grunt", hz: 74, secs: 1.6 } },
     // the hoofed ones of Veilcrown (art/scripts/creature_def_stag.py, creature_def_buffalo.py)
-    stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
-    buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
+    stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], many: true, scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
+    buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], many: true, scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
+    // Emberhorn's own (creature_def_tortoise.py, creature_def_sealion.py)
+    tortoise: { many: true, scale: 2.25, step: 0.85, nerve: "hunker", rest: [150, 320], still: [8, 26], tilt: 1, see: 240, feet: 4, neck: [1.1, 0.7], voice: { kind: "low", hz: 64, secs: 2.8 } },
+    sealion: { many: true, sea: true, bulls: 1.5, scale: 1.3, step: 0.9, nerve: "bolt", rest: [200, 420], still: [4, 15], tilt: 0.8, see: 240, feet: 4, neck: [1.0, 1.8], voice: { kind: "bark", hz: 230, secs: 1.4 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
     hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
@@ -127,6 +133,13 @@ export const SEA_LIFE = {
     kinds: {
         dolphin: { chance: 0.6, n: [5, 12], calf: 0.5, deep: [6, 420], shore: [420, 2600], roam: 650, wake: 3000, floor: 3.4, see: 130, reach: 0.45, body: [0.4, 0.085], call: { kind: "whistle", every: [5, 14] }, plume: [1.1, 0.9],
             breath: [16, 38], leap: { every: [35, 90], n: [1, 4] }, visit: { near: 900, boat: 420, low: 45, slow: 48, stay: [70, 160], rest: [50, 100], ride: 9.5 } },
+        // the orcas of the ice fjord (SEA_LIFE.always; no tile draws them): an old male and his pod on patrol between the bergs, shallow
+        // enough that their white shows through the water. scale: × the art's size; cruise: how deep they swim (m, before the scale);
+        // show: within `near` m of the aircraft they come up and one leaps every `every` s; turn: radians a second
+        orca: { chance: 0, n: [7, 9], calf: 0, deep: [8, 9000], shore: [0, 1e9], roam: 700, wake: 5000, floor: 8, see: 420, reach: 2.6, body: [0.4, 0.1], call: { kind: "whistle", every: [6, 14] }, plume: [10, 2.3], fine: true, mate: "orcacow", scale: 1.85, cruise: 0.95, turn: 0.14,
+            breaths: [8, 14], gap: [2, 6], under: [5, 12], depth: 8, off: [100, 300], roll: 1.5, breach: 0, show: { near: 1100, every: [20, 38] } },
+        orcacow: { chance: 0, n: [1, 1], calf: 0, deep: [8, 9000], shore: [0, 1e9], roam: 700, wake: 5000, floor: 8, see: 420, reach: 2.4, body: [0.4, 0.1], call: { kind: "whistle", every: [6, 14] }, plume: [8.5, 2.3], fine: true, scale: 1.6, cruise: 0.95, turn: 0.14,
+            breaths: [8, 14], gap: [2, 6], under: [5, 12], depth: 8, off: [100, 300], roll: 1.5, breach: 0 },
         humpback: { chance: 0.62, n: [1, 3], calf: 0.35, deep: [55, 1100], shore: [1300, 1e9], roam: 1500, wake: 5200, floor: 24, see: 420, reach: 4.6, body: [0.4, 0.1], call: { kind: "song", every: [9, 22] }, plume: [4.5, 4],
             breaths: [3, 5], gap: [5, 11], under: [110, 220], depth: 26, off: [300, 700], roll: 3, breach: 1 },
         bluewhale: { chance: 0.42, n: [1, 2], calf: 0, deep: [240, 9000], shore: [2600, 1e9], roam: 2400, wake: 5200, floor: 25, see: 520, reach: 3.8, body: [0.42, 0.07], call: { kind: "deep", every: [14, 30] }, plume: [9.5, 6],
@@ -134,6 +147,8 @@ export const SEA_LIFE = {
     },
     always: [
         { id: "home.sea.dolphin", species: "dolphin", at: [-880, -800], n: 8 },
+        // Winterhark's orcas, on the side of the climb-out from its strip: from mark to mark (m from the home) up and down the fjord
+        { id: "winterhark.sea.orca", species: "orca", at: [25350, -29850], n: 9, calf: false, patrol: [[-100, 600], [60, 150], [-50, -400], [90, -850], [210, -500], [150, 50], [210, 550], [60, 850]] },
         { id: "blank.sea.bluewhale", species: "bluewhale", at: [25300, -5200], n: 2 },
         { id: "blank.sea.humpback", species: "humpback", at: [32000, 600], n: 2 },
         { id: "veilcrown.sea.humpback", species: "humpback", at: [24900, -2600], n: 2, calf: true },
@@ -150,7 +165,7 @@ export const SEA_LIFE = {
     owed: { secs: 150, near: [700, 1200], dolphin: { secs: 45, near: [500, 800], from: 850, low: 320 } },
     sight: 15,
     // what each tier has at most at a time: animals of each kind, points of spray in the air
-    tiers: { high: { dolphin: 24, humpback: 4, bluewhale: 2, spray: 420 }, balanced: { dolphin: 12, humpback: 3, bluewhale: 2, spray: 200 } },
+    tiers: { high: { dolphin: 24, orca: 1, orcacow: 8, humpback: 4, bluewhale: 2, spray: 700 }, balanced: { dolphin: 12, orca: 1, orcacow: 6, humpback: 3, bluewhale: 2, spray: 280 } },
     // the most the sea's animals may cost in one view: draws and triangles (tests/flight.test.js, tests/perf.js)
     budget: { high: { draws: 14, triangles: 75000 }, balanced: { draws: 11, triangles: 30000 } },
 };

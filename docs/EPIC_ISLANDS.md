@@ -85,6 +85,9 @@ In the game: ![The crater lake](art/epic/floatplane.webp) ![Blindwater and the T
 
 ![Map](art/epic/choir-map.webp) ![From the south-east](art/epic/choir-view.webp)
 
+Its life: flocks of seabirds (`move: "flush"`, the code-made `seabird` model) on the Nave's pillars, `nLow` of them on the lower tier; troops
+of golden monkeys, leaping dolphins and turtles.
+
 A crescent of old reef limestone holding a bay full of pillars, 80 to 330 m high, hung with trees. Wind across the hollows in
 them makes a chord you can hear from the water, a different one each side of the bay.
 
@@ -371,6 +374,8 @@ Each has six finds.
 
 - **Stillwater** (`stillwater.js`): a ring of reef and sandbanks round calm water, with a round hole 320 m across. Thirty islets
   undercut by the sea are six shapes, turned and sized. The closed lake's bed must lie above the sea (level minus depth over 0), or the sea shows in it.
+  Its animals are not in its `life` list but in `src/data/reeflife.js` (see docs/ARCHITECTURE.md, "A reef's animals"); eight finds, the last
+  two being the schooner (a `shipwreck` prop) and the whale shark (`how: "see"`, seen through the reef's `met`).
 - **Palesand** (`palesand.js`): a sand sea. The relief `dunes` (the low ones), over it `erg`: great star dunes, crescents and long crests,
   each a crest line with a hollow side to windward and a slip face to leeward, held clear of the strips, the lagoons and the finds; and `spit`.
   The lagoons are winding waters (a lake with a `path` of [x, z, half width] instead of a `ring`). `woods.green` is the line beyond which
@@ -379,6 +384,11 @@ Each has six finds.
   (`render/inland.js`). A find's place is never moved.
 - **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn (`mirror` in `data/isleview.js`, `render/saltmirror.js`):
   the ground under it is dry land, so one lands on it anywhere. Its salt towers are `solids`.
+  Its animals are not in its `life` list but in `src/data/reeflife.js` (see docs/ARCHITECTURE.md, "A reef's animals"); eight finds, the last
+  two being the schooner (a `shipwreck` prop) and the whale shark (`how: "see"`, seen through the reef's `met`).
+- **Palesand** (`palesand.js`): the relief `dunes`, with a lagoon in each deep hollow at a level of its own. `woods.green` is the line
+  beyond which plants grow, here a narrow belt on the west shore.
+- **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
 - **Hacklestone** (`hacklestone.js`): a `table` with canyons (`cut`, `near: 190`) and some 950 standing rocks (`rocks`, models in the headset game, `world/needles.js` in the browser). Lay it out again with `node art/scripts/epic/needles.mjs`, which writes `hacklestone-rocks.js`; `needlemap.mjs` draws a map of it.
 
 `life` entries that move `still` are fixed things (cactuses, fence posts, heaps of salt); `line` puts each one so far from the last.

@@ -12,6 +12,7 @@ import { PROFILES } from "../data/profiles.js";
 import { board, courseIsle, leaveChallenge, nextChallenge, prepare, run, startChallenge } from "../run.js";
 import { resumeGame, show } from "../game.js";
 import { chime } from "../audio.js";
+import { press } from "./loading.js";
 import { openSettings } from "./settings.js";
 
 const MEDAL_NAMES = { bronze: "Bronze", silver: "Silver", gold: "Gold" };
@@ -55,7 +56,8 @@ export function openList(back = view.back) {
     prepare(...all);
     const list = el("div", "chlist");
     for (const c of CHALLENGES) {
-        const mine = myBest(c.id), b = button("chrow", undefined, () => { startChallenge(c.id, view.back); });
+        const mine = myBest(c.id), b = button("chrow");
+        press(b, () => { startChallenge(c.id, view.back); }, () => ({ is: courseIsle(c.id).main, id: c.id, name: c.name, say: c.tag }));
         b.dataset.ch = c.id;
         const words = el("span", "chwords"), next = toBeat(table(c.id), mine);
         words.append(el("b", "", c.name), el("span", "", c.tag), el("small", "", c.place));
