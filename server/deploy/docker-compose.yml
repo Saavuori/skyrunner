@@ -12,7 +12,6 @@ services:
       - ORIGINS=https://skyrunner-green.vercel.app,https://saavuori.github.io
       - TRUST_PROXY=1
     mem_limit: 128m
-    cpus: 0.5
     read_only: true
     cap_drop:
       - ALL

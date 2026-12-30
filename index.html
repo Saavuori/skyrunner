@@ -189,7 +189,7 @@ __boot.at(0.02, 0.12);
   <button class="alt small newer" hidden></button>
   <div class="picker free-only"></div>
   <p class="full-only">Hop from island to island and fly cargo between them. Take off, find the next airstrip, land and stop on it to refuel. New islands and deliveries pay coins for hangar upgrades. The more cargo you carry, the more it pays, and the harder the plane is to fly.</p>
-  <div class="row"><button class="alt free-only" id="bBack" hidden>Back</button><button class="main free-only" id="bChoose">Choose</button><button class="main" id="bPlay">Fly</button><span class="tools"><button class="alt free-only" id="bMapMenu">Map</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></span></div>
+  <div class="row"><button class="alt free-only" id="bBack" hidden>Back</button><button class="main free-only" id="bChoose">Choose</button><button class="main" id="bPlay">Fly</button><span class="tools"><button class="alt free-only" id="bMapMenu">Map</button><button class="alt" id="bChalMenu">Challenges</button><button class="alt" id="bTogether" hidden>Fly together</button><button class="alt" id="bSet1">Settings</button><button class="alt" id="bFull">Full screen</button></span></div>
   <div id="browse" class="free-only">
     <div class="binfo" aria-live="polite"><p class="bkick"></p><h2 class="bname"></h2><p class="bsay"></p><p class="bfacts"></p></div>
     <div class="bshot" aria-hidden="true"></div>
@@ -234,7 +234,7 @@ __boot.at(0.02, 0.12);
 <div class="panel" id="pPause"><div class="card menu">
   <h2>Paused</h2>
   <button class="main" id="bResume">Resume</button>
-  <div class="list"><button class="alt full-only" id="bHub">Ground operations</button><button class="alt free-only" id="bChange">Change aircraft or place</button><button class="alt" id="bChalPause">Challenges</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
+  <div class="list"><button class="alt full-only" id="bHub">Ground operations</button><button class="alt free-only" id="bChange">Change aircraft or place</button><button class="alt" id="bChalPause">Challenges</button><button class="alt" id="bMap">Map</button><button class="alt" id="bRespawn">Back to last airstrip</button><button class="alt" id="bTogether2" hidden>Fly together</button><button class="alt" id="bSet2">Settings</button><button class="alt" id="bMenu">Main menu</button></div>
   <button class="quiet" id="bReset">Reset progress</button>
   <p class="note ver"></p>
   <button class="alt small newer" hidden></button>
@@ -258,6 +258,16 @@ __boot.at(0.02, 0.12);
 </div>
 
 <div class="panel" id="pChal"><div class="card" id="chalCard"></div></div>
+
+<div class="panel" id="pTogether"><div class="card">
+  <h2>Fly together</h2>
+  <p class="note">Others see your pilot name and your aircraft's place.</p>
+  <div class="row"><b id="netName"></b><button class="alt small" id="netRename">Another name</button></div>
+  <label class="row"><input type="checkbox" id="netShared"> Same time of day and weather as the others</label>
+  <p class="note" id="netStatus" aria-live="polite"></p>
+  <div id="netList"></div>
+  <div class="row"><button class="main" id="netJoin">Join</button><button class="alt" id="netBack">Back</button></div>
+</div></div>
 
 <div class="panel" id="pSettings"><div class="card" id="setCard"></div></div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.webgpu.js", "three/webgpu": "./vendor/three.webgpu.js", "three/tsl": "./vendor/three.tsl.js", "three/addons/": "./vendor/addons/" } }</script>

@@ -36,6 +36,7 @@ import { exploreReset, snapPose } from "./tick.js";
 import { recReset, startReplay } from "./replay.js";
 import { active, board, challengeCrash, run } from "./run.js";
 import { carryOver, recordsReset } from "./recording.js";
+import { unitOf } from "./net/peers.js";
 import { showCard } from "./ui/challenges.js";
 import { applyGfx } from "./render/quality.js";
 import { camF, setCam } from "./render/cameras.js";
@@ -56,7 +57,7 @@ import { dropTrack, endTrack, live as liveTrack, startTrack, trackPoint } from "
 
 // ---------- game flow ----------
 export let state = "menu";
-export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings", "pFly", "pChal"];
+export const panels = ["pLoad", "pMenu", "pHangar", "pCrash", "pPause", "pSettings", "pFly", "pChal", "pTogether"];
 // (in flight, body.learn labels the touch controls until the second island is reached)
 export function show(id) { panels.forEach(p => $(p).classList.toggle("on", p === id)); $("hud").classList.toggle("on", !id); if (!id) { restRing(); document.body.classList.toggle("learn", novice(1)); } }
 // where the next leg goes: the job aboard, else the strip picked on the map, else the next island along the chain
@@ -378,9 +379,15 @@ export function teleportStrip(is) {
 export function teleportAir(u) {
     if (!devMode() || !u || !u.every(Number.isFinite)) return false;
     if (state === "hangar") leaveHangar();
-    const h = homeOf(u), F = h ? homeFrame : localFrame(u), x = h ? h.x : 0, z = h ? h.z : 0, y = safeHeight(F, x, z), v = 50;
     _f.set(0, 0, -1).applyQuaternion(st.q);
-    const hd = Math.atan2(_f.x, -_f.z);
+    const y = startInAir(u, Math.atan2(_f.x, -_f.z));
+    flash("Teleported", `${Math.round(y * 3.28 / 100) * 100} ft up, flying level.`, 4);
+    return true;
+}
+// flying level over unit vector u on heading hd (radians, east of north), at height alt or at a safe one; returns it
+function startInAir(u, hd, alt = null) {
+    const h = homeOf(u), F = h ? homeFrame : localFrame(u), x = h ? h.x : 0, z = h ? h.z : 0, v = 50;
+    const y = alt ?? safeHeight(F, x, z);
     if (F !== homeFrame || !atHome()) setFrame(F);
     st.pos.set(x, y, z);
     landNear(h, true);
@@ -397,7 +404,20 @@ export function teleportAir(u) {
     Object.assign(meas, { kind: "air", from: null, lift: null, strip: null, td: null, past: null }); flight.to = 0; flight.toLen = 0;
     newLeg(save.at);
     state = "fly"; show(null);
-    flash("Teleported", `${Math.round(y * 3.28 / 100) * 100} ft up, flying level.`, 4);
+    return y;
+}
+// Flying together (net/ui.js): into the air a little behind another player and to the side, going the same way.
+// there: their last place as it came (lat, lon, alt, q). Not from a challenge; the records start afresh.
+export function startBeside(there, name) {
+    if (active()) return false;
+    recordsReset();
+    if (state === "hangar") leaveHangar();
+    const q = there.q, hd = Math.atan2(-2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] * q[0] + q[1] * q[1]));
+    const u = unitOf(there.lat, there.lon), L = localFrame(u), p = L.toUnit(-45 * Math.sin(hd) + 35 * Math.cos(hd), 45 * Math.cos(hd) + 35 * Math.sin(hd));
+    // (well clear of the ground under them, should they be standing on it or low over it)
+    const h = homeOf(p), F = h ? homeFrame : localFrame(p);
+    startInAir(p, hd, Math.max(there.alt + 3, safeHeight(F, h ? h.x : 0, h ? h.z : 0)));
+    flash(`Beside ${name}`, "Flying level. They are just ahead.", 4);
     return true;
 }
 export let msgT = 0;
