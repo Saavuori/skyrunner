@@ -278,14 +278,16 @@ While the cover stands the view is not seen, so even what has been drawn waits f
 
 ## The title screen
 
-Free flying's menu (`body.free #pMenu`) is a title screen: the same buttons and lists as before (`index.html`,
-`ui/freefly.js`), laid out by the style sheet, with `ui/title.js` behind and beside them. The backdrop is the cover's
-stills of the islands (`assets/loading/`), drifting and cross-fading every 8 s by CSS; the first is `first.webp`, which the
-loading screen has already fetched, so it is there at once. While a picture covers the view it is drawn only every eighth
-frame, unless scenery or shaders are on their way (they still are made then). Beside the choices: the place and aircraft
-chosen (the place's still), the secrets left there, and from the save the next big island to land on, the records and what
-has been explored; a new player reads "Your first flight". After 10 s without a touch all but the title and Fly fades back.
-The full game's menu is as it was.
+Free flying's menu (`body.free #pMenu`) is a title screen in two steps over one full-screen picture (`ui/title.js`; its
+elements are in `index.html`, their layout in `style.css`). Step 1 browses the places (Home Key, the big islands, and
+where the aircraft stands if it is none of those) and `#bChoose` takes one (`ui/freefly.js` `choose`); step 2 browses the
+aircraft, and `#bPlay` flies. The pictures are the cover's stills (`assets/loading/`), cross-faded; the first is
+`first.webp`, which the loading screen has already fetched, and the neighbours are asked for ahead. While a picture covers
+the view it is drawn only every eighth frame, unless scenery or shaders are on their way. Left alone for 30 s step 1 goes
+round by itself. Keys, wheel and swipe are heard in `title.js`; a gamepad's through `padHooks` (`ui/padnav.js`). The words
+for each place and aircraft are in `data/mode.js` (`PLACE_WORDS`, `FLY_WORDS`, `FLY_GOOD`). The old chooser (`.picker`)
+is still filled but not shown in the menu; its Map button is what the screen's Map presses. The pause and crash cards' way
+to another place or aircraft leads here. The full game's menu is as it was.
 
 ## Challenges
 
