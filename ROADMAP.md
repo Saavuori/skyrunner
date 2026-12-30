@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Home Key's little reef (30 December 2026)
+
+Version 132.
+
+- Off the north bay the water is clear over a shelf of sand and coral, with two shoals, turtles and rays. Drawn only: the sea's real bed, the waves and the flying are as they were.
+- By the start, what one can fly into (terminal, shed, flagpole, parked aircraft) now stands 42 m or more from the strip's middle line, and is solid.
+
 ## Mouths, shade and runway lights (30 December 2026)
 
 - **River mouths** were a straight tongue between two walls into the sea. The banks now end at the shore, a bar of sand lies across one side and the water widens and fades into the sea. One rule for every island; the ground there moved (the stored determinism values did not).
