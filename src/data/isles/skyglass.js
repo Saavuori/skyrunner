@@ -99,8 +99,15 @@ export default {
         { id: "stars", name: "The Lower Stars", at: [0, 0], how: "near", r: 1500, agl: 220, night: true, coins: 110, hint: "Come back in the dark, when there is no wind.", text: "Somewhere under the wheels, very far down, a light moved from west to east. By the time you had found the switch for your own, it had put its own out." },
     ],
     complete: { coins: 400, text: "All six. Beneath the blank pages lies a chart of these islands. It has every one of them on it, and a pencil line that joins them, and at the end of it a small drawing of a hut with its lamp on." },
+    haunts: {
+        east: { at: [2600, 200], r: 240, do: "graze" }, east2: { at: [2200, 650], r: 220, do: "graze" },
+        south: { at: [-300, 2800], r: 240, do: "graze" }, south2: { at: [250, 2500], r: 220, do: "graze" },
+    },
+    herds: [
+        { species: "horse", n: 34, haunts: ["east", "east2"] }, { species: "horse", n: 22, haunts: ["east2"] }, { species: "horse", n: 36, haunts: ["south", "south2"] }, { species: "horse", n: 18, haunts: ["south2"] },
+    ],
     props: [],
-    // for the animals' developer: wild horses have room on the flat by the eastern rim [2600, 200] and the southern [-300, 2800] (300 m round each)
+    // wild horses on the mirror: by the eastern rim and the southern shore (herds; 300 m and more of flat round each)
     life: [
         // (still: things that never move, small shapes made in code; line: each so far from the one before)
         { model: "cactus", n: 90, at: [-820, 540], r: 150, move: "still", size: 1.5 }, { model: "cactus", n: 9, at: [-560, 700], r: 45, move: "still", size: 0.8 },
