@@ -972,6 +972,14 @@ export function epicSolid(e, x, y, z) {
 export function greenAt(C, x, z) {
     const G = C.D.woods.green; return G ? smooth(G[2], G[2] + G[3], x * G[0] + z * G[1] + 350 * gnoise(x / 420, z / 420, C.D.seed + 611)) : 1;
 }
+// in one of the island's lines of sight (data: vistas), where no tree grows
+export function inVista(D, x, z) {
+    for (const [ax, az, bx, bz, w] of D.vistas || []) {
+        const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
+        if (hypot(x - ax - dx * t, z - az - dz * t) < w) return true;
+    }
+    return false;
+}
 export function woodsAt(C, x, z, h, ny) {
     const W = C.D.woods, S = C.D.seed + 601;
     if (h < 1.4) return 0;
@@ -986,7 +994,7 @@ export function woodsAt(C, x, z, h, ny) {
     for (const g of W.glades) { let q = hypot(x - g[0], z - g[1]) / g[2]; if (q > 2) continue; if (C.D.look) q -= 0.75 * smooth(0.6, 1, q) * clamp(0.12 + gnoise(x / 118, z / 118, S + 6) + 0.45 * gnoise(x / 43, z / 43, S + 7), 0, 0.8); if (q < 1.25) d *= Math.max(smooth(0.85, 1.25, q), g[3] ? g[3] * smooth(0.2, 0.34, gnoise(x / 88, z / 88, S + 3)) : 0); }
     // under a cave's roof trees stand only where light comes down: [x, z, r]
     if (W.lit) { let k = 0; for (const g of W.lit) k = Math.max(k, smooth(1.15, 0.75, hypot(x - g[0], z - g[1]) / g[2] + 0.3 * gnoise(x / 37, z / 37, S + 8))); d *= k; }
-    if (d <= 0 || onStrip(C, x, z)) return 0;
+    if (d <= 0 || onStrip(C, x, z) || inVista(C.D, x, z)) return 0;
     if (!C.D.look) return d;
     // an island drawn from its land map: no tree on a rock face or on loose stones, and some hills are open grass (world/land.js); the flats keep their forest
     const l = C.land.at(x, z, LO), hill = gnoise(x / L_OPEN, z / L_OPEN, S + 4) + 0.4 * gnoise(x / 260, z / 260, S + 5) + 0.5 * (l.dry - 0.5);
