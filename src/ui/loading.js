@@ -164,12 +164,12 @@ export function coverFrame(now) {
         if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
     } else {
         quiet = heldT = since = groundAt_ = idleAt = 0;
-        // (what the cover had no time for, one now and then: while the aircraft stands, most of it; slower on the roll; in the
+        // (what the cover had no time for, one now and then: while the aircraft stands (on the roll one of them was a jolt of its own); in the
         // air only the rock one is flying towards, at a calm moment. Islands built meanwhile are taken in while it stands)
         if (state === "fly" && st.wheels > 0) {
             const standing = st.vel.lengthSq() < 2;
             if (standing && warmed && !warmPending() && rolls % 120 === 0) warmStart();
-            if (++rolls % (standing ? 6 : 20) === 0 && warmPending()) warmStep(0, VIEW_OF);
+            if (++rolls % 6 === 0 && standing && warmPending()) warmStep(0, VIEW_OF);
         } else if (state === "fly" && warmed && !st.wheels && ++rolls % 60 === 0 && calm()) {
             if (rolls % 600 === 0) warmStart();
             warmStep(0, VIEW_OF, coming);
