@@ -37,15 +37,10 @@ function fishShape() {
 }
 function instanced(src, n, attrs) {
     const g = new THREE.InstancedBufferGeometry();
-    for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); if (src.index) g.setIndex(src.index);
+    // (a copy of the shape for each square: three frees every buffer of a geometry that is let go, shared or not)
+    for (const k in src.attributes) g.setAttribute(k, src.attributes[k].clone()); if (src.index) g.setIndex(src.index.clone());
     for (const [name, size, data] of attrs) g.setAttribute(name, new THREE.InstancedBufferAttribute(data, size));
     g.instanceCount = n; return g;
-}
-
-// a square's own buffers are freed; the shape it was made from is shared by every other square, and stays
-function free(g) {
-    for (const name of Object.keys(g.attributes)) if (!g.attributes[name].isInstancedBufferAttribute) g.deleteAttribute(name);
-    g.setIndex(null); g.dispose();
 }
 
 // ----- the shoals -----
@@ -93,9 +88,9 @@ function bodyMaterial() {
     const open = mix(float(1), float(0.6).add(smoothstep(0.82, 1, sin(t.mul(0.23).add(seed))).mul(1.8)), ball);
     const wide = H.w.mul(mix(float(0.34).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.6))), float(0.9), ball)).mul(open);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-    m.positionNode = p.mul(wide.mul(1.25)).add(vec3(at.x, at.y.min(-0.35), at.z));
+    m.positionNode = p.mul(wide.mul(1.7)).add(vec3(at.x, at.y.min(-0.35), at.z));
     // (thinner where it has burst open, and where the aircraft goes over)
-    m.colorNode = vec4(0.008, 0.035, 0.055, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(1.6).min(1).div(open).mul(s.k.mul(0.6).oneMinus())).mul(0.42));
+    m.colorNode = vec4(0.008, 0.035, 0.055, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(1.6).min(1).div(open).mul(s.k.mul(0.6).oneMinus())).mul(0.55));
     return under(m);
 }
 
@@ -121,7 +116,7 @@ function largeMaterial(shadow = false) {
         const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
         const q = turned(p.mul(O.w), h);
         m.positionNode = vec3(q.x.add(x).add(2.5), O.z.add(0.2), q.z.add(z).add(1.6));
-        m.colorNode = vec4(0.01, 0.05, 0.08, 0.34);
+        m.colorNode = vec4(0.01, 0.05, 0.08, 0.42);
         return under(m);
     }
     const m = lit();
@@ -229,6 +224,8 @@ export function lagoonView(L) {
     let mats = null, fish = null, work = null, disc = null;
     function put(cell, far, geometry, material) {
         const me = new THREE.Mesh(geometry, material); me.receiveShadow = false;
+        // (see-through things under the water go before the water's glass, or it hides them)
+        if (material.transparent && material !== mats.foam) me.renderOrder = -1;
         geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(cell.x, -4, cell.z), cell.size * 0.75 + 150);
         group.add(me); cell.meshes.push({ me, far: far + cell.size * 0.6 });
     }
@@ -350,13 +347,13 @@ export function lagoonView(L) {
             U.mind.value = Math.max(0, Math.min(1, (LAGOON.mind.under - craft.y) / (LAGOON.mind.under * 0.5)));
             for (const [key, c] of cells) {
                 const d = Math.hypot(c.x - ex, c.z - ez), reach = (REACH[key[0]] || LAGOON.meetingReach) + c.size * 1.5;
-                if (d > reach && !work) { for (const m of c.meshes) { group.remove(m.me); free(m.me.geometry); } cells.delete(key); continue; }
+                if (d > reach && !work) { for (const m of c.meshes) { group.remove(m.me); m.me.geometry.dispose(); } cells.delete(key); continue; }
                 for (const m of c.meshes) m.me.visible = d < m.far;
             }
         },
         drop() {
             scene.remove(group);
-            for (const c of cells.values()) for (const m of c.meshes) free(m.me.geometry);
+            for (const c of cells.values()) for (const m of c.meshes) m.me.geometry.dispose();
             cells.clear();
             if (mats) for (const m of [mats.body, mats.fish, mats.large, mats.shade, mats.jump, mats.sand, mats.foam, ...Object.values(mats.sway)]) m.dispose();
         },

@@ -20,15 +20,15 @@ export const SHOALS = {
 // water between. at: in the island's own frame; size: as life/reefshapes.js takes it; form: how they keep together
 export const MEETINGS = {
     stillwater: [
-        { at: [1976, 1443], groups: [{ kind: "manta", n: 7, size: 3, form: "line", path: 45, speed: 2.2 }] },
-        { at: [1467, 1088], groups: [{ kind: "ray", n: 21, size: 1.8, form: "wedge", path: 50, speed: 1.6 }] },
-        { at: [1346, 666], groups: [{ kind: "turtle", n: 25, size: 2.8, form: "close", spread: 17, path: 14, speed: 0.4 }] },
-        { at: [373, -137], groups: [{ kind: "hammerhead", n: 13, size: 1.9, form: "line", path: 70, speed: 1.8 }] },
+        { at: [1976, 1443], groups: [{ kind: "manta", n: 7, size: 3.6, form: "line", path: 45, speed: 2.2 }] },
+        { at: [1467, 1088], groups: [{ kind: "ray", n: 21, size: 2.4, form: "wedge", path: 50, speed: 1.6 }] },
+        { at: [1346, 666], groups: [{ kind: "turtle", n: 25, size: 3.6, form: "close", spread: 17, path: 14, speed: 0.4 }] },
+        { at: [373, -137], groups: [{ kind: "hammerhead", n: 13, size: 2.3, form: "line", path: 70, speed: 1.8 }] },
         { at: [549, -231], groups: [{ kind: "whaleshark", n: 1, size: 6, form: "line", path: 34, speed: 1.1 }, { kind: "shark", n: 6, size: 0.8, form: "close", spread: 9, path: 34, speed: 1.1 }] },
         { at: [95, 467], shoals: [{ kind: "ball", n: 900, size: 1.1, r: 13 }], jumpers: 70 },
-        { at: [-528, 964], shoals: [{ kind: "great", n: 850, size: 1.2, r: 13 }], groups: [{ kind: "shark", n: 7, size: 1.8, form: "ring", path: 26, speed: 2 }] },
-        { at: [-834, 1816], groups: [{ kind: "dugong", n: 12, size: 1.5, form: "close", spread: 24, path: 9, speed: 0.4 }] },
-        { at: [565, 2118], groups: [{ kind: "manta", n: 5, size: 3.4, form: "wedge", path: 60, speed: 2.4 }] },
+        { at: [-528, 964], shoals: [{ kind: "great", n: 850, size: 1.2, r: 13 }], groups: [{ kind: "shark", n: 7, size: 2.3, form: "ring", path: 26, speed: 2 }] },
+        { at: [-834, 1816], groups: [{ kind: "dugong", n: 12, size: 2.1, form: "close", spread: 24, path: 9, speed: 0.4 }] },
+        { at: [565, 2118], groups: [{ kind: "manta", n: 5, size: 3.6, form: "wedge", path: 60, speed: 2.4 }] },
     ],
 };
 
