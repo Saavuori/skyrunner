@@ -404,6 +404,9 @@ async function pure() {
             // (what is measured is time: on a computer busy with other work it is measured once more before it counts)
             if (M.why || !M.answered || M.still >= 1500) { await p.reload({ waitUntil: "commit" }); await menu(); M = await measure(); }
         }
+        // (a comment once swallowed the lines that note these: woods and tiles behind the aircraft were never let go)
+        const kept = real && !M.why ? await p.evaluate(async () => { const C = (await import("/src/render/graphics.js")).camera, at = () => [...__sky.epic.EL.views.values()].map(V => [V.tick, V.at.distanceTo(C.position)]), a = at(); await new Promise(ok => setTimeout(ok, 1000)); const b = at(); return b.length > 0 && b.every(([t, d], i) => d < 50 && t === b[0][0] && t > a[0][0]); }) : true;
+        check("every island's view knows where the eye is, frame by frame", kept, kept ? "within 50 m, the same tick for all, and going on" : "a view's place or tick stands still");
         check("from the press on Fly the screen is never still for long", !real || !M.why && M.answered && M.still < 1500, real ? M.why || `answered within half a second: ${M.answered}; the longest stretch without a change ${(M.still / 1000).toFixed(2)} s` : "not measured without a graphics card");
         await ctx.close();
     }

@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Fewer jolts after take-off (30 December 2026, version 156)
+
+- A rock or a cave's spray of an island too far to be seen was drawn for one frame before being hidden, and its shader was put together for that frame (86 to 154 ms). What arrives is now put in before the frame's look at what is shown.
+- The take-off's first half minute was slow: thirteen and more workers on a six-core machine. In flight only a few heavy worker jobs are open at once (`src/world/load.js`), and another island's maps wait until the aircraft is up, the nearest first.
+- No shader is made on the take-off roll. The land map is cut up as it is asked for. The rock of an island flown towards is made ready at a calm moment.
+- Measured at Veilcrown's take-off, one pair: the ten longest frames 77 to 41 ms on average, the longest 177 to 73 ms, shaders built in flight 12 to 6.
+
 ## No furrows on the open sea (30 December 2026)
 
 - Far off, the sea showed straight dark lines running to the horizon like a ploughed field: the picture of the longest ripples repeats every few hundred metres. The ripple pictures are now bent a little over some hundred metres so that no row stays straight, far off the longest ripples partly go over into a plain sheen, and cat's paws, drifting patches of rougher, darker water some hundred metres across, break up the rest (`src/render/sea.js`). The waves, and what wheels and floats meet, are unchanged.
