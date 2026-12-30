@@ -147,7 +147,9 @@ function lifeMaterial(V, L, U) {
     else if (L.move === "crawl") { const a = sin(t.mul(0.4).add(ph)); at = at.add(vec3(cos(I.w).mul(a), 0, sin(I.w).negate().mul(a)).mul(ring)); }
     // (no bird lets the aircraft fly into it)
     if (K) { const d = at.sub(uPlane), gap = length(d).max(0.1); at = at.add(d.div(gap).mul(float(38).sub(gap).max(0))); }
-    const lean = turnZ(p.mul(size), bank), c = cos(hd), s = sin(hd), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
+    // a bird is drawn little larger than life near by, and grows with distance only as far as it needs to be told
+    const grown = K ? length(cameraPosition.sub(at)).div(K.span * 90).clamp(1.4, 3.2).mul(size.div(L.size || 1)) : size;
+    const lean = turnZ(p.mul(grown), bank), c = cos(hd), s = sin(hd), turn = v => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: L.move === "flutter" || K ? THREE.DoubleSide : THREE.FrontSide });
     // gone beyond `far`, shrinking as they go
     const show = smoothstep(U.far, U.far.mul(0.85), length(cameraPosition.sub(at)));
@@ -203,9 +205,12 @@ function build(V, life) {
     [...V.isle.D.life, ...BIRDS[V.isle.key] || []].forEach((L, i) => {
         const src = made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
         // (the lower tier has fewer of the great flocks: nLow)
-        const list = placeLife(V.isle, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, V.isle.D.seed + 900 + i), n = list.length; if (!n) return;
+        const seed = V.isle.D.seed + 900 + i + (KINDS[L.model] ? flight : 0), list = placeLife(V.isle, L.nLow && tierOf({ high: false, balanced: true }, "life") ? { ...L, n: L.nLow } : L, seed), n = list.length; if (!n) return;
         const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
-        g.setAttribute("aI", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(q => q.slice(4))), 4)); g.instanceCount = n;
+        // (a bird's entry is laid again for every flight: room for the most it may then be)
+        const bird = KINDS[L.model], room = bird ? Math.ceil(L.n * 1.35) + 4 : n, I4 = new Float32Array(room * 4), J4 = new Float32Array(room * 4);
+        list.forEach((q, k) => { I4.set(q.slice(0, 4), k * 4); J4.set(q.slice(4), k * 4); });
+        g.setAttribute("aI", new THREE.InstancedBufferAttribute(I4, 4)); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(J4, 4)); g.instanceCount = n;
         const big = L.move === "flush" || L.move === "circle" || L.move === "stream" || KINDS[L.model] || L.model === "salt_ring" || L.model === "cactus" ? 1 : L.move === "flutter" ? 0.12 : 0.5, far = (V.T.trees.imp > 3000 ? 2600 : 1500) * (L.model === "bat" ? 2 : big), U = { head: uniform(0), stir: uniform(0), far: uniform(far) };
         const mid = L.move === "flush" ? list.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]) : null;
         // (over: where the flock wheels once it is up, if not above its roost: [x, y, z] from the island's middle)
@@ -213,15 +218,25 @@ function build(V, life) {
         if (L.move === "escort" || L.move === "pace") U.mid = uniform(new THREE.Vector3(0, -1e5, 0));
         const me = new THREE.Mesh(g, lifeMaterial(V, L, U)); me.frustumCulled = false; me.visible = false; me.name = "life " + L.model; me.receiveShadow = L.move !== "circle";
         g.userData.shared = false;
-        V.group.add(me); life.groups.push({ L, me, U, far: far + L.r + (L.ring ? L.ring[1] : 0), away: 1, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
+        V.group.add(me); life.groups.push({ L, me, i, U, far: far + L.r + (L.ring ? L.ring[1] : 0), away: 1, x: V.isle.X + L.at[0], z: V.isle.Z + L.at[1], n, mid, F: mid && makeFlock() });
     });
+}
+// (birds are no part of the shared world: every take-off finds them a little otherwise)
+let flight = Math.floor(Math.random() * 100000), stood = false;
+function again(V, g) {
+    const geo = g.me.geometry, I4 = geo.attributes.aI, J4 = geo.attributes.aJ, list = placeLife(V.isle, g.L, V.isle.D.seed + 900 + g.i + flight).slice(0, I4.count);
+    list.forEach((q, k) => { I4.array.set(q.slice(0, 4), k * 4); J4.array.set(q.slice(4), k * 4); });
+    geo.instanceCount = list.length; I4.needsUpdate = J4.needsUpdate = true; g.flight = flight;
 }
 export function dropLife(V) { if (V.reef) dropReefView(V.reef); for (const g of V.life.groups) g.me.material.dispose(); }
 export function lifeFrame(V, cam, t, dt) {
     const life = V.life; uT.value = t % 7200; uPlane.value.copy(st.pos);
     if (V.reef) reefFrame(V, cam, dt);
     if (life.ready && !life.on && V.near < 3000) { life.on = true; build(V, life); }
+    if (st.parked && !stood) flight = (flight + 7919) % 100000;
+    stood = st.parked;
     for (const g of life.groups) {
+        if (KINDS[g.L.model] && g.flight !== flight && st.parked && g.L.move !== "escort" && g.L.move !== "pace" && !g.F) again(V, g);
         // (some are only there at certain hours)
         if (g.L.move === "escort" || g.L.move === "pace") { escortFrame(V, g, dt); continue; }
         const d = Math.hypot(cam.x - g.x, cam.z - g.z), H = g.L.hours;

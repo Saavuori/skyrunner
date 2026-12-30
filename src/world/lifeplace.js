@@ -65,6 +65,28 @@ export function placeLife(isle, L, seed) {
         }
         return out;
     }
+    // (flocks at given places [x, y, z, how many]: each a little otherwise every flight, never inside the hill)
+    if (L.spots) {
+        const skein = L.move === "v" || L.move === "line";
+        for (const [sx, sy, sz, many] of L.spots) {
+            const x = sx + (r() - 0.5) * 50, z = sz + (r() - 0.5) * 50, y = sy + (r() - 0.5) * 12, count = many < 4 ? many : Math.round(many * (0.7 + 0.6 * r())), ph = r() * 6.2832;
+            const wide = L.ring[0] + r() * (L.ring[1] - L.ring[0]), loose = Math.min(34, 3 + Math.sqrt(count) * 3);
+            for (let i = 0; i < count; i++) {
+                const ring = skein ? wide : L.ring[0] + r() * loose, g = Math.max(C.ground(x, z), C.ground(x + ring, z), C.ground(x - ring, z), C.ground(x, z + ring), C.ground(x, z - ring));
+                out.push([x + isle.X, Math.max(y, g + 12) + (skein ? 0 : L.y[0] + r() * (L.y[1] - L.y[0])), z + isle.Z, skein ? i : 0, ring, skein ? ph : ph + r() * 2.4, L.speed * (skein ? 1 : 0.85 + r() * 0.3), L.size * (0.85 + r() * 0.3)]);
+            }
+        }
+        return out;
+    }
+    // (skeins: flocks of uneven size, each going round its own ring; the fourth number is the place in the skein)
+    if (L.move === "v" || L.move === "line") {
+        while (out.length < L.n) {
+            const u = r(), size = Math.min(L.n - out.length, L.of[0] + Math.floor(u * u * (L.of[1] - L.of[0] + 1))), a = r() * 6.2832, d = Math.sqrt(r()) * L.r, x = L.at[0] + dcos(a) * d, z = L.at[1] + dsin(a) * d;
+            const y = Math.max(0, C.ground(x, z)) + L.y[0] + r() * (L.y[1] - L.y[0]), ring = L.ring[0] + r() * (L.ring[1] - L.ring[0]), ph = r() * 6.2832, speed = L.speed * (0.9 + r() * 0.2);
+            for (let k = 0; k < size; k++) out.push([x + isle.X, y, z + isle.Z, k, ring, ph, speed, L.size * (0.9 + r() * 0.2)]);
+        }
+        return out;
+    }
     // (small flocks at given places [x, y, z]: an equal share at each, round its own ring, never inside the hill)
     if (L.spots) {
         for (let i = 0; i < L.n; i++) {
