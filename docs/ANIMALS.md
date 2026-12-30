@@ -9,20 +9,20 @@ Every animal in the game and every one planned. Keep it true: a row is **live** 
 | Bottlenose dolphins | open sea | live | off Home Key; fly low and slow and they come |
 | Humpback and blue whales | open sea, the channels | live | a tall blow between the islands |
 | Crown stags, mere buffalo, egrets | Veilcrown | live | climbing out of Landfall, round the Mere |
-| Emperor penguins and their chicks | Winterhark | being made | beside the gravel strip's north end, on a floe off it, porpoising in lines |
-| Orcas | Winterhark | being made | on patrol between the bergs, on the climb-out's side |
+| Emperor penguins and their chicks | Winterhark | live | beside the gravel strip's north end, on a floe off it, porpoising in lines |
+| Orcas | Winterhark | live | on patrol between the bergs, on the climb-out's side |
 | Seals, walruses | Winterhark | planned | floes and a beach |
-| Mantas, spotted rays, turtles, reef sharks, a whale shark, terns | Stillwater | being made | over the reef |
-| Hammerhead sharks | Stillwater | planned | off the reef |
+| Mantas, spotted rays, turtles, reef sharks, a whale shark, terns | Stillwater | live | over the reef |
+| Hammerhead sharks | Stillwater | live | off the reef |
 | Hippos, elephants, giraffes, zebras | Highshade | planned | |
 | Wild boars with their young, bats | Lanternwell | planned | the grass; the cave at sunset |
-| Flamingos | Palesand | being made | the White Pan, the lagoons' shallows |
+| Flamingos | Palesand | live | the White Pan, the lagoons' shallows |
 | Camels | Palesand | planned | the dunes |
-| Flamingos | Skyglass | being made | standing in long bands at The Other Leg |
+| Flamingos | Skyglass | live | standing in long bands at The Other Leg |
 | Wild horses | Skyglass | planned | the salt mirror |
 | Giant tortoises, sea lions | Emberhorn | planned | |
 | Mountain goats, eagles | Hacklestone | planned | |
 | Seabirds, monkeys | Stone Choir | planned | |
-| Flying fish | open sea | planned | |
+| Flying fish | open sea | live | |
 
 The animals that never were in the sea or on an island's herd list (gulls, frogs, crabs and the other small life) are in `src/data/epic.js` (`life`) and `src/data/sights.js`.
