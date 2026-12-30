@@ -589,7 +589,7 @@ first light (`doorAt`).
 `render/inland.js`; the sea keeps to `render/sea.js`. One material draws an island's lakes and rivers from two vertex
 attributes: how deep, how broken, how hot, how fast; and the flow's own coordinates. It reflects the sky's table and,
 by following the reflected ray 20 steps (High) or 7 (Balanced) over the relief map, the mountains, lit as they are by
-the light map: no second view of the scene. The banks fade by depth. A fall's shape is made in the island's worker (`fallShape`, `world/watershape.js`): the water leaves the lip, follows the
+the light map: no second view of the scene. The banks fade by depth. Running water has pools and riffles down its bed, stones along its banks and across the riffles (drawn by the material, none from far off) and foam that runs, collars and trails with the current. A fall's shape is made in the island's worker (`fallShape`, `world/watershape.js`): the water leaves the lip, follows the
 rock down, jumps off ledges, and is one mesh of wet dark rock, foam on the water at the foot, a thin veil and strands
 turned to the eye, their pattern coming down at two speeds (`fallMaterial`); its mist is put only where it strikes, each
 card kept clear of the rock. Spray, dawn mist

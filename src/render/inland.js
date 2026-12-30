@@ -59,7 +59,9 @@ export function waterMaterial(V, dark = null) {
     const still = rip(f.div(19).add(vec2(t.mul(0.011), t.mul(-0.007))), 0.05).add(rip(f.div(61).add(vec2(t.mul(-0.004), t.mul(0.006))), 0.045)).mul(paws.mul(1.3).add(0.12));
     // two phases of the same ripples, each fading out before it is stretched, so the flow never tears
     const ph = fract(t.mul(0.6)), ph2 = fract(t.mul(0.6).add(0.5)), fl = p => vec2(f.x.div(9), f.y.sub(speed.mul(p.div(0.6)).mul(1)).div(14));
-    const flow = mix(rip(fl(ph), 1), rip(fl(ph2).add(0.37), 1), ph.sub(0.5).abs().mul(2)).mul(broken.mul(0.5).add(0.2));
+    // (two sizes of ripple, the second turned a little: one alone repeats down a river as a lattice)
+    const fine = p => vec2(p.x.mul(0.86).add(p.y.mul(0.51)), p.y.mul(0.86).sub(p.x.mul(0.51))).mul(2.37).add(0.21);
+    const flow = mix(rip(fl(ph), 0.65).add(rip(fine(fl(ph)), 0.45)), rip(fl(ph2).add(0.37), 0.65).add(rip(fine(fl(ph2)).add(0.6), 0.45)), ph.sub(0.5).abs().mul(2)).mul(broken.mul(0.5).add(0.13));
     // what floats on it stirs it as it does the sea: the wake, the floats' lines, the rings of a splash (render/sea.js)
     const by = stirred(W.xz.sub(seaU.uOrigin)).toVar();
     const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15)).add(by.xy);
@@ -87,30 +89,47 @@ export function waterMaterial(V, dark = null) {
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     // (an island may have waters of its own colour, src/data/isleview.js)
     const own0 = (VIEW[V.isle.key] || {}).water;
-    const body = mix(mix(mix(vec3(...(own0 ? own0.shallow : [0.27, 0.5, 0.38])), vec3(0.2, 0.3, 0.2), run), mix(vec3(...(own0 ? own0.deep : [0.035, 0.19, 0.175])), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, own0 ? 7 : 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
+    // running water has pools and riffles one after another down its bed: deep and green-blue in the one, thin, broken and
+    // white over stones in the other
+    const flows = run.mul(max(hot, tar).oneMinus()), riffle = smoothstep(0.5, 0.66, texture(noiseTex, vec2(0.31, f.y.div(540))).r.add(texture(noiseTex, vec2(f.y.div(170), 0.77)).g.sub(0.5).mul(0.5))).mul(flows);
+    const pool = smoothstep(0.25, 1.7, depth).mul(riffle.mul(0.75).oneMinus());
+    const body = mix(mix(mix(vec3(...(own0 ? own0.shallow : [0.27, 0.5, 0.38])), vec3(...(own0 ? own0.shallow : [0.2, 0.37, 0.31])), run), mix(vec3(...(own0 ? own0.deep : [0.035, 0.19, 0.175])), vec3(0.015, 0.13, 0.15), run), mix(smoothstep(0.3, own0 ? 7 : 16, depth), pool, run)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
     const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
-    let c = mix(paintedLight(own), mirror, fres);
+    // (a river is never a glass: it shows more of its own colour than of the sky)
+    let c = mix(paintedLight(own), mirror, fres.mul(run.mul(0.3).oneMinus()));
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
     c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK));
     // white water: streaks running with the flow, foam along the banks and round the fall's foot
-    const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(127))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
+    const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(61))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
     // (torn into lace, or it is paint)
     const lace = texture(noiseTex, vec2(f.x.add(fy.mul(0.23)).div(5.3), fy.sub(f.x.mul(0.31)).div(11.9))).r.mul(0.55).add(texture(noiseTex, vec2(f.x.sub(fy.mul(0.4)).div(1.9), fy.add(f.x.mul(0.4)).div(3.3)).add(0.3)).g.mul(0.45));
     const white0 = smoothstep(broken.oneMinus().mul(0.62).add(0.16), broken.oneMinus().mul(0.62).add(0.46), s1.mul(0.55).add(s2.mul(0.6))), white = white0.mul(smoothstep(0.62, 0.3, lace.sub(white0.mul(0.32)).sub(broken.mul(0.12))));
     const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.6, 0.38, lace)).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(max(hot, tar).oneMinus());
     const wake = by.z.mul(smoothstep(0.3, 0.75, lace.oneMinus().mul(0.6).add(by.z.mul(0.75))));
-    const foam = clamp(max(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), wake), 0, 0.96);
+    // stones: along the banks and across the riffles, standing out of the water; the current breaks white against them and
+    // trails away behind them (none from far off, where they would only shimmer)
+    const stoneAt = p => texture(noiseTex, p.div(vec2(23, 31))).r.mul(0.6).add(texture(noiseTex, vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.y.mul(0.8).sub(p.x.mul(0.6))).div(9.7).add(0.37)).g.mul(0.4));
+    const bank = smoothstep(0.95, 0.1, depth), more = bank.mul(0.17).add(riffle.mul(0.09)).sub(smoothstep(0.7, 2, depth).mul(0.14)), sn = stoneAt(f).add(more), nearby = flows.mul(smoothstep(1600, 500, dist));
+    const stone = smoothstep(0.57, 0.59, sn).mul(nearby).mul(smoothstep(-0.04, 0.02, depth));
+    const collar = smoothstep(0.525, 0.585, sn.add(lace.sub(0.5).mul(0.16))).mul(stone.oneMinus()).mul(riffle.mul(0.8).add(0.2)).mul(smoothstep(0.55, 0.25, lace));
+    const trail = smoothstep(0.57, 0.65, stoneAt(vec2(f.x, f.y.sub(4.5))).add(more)).mul(smoothstep(0.62, 0.34, texture(noiseTex, vec2(f.x.div(3.1), fy.div(9))).r)).mul(stone.oneMinus()).mul(riffle.mul(0.7).add(0.3));
+    const tumble = riffle.mul(smoothstep(0.5, 0.7, s2.mul(0.55).add(lace.oneMinus().mul(0.5)))).mul(smoothstep(1.8, 0.4, depth));
+    const streaks = white.mul(smoothstep(0.02, 0.12, broken)).mul(mix(float(1), max(riffle.mul(0.8).add(0.15), smoothstep(0.45, 0.85, broken)), run));
+    const foam = clamp(max(max(streaks.add(edge), wake), max(collar.add(trail).mul(nearby), tumble.mul(0.85).mul(flows))), 0, 0.96);
     // (white water in the sun is as bright as snow: over what the curve can show, so it keeps its shape)
     const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
-    c = mix(c, white1, foam);
+    const rock = paintedLight(mix(vec3(0.24, 0.235, 0.2), vec3(0.62, 0.56, 0.46), texture(noiseTex, f.div(3.7)).g).mul(amb.mul(0.8).add(sunHere.mul(0.75))).mul(smoothstep(0.57, 0.68, sn).mul(0.6).add(0.62)));
+    c = mix(mix(c, rock, stone), white1, foam);
     // round a floating hull, as on the sea
     const hull = hullWater(noiseTex, dist), wl = max(hull.x, hull.y);
     c = mix(mix(c, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), white1, hull.x);
     // and round a wheeled aeroplane standing in it
     const wade = wadeWater(noiseTex).toVar();
     c = mix(mix(c.mul(wade.w.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
-    const see = mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
+    // (a river hides its bed sooner than still water does)
+    const clear = smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
+    const see = max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar)), stone);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: (dark ? c.mul(dark(W)) : c).min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
