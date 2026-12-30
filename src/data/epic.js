@@ -262,7 +262,7 @@ export const ISLES = [
             { species: "stag", n: 1, haunts: ["crown_mouth"], stay: true, size: 4.3, pale: true }, { species: "stag", n: 1, haunts: ["crown_mere"], stay: true, size: 4.3, pale: true },
             { species: "stag", n: 40, haunts: ["strip_end", "shore_flat"] }, { species: "stag", n: 22, haunts: ["strip_side"] },
             { species: "stag", n: 16, haunts: ["run_low"], leash: 60 }, { species: "stag", n: 16, haunts: ["run_mid"], leash: 60 }, { species: "stag", n: 14, haunts: ["run_high"], leash: 60 }, { species: "stag", n: 20, haunts: ["cleft_bank"], leash: 60 }, { species: "buffalo", n: 14, haunts: ["run_pool"], leash: 60 }, { species: "stag", n: 26, haunts: ["south_flat", "south_meadow"] }, { species: "stag", n: 22, haunts: ["north_glade", "north_far"] },
-            { species: "buffalo", n: 16, haunts: ["mouth_north", "mouth_south"] },
+            { species: "buffalo", n: 16, haunts: ["mouth_north"], leash: 60 },
             { species: "stag", n: 44, haunts: ["mere_meadow", "mere_meadow2", "mere_east"] }, { species: "stag", n: 30, haunts: ["mere_south", "mere_east"] }, { species: "stag", n: 24, haunts: ["west_meadow"] },
             { species: "buffalo", n: 24, haunts: ["mere_shallows", "mere_shallows2"] }, { species: "buffalo", n: 20, haunts: ["mere_west"] },
             { species: "sauropod", n: 4, young: 1, haunts: ["shallows"], stay: true, hours: [4.5, 7.5] },
