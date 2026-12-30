@@ -311,6 +311,14 @@ function helpers() {
             for (let i = 0; i < 60; i++) step();
             this.quiet();
         },
+        // the camera and the aircraft T s on from eye toward at at 49 m/s, a new flight counted from the start: for what comes
+        // to an aircraft under way (the birds' meetings)
+        async meet(key, eye, at, T, clock) {
+            await this.isle(eye, at, { key, clock, plane: 14 });
+            const s = window.__sky, p = s.freeCam.pos, q = s.freeCam.at, d = q.clone().sub(p).setY(0).normalize();
+            this.fly = st => { st.parked = true; this.fly = null; }; this.step();
+            for (let i = 0; i < T * 60; i++) { p.addScaledVector(d, 49 / 60); q.addScaledVector(d, 49 / 60); this.step(); if (i % 30 === 0) await new Promise(r => setTimeout(r, 5)); }
+        },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
             const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0, C: { ground: () => 0 } } : s.epic.epicIsle(key), C = st.pos.constructor;
             s.world.debug(false); s.clock = clock; if (!hold) { s.respawn(); s.setWeather(wx); s.setWind(2, 1); s.setCam("chase", true); }
@@ -1165,6 +1173,31 @@ const SCENES = [
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
     // the eight islands the headset game had first
     // Emberhorn's black beach under the clear water: its bed is dark sand
+    // (the birds of src/data/birds.js)
+    { name: "460-birds-home", run: () => SH.isle([-120, 70, 40], [220, 35, -330], { key: "home", clock: 18.2, secs: 4 }) },
+    { name: "461-birds-highshade", run: () => SH.isle([-2790, 60, 2700], [-2300, 90, 3100], { key: "highshade", clock: 11, secs: 4 }) },
+    { name: "462-birds-skyglass", run: () => SH.isle([1800, 70, 1400], [2200, 45, 820], { key: "skyglass", clock: 11, secs: 4 }) },
+    { name: "463-birds-winterhark", run: () => SH.isle([-130, 45, 1500], [-180, 10, 1100], { key: "winterhark", clock: 11, secs: 4 }) },
+    // (birds that meet the aircraft: it is flown that long along its way, so that they come to it)
+    { name: "485-birds-near-home", run: () => SH.meet("home", [-165, 102, 212], [-29, 100, 64], 21.5, 12) },
+    { name: "486-birds-near-veilcrown", run: () => SH.meet("veilcrown", [-3570, 46, 226], [-3550, 44, 424], 7, 11) },
+    { name: "487-birds-near-winterhark", run: () => SH.meet("winterhark", [-162, 51, 1785], [-158, 49, 1585], 9, 11) },
+    { name: "488-birds-near-highshade", run: () => SH.meet("highshade", [-2904, 103, 2581], [-2766, 101, 2725], 20, 11) },
+    { name: "480-birds-meet-stillwater", run: () => SH.meet("stillwater", [2118, 100, 1941], [2246, 98, 1787], 23, 11) },
+    { name: "481-birds-meet-highshade", run: () => SH.meet("highshade", [-2904, 103, 2581], [-2766, 101, 2725], 21, 11) },
+    { name: "482-birds-meet-veilcrown", run: () => SH.meet("veilcrown", [-3570, 52, 226], [-3550, 50, 424], 8, 11) },
+    { name: "483-birds-meet-home", run: () => SH.meet("home", [-165, 102, 212], [-29, 100, 64], 20.5, 12) },
+    { name: "484-birds-meet-skyglass", run: () => SH.meet("skyglass", [1593, 102, 1676], [1707, 100, 1512], 25, 11) },
+    // (the take-off: what is seen along the way out)
+    { name: "470-birds-out-highshade-40", run: () => SH.isle([-2994, 18, 2488], [-2856, 16, 2632], { key: "highshade", clock: 11, secs: 6, plane: 14 }) },
+    { name: "471-birds-out-highshade-250", run: () => SH.isle([-2849, 18, 2639], [-2711, 16, 2783], { key: "highshade", clock: 11, secs: 6, plane: 14 }) },
+    { name: "472-birds-out-highshade-500", run: () => SH.isle([-2676, 45, 2819], [-2538, 43, 2963], { key: "highshade", clock: 11, secs: 6, plane: 14 }) },
+    { name: "473-birds-out-highshade-800", run: () => SH.isle([-2469, 78, 3035], [-2331, 76, 3179], { key: "highshade", clock: 11, secs: 6, plane: 14 }) },
+    { name: "474-birds-out-highshade-1200", run: () => SH.isle([-2193, 103, 3323], [-2055, 101, 3467], { key: "highshade", clock: 11, secs: 6, plane: 14 }) },
+    { name: "475-birds-out-highshade-1700", run: () => SH.isle([-1848, 103, 3683], [-1710, 101, 3827], { key: "highshade", clock: 11, secs: 6, plane: 14 }) },
+    { name: "476-birds-out-skyglass", run: () => SH.isle([1821, 44, 1348], [1935, 42, 1184], { key: "skyglass", clock: 11, secs: 6, plane: 14 }) },
+    { name: "477-birds-out-stillwater", run: () => SH.isle([2374, 42, 1633], [2502, 40, 1479], { key: "stillwater", clock: 11, secs: 6, plane: 14 }) },
+    { name: "478-birds-out-home", run: () => SH.isle([134, 44, -114], [270, 42, -262], { key: "home", clock: 17.3, secs: 6, plane: 14 }) },
     { name: "400b-emberhorn-shore", run: () => SH.isle([3760, 45, 2940], [3350, 0, 2620], { key: "emberhorn", clock: 12, secs: 3 }) },
     { name: "400-emberhorn", run: () => SH.isle([4200, 1900, 4600], [0, 300, 0], { key: "emberhorn", clock: 10 }) },
     { name: "401-emberhorn-night", run: () => SH.isle([-2600, 900, 4200], [0, 1300, 0], { key: "emberhorn", clock: 21.5 }) },

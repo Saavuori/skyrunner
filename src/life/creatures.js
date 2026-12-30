@@ -1,9 +1,13 @@
 import * as THREE from "three";
-import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length, cameraPosition, modelWorldMatrix, uniform } from "three/tsl";
+import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length, cameraPosition, modelWorldMatrix, uniform, min } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { withHosts } from "../meet.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
+import { makeEncounters } from "./encounters.js";
+import { ENCOUNTERS } from "../data/encounters.js";
+import { active } from "../run.js";
+import { woodsAt } from "../world/epic.js";
 import { HERD_DUST, LIZARD, SEA_LIFE, SEEN, SPECIES, TIERS, TINTS } from "../data/creatures.js";
 import { dust } from "../render/dust.js";
 import { seaRing } from "../render/sea.js";
@@ -158,7 +162,11 @@ function creatureMaterial(V, K, lod, deep = false) {
     // (seen from the air: far off, its tone stands away from the ground's, data SEEN; what lives in the open sea is left as it is)
     if (V.U && !WET(K.c.id)) {
         const far = varying(smoothstep(SEEN.near[0], SEEN.near[1], length(cameraPosition.sub(modelWorldMatrix.mul(vec4(iA.xyz, 1)).xyz))).mul(seenFar)), c = m.colorNode.rgb, lum = dot(c, vec3(0.3, 0.6, 0.1));
-        m.colorNode = vec4(mix(vec3(lum), c, far.mul(SEEN.hue).add(1)).max(0).mul(mix(float(1), float(SEEN.ground[V.isle.key] ?? SEEN.other), far)), 1);
+        // (by what comes out, not by a factor: the far tone has a luminance to go to, so that no coat burns, white or orange)
+        const dark = (SEEN.ground[V.isle.key] ?? SEEN.other) > 1, L = lum.max(0.0001);
+        const to = dark ? max(L, min(float(SEEN.lift), L.mul(SEEN.most))) : L.mul(SEEN.ground[V.isle.key] ?? SEEN.other), out = c.mul(mix(float(1), min(to, float(SEEN.cap)).div(L), far));
+        const grey = dot(out, vec3(0.3, 0.6, 0.1));
+        m.colorNode = vec4(mix(vec3(grey), out, dark ? float(1) : far.mul(SEEN.hue).add(1)).max(0), 1);
     }
     if (V.U) m.hazeNode = WET(K.c.id) ? tallHaze : tallHaze.mul(mix(float(1), mix(float(SEEN.haze), float(1), smoothstep(SEEN.hazeTo[0], SEEN.hazeTo[1], positionView.z.negate())), seenFar));
     if (WET(K.c.id)) wetSkin(m, varying(iC.w), varying(iB.w), varying(fract(iC.z).mul(12)));
@@ -208,6 +216,8 @@ async function wake(V, L) {
     const art = await wantAsset("creature.data");
     if (!art || V.dead) { L.state = "none"; return; }
     const T = tier(), W = V.make ? V.make(art) : makeHerds(withHosts(V.isle.D), V.isle.C, art, { share: T.share, seed: V.isle.D.seed + 77 });
+    // (meetings brought to the pilot's way: their groups are made here, so that they are counted and fetched with the rest)
+    if (!V.make && ENCOUNTERS.isles[V.isle.key]) L.dir = director(V, W, T);
     L.shade = patches(V, W.agents.length);
     // the rocks and logs they lie on, drawn as animals that never move
     L.props = (W.perches || []).map(P => ({ ...P, clip: P.k.clips[0], frame: 0, last: null, gaze: 0, prop: true, herd: { q: {} } }));
@@ -220,7 +230,19 @@ async function wake(V, L) {
     }
     L.W = W; L.state = "on";
 }
-export function dropCreatures(V) { const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.material.dispose(); if (s.under) s.under.me.material.dispose(); } if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
+// the director of meetings (life/encounters.js), its open places looked for by a worker as the island wakes, the nearest first
+function director(V, W, T) {
+    const key = V.isle.key, C = V.isle.C, places = [], kinds = ENCOUNTERS.isles[key];
+    let w = null; try { w = new Worker(new URL("./openworker.js", import.meta.url), { type: "module" }); } catch (e) { return null; }
+    w.onmessage = e => { for (const p of e.data.places) places.push(p); };
+    V.worker = w;
+    const woods = (x, z) => woodsAt(C, x, z, C.ground(x, z), 1);
+    const M = makeEncounters(W, key, { ground: (x, z) => Math.max(C.ground(x, z), C.water(x, z) ?? -1e9), woods, places }, { seed: (Math.random() * 1e9) | 0, tier: T.share < 1 ? "balanced" : "high" });
+    let told = false, t = 0;
+    if (M) { const step = M.step; M.step = (dt, P, quiet) => { if (P && (t -= dt) <= 0) { t = 5; w.postMessage(told ? { x: P.x, z: P.z } : { key, types: [...new Set(Object.values(kinds).flatMap(k => k.place))], x: P.x, z: P.z }); told = true; } step(dt, P, quiet); }; }
+    return M;
+}
+export function dropCreatures(V) { if (V.worker) V.worker.terminate(); const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.material.dispose(); if (s.under) s.under.me.material.dispose(); } if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
 function setOf(V, k, lod) {
     if (!k.sets[lod]) { const cap = lod === 0 ? (WET(k.c.id) ? 3 : 4) : k.n; k.sets[lod] = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod), `creature ${k.c.id} ${lod}`); k.sets[lod].cap = cap; k.sets[lod].tris = k.kit.lods[lod].index.count / 3;
         // what is under the water is drawn right after the sea, by a draw of its own: only one that breaks the surface is in both
@@ -243,6 +265,7 @@ export function creaturesFrame(V, cam, dt) {
     const W = L.W, X = V.isle.X, Z = V.isle.Z, eye = { x: cam.x - X, y: cam.y, z: cam.z - Z }, P = craft(V);
     // (no step longer than a twentieth of a second, and after a long gap no catching up)
     const events = []; for (let left = Math.min(dt, 0.25); left > 1e-5;) { const h = Math.min(left, 0.05); events.push(...W.step(h, P, eye)); left -= h; }
+    if (L.dir) L.dir.step(Math.min(dt, 0.25), P, active());
     if (P) { L.last += dt; if (L.last > 0.25) { L.last = 0; for (const id of W.seen(P)) L.seen.add(id); } }
     if (V.wants) for (const k of L.kinds.values()) if (k.load && V.wants(k.c.id)) k.load();
     if (!V.wants) thrown(V, L, W, eye, dt, events);
