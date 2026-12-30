@@ -373,9 +373,6 @@ const seaMaterial = ({ displace, waves }) => {
     const near = displace ? smoothstep(60, 260, dist).oneMinus() : float(0);
     const lace = c => !displace ? c : mix(c, sstep(c.mul(-0.7).add(0.79), c.mul(-0.7).add(0.97), laceN.add(c.mul(0.12))).mul(sstep(0, 0.12, c)), near);
     const crest = max(sstep(0.78, 0.97, sf.v), sstep(0.42, 0.02, sf.v).mul(0.85)).mul(smoothstep(0.3, 0.6, brk2.add(brk1.mul(0.4))));
-    // (from the air a breaker is a thin torn line with lace behind it, not a band)
-    const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
-    const surf = displace ? max(sstep(0.9, 0.985, sf.v), max(sstep(0.16, 0.0, sf.v), sstep(0.55, 0.05, sf.v).mul(0.5))).mul(torn).mul(smoothstep(0.25, 0.55, brk3.mul(0.7).add(brk1.mul(0.3)))) : lowBreak(crest);
     // (the flat sea's breakers: its phase goes with the depth alone, so over a flat beach a crest's share of it was tens of
     // metres of froth. There it is told in metres, by the bed's slope: ashore, how far the waterline is; a band a few metres
     // wide where the wave breaks, and some rags behind it)
@@ -385,6 +382,9 @@ const seaMaterial = ({ displace, waves }) => {
         const rags = sstep(14, 4, past).mul(sstep(0.5, 0.4, sf.v)).mul(smoothstep(0.56, 0.72, brk2.mul(0.6).add(brk1.mul(0.4)))).mul(0.6);
         return max(sstep(4, 1.5, past).mul(smoothstep(0.3, 0.55, brk2.add(brk1.mul(0.4)))), rags).mul(c.mul(0.4).add(0.6));
     };
+    // (from the air a breaker is a thin torn line with lace behind it, not a band)
+    const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
+    const surf = displace ? max(sstep(0.9, 0.985, sf.v), max(sstep(0.16, 0.0, sf.v), sstep(0.55, 0.05, sf.v).mul(0.5))).mul(torn).mul(smoothstep(0.25, 0.55, brk3.mul(0.7).add(brk1.mul(0.3)))) : lowBreak(crest);
     // (in a warm island's lagoon the swell breaks on its reef, not round every head of coral inside it)
     const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus());
     // (the flat sea's froth is no lace, so a lasting share of it lay over a flat beach's shallows as a white sheet: there it comes
