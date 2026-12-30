@@ -1146,6 +1146,10 @@ const SCENES = [
     // the banks of cloud over the low islands (src/data/isleview.js): from far, coming near, and from above (--only=bank*)
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
+    // Hacklestone's arches (--only=445*)
+    { name: "445-arch-lane", run: () => SH.isle([-520,215,300], [-330,238,300], { key: "hacklestone", clock: 13, fov: 62 }) },
+    { name: "446-arch-over", run: () => SH.isle([-200,300,240], [-335,235,300], { key: "hacklestone", clock: 13, fov: 62 }) },
+    { name: "447-arch-near", run: () => SH.isle([-390,228,345], [-328,240,298], { key: "hacklestone", clock: 13, fov: 70 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 

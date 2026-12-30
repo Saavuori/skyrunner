@@ -15,6 +15,11 @@ const FINS = {
     camp: [[0, 1, 12, 8.5, 34, 1]],
 };
 const SUNK = 9;
+// A "fallen" one is an arch of rock left between two blades: thin and high at its crown, its haunches swelling down and out into the
+// blade at either end. At q m along it from its middle (50 at the blades): how far its own middle line stands over the straight one,
+// and half its depth and half its width there
+const archAt = (q, o) => { const a = Math.min(1, Math.abs(q) / 50), end = Math.max(0, (Math.abs(q) - 50) / 8), shut = Math.max(0, 1 - end * end); o.lift = 10 * (1 - a * a) - 6; o.hv = (6.4 + 11 * a * a * a) * shut; o.hz = (7 + 5.5 * a * a * a) * shut; return o; };
+const AT = {};
 // how thick a fin still is at the share t of its height
 const taper = (t, flat) => t <= 0 ? 1 + 0.12 * Math.min(1, -t * 4) : flat ? (t < 1 ? 1 - 0.12 * t : 0) : Math.max(0, 1 - 0.9 * dpow(Math.min(1, t), 1.75));
 export function needlesOf(D) {
@@ -22,7 +27,7 @@ export function needlesOf(D) {
     const list = [], G = new Map();
     for (const [kind, x, z, y, turn, size, tilt] of D.rocks) {
         const fallen = kind === "fallen"; if (!fallen && !FINS[kind]) continue;
-        const r = { kind, x, z, y: kind === "camp" ? y - 34 : y, s: size, c: dcos(turn * RAD), n: dsin(turn * RAD), tc: dcos((tilt || 0) * RAD), tn: dsin((tilt || 0) * RAD), fallen }; r.reach = (fallen ? 52 : 24) * size; r.top = fallen ? y + 32 * size : r.y + Math.max(...FINS[kind].map(f => f[4])) * size; list.push(r);
+        const r = { kind, x, z, y: kind === "camp" ? y - 34 : y, s: size, c: dcos(turn * RAD), n: dsin(turn * RAD), tc: dcos((tilt || 0) * RAD), tn: dsin((tilt || 0) * RAD), fallen }; r.reach = (fallen ? 62 : 24) * size; r.top = fallen ? y + 40 * size : r.y + Math.max(...FINS[kind].map(f => f[4])) * size; list.push(r);
         for (let j = Math.floor((z - r.reach) / 96); j <= Math.floor((z + r.reach) / 96); j++) for (let i = Math.floor((x - r.reach) / 96); i <= Math.floor((x + r.reach) / 96); i++) { const k = i * 4096 + j; if (!G.has(k)) G.set(k, []); G.get(k).push(r); }
     }
     return { list, near: (x, z) => G.get(Math.floor(x / 96) * 4096 + Math.floor(z / 96)) };
@@ -33,7 +38,11 @@ export function needleDist(N, x, y, z) {
     for (const r of L) {
         if (y > r.top + 30) continue;
         const dx = x - r.x, dz = z - r.z; let X = (dx * r.c - dz * r.n) / r.s, Z = (dx * r.n + dz * r.c) / r.s, Y = (y - r.y) / r.s;
-        if (r.fallen) { const q = X * r.tc + Y * r.tn, p = Y * r.tc - X * r.tn, w = Math.max(0.15, 1 - dpow(Math.min(1, Math.abs(q) / 50), 2.4) * 0.6), d = Math.abs(q) > 50 ? hypot(Math.abs(q) - 50, hypot(p, Z)) : (hypot(p / (7.5 * w), Z / (6.5 * w)) - 1) * 6.5 * w; best = Math.min(best, d * r.s); continue; }
+        if (r.fallen) {
+            const q = X * r.tc + Y * r.tn, over = Math.max(0, Math.abs(q) - 55), A = archAt(Math.max(-55, Math.min(55, q)), AT), p = Y * r.tc - X * r.tn - A.lift;
+            let d = (hypot(p / A.hv, Z / A.hz) - 1) * Math.min(A.hv, A.hz); if (over) d = hypot(over, Math.max(0, d));
+            best = Math.min(best, d * r.s); continue;
+        }
         for (const f of FINS[r.kind]) {
             const t = Y / f[4]; let d;
             if (t > 1) { d = hypot(Math.max(0, Math.abs(X - f[0]) - (f[5] ? f[2] : 0.8)), Math.max(0, Math.abs(Z - f[1]) - (f[5] ? f[3] : 0.8))); d = hypot(d, Y - f[4]); }
@@ -54,7 +63,7 @@ export function needleMesh(list, seed, fine) {
     const cut = (r, k, a, t) => { const o = r.x * 0.013 + r.z * 0.017 + k * 3.3, f = Math.abs(gnoise(a * 2.6 + o, t * 0.5 + o, seed + 41)), g = gnoise(a * 1.1 + o, t * 2.4 - o, seed + 42), l = gnoise(o, t * 9 + o, seed + 43); return 1 + (0.34 * f - 0.17) + 0.13 * g + 0.07 * l; };
     const ring = (r, k, at) => { const b = pos.length / 3; for (let j = 0; j <= up; j++) for (let i = 0; i < round; i++) at(j / up, i / round * 6.2832); const n = pos.length / 3; at(2, 0); for (let j = 0; j < up; j++) for (let i = 0; i < round; i++) { const q = (i + 1) % round, p = b + j * round; idx.push(p + i, p + round + i, p + q, p + q, p + round + i, p + round + q); } for (let i = 0; i < round; i++) idx.push(b + up * round + i, n, b + up * round + (i + 1) % round); };
     for (const r of list) {
-        if (r.fallen) { ring(r, 9, (v, a) => { if (v === 2) return push(r, 50, 0, 0); const q = -50 + 100 * v, w = Math.max(0.15, 1 - dpow(Math.abs(q) / 50, 2.4) * 0.6) * cut(r, 9, a, v * 1.5); push(r, q, -dcos(a) * 7.5 * w, dsin(a) * 6.5 * w); }); continue; }
+        if (r.fallen) { ring(r, 9, (v, a) => { if (v === 2) return push(r, 58, -6, 0); const q = -58 + 116 * v, A = archAt(q, AT), w = cut(r, 9, a, v * 3) * cut(r, 4, a * 0.6, v * 7); push(r, q, A.lift - dcos(a) * A.hv * w, dsin(a) * A.hz * w); }); continue; }
         FINS[r.kind].forEach((f, k) => ring(r, k, (v, a) => {
             if (v === 2) return push(r, f[0], f[4], f[1]);
             const t = (v * (f[4] * (f[5] ? 1 : 0.985) + SUNK) - SUNK) / f[4], w = Math.max(f[5] ? 0.86 : 0.05, taper(f[5] ? Math.min(t, 0.99) : t, f[5])) * cut(r, k, a, t); push(r, f[0] + dcos(a) * f[2] * w, t * f[4], f[1] + dsin(a) * f[3] * w);
