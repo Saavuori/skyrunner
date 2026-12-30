@@ -309,11 +309,10 @@ export function skin(m, V, solid = false) {
                 put(vec3(0.17, 0.155, 0.135), inside.mul(smoothstep(0, 0.35, braid)), float(0.7));
                 put(vec3(0.012, 0.022, 0.026), inside.mul(smoothstep(0.45, 0.85, braid)), float(0.22));
             }
-            // the blowholes' shelves: flat black rock, wet, and the hole itself
-            for (const [bx, bz] of K.blows || []) {
+            // flat shelves of black rock at the sea, wet towards their middles
+            for (const [bx, bz] of K.shelves || []) {
                 const d = length(P.sub(vec2(bx, bz))), inside = smoothstep(46, 30, d.add(rag.mul(30))).mul(smoothstep(-0.3, 0.3, y)).mul(smoothstep(7, 4, y));
                 put(mix(vec3(0.014, 0.014, 0.016), vec3(0.06, 0.058, 0.056), crust), inside, mix(float(0.1), float(0.6), smoothstep(8, 30, d)), small);
-                put(vec3(0.002), smoothstep(5, 3.2, d).mul(dry), float(0.9));
             }
         }
         // the rock beside running lava stands in its light: faint by day, plain at dusk (aMix.y by lava: world/epicgen.js wetness)

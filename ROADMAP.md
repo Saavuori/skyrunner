@@ -11,7 +11,7 @@ Rules for every step:
 
 ## Emberhorn's empty stretches (30 December 2026)
 
-- The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam, a black sand delta by the Red Road and two blowholes timed by the swell.
+- The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam and a black sand delta by the Red Road.
 
 ## Mouths, shade and runway lights (30 December 2026)
 
