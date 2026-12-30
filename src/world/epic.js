@@ -697,6 +697,21 @@ export function compile(D) {
         for (let i = 0; i < ops.length; i++) { if (i && c.shore < -5 && !AT_SEA[D.relief[i].op]) continue; h = ops[i](h, c); }
         return h;
     }
+    // ---------- where a river meets the sea ----------
+    // (one rule for every island) its banks and bed are not built up out of the sea (they ran on as two walls with a
+    // straight tongue of river between), and a bar of sand lies across one side of the mouth
+    const mouths = [];
+    for (const r of rivers) {
+        if (r.lava) continue;   // (its mouth is the fire's: render/fire.js)
+        const P = r.P.a, n = r.P.n;
+        for (let i = 1; i < n; i++) {
+            const x = P[i * 5], z = P[i * 5 + 1];
+            if (P[i * 5 + 2] > 1.5 || relief(x, z) > -0.8) continue;
+            const dx = x - P[i * 5 - 5], dz = z - P[i * 5 - 4], l = hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, side = hash2(D.seed, mouths.length, 977) & 1 ? 1 : -1, w = P[i * 5 + 3];
+            mouths.push({ r: r.id, at: P[i * 5 + 4], x, z, bx: x + fx * 14 - fz * side * w * 0.85, bz: z + fz * 14 + fx * side * w * 0.85, ux: -fz, uz: fx, long: w * 1.15, wide: 11 + w * 0.12 });
+            break;
+        }
+    }
     // the ground, and (a cave) where the cave comes out into the open its floor; over: the ground as if it did not
     const ground = cave ? (x, z) => { const h = over(x, z); return cave.open(x, z, h) ? under.ground(x, z) : h; } : over;
     function over(x, z) {
@@ -731,7 +746,8 @@ export function compile(D) {
             pathAt(r.P, x, z, pt);
             const w = pt.w, d = pt.d;
             if (d > 400) continue;
-            if (d < w) { inRiver = true; const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (D.whole && !inLake && h < bed) h += (bed - h) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; continue; }
+            const seaK = pt.level < 1.5 ? smooth(-3, -0.6, h) : 1;
+            if (d < w) { inRiver = true; const q = d / w, bed = pt.level - r.depth * (1 - q * q * q); if (bed < h || h > pt.level - 0.3) h = Math.min(h, bed); else if (D.whole && !inLake && h < bed) h += (bed - h) * smooth(pt.level - 29, pt.level - 25, h) * shoreK * seaK; continue; }
             // (a river leaving a lake has no banks in it)
             if (inLake || inRiver) continue;   // (nor across another of its arms)
             // the banks: just above the water, a flat strip, then the walls
@@ -741,8 +757,15 @@ export function compile(D) {
             // (whole: the built-up bank ends little by little, where the land falls away under the river and where it meets a lake)
             // (flat: a river that lies in its own flats and has no banks built up)
             else if (r.flat) continue;
-            else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; }
+            else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK * seaK; }
             else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
+        }
+        // the bars at the rivers' mouths
+        for (const m of mouths) {
+            const px = x - m.bx, pz = z - m.bz;
+            if (abs(px) > 90 || abs(pz) > 90) continue;
+            const a = (px * m.ux + pz * m.uz) / m.long, b = (px * m.uz - pz * m.ux) / m.wide, q = a * a + b * b + 0.35 * gnoise(x / 9, z / 9, S0 + 14);
+            if (q < 2.4) h = Math.max(h, 1 - q * q * 1.1 - (q > 1 ? (q - 1) * 2 : 0));
         }
         // the strips: level ground, held clear of what flies over either end
         for (const p of strips) {
@@ -780,7 +803,7 @@ export function compile(D) {
         for (const r of rivers) { const B = r.P.box, m = 70; if (x < B[0] - m || x > B[2] + m || z < B[1] - m || z > B[3] + m) continue; pathAt(r.P, x, z, pt); if (pt.d < pt.w && pt.level > 0.3) return pt.level; }
         return null;
     }
-    return { D, cave, under, over, rockAt: rockFinder(D), ground, burnt, frozen, land: makeLand(D, ground, D.ice ? frozen : burnt), relief, water, rivers, lakes, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
+    return { D, cave, under, over, rockAt: rockFinder(D), ground, burnt, frozen, land: makeLand(D, ground, D.ice ? frozen : burnt), relief, water, rivers, lakes, mouths, strips, shoreOf: (x, z) => { relief(x, z); return c.shore; }, riverAt: (r, x, z) => pathAt(r.P, x, z, pt) };
 }
 
 // ---------- solid rock: chains of balls ----------

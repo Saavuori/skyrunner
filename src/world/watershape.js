@@ -4,7 +4,7 @@ import { rng } from "./dmath.js";
 // Pure (no three.js): made in the island's worker (world/epicgen.js), drawn by render/inland.js. isle: { X, Z, D, C }.
 // position, aWater (depth, broken by a fall, what it is, speed) and aFlow of each point; idx: the triangles
 const gauss = (x, w) => Math.exp(-x * x / (w * w));
-const shape = (pos, wat, flow, idx) => ({ pos: Float32Array.from(pos), wat: Float32Array.from(wat), flow: Float32Array.from(flow), idx: Uint32Array.from(idx) });
+const shape = (pos, wat, flow, idx, mouth = null) => ({ pos: Float32Array.from(pos), wat: Float32Array.from(wat), flow: Float32Array.from(flow), idx: Uint32Array.from(idx), mouth: mouth ? Float32Array.from(mouth) : new Float32Array(pos.length / 3) });
 export function lakeShape(isle, l) {
     if (l.P) return windingShape(isle, l);
     const C = isle.C;
@@ -46,18 +46,22 @@ export function riverShape(isle, r) {
     const lip = D.falls.find(f => Math.hypot(P[(n - 1) * 5] - f.lip[0], P[(n - 1) * 5 + 1] - f.lip[2]) < 120), rows = [];
     for (const [i, t] of steps) rows.push([at(i, t, 0), at(i, t, 1), at(i, t, 2), at(i, t, 3), at(i, t, 4)]);
     if (lip) { const e = rows[rows.length - 1], L = Math.hypot(lip.lip[0] - e[0], lip.lip[2] - e[1]); for (let k = 1; k <= 6; k++) { const t = k / 6; rows.push([e[0] + (lip.lip[0] - e[0]) * t, e[1] + (lip.lip[2] - e[1]) * t, e[2] + (lip.lip[1] - e[2]) * t, e[3] + (lip.width / 2 - e[3]) * t, e[4] + L * t, true]); } }
+    // where it meets the sea it widens and its colour goes out into the sea's (how far gone, 0 to 1: `mouth`)
+    const sea = (C.mouths || []).find(m => m.r === r.id), mouth = [];
     rows.forEach((q, k) => {
+        const past = sea ? q[4] - sea.at : -1e9, gone = Math.min(1, Math.max(0, (past + 20) / 75)), open = Math.min(1, Math.max(0, (past + 70) / 110));
         const a = rows[Math.max(0, k - 1)], b = rows[Math.min(rows.length - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, fall = (a[2] - b[2]) / l;
         const speed = Math.min(9, 1.1 + Math.sqrt(Math.max(0, fall)) * 26) * (q[2] < 1.5 ? 0.5 : 1);
         let near = 0; for (const f of D.falls) { near = Math.max(near, gauss(Math.hypot(q[0] - f.foot[0], q[1] - f.foot[2]), f.width * 1.6) * (q[2] < f.lip[1] - 20 ? 1 : 0)); if (lip === f) near = Math.max(near, 0.65 * gauss(Math.hypot(q[0] - f.lip[0], q[1] - f.lip[2]), 90)); }
         for (let i = 0; i <= across; i++) {
-            const s = (i / across * 2 - 1), w = q[3] * 1.05, x = q[0] + nx * s * w, z = q[1] + nz * s * w;
+            const s = (i / across * 2 - 1), w = q[3] * 1.05 * (1 + 1.3 * open * open), x = q[0] + nx * s * w, z = q[1] + nz * s * w;
+            mouth.push(Math.min(1, gone + open * Math.abs(s) * s * s * 0.5));
             pos.push(x, q[2] + 0.02, z); wat.push(pooled(x, z) ? -0.05 : q[5] ? 1.4 * (1 - s ** 6) : (q[2] - C.ground(x, z)) * Math.min(1, Math.max(0, (q[2] - 0.25) / 0.9)), Math.min(1, near + Math.max(0, fall - 0.004) * 11), 0, speed); flow.push(s * w, q[4]);
         }
     });
     for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < across; i++) { const p = k * (across + 1) + i, q = p + 1, s = p + across + 1, t = s + 1; idx.push(p, q, s, q, t, s); }
     // drawn whichever way the winding falls
-    return shape(pos, wat, flow, idx);
+    return shape(pos, wat, flow, idx, mouth);
 }
 // ---------- a fall ----------
 // The water leaves the lip, falls, and where the rock comes up under it runs down the face or strikes a ledge and jumps out
