@@ -26,7 +26,7 @@ def paint(X):
     return hardpaint(X, np.clip(col, 0, 1), .003 * hair, np.full(n, .9), '2a160a', claw=('3a2a20', '17100c'), hornc=('cdbb92', 'f6f0dc'))
 
 
-def clips(rig, Clip): return M.clips(rig, Clip)
+def clips(rig, Clip): return B.clips(rig, Clip)
 
 
 CELL = (2048, 1024, 1024, 0, 1024, 1024); DATA = dict(B.DATA, name='Piglet', what='striped', mass_kg=20)

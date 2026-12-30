@@ -1,0 +1,266 @@
+{
+ "id": "camel",
+ "name": "Camel",
+ "kind": "camel",
+ "what": "the slow line over the dunes",
+ "length_m": 2.9,
+ "height_m": 2.4,
+ "hip_height_m": 1.7,
+ "mass_kg": 550,
+ "speeds": {
+  "walk": 1.3,
+  "run": 10.0
+ },
+ "herd": {
+  "min": 4,
+  "max": 30,
+  "young": 0,
+  "spacing_m": 7
+ },
+ "habitat": [
+  "dunes",
+  "oasis"
+ ],
+ "diet": "dry scrub",
+ "senses": {
+  "notice_m": 450,
+  "look_m": 300,
+  "wake_m": 250,
+  "flee_m": 100,
+  "foot_notice_m": 50,
+  "foot_flee_m": 20
+ },
+ "group_speed_variation": 0.08,
+ "turn_radius_m": 3.2,
+ "behaviour": "Walks the sand in a long line. A low pass makes it swing into a rolling gallop.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "pads in sand",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 80
+  },
+  {
+   "id": "call",
+   "what": "a gurgling bellow",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 600
+  },
+  {
+   "id": "crop",
+   "what": "chewing",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 20
+  }
+ ],
+ "material": "creatures.Camels",
+ "atlas": "camels",
+ "bones": 30,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "camel.glb",
+  "herd": "camel_herd.glb",
+  "bones": "camel_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "camel_LOD0",
+   "herd_node": null,
+   "triangles": 6926,
+   "vertices": 4032,
+   "to_m": 24
+  },
+  {
+   "lod": 1,
+   "node": "camel_LOD1",
+   "herd_node": "camel_herd_LOD1",
+   "triangles": 1878,
+   "vertices": 1206,
+   "to_m": 75
+  },
+  {
+   "lod": 2,
+   "node": "camel_LOD2",
+   "herd_node": "camel_herd_LOD2",
+   "triangles": 500,
+   "vertices": 408,
+   "to_m": 240
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "camel_herd_LOD3",
+   "triangles": 140,
+   "vertices": 142,
+   "to_m": 1700
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 5.6,
+   "fps": 15.0,
+   "frames": 84,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 85
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 4.9,
+   "fps": 14.898,
+   "frames": 73,
+   "speed_mps": 0.0,
+   "fade_s": 0.7,
+   "texture_row": 85,
+   "texture_rows": 74,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 1.45,
+   "fps": 30.345,
+   "frames": 44,
+   "speed_mps": 1.15,
+   "stride_m": 1.667,
+   "fade_s": 0.24,
+   "texture_row": 159,
+   "texture_rows": 45,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.024
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.62,
+   "fps": 30.645,
+   "frames": 19,
+   "speed_mps": 9.0,
+   "stride_m": 5.58,
+   "fade_s": 0.24,
+   "texture_row": 204,
+   "texture_rows": 20,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.024
+   },
+   "note": "a bounding gallop"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 4.2,
+   "fps": 15.0,
+   "frames": 63,
+   "speed_mps": 0.0,
+   "fade_s": 0.49,
+   "texture_row": 224,
+   "texture_rows": 64,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.2,
+   "fps": 24.062,
+   "frames": 77,
+   "speed_mps": 0.0,
+   "fade_s": 0.28,
+   "texture_row": 288,
+   "texture_rows": 77,
+   "note": "starts and ends in the idle pose; a call from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 60,
+  "height": 365,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 350400
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.314,
+   -0.024,
+   -1.119
+  ],
+  "max": [
+   0.314,
+   2.455,
+   1.839
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.082,
+   2.27,
+   1.47
+  ],
+  "eye_R": [
+   -0.082,
+   2.27,
+   1.47
+  ],
+  "mouth": [
+   0.0,
+   2.09,
+   1.74
+  ],
+  "chest": [
+   0.0,
+   1.62,
+   0.48
+  ],
+  "tail_tip": [
+   0.0,
+   0.98,
+   -1.08
+  ]
+ }
+}
