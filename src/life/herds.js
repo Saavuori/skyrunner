@@ -12,6 +12,7 @@
 // turns on the spot: so feet never slide.
 // Where the animals start is seeded; what they do after that needn't be the same twice.
 // Positions are from the island's middle, metres; headings turn from south (+z) towards east (+x), as the models face.
+import { varied } from "./variety.js";
 import { rng } from "../world/dmath.js";
 import { smoothPath } from "../world/epic.js";
 import { DEEP, ESCORT, HERD, SPECIES } from "../data/creatures.js";
@@ -21,7 +22,9 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = 
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const D2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [] } = {}) {
+export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {}) {
+    // (the island's own herds are shared out as the kinds stand: variety.js; a list handed in is taken as it is)
+    if (!herds) { const V = varied(D, C); herds = V.herds; D = { ...D, haunts: V.haunts }; }
     // (the lizards draw from a stream of their own, a.R: where they live the others go on as they would without them)
     const R = rng(seed ^ 0x51ab1e), RL = rng(seed ^ 0x112a2d), pick = a => a[Math.floor(R() * a.length)], between = (a, b) => a + (b - a) * R();
     const kinds = new Map(art.creatures.map(c => [c.id, { ...c, clip: Object.fromEntries(c.clips.map(k => [k.name, k])), ways: SPECIES[c.id] }]));
@@ -90,16 +93,31 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         const k = kinds.get(id), S = k.ways.sizes, R = S ? RL : R0;
         const a = { k, id, herd, R, i: W.agents.length, coat: undefined, x, z, y: C.ground(x, z), hd: R() * TAU, pitch: 0, roll: 0, size: S ? lerp(S, R()) : (1 + (R() - 0.5) * 0.16) * (herd.q.size ?? k.ways.scale ?? 1), tone: 0.9 + R() * 0.2, clip: null, frame: 0, rate: 1, last: null, fade: 1, fadeS: 0.4, wait: R() * 6, goal: null, v: 0, plan: null, slot: { x: 0, z: 0 }, lag: R(), up: true, gaze: 0, dread: 0 };
         if (S && !herd.all.length && herd.q.n > 1) a.size = k.ways.elder;
+        // (where its herd has a colour of its own, each stays near it: hue, 0 the first of the two coats, 1 the second)
+        if (herd.q.hue !== undefined) a.coat = clamp(herd.q.hue + (a.lag - 0.5) * 0.35, 0, 1) * 0.99;
         if (k.ways.pale) a.coat = herd.q.pale ? 0.99 : 0;
         // (a white one: the herd list's `white`)
         if (k.ways.greys && herd.q.white) a.coat = 0.999;
-        if (k.ways.bulls && herd.all.length % 9 === 4) a.size *= k.ways.bulls;
-        if (k.ways.calves && herd.q.n > 4 && herd.all.length % 5 === 3) a.size *= k.ways.calves;
+        if (herd.q.varied && !S) make(a, herd);
+        else {
+            if (k.ways.bulls && herd.all.length % 9 === 4) a.size *= k.ways.bulls;
+            if (k.ways.calves && herd.q.n > 4 && herd.all.length % 5 === 3) a.size *= k.ways.calves;
+        }
         a.clip = k.clip.idle || k.clip.glide; a.frame = R() * a.clip.frames;
         // the plane it stands on: a height and two slopes, looked up now and then as it walks
         a.foot = { x, z, h: a.y, gx: 0, gz: 0, t: 0 };
         W.agents.push(a); herd.all.push(a);
         return a;
+    }
+    // males, females and young of different sizes (a sixth to either side), and the colour variants; the last of a mixed group
+    // are its young, each by a grown one
+    function make(a, H) {
+        const q = H.q, i = H.all.length, n = q.n, alone = ["bull", "one", "lone", "stray", "males"].includes(q.as), r = a.R();
+        a.young = !alone && n > 3 && i >= n - Math.round(n * 0.25);
+        a.size *= a.young ? 0.5 + a.R() * 0.18 : alone ? 1.14 + a.R() * 0.1 : r < 0.3 ? 1.06 + a.R() * 0.1 : 0.88 + a.R() * 0.12;
+        // (two variants chosen for the ground it stands on, data/creatures.js tints; the old bull is the dark one, and a white one is a find)
+        const c = a.R(), two = q.tints || [0, 1], tint = q.as === "bull" || q.as === "lone" || q.as === "one" ? 2 : c > 0.996 ? 4 : c < 0.7 ? two[0] : two[1];
+        if (!a.k.ways.coats && !a.k.ways.sea && !(a.k.ways.pale && q.pale)) a.coat = tint / 10;
     }
     function footing(a, force) {
         const F = a.foot, small = a.on, e = small ? a.k.length_m * a.size * 0.2 : clamp(a.k.length_m * 0.28, 1.2, 6);
@@ -165,6 +183,15 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         if (a.wait > 0 && !(a.clip.loop === false && a.done)) return;
         const S = a.k.ways.still, r = R(), H = a.herd, rest = a.k.ways.tall && a.lag > 0.2 || H.q.pale || (haunt(H.at) && haunt(H.at).do === "rest");      // (the great pale one holds its head up)
         a.wait = lerp(S, R());
+        const does = H.q.doing;
+        // (rolling: now one, now another goes down in a cloud of its own dust; pairs toss and call at each other)
+        if (a.k.ways.dusty && r < 0.05) { W.events.push({ kind: "roll", a }); return; }
+        if (does === "watch" && r < 0.85) { setClip(a, "look"); return; }
+        if (does === "dust" && r < 0.3 && !a.young) { setClip(a, "graze"); W.events.push({ kind: "roll", a }); return; }
+        if (does === "pairs" && r < 0.45) { if (r < 0.15) say(a); else setClip(a, r < 0.3 ? "graze" : "look"); return; }
+        if (does === "clump" && r < 0.7) { setClip(a, "idle"); return; }
+        // (one of a grazing group keeps a lookout)
+        if (does === "front" && a.lead && H.q.n > 4) { setClip(a, "look"); return; }
         if (r < (rest ? 0.12 : 0.56)) setClip(a, "graze");
         else if (r < 0.8) setClip(a, "idle");
         else if (r < 0.86) setClip(a, "look");
@@ -190,8 +217,28 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     }
     // a place for animal a at the herd's haunt: at the water's edge for some where there is one, else somewhere clear; when
     // neither turns up, the nearest good ground to the haunt's middle (never the middle itself, unasked)
+    // the place of a in its group's shape, round the haunt: null where the ground will not have it
+    function shaped(H, a) {
+        const d = H.q.doing, i = H.all.indexOf(a), n = H.q.n, h = H.here; if (!d || d === "file" || i < 0) return null;
+        const g = H.q.tight && H.all.length > 1 ? H.q.tight * 1.5 : Math.max(1.4, a.k.length_m * (a.k.ways.scale || 1) * 1.15), q = H.face ?? (H.face = H.q.face ?? R() * TAU), jit = (a.lag - 0.5) * g * 0.6;
+        // (a half circle about the hunter that lies there, every head its way, the young behind)
+        if (d === "watch") {
+            const L = haunt(H.at).lair, m = Math.ceil(n / 2), t = -Math.PI / 2 + ((i % m) / Math.max(1, m - 1) - 0.5) * 2.7, r = 34 + Math.floor(i / m) * g * 1.3 + jit, X = L[0] + Math.sin(t) * r, Z = L[1] + Math.cos(t) * r;
+            return standable(X, Z) && clear(H, a, X, Z, 0.26) ? { x: X, z: Z, hd: Math.atan2(L[0] - X, L[1] - Z) } : null;
+        }
+        let x = 0, z = 0, hd = q;
+        if (d === "line") { const row = Math.floor(i / 24); x = ((i % 24) - Math.min(n, 24) / 2) * g * 0.95; z = -row * g * 1.6 + jit * 0.5; }
+        else if (d === "crescent") { const row = Math.floor(i / 22), m = Math.min(n, 22), t = (m > 1 ? (i % 22) / (m - 1) - 0.5 : 0) * 2.4, r = Math.max(g * 2.2, g * m / 2.3) + row * g * 1.5; x = Math.sin(t) * r; z = Math.cos(t) * r - r; hd = q - t; }
+        else if (d === "clump" || d === "dust") { const r = g * 0.62 * Math.sqrt(i), t = i * 2.4; x = Math.cos(t) * r; z = Math.sin(t) * r; hd = a.lag * TAU; }
+        else if (d === "front") { const w = Math.ceil(Math.sqrt(n * 4)), row = Math.floor(i / w); x = ((i % w) - w / 2) * g * 1.5 + jit * 2; z = -row * g * 2.4 + jit * 2.5; hd = q + (a.lag - 0.5) * 0.7; }
+        else if (d === "pairs") { const p = i >> 1, r = g * 2.4 * Math.sqrt(p), t = p * 2.4, side = i & 1 ? 1 : -1; x = Math.cos(t) * r + side * g * 0.55; z = Math.sin(t) * r; hd = q - side * Math.PI / 2; }
+        else if (d === "ring") { if (a.young) { const t = i * 2.4; x = Math.cos(t) * g * 0.8 * (1 + i % 3); z = Math.sin(t) * g * 0.8 * (1 + i % 3); hd = a.lag * TAU; } else { const m = Math.max(5, Math.round(n * 0.75)), t = i / m * TAU, r = Math.max(g * 1.8, g * m / TAU * 1.05); x = Math.sin(t) * r; z = Math.cos(t) * r; hd = t; } }
+        const s = Math.sin(q), c = Math.cos(q), X = h.x + c * x + s * z, Z = h.z - s * x + c * z;
+        return standable(X, Z) && clear(H, a, X, Z, 0.26) ? { x: X, z: Z, hd } : null;
+    }
     function spot(H, a) {
-        const h = H.here, gap = a.k.herd.spacing_m * HERD.spread * (a.k.ways.scale || 1);
+        const S = shaped(H, a); if (S) return S;
+        const h = H.here, gap = a.k.herd.spacing_m * HERD.spread * (a.k.ways.scale || 1) * (H.q.spread || 1);
         if (h.shore && R() < (h.wet ? a.k.ways.wade ? 1 : 0.75 : 0.45)) { const free = h.shore.filter(s => clear(H, a, s.x, s.z) && H.all.every(o => o === a || !o.goal || Math.hypot(o.goal.x - s.x, o.goal.z - s.z) > gap * 0.7)); if (free.length) return pick(free); }
         let best = null, bs = -1;
         for (let i = 0; i < 9; i++) {
@@ -209,14 +256,22 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         const n = Math.max(q.least || 1, Math.round(q.n * share)), H = { q, id: q.species, all: [], at: q.haunts[0], here: place(q.haunts[0]), state: "rest", t: 0, rest: lerp(q.rest || SPECIES[q.species].rest, R()), route: null, x: 0, z: 0, v: 0, hd: 0, stay: !!q.stay, alarm: 0, looked: -99 };
         H.x = H.here.x; H.z = H.here.z;
         for (let i = 0; i < n; i++) { const a = animal(q.species, H, H.x, H.z), s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = { x: s.x, z: s.z }; if (s.hd !== null) a.hd = s.hd; a.goal = null; a.lead = i === 0; footing(a, true); a.y = a.foot.h; stand(a, 1); setClip(a, R() < 0.6 ? "graze" : "idle"); a.fade = 1; a.last = null; }
+        // (none on top of another: where the shape and the chances left two together, the later one moves to clear ground)
+        if (q.varied) H.all.forEach((a, i) => { if (H.all.slice(0, i).some(o => Math.hypot(o.x - a.x, o.z - a.z) < least(a, o, 0.3))) { for (let r = 1, k = 0; r < 60; r += 1.5) { for (; k < 12; k++) { const t = a.lag * TAU + k / 12 * TAU, x = a.x + Math.cos(t) * r, z = a.z + Math.sin(t) * r; if (standable(x, z) && clear(H, a, x, z, 0.3)) { a.x = x; a.z = z; footing(a, true); a.y = a.foot.h; r = 99; break; } } k = 0; } } });
+        // (the young of a shared-out herd keep by a grown one; in a ring they stand inside it)
+        const grown = H.all.filter(a => !a.young);
+        if (q.doing !== "ring" && grown.length) H.all.filter(a => a.young).forEach((a, i) => { const m = grown[i % grown.length]; a.mother = m; a.side = i % 2 ? 1 : -1; });
         for (let i = 0; i < Math.round((q.young || 0) * (share < 1 ? 0.7 : 1)); i++) { const m = H.all[i % n], a = animal(kinds.has(q.species + "_young") ? q.species + "_young" : "sauropod_young", H, m.x, m.z), s = nearest(H, a, m.x, m.z, 5, 90); if (s) { a.x = s.x; a.z = s.z; } a.mother = m; a.side = i % 2 ? 1 : -1; footing(a, true); a.y = a.foot.h; a.fade = 1; }
+        // (calves: that many of them are half grown)
+        for (let i = 0; i < Math.round((q.calves || 0) * share); i++) { const a = H.all[H.all.length - 1 - i]; if (a) a.size *= 0.55; }
         // each one's place in the walking herd: along and across the way it goes
         const rows = H.all.filter(a => !a.mother), wide = SPECIES[q.species].file ? 1 : 3; rows.forEach((a, i) => { if (q.file) { const gap = a.k.herd.spacing_m * 0.8 * (a.k.ways.scale || 1); a.slot = { row: i, x: (R() - 0.5) * 1.5, z: -i * gap }; return; } const gap = Math.max(a.k.herd.spacing_m * 0.85, a.k.length_m * 0.8) * (a.k.ways.scale || 1), row = Math.floor(i / wide); a.slot = { row, x: (wide === 1 ? 0 : ((i % 3) - 1) * gap * 0.9) + (R() - 0.5) * gap * 0.3, z: -row * gap + (R() - 0.5) * gap * 0.4 }; });
         W.herds.push(H);
         // (a file is strung out along its way from the first, already walking)
         if (q.file && q.haunts.length > 1) {
             const path = [{ x: H.here.x, z: H.here.z }, ...way(q.haunts[0], q.haunts[1])], gap = -rows[1]?.slot.z || 8;
-            const at = d => { for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = Math.hypot(b.x - a.x, b.z - a.z); if (d <= l) return { x: a.x + (b.x - a.x) * d / l, z: a.z + (b.z - a.z) * d / l, hd: Math.atan2(b.x - a.x, b.z - a.z), i }; d -= l; } const e = path[path.length - 1]; return { x: e.x, z: e.z, hd: 0, i: path.length - 1 }; };
+            const at = d => { for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = Math.hypot(b.x - a.x, b.z - a.z); if (d <= l) return { x: a.x + (b.x - a.x) * d / l, z: a.z + (b.z - a.z) * d / l, hd: Math.atan2(b.x - a.x, b.z - a.z), i }; d -= l; } // (a way shorter than the file goes on straight past its end)
+                const e = path[path.length - 1], b = path[path.length - 2] || e, l = Math.hypot(e.x - b.x, e.z - b.z) || 1; return { x: e.x + (e.x - b.x) / l * d, z: e.z + (e.z - b.z) / l * d, hd: Math.atan2(e.x - b.x, e.z - b.z), i: path.length - 1 }; };
             const head = gap * rows.length + 30, h = at(head);
             rows.forEach((a, i) => { const p = at(head - i * gap); a.x = p.x; a.z = p.z; a.hd = p.hd; footing(a, true); a.y = a.foot.h; });
             Object.assign(H, { x: h.x, z: h.z, hd: h.hd, state: "travel", next: q.haunts[1], route: path.slice(h.i), leg: 0, hurry: 0 });
@@ -284,7 +339,9 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         for (const q of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) { const L = clearLine(H.x, H.z, away + q, 320) * (1 - Math.abs(q) * 0.22); if (L > bl) { bl = L; best = away + q; } }
         Object.assign(H, { state: "flee", t: 0, run: lerp(HERD.flee.run, R()), hd: best, bend: (R() - 0.5) * 0.09, why });
         W.events.push({ kind: "stampede", herd: H });
-        for (const a of H.all) { a.goal = null; a.pause = 0; a.delay = a.lag * 1.1 * (a.lead ? 0 : 1); }
+        // (the nearest first, some only look for a while, and the group parts and closes again)
+        let first = 1e9; for (const a of H.all) first = Math.min(first, Math.hypot(a.x - fx, a.z - fz));
+        H.all.forEach((a, i) => { a.goal = null; a.pause = 0; a.split = i & 1 ? 1 : -1; a.delay = a.lead ? 0 : Math.min(3.5, (Math.hypot(a.x - fx, a.z - fz) - first) * 0.035) + a.lag * 0.9 + (a.lag > 0.84 ? 2 + (a.lag - 0.84) * 24 : 0); });
         const c = pick(H.all); if (!c.mother) W.events.push({ kind: "call", a: c });
     }
     const nearHaunt = H => H.q.haunts.map(hx).sort((a, b) => Math.hypot(a.x - H.x, a.z - H.z) - Math.hypot(b.x - H.x, b.z - H.z))[0];
@@ -302,7 +359,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         for (const a of H.all) {
             if (a.mother) continue;
             if (a.delay > 0) { a.delay -= dt; setClip(a, "look"); a.v = 0; continue; }
-            const tx = H.x + s * (a.slot.z * 0.7 + 22) + c * a.slot.x * wide, tz = H.z + c * (a.slot.z * 0.7 + 22) - s * a.slot.x * wide, ahead = (tx - a.x) * s + (tz - a.z) * c;
+            const part = (a.split || 0) * (H.all.length > 6 ? 14 * Math.sin(Math.PI * clamp(H.t / (H.run + 1), 0, 1)) : 0), tx = H.x + s * (a.slot.z * 0.7 + 22) + c * (a.slot.x * wide + part), tz = H.z + c * (a.slot.z * 0.7 + 22) - s * (a.slot.x * wide + part), ahead = (tx - a.x) * s + (tz - a.z) * c;
             go(a, tx, tz, dt, { hurry: !calm || ahead > 35, pace: (calm && ahead <= 35 ? lead.clip.walk.speed_mps : sp) * clamp(1 + ahead * 0.012, 0.85, 1.15), through: true });
         }
         if (H.t > H.run + HERD.flee.calm) {
@@ -408,7 +465,10 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
     function home(H) { const to = pick(H.q.haunts), a = H.all[0], from = Object.keys(D.haunts).filter(id => links.has(id)).sort((p, q) => D2(hx(p), a) - D2(hx(q), a))[0]; Object.assign(H, { state: "travel", next: to, route: way(from, to), leg: 0, t: 0 }); }
     // the young one keeps beside its mother, and trots to catch up
     function follow(a, dt) {
-        const m = a.mother, q = m.hd + a.side * 1.9, tx = m.x + Math.sin(q) * 6.5, tz = m.z + Math.cos(q) * 6.5, d = Math.hypot(tx - a.x, tz - a.z);
+        const m = a.mother, q = m.hd + a.side * 1.9; let by = a.herd.q.varied ? m.k.length_m * m.size * 1.1 + 0.8 : 6.5;
+        // (on a water's edge it keeps behind her rather than walk in beside her)
+        if (a.herd.q.varied && ground(m.x + Math.sin(q) * by, m.z + Math.cos(q) * by).deep > depth) by = 0;
+        const tx = m.x + Math.sin(q) * by, tz = m.z + Math.cos(q) * by, d = Math.hypot(tx - a.x, tz - a.z);
         const still = d <= (a.v ? 3 : 8) || go(a, tx + Math.sin(m.hd) * m.v * 2, tz + Math.cos(m.hd) * m.v * 2, dt, { hurry: d > 13 || m.v > a.k.clip.walk.speed_mps * 1.1, pace: Math.max(m.v, a.k.clip.walk.speed_mps) * clamp(0.9 + d * 0.03, 0.9, 1.3) });
         if (still) { if (a.v > 0 || a.clip.speed_mps > 0) { a.v = 0; setClip(a, "idle"); a.wait = 1 + R() * 2; } linger(a, dt); }
         a.goal = null;
