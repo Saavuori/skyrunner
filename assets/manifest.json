@@ -4,6 +4,78 @@
   "wait": 20,
   "assets": [
     {
+      "id": "loading.ac-runner",
+      "path": "loading/ac-runner.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-bush",
+      "path": "loading/ac-bush.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-twin",
+      "path": "loading/ac-twin.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-tide",
+      "path": "loading/ac-tide.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-jet",
+      "path": "loading/ac-jet.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-loop",
+      "path": "loading/ac-loop.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-swift",
+      "path": "loading/ac-swift.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-wind",
+      "path": "loading/ac-wind.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
+      "id": "loading.ac-haul",
+      "path": "loading/ac-haul.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 0
+    },
+    {
       "id": "loading.home",
       "path": "loading/home.webp",
       "kind": "texture",

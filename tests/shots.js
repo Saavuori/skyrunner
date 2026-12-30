@@ -1111,7 +1111,7 @@ const SCENES = [
         { name: "free-dino-menu" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-unfold]"); SH.click('#pMenu [data-start^="epic.blank"]'); SH.frames(60); } },
         { name: "free-list" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-unfold]"); SH.frames(2); } },
         { name: "free-crafts" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-crafts]"); SH.frames(2); } },
-        { name: "free-map-pick" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-map]"); SH.frames(2); } },
+        { name: "free-map-pick" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#bMapMenu"); SH.frames(2); } },
         { name: "free-menu-tide" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-crafts]"); SH.click('#pMenu [data-plane="tide"]'); SH.frames(3); } },
         { name: "free-landed" + s, free: true, vp, run: () => { SH.free("landed"); } },
         { name: "free-change" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.click("#bChange"); SH.frames(2); } },
@@ -1149,6 +1149,12 @@ const SCENES = [
     ...["palesand", "skyglass", "hacklestone"].flatMap(k => [16, 9, 3].map(km => ({ name: `bank-${k}-${String(km).padStart(2, "0")}`, area: true, arg: ["home", k, "fair", false, km, 10], run: a => SH.horizon(...a) }))),
     ...["palesand", "skyglass", "hacklestone"].map(k => ({ name: `bank-${k}-above`, area: true, arg: k, run: key => SH.isle([-4200, 1800, 4200], [0, 0, 0], { key }) })),
     // the stills behind the cover before a flight (--size=1920x1080 --gfx=ultra; made into assets/loading/ by hand, see docs/ARCHITECTURE.md)
+    // the aircraft's pictures on the title screen (made into assets/loading/ac-<id>.webp by tests/covers.js)
+    ...["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => ({ name: `cover-ac-${id}`, area: true, arg: id, run: async plane => {
+        const s = __sky; s.clock = 9.5; s.save.plane = plane; s.spec(); s.respawn(); s.dress(); s.setWeather("fair"); s.setWind(2, 1); document.body.classList.add("noui"); SH.frames(5);
+        const V = s.st.pos.constructor, at = s.st.pos.clone().add(new V(0, 0.6, 0)), from = new V(-7.5, 1.8, -9).applyQuaternion(s.st.q).add(s.st.pos);
+        s.freeCam = { pos: from, at, fov: 36 }; SH.frames(20);
+    } })),
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },

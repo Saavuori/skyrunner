@@ -623,13 +623,16 @@ body.free #titleBg{display:block;position:fixed;inset:0;z-index:0;pointer-events
 #titleBg .tdots{display:flex;gap:8px;justify-content:center}#titleBg .tdots s{width:9px;height:9px;border-radius:9px;background:rgba(255,255,255,.4)}#titleBg .tdots s.on{background:var(--gold)}
 #titleBg .tname{display:block;margin-top:6px;font:700 clamp(12px,1.6vh,20px) Barlow,sans-serif;letter-spacing:.06em}
 body.free #pMenu .card{position:relative;z-index:1;max-width:none;width:100%;min-height:100%;background:none;box-shadow:none;border-radius:0;display:flex;flex-direction:column;gap:1.4vh;padding:max(16px,3vh) max(16px,4vw)}
-body.free #pMenu h1{font-size:clamp(48px,11vh,170px)}body.free #pMenu h1 span{letter-spacing:.3em}
+body.free #pMenu h1{font-size:clamp(48px,11vh,170px)}body.free #pMenu h1 span{letter-spacing:.2em;font-size:.33em;white-space:nowrap}
 body.free #pMenu .card>p.free-only{display:none}
 body.free #pMenu .row{flex-direction:column;align-items:stretch;gap:1.2vh;margin:2vh 0 0}
 body.free #pMenu .row>button{font:clamp(18px,2.8vh,38px) "Russo One",sans-serif;text-align:left;padding:1.4vh 2vh;min-height:48px;background:rgba(12,36,58,.78);border:2px solid rgba(255,255,255,.16)}
 body.free #pMenu #bPlay{background:var(--red);color:#fff;border:0;font-size:clamp(26px,4.6vh,64px);padding:2vh;box-shadow:0 .14em 0 #7d1611}
 body.free #pMenu #bPlay::after{content:attr(data-to);display:block;font:500 clamp(13px,1.7vh,22px) Barlow,sans-serif;color:rgba(255,255,255,.9)}
-body.free #pMenu .from{flex-direction:column;gap:4px}body.free #pMenu .from .alt{min-height:36px;background:rgba(9,27,44,.7);font:600 13px Barlow,sans-serif}
+/* (the map is one of the large choices here: its small button beside the place is not shown) */
+body.free #pMenu .from{flex-direction:column}body.free #pMenu .from [data-map]{display:none}
+body.free #pMenu .picker .craftbtn{position:relative;flex-wrap:wrap;background:rgba(9,27,44,.86)}
+body.free #pMenu .picker .craftbtn::before{content:"";flex:0 0 100%;aspect-ratio:16/7;border-radius:8px;margin:2px 0 4px;background:var(--plane-pic,none) center/cover;display:var(--plane-show,none)}
 body.free #pMenu #bMapMenu{display:block}
 body.free #pMenu button:focus-visible,body.free #pMenu button:hover{border-color:var(--gold);outline:3px solid var(--gold);outline-offset:2px}
 body.free #pMenu #bFull{position:fixed;right:max(12px,1vw);top:max(12px,1vh);font:600 13px Barlow,sans-serif;text-align:center;min-height:36px}
@@ -660,10 +663,10 @@ body.free #pMenu h1{margin-top:9vh;font-size:clamp(46px,13vw,110px)}
 body.free #titleBg .tsh{background:linear-gradient(rgba(4,16,30,.3),rgba(4,16,30,0) 20%,rgba(4,16,30,.55) 46%,#0b2236 86%)}
 body.free #pMenu .card{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:9px}
 body.free #pMenu .card>*{flex:0 0 100%;order:6}
-body.free #pMenu h1{order:1}body.free #pMenu .row{display:contents}
-body.free #pMenu #bPlay{order:2;flex:0 0 100%}body.free #pMenu .picker{order:3}body.free #isleNote{order:4}
+body.free #pMenu .card>h1{order:1}body.free #pMenu .row{display:contents}
+body.free #pMenu #bPlay{order:2;flex:0 0 100%}body.free #pMenu .card>.picker{order:3}body.free #pMenu .card>#isleNote{order:4}
 body.free #pMenu #bMapMenu,body.free #pMenu #bChalMenu,body.free #pMenu #bSet1{order:5;flex:1 1 28%;text-align:center;font-size:15px;padding:8px 4px}
 body.free #pMenu .picker .startbtn[data-unfold]::before{aspect-ratio:16/8}
-body.free #goals{order:5}
+body.free #pMenu .card>#goals{order:5}
 body.free #pMenu{overflow:auto}}
 @media (prefers-reduced-motion:reduce){#titleBg .slide{animation:none}}

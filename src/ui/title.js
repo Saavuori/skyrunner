@@ -86,6 +86,10 @@ function refresh() {
     menu.style.setProperty("--isle-pic", "none");
     const key = picKey(is);
     picture(key).then(url => { if (url && picKey(islandOf(save.at)) === key) menu.style.setProperty("--isle-pic", `url("${url}")`); });
+    // (and the aircraft's: assets/loading/ac-<id>.webp)
+    const plane = save.plane;
+    menu.style.setProperty("--plane-show", "none");
+    picture(`ac-${plane}`).then(url => { if (url && save.plane === plane) { menu.style.setProperty("--plane-pic", `url("${url}")`); menu.style.setProperty("--plane-show", "block"); } });
 }
 
 // ---------- once a frame, while the menu is up (main.js) ----------

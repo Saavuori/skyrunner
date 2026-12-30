@@ -11,6 +11,7 @@ const COVERS = {
     winterhark: ["405-winterhark-fjord"], hacklestone: ["408-hacklestone-lane"], veilcrown: ["209-isle-golden"], choir: ["263-choir-nave"],
     skyglass: ["410-skyglass-mirror"], palesand: ["cover-palesand"], highshade: ["412-highshade-top"], stillwater: ["413-stillwater-eye"],
     first: ["209-isle-golden", null, 55, 1280],
+    ...Object.fromEntries(["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => [`ac-${id}`, [`cover-ac-${id}`, null, 35, 720]])),
 };
 (async () => {
     const [work, ...only] = process.argv.slice(2);
