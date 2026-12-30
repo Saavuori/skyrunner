@@ -125,7 +125,7 @@ export const HERD_DUST = {
 // are drawn a little larger (grow: at most so much, from grow.from to grow.to m); the soft shadow under each reaches shade m and lengthens.
 // Near by nothing changes.
 export const SEEN = {
-    near: [120, 400], ground: { emberhorn: 1.6, lanternwell: 1.6 }, other: 0.52, hue: 0.4, haze: 0.67, hazeTo: [1500, 2500],
+    near: [120, 400], ground: { emberhorn: 1.6, lanternwell: 1.6, veilcrown: 1.6 }, other: 0.52, hue: 0.4, haze: 0.67, hazeTo: [1500, 2500],
     grow: { most: 1.35, from: 150, to: 500 }, shade: 1500,
 };
 
