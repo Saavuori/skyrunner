@@ -459,6 +459,7 @@ const seaMaterial = ({ displace, waves }) => {
     const f = hazeOf(dist);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(colW, hazeColor(V.negate()), f), opacityNode: mix(aW, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
+    m.userData.covers = true;   // (render/post.js: it hides what lies under it from the shade and the bounced light too)
     return m;
 };
 // The sea and the dark floor under it follow the camera out to the far plane (main.js scales them to it). Their grid

@@ -14,8 +14,17 @@ Rules for every step:
 - **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
 - **Wet sand.** On every sand beach the sea runs up and drains back, and leaves the sand dark and shining, with a thin rim of froth (`swash` in `src/render/clearwater.js`).
 - **Stillwater** at noon: the sand under its clear water is a little darker, so the shallows are not washed out to white.
-- **Cracks in cliffs.** Where a coarse tile of ground met a fine one across a sheer wall, a thin slit showed the sea through it. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
-- For the headset game: the islands' `water` and `seabed`, the wet sand, and the skirts if its tiles have them.
+- For the headset game: the islands' `water` and `seabed`, the wet sand.
+## Two edges one saw (30 December 2026)
+
+- **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).
+- **Winterhark's north-west wall** had a thin slit from top to bottom with the sea showing through: a coarse tile of ground beside a fine one. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
+- For the headset game: the skirts, if its tiles have them.
+
+## Clear meadows (30 December 2026, version 139)
+
+- The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
+- For the headset game: the same rules (`buildWoods` in `src/world/epicgen.js`, the grass in `src/world/epicland.js`); `tests/fixtures/determinism.json` is recorded anew.
 ## The pillar of fire at sunset (version 138, 30 December 2026)
 
 - With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
