@@ -11,8 +11,9 @@ import { WebSocketServer } from "ws";
 const PROTO = 1, HELLO = 1, STATE = 2, WELCOME = 10, PLAYER = 11, LEFT = 12, SNAP = 13, SKY = 14;
 const FULL = 4001, OLD = 4002, BAD = 4003, ADDRESS = 4005;
 const HELLO_BYTES = 10, STATE_BYTES = 28, FULL_BYTES = 28, SHORT_BYTES = 16, SNAP_HEAD = 7;
+// (any aircraft number below PLANES is relayed: a new aircraft needs no new server)
 const F_GROUND = 4, F_HIDDEN = 16;
-const PLANES = 5, NAME = [64, 64, 100], RADIUS = 2607594.587617613, RAD = Math.PI / 180;
+const PLANES = 32, NAME = [64, 64, 100], RADIUS = 2607594.587617613, RAD = Math.PI / 180;
 // who is sent what, by the distance (m): near ones every tick (at most NEAR_MAX of them), middle ones every MID_EVERY
 // ticks, the rest every FAR_EVERY ticks in the short form
 const NEAR = 4000, MID = 15000, NEAR_MAX = 32, MID_EVERY = 3, FAR_EVERY = 16;

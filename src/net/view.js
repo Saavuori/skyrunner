@@ -1,0 +1,197 @@
+// ---------- flying together: the others on screen ----------
+// The nearest few are the game's own aircraft models (as many as the graphics tier allows), made as their models arrive
+// and merged to a handful of draws; all the rest are one simple shape in one draw, and a light in another for those far
+// off. Names with distances over the near ones. Nothing here is solid: players pass through each other.
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { FAR, MODELS } from "../data/net.js";
+import { wantAsset } from "../assets.js";
+
+import { camera, lin, renderer, scene } from "../render/graphics.js";
+import { tier } from "../render/tier.js";
+import { movers } from "../render/shadowkeep.js";
+import { bakeSkinned, cloneBaked, unbake } from "../render/batch.js";
+import { dropAt } from "../render/curve.js";
+import { cloneRig, dressRig, poseRig, rigCopy } from "../plane/rig.js";
+import { lodFor, modelId, rigFor } from "../plane/aircraft.js";
+import { floatGear } from "../plane/upgrades.js";
+import { AC, fits } from "../progress.js";
+import { groundAt } from "../world/jobs.js";
+import { frame, frameNo, toHome } from "../world/origin.js";
+import { DOTS } from "./peers.js";
+import { F } from "./protocol.js";
+import { nameText } from "./client.js";
+
+const CAP = 128;
+let shapes = null, lights = null, tags = null;
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Color();
+
+function shapeGeometry() {
+    const box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+    // fuselage, wing, tailplane, fin
+    return mergeGeometries([box(1.0, 1.05, 7.4, 0, 0, 0.5), box(10.4, 0.14, 1.45, 0, 0.75, -0.55), box(3.2, 0.1, 0.8, 0, 0.35, 4.3), box(0.1, 1.3, 0.9, 0, 0.9, 4.3)]);
+}
+// made when the player joins, at a quiet moment, and their shaders with them: nothing new is met in flight
+export function viewStart() {
+    if (!shapes) {
+        const add = (geo, mat, name) => {
+            const m = new THREE.InstancedMesh(geo, mat, CAP);
+            m.name = name; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData.everywhere = true;
+            for (let i = 0; i < CAP; i++) m.setColorAt(i, _c.set(0xffffff));
+            m.count = 0; scene.add(m);
+            return m;
+        };
+        shapes = add(shapeGeometry(), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.1 }), "others: shapes");
+        lights = add(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), "others: lights");
+        tags = document.createElement("div"); tags.id = "netTags"; document.body.appendChild(tags);
+    }
+    shapes.visible = lights.visible = true; tags.hidden = false;
+    const n = shapes.count; shapes.count = lights.count = 1;
+    _m.makeScale(0, 0, 0); shapes.setMatrixAt(0, _m); lights.setMatrixAt(0, _m);
+    for (const m of [shapes, lights]) renderer.compileAsync(m, camera, scene).catch(() => {});
+    shapes.count = lights.count = n;
+}
+export function viewStop() {
+    for (const m of models.splice(0)) drop(m);
+    DOTS.length = 0;
+    if (!shapes) return;
+    shapes.visible = lights.visible = false; shapes.count = lights.count = 0;
+    tags.hidden = true; tags.textContent = ""; labels.length = 0;
+}
+
+// ---- the models: a few, made once each and lent to whoever is near ----
+const models = [];   // { key, full, rig, group, peer }
+const keyOf = (p, full) => `${p.plane}|${full ? 1 : 0}|${Object.values(p.up).join("")}`;
+function drop(m) {
+    scene.remove(m.group); movers.delete(m.group); unbake(m.rig.root);
+}
+function make(p, full) {
+    const R = full ? rigFor(p.plane) : lodFor(p.plane);
+    if (!R) return null;
+    let rig;
+    if (full) {
+        rig = rigCopy(R, cloneBaked(R.root));
+        // (what the player's own aircraft may have had taken off or put away)
+        for (const g of rig.gear) g.wheel.visible = true;
+        for (const q of rig.props) q.disc.visible = true;
+    } else rig = cloneRig(R);
+    dressRig(rig, p.up);
+    rig.root.visible = true;
+    const group = new THREE.Group(); group.name = "another player"; group.userData.everywhere = true; group.add(rig.root);
+    if ((p.up.floats || 0) >= 1 && fits("floats", p.plane)) {
+        const f = floatGear.clone(true); f.visible = true; group.add(f);
+        for (const u of rig.ups) if (u.upg === "gear") u.node.visible = false;
+        for (const g of rig.gear) { if (g.leg) g.leg.visible = false; g.wheel.visible = false; }
+    }
+    // (the far copy goes without its glows and casts no shadow: each is a draw)
+    if (!full) rig.root.traverse(o => { if (o.userData.live) o.visible = false; o.castShadow = false; });
+    bakeSkinned(rig.root);
+    scene.add(group);
+    if (full) movers.set(group, 1);
+    return { key: keyOf(p, full), full, rig, group, peer: null };
+}
+const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0, 0, 0], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0, thr: 0, brk: 0 };
+const blades = new Map();
+function pose(m, p, dt, tt) {
+    const running = !!(p.flags & F.engine), ground = !!(p.flags & F.ground), S = POSE;
+    S.flap = p.flags & F.flaps ? 0.28 : 0; S.gear = p.flags & F.gearUp ? 0 : 1;
+    for (let i = 0; i < 3; i++) S.comp[i] = ground ? 0.1 : 0;
+    S.roll = ground ? Math.hypot(p.v[0], p.v[2]) : 0;
+    S.spin = running ? 8 + p.rpm * 40 : 0; S.blur = running ? 1 : 0; S.thr = p.rpm;
+    S.strobe = running && (tt % 1.3 < 0.05 || (tt % 1.3 > 0.14 && tt % 1.3 < 0.19)); S.beacon = running && tt % 1.1 < 0.16;
+    // (the blades' material is shared with the player's own aircraft: left as it was)
+    for (const b of m.rig.bladeMats || []) blades.set(b, b.opacity);
+    poseRig(m.rig, S, dt);
+    for (const [b, o] of blades) b.opacity = o;
+    blades.clear();
+}
+
+// ---- names ----
+const labels = [];
+function label(i, p, x, y) {
+    let l = labels[i];
+    if (!l) { l = labels[i] = { el: document.createElement("div"), text: "" }; tags.appendChild(l.el); }
+    const text = `${nameText(p.name)} · ${p.dist < 1000 ? Math.round(p.dist / 10) * 10 + " m" : (p.dist / 1000).toFixed(1) + " km"}`;
+    if (text !== l.text) l.el.textContent = l.text = text;
+    l.el.hidden = false;
+    l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+}
+
+const here = [];
+// one frame: peers put where they are at server time T, then drawn. me: our own aircraft's place; show: names on
+export function viewFrame(peers, T, me, dt, tt, show) {
+    here.length = 0; DOTS.length = 0;
+    for (const p of peers.values()) {
+        if (!p.at(T, frame, frameNo)) { p.dist = Infinity; continue; }
+        p.settle(groundAt);
+        p.dist = Math.hypot(p.pos[0] - me.x, p.pos[1] - me.y, p.pos[2] - me.z);
+        p.view = Math.hypot(p.pos[0] - camera.position.x, p.pos[1] - camera.position.y, p.pos[2] - camera.position.z);
+        const h = toHome(p.pos[0], p.pos[2]);
+        DOTS.push({ x: p.pos[0], z: p.pos[2], hx: h && h.x, hz: h && h.z, name: p.name });
+        here.push(p);
+    }
+    here.sort((a, b) => a.view - b.view);
+
+    // which of them get a model: the nearest, as many as the tier allows
+    const allowed = MODELS[tier()] ?? MODELS.high;
+    let used = 0, made = false;
+    for (const m of models) m.peer = null;
+    for (const p of here) {
+        p.drawn = false;
+        if (p.view < FAR.fetch && AC[p.plane] && !p.asked) { p.asked = p.plane; wantAsset(modelId(p.plane, 1)); }
+        if (p.asked && p.asked !== p.plane) p.asked = null;
+        if (used >= allowed || p.view > FAR.model || p.alpha < 1) continue;
+        const full = p.view < FAR.full;
+        if (full && !rigFor(p.plane)) wantAsset(modelId(p.plane));
+        let m = null;
+        for (const want of full ? [true, false] : [false]) {
+            const key = keyOf(p, want);
+            m = models.find(x => !x.peer && x.key === key);
+            // (one new one a frame at most: making one takes a few ms)
+            if (!m && !made) { m = make(p, want); if (m) { models.push(m); made = true; } }
+            if (m) break;
+        }
+        if (!m) continue;
+        m.peer = p; used++; p.drawn = true;
+        m.group.position.fromArray(p.pos); m.group.quaternion.fromArray(p.q);
+        pose(m, p, dt, tt);
+    }
+    for (let i = models.length - 1; i >= 0; i--) {
+        const m = models[i];
+        m.group.visible = !!m.peer;
+        // (kept for the next who comes near; only so many are kept)
+        if (!m.peer && models.length > allowed * 2 + 2) { drop(m); models.splice(i, 1); }
+    }
+
+    let ns = 0, nl = 0;
+    for (const p of here) {
+        if (!p.drawn && p.view < FAR.shape && ns < CAP) {
+            _m.compose(_p.fromArray(p.pos), _q.fromArray(p.q), _s.setScalar(p.alpha * Math.min(1, (FAR.shape - p.view) / 2000)));
+            shapes.setMatrixAt(ns, _m); shapes.setColorAt(ns, _c.copy(lin((AC[p.plane] || AC.runner).paint))); ns++;
+        }
+        if (p.view > FAR.light && nl < CAP) {
+            // a point a few pixels wide however far, flashing with its strobes
+            const flash = (tt + p.id * 0.37) % 1.3 < 0.12 ? 1.8 : 1;
+            const k = p.view * 0.0008 * flash * p.alpha * Math.min(1, (p.view - FAR.light) / 600);
+            _m.makeScale(k, k, k).setPosition(p.pos[0], p.pos[1] + 1, p.pos[2]);
+            lights.setMatrixAt(nl, _m); nl++;
+        }
+    }
+    shapes.count = ns; lights.count = nl;
+    for (const m of [shapes, lights]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor && m === shapes) m.instanceColor.needsUpdate = true; }
+
+    // names, over the near ones in view
+    let n = 0;
+    if (show) {
+        const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+        for (const p of here) {
+            if (n >= FAR.tags || p.dist > FAR.tag) continue;
+            _v.set(p.pos[0], p.pos[1] + 2.6 - dropAt(p.view), p.pos[2]).project(camera);
+            if (_v.z > 1 || Math.abs(_v.x) > 0.98 || Math.abs(_v.y) > 0.98) continue;
+            label(n++, p, (_v.x + 1) / 2 * w, (1 - _v.y) / 2 * h);
+        }
+    }
+    for (let i = n; i < labels.length; i++) labels[i].el.hidden = true;
+}
+// for tests and ?stats
+export const viewInfo = () => ({ here: here.length, models: models.filter(m => m.peer).length, shapes: shapes ? shapes.count : 0, lights: lights ? lights.count : 0 });

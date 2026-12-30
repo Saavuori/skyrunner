@@ -17,7 +17,7 @@ export const HELLO_BYTES = 10, STATE_BYTES = 28, FULL_BYTES = 28, SHORT_BYTES = 
 // state flags (the two low bits say which of the attitude's four numbers was left out)
 export const F = { ground: 4, parked: 8, hidden: 16, gearUp: 32, engine: 64, flaps: 128 };
 // aircraft and upgrades by number: only ever add at the end
-export const PLANES = ["runner", "bush", "tide", "twin", "jet"];
+export const PLANES = ["runner", "bush", "tide", "twin", "jet", "loop", "swift", "wind", "haul"];
 export const UPGRADES = ["engine", "tank", "eff", "wing", "gear", "hold", "floats"];
 
 const DEG = 1e7, SQ2 = Math.SQRT1_2, i16 = v => Math.max(-32767, Math.min(32767, Math.round(v)));

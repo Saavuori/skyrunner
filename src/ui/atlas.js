@@ -21,6 +21,8 @@ import { st } from "../flight/physics.js";
 import { facilitiesAt, suggestLoad } from "../ops.js";
 import { difficulty, payFor } from "../world/delivery.js";
 import { atHome, frame as wframe, toHome } from "../world/origin.js";
+import { DOTS } from "../net/peers.js";
+import { nameText } from "../net/client.js";
 import { foundOf, hints } from "../finds.js";
 import { canMove, owns, yieldOf, fixesOf } from "../bases.js";
 import { listHtml, markOf, signSvg, words } from "./startlist.js";
@@ -524,6 +526,12 @@ function draw() {
     }
     // the neighbourhoods' names, very quietly, where their islands do lie together
     hoods(places);
+    // the others, flying together (net/view.js)
+    for (const d of DOTS) if (d.hx !== null) {
+        const x = sx(d.hx), y = sy(d.hz);
+        g.fillStyle = "#6fe7a0"; g.strokeStyle = "#0b2236"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.stroke(); g.fill();
+        if (A.view.k > 0.01) label(nameText(d.name), x, y + 7, { size: 11, col: "#6fe7a0", below: true });
+    }
     // where the map is seen from: the aircraft, or the strip the hub is on
     if (o.plane) { const f = new st.pos.constructor(0, 0, -1).applyQuaternion(st.q); plane(sx(o.x), sy(o.z), Math.atan2(f.x, -f.z), "#fff"); }
     else { g.strokeStyle = HERE; g.lineWidth = 3; g.beginPath(); g.arc(sx(o.x), sy(o.z), 11, 0, 7); g.stroke(); g.fillStyle = HERE; g.beginPath(); g.arc(sx(o.x), sy(o.z), 4, 0, 7); g.fill(); }

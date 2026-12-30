@@ -704,3 +704,10 @@ body.free #pMenu.step2 .bshot{visibility:hidden}
 #titleBg .tsh{background:linear-gradient(0deg,rgba(3,12,23,.93),rgba(3,12,23,.86) 52%,rgba(3,12,23,0) 82%)}
 }
 @media (prefers-reduced-motion:reduce){#titleBg .slide{animation:none}body.free #pMenu .bcard{transition:none}}
+
+/* flying together (src/net/ui.js): names over the others, and the panel */
+#netTags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#netTags div{position:absolute;left:0;top:0;font:600 13px Barlow,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
+#pTogether label.row{justify-content:flex-start;gap:8px}
+#netList{max-height:34vh;overflow:auto;touch-action:pan-y}
+#netList>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0}
