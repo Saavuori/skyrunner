@@ -258,7 +258,7 @@ export function lagoonShows(L) {
     const group = new THREE.Group(); group.name = "lagoon shows"; group.position.set(L.X, 0, L.Z); scene.add(group);
     const bank = bankMaterial(false), heap = bankMaterial(true), banks = makePools(kind => makePool(group, shape(kind), kind === "ground" ? heap : bank, [["aA", 4], ["aB", 4], ["aTint", 4]], 14000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
     const director = makeEncounters({ herds: [], pool: () => null, release() {}, run() {}, summon: () => null }, L.key, { ground: L.ground, woods: () => 0, places: [] }, { seed: (Math.random() * 1e9) | 0 });
-    let turn = 0, last = 0;
+    let turn = 0, last = 0, warming = null;
     const look = new THREE.Vector3();
     const V = {
         key: L.key, group, log: [],
@@ -287,6 +287,15 @@ export function lagoonShows(L) {
             current = V;
             const now = performance.now() / 1000, dt = Math.min(0.1, last ? now - last : 0.016); last = now;
             T.value = now % 3600;
+            // (made while the aircraft stands: each meeting and each flock drawn once, a long way off the lagoon)
+            if (warming === null) {
+                warming = st.parked ? 4 : 0;
+                if (warming) {
+                    banks.warm(["wader", "waderFar", "tern", "speck", "ground"]);
+                    for (const show of SHOWS) { const Q = buildShow(show.kind, L); shows.set(show.kind, Q); group.add(Q.group); Q.S.x.value = 1e5; Q.group.visible = true; }
+                }
+            }
+            if (warming > 0) { if (--warming === 0) { banks.cool(); for (const Q of shows.values()) Q.group.visible = false; } return; }
             const x = st.pos.x - L.X, z = st.pos.z - L.Z, y = st.pos.y;
             PX.value = x; PZ.value = z; MIND.value = Math.max(0, Math.min(1, (90 - y) / 45));
             if (director) director.step(dt, { x, y, z, vx: st.vel.x, vy: st.vel.y, vz: st.vel.z, speed: st.vel.length(), parked: st.parked }, active());

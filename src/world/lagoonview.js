@@ -228,6 +228,7 @@ export function lagoonView(L) {
         return makePool(group, disc, mats.disc, [["aAt", 4]], most.disc, { order: -1 });
     }
     const view = makePools(make), look = new THREE.Vector3();
+    let warming = null;
     const part = (cell, pool, far, n, data, near) => cell.parts.push({ pool, far, n, data, near });
     const by = (list, key) => { const out = new Map(); for (const q of list) (out.get(q[key]) || out.set(q[key], []).get(q[key])).push(q); return out; };
     function* small(cell, i, j, given) {
@@ -327,6 +328,9 @@ export function lagoonView(L) {
             group.visible = on;
             if (!on) return;
             ready();
+            // (made while the aircraft stands: every kind drawn once, of no size, for a few frames)
+            if (warming === null) { warming = st.parked ? 4 : 0; if (warming) view.warm(["fish", "fishNear", "body", "jump", "bed", "large", "shade", "disc"]); }
+            if (warming > 0) { if (--warming === 0) view.cool(); return; }
             // (a couple of milliseconds a frame, the nearest square first: nothing waits on it)
             const till = performance.now() + 2;
             do {

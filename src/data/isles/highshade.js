@@ -2,6 +2,8 @@
 // island of the list in ../epic.js, whose header says what every field is.
 export default {
     key: "highshade", name: "Highshade", n: 970, type: "tropical", look: "basin", whole: true,
+    // (the colour of its shallows)
+    water: [0.1, 0.4, 0.47],
     // (thin soil: stone through the turf nearly everywhere it leans, loose stone under every wall)
     land: { hill: 760, turf: 0.5, craggy: 0.36, sheer: 1.0, soft: 0.6, knolls: 0.02, scree: 2.3, open: 0.2, face: 0.9 },
     blurb: "a dry table of white stone where the trees keep their umbrellas up",

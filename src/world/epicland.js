@@ -3,8 +3,8 @@ import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, lum
 import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
-import { noiseTex, floor, SHORE } from "../render/sea.js";
-import { floorPaint, underWater, sunkLight, washUp, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
+import { noiseTex, floor, SHORE, seaShoal } from "../render/sea.js";
+import { floorPaint, underWater, sunkLight, washUp, swash, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
 import { reefFrame, reefInfo } from "./reefheads.js";
 import { lagoonFrame } from "./lagoonview.js";
 import { EXPOSURE } from "../render/tone.js";
@@ -226,12 +226,19 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     let sandC = mix(PAL.sand, PAL.wet, wetSand).mul(fine.mul(0.35).add(0.82));
     if (A) sandC = sandC.mul(luminance(tex("beach_sand", P.div(4)).rgb).mul(2.2).clamp(0.5, 1.5));
     c = mix(c, sandC, sand);
+    // (the sea's edge runs up it and back: render/clearwater.js swash)
+    const SW = solid ? null : swash(W), wetSw = SW ? SW.wet.mul(sand) : float(0);
+    if (SW) c = mix(c.mul(wetSw.mul(-0.38).add(1)), vec3(0.75, 0.78, 0.8), SW.rim.mul(sand));
     c = mix(c, PAL.silt.mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92));
     const under = smoothstep(-0.2, -1.4, y);
     // (where the water is clear, warm seas, the floor is what is seen through it: render/clearwater.js)
     const F = U.warm && !solid ? floorPaint(U.reef, P, max(y.negate(), 0), W, !lib, U.bed) : null, sunk = smoothstep(0.05, -0.45, y);
     if (F) c = mix(c, F.albedo, sunk);
-    else c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
+    else {
+        c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
+        // (an island with a bed of its own shows it through the shallows)
+        if (U.bed && !solid) c = mix(c, vec3(...U.bed.sand), under.mul(smoothstep(-9, -2, y)));
+    }
     // a rock's foot in the sea: dark and wet as far as the water reaches
     const wetRock = solid && U.warm ? smoothstep(1.5, 0.35, y.add(mid.sub(0.5).mul(0.9))) : float(0);
     if (solid && U.warm) c = c.mul(mix(vec3(1), vec3(0.36, 0.38, 0.36), wetRock));
@@ -259,7 +266,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
     m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
-    m.roughnessNode = mix(mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand))), float(0.28), wetRock);
+    m.roughnessNode = mix(mix(mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand))), float(0.28), wetRock), float(0.22), wetSw);
     // ----- relief finer than the mesh: the crowns' roundness, the crags
     {
         const lump = vec3(n2(26, "r", 0.1).sub(0.5), 0, n2(26, "g", 0.45).sub(0.5)).mul(1.7).mul(leafy).mul(smoothstep(6000, 1500, dist));
@@ -634,7 +641,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     unshow();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
-    if (!atHome() || LEFT_OUT()) { seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); lagoonFrame(null, cam); return; }
+    if (!atHome() || LEFT_OUT()) { seaShoal(null, 0); seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); lagoonFrame(null, cam); return; }
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
@@ -672,6 +679,9 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         V.glass = V.floored ? Math.min(1, (V.glass || 0) + dt / 2.5) : 0;
     }
     const wet = [...EL.views.values()].filter(V => V.floored && V.group.visible).sort((a, b) => a.near - b.near);
+    // (the shallows take the colour of the nearest island's, coming into it on the way there)
+    let by = null; for (const V of EL.views.values()) if (V.group.visible && (!by || V.near < by.near)) by = V;
+    seaShoal(by && by.isle.D.water, by ? Math.min(1, Math.max(0, (4500 - by.near) / 2000)) : 0);
     seaGlass(wet); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null); seaReef(wet.length ? wet[0].isle : null);
     reefFrame(wet.length && wet[0].near < 500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
     // (the lagoon's life is for looking down on: from further off than the coral heads)

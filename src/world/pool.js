@@ -24,6 +24,9 @@ export function makePool(group, shape, material, attrs, cap, { order = 0, shadow
             if (n) for (const [name, size] of attrs) { const a = g.getAttribute(name); a.clearUpdateRanges(); a.addUpdateRange(0, n * size); a.needsUpdate = true; }
             g.instanceCount = n; for (const me of meshes) me.visible = n > 0;
         },
+        // one of them, of no size (its numbers all nought): drawn once while nothing is seen of it, so that its shader is
+        // made under the loading cover and not at its first showing
+        warm() { g.instanceCount = 1; for (const me of meshes) me.visible = true; },
         drop() { for (const me of meshes) group.remove(me); g.dispose(); },
     };
 }
@@ -54,6 +57,9 @@ export function makePools(make) {
             for (const [name] of by) if (!pools.has(name)) pools.set(name, make(name));
             for (const [name, pool] of pools) pool.set(by.get(name) || []);
         },
+        warm(names) { for (const name of names) if (!pools.has(name)) { pools.set(name, make(name)); pools.get(name).warm(); } },
+        // (after warming: whatever is chosen next is copied anew)
+        cool() { for (const p of pools.values()) p.set([]); chosen = null; },
         drop() { for (const p of pools.values()) p.drop(); pools.clear(); },
     };
 }
