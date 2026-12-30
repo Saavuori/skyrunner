@@ -51,9 +51,9 @@ export function skin(m, V, solid = false) {
         // old wood, bleached and silvered by the sun, its grain along it; the sand all round throws light back up into it (without
         // that and with the ground's shade laid on it once more it was a black hole against the dunes)
         if (solid) {
-            const grain = texture(noiseTex, vec2(P.x.add(P.y).div(9.3), y.div(0.55))).g.mul(0.65).add(n(1.3).mul(0.35)), wood = mix(mix(C("#8a7358"), C("#c9b79a"), smoothstep(0.3, 0.7, grain)), C("#5a4330"), smoothstep(0.55, 0.75, n(6.7, "g", 0.3)).mul(0.6));
+            const grain = texture(noiseTex, vec2(P.x.add(P.y).div(9.3), y.div(1.6))).g.mul(0.65).add(n(1.3).mul(0.35)), wood = mix(mix(C("#8a7358"), C("#c9b79a"), smoothstep(0.3, 0.7, grain)), C("#5a4330"), smoothstep(0.55, 0.75, n(6.7, "g", 0.3)).mul(0.6));
             m.colorNode = vec4(wood, 1); m.roughnessNode = float(0.9);
-            m.emissiveNode = wood.mul(vec3(0.3, 0.23, 0.15)).mul(U.night.oneMinus());
+            m.emissiveNode = wood.mul(vec3(0.3, 0.23, 0.15)).mul(U.night.oneMinus()); m.normalNode = null; m.aoNode = null;
         }
     }
 
