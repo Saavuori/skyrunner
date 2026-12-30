@@ -182,6 +182,9 @@ export const SEEN = {
     // to other x its own. Far off none is lighter than cap, linear; hue: only the darkened ones gain a little)
     lift: 0.4, most: 1.35, cap: 0.45, hue: 0, haze: 0.67, hazeTo: [1500, 2500],
     grow: { most: 1.35, from: 150, to: 500 }, shade: 1500,
+    // the small kinds grow sooner and more, so that they can be made out from the air: true to size at `from` m, `most` times at
+    // `to` m and beyond (the great ones stay as above). About their feet, which stay on the ground
+    small: { kinds: ["goat", "boar", "boar_young", "tortoise", "horse", "camel"], most: 1.6, from: 60, to: 140 },
 };
 
 export const TIERS = {

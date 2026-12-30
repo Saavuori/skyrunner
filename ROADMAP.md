@@ -11,7 +11,7 @@ Rules for every step:
 
 ## Animals come your way on more islands (30 December 2026, version 147)
 
-The director of meetings now also works on Lanternwell (boar), Hacklestone (goats), The Blank (long-necks, duckbills, horned, armoured and runners), Emberhorn (tortoises, sea lions), Skyglass (wild horses) and Palesand (camels), with The Blank's dinosaur herds and the open valleys and terraces made for them. Winterhark, Stillwater and the Choir have no herd animal of their own yet. When nothing open is known near the way, any dry, level, unwooded ground will do. The headset game must take over the changed island data (`tests/fixtures/determinism.json`).
+The director of meetings now also brings herds on Lanternwell (boar), The Blank (long-necks and horned ones), Skyglass (wild horses, pale or black) and Palesand (camels), with The Blank's dinosaur herds and the open valleys made for them. Boar, goats, tortoises, horses and camels are drawn up to 1.6 times their size far off (true size within 60 m), so that they can be made out from the air. Hacklestone and the other wooded places are left to the birds; Winterhark, Stillwater and the Choir have no herd animal of their own. The headset game must take over the changed island data (`tests/fixtures/determinism.json`) and may want the same far size (`SEEN.small`).
 
 ## Birds, part 2, and up from the crowns (30 December 2026, version 146)
 

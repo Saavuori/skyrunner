@@ -6,10 +6,13 @@
 // not geography: nothing is saved, and every flight differs (the seed is the flight's).
 // Positions are from the island's middle, as the herds'; headings turn from south (+z) towards east (+x).
 import { ENCOUNTERS as E } from "../data/encounters.js";
+import { SEEN } from "../data/creatures.js";
 import { rng } from "../world/dmath.js";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
+// how much larger than life a kind is drawn d m off (data/creatures.js SEEN.small; the great ones count as they are)
+const grown = (species, d) => { const S = SEEN.small; if (!S.kinds.includes(species)) return 1; const q = clamp((d - S.from) / (S.to - S.from), 0, 1); return 1 + (S.most - 1) * q * q * (3 - 2 * q); };
 
 // ----- other kinds of meeting (birds, the sea): plug-ins -----
 // plug: { id, start(P, key) }. When a meeting is due the director may give the turn to one (never twice running): start it
@@ -56,7 +59,8 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
         let species = late ? pick(names) : other(names, M.last.species);
         // (where meetings are to be grand: one kind at a time, in turn, the great ones first)
         if (E.grand.includes(key)) {
-            const on = M.list[M.list.length - 1], all = Object.keys(kinds); if (on) species = on.species; else for (let i = 1; i <= all.length; i++) { const s = all[(all.indexOf(M.last.species) + i) % all.length]; if (names.includes(s)) { species = s; break; } }
+            // (one of them still to be met holds the kind; one passed does not)
+            const on = [...M.list].reverse().find(m => !m.passed), all = Object.keys(kinds); if (on) species = on.species; else for (let i = 1; i <= all.length; i++) { const s = all[(all.indexOf(M.last.species) + i) % all.length]; if (names.includes(s)) { species = s; break; } }
             if (!names.includes(species)) return null;
         }
         const k = kinds[species], room = Math.max(...free.filter(H => H.id === species).map(H => H.max));
@@ -94,7 +98,7 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
         for (const { x, z, a, side, off, want, most } of found.slice(M.looked, M.looked + E.looks)) {
             const y = ground(x, z); if (a.y - y > E.under || a.y - y < (C.high ? -20 : 8)) continue;
             // (never where it would be a speck when it is met: the camera sees the ground from some 2.4 heights ahead)
-            { const up = Math.max(0, a.y - y), side_ = Math.min(off, want), near_ = Math.max(up * 2.4, side_ / 1.4, 40); if (C.long * 1198 / Math.hypot(near_, side_, up) < E.least_px) continue; }
+            { const up = Math.max(0, a.y - y), side_ = Math.min(off, want), near_ = Math.max(up * 2.4, side_ / 1.4, 40); const far_ = Math.hypot(near_, side_, up); if (C.long * grown(C.species, far_) * 1198 / far_ < (C.n >= 6 ? E.least_group_px : E.least_px)) continue; }
             // (where they will be looked at: at the spot, or for those that come running, beside the way)
             const come = off > Math.min(most, want * 1.4 + 20), at = come ? { x: a.x + Math.cos(a.hd) * want * side, z: a.z - Math.sin(a.hd) * want * side } : { x, z }, ay = ground(at.x, at.z);
             const q = ahead(P, Math.max(1, a.t - want / Math.tan(turn) / v));
@@ -138,6 +142,7 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
             // (one the aircraft has turned away from before it was met is given up at once, out of the picture, and another set)
             const off = P && M.hd !== null ? Math.abs(wrap(Math.atan2(x - P.x, z - P.z) - M.hd)) : 0;
             if (d < 320 && off < 1) m.met = true;
+            if (off > 1.6) m.passed = true;
             if (P && !m.met && !M.job && M.t - m.at > 4 && d > 300 && off > 1.9) { W.release(H); M.list.splice(i, 1); M.next = Math.min(M.next, 1); continue; }
             if (!P || d > E.behind && M.t - m.at > 20 && (d > 2200 || Math.abs(wrap(Math.atan2(x - P.x, z - P.z) - M.hd)) > 1.3)) { W.release(H); M.list.splice(i, 1); continue; }
             // (startled as it comes on, so that they are running by the time it is beside them, along its way)

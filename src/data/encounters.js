@@ -30,7 +30,8 @@ export const ENCOUNTERS = {
     // island: kind: the groups that wait out of sight (their room, two of a kind so that one can leave while one comes),
     // the sizes it comes in, what it may be doing, the kind of place
     grand: ["blank"],     // one kind at a time there, in turn, as written: the great ones first
-    least_px: 24,         // what an animal must cover where it will be met (px at 1440 lines)
+    least_px: 24, least_group_px: 16,   // (a group that spreads wide reads from fewer)
+            // what an animal must cover where it will be met (px at 1440 lines)
     isles: {
         veilcrown: {
             stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford", "narrow"] },
@@ -42,23 +43,15 @@ export const ENCOUNTERS = {
             elephant: { pool: [14, 14], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "front"], place: ["open"] },
             hippo: { pool: [40, 6], sizes: ["few", "troop", "crowd"], doing: ["graze"], place: ["water"] },
         },
+        // (Hacklestone: no herds, its meetings are the birds'. The other wooded islands keep what flies too)
+        hacklestone: {},
         lanternwell: {
             boar: { pool: [40, 40], sizes: ["few", "troop", "crowd"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "narrow"], side: [40, 70] },
-        },
-        hacklestone: {
-            goat: { pool: [26, 26], sizes: ["few", "troop"], doing: ["graze", "walk", "run", "line", "crescent"], place: ["ledge", "open", "narrow"], side: [40, 70], high: true },
         },
         // (side: the great ones are looked at from further off; the hunter keeps to itself, and the lizards are no herds)
         blank: {
             sauropod: { pool: [9, 4], sizes: ["few"], doing: ["graze", "walk", "front", "line"], place: ["open", "ford", "shore"], side: [100, 200] },
-            duckbill: { pool: [36, 16], sizes: ["few", "troop", "crowd"], doing: ["graze", "walk", "run", "crescent"], place: ["open", "ford", "shore"], side: [60, 120] },
             horned: { pool: [14, 6], sizes: ["few", "troop"], doing: ["graze", "walk", "crescent", "dust"], place: ["open", "ford"], side: [60, 120] },
-            armoured: { pool: [4], sizes: ["few"], doing: ["graze", "walk"], place: ["open"], side: [50, 90] },
-            runner: { pool: [16, 16], sizes: ["few", "troop"], doing: ["walk", "run", "clump", "line"], place: ["shore", "open"], side: [40, 70] },
-        },
-        emberhorn: {
-            tortoise: { pool: [46, 10], sizes: ["few", "troop", "crowd"], doing: ["graze", "walk", "clump", "line"], place: ["open"], side: [40, 70] },
-            sealion: { pool: [26, 26], sizes: ["few", "troop"], doing: ["graze", "clump", "crescent"], place: ["shore"], side: [40, 70] },
         },
         skyglass: {
             horse: { pool: [44, 18, 18], sizes: ["few", "troop", "crowd"], doing: ["graze", "walk", "run", "line", "front"], place: ["open"], side: [60, 90], coats: [0, 0.99] },
