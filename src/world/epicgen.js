@@ -191,7 +191,7 @@ export function buildWoods(key, x0, z0, size, under) {
         if (wl !== null && h < wl + 0.2) continue;
         const shore = h < 24 ? C.shoreOf(x, z) : 1e9;
         if (shore < W.palms && shore > 7 && h > 1.3 && h < 22 && up > 0.86 && !onStrip(C, x, z) && (!W.green || greenAt(C, x, z) > 0.4) && r < 0.5 * smooth(W.palms, W.palms * 0.3, shore) + 0.1) { kind = palm[a * 4 | 0]; sc = 0.85 + b * 0.5; }
-        else if (W.rims && h < 40 && greenRim(C, W, x, z, a, b, r)) { kind = greenRim(C, W, x, z, a, b, r) > 1 ? palm[a * 4 | 0] : SR; sc = kind === SR ? 0.7 + b * 1.1 : 0.8 + b * 0.55; }
+        else if (W.rims && h < 90 && greenRim(C, W, x, z, a, b, r)) { kind = greenRim(C, W, x, z, a, b, r) > 1 ? palm[a * 4 | 0] : SR; sc = kind === SR ? 0.7 + b * 1.1 : 0.8 + b * 0.55; }
         else if (r < d) {
             let giants = W.giants;
             for (const g of W.groves) if (hypot(x - g[0], z - g[1]) < g[2]) giants = g[3];

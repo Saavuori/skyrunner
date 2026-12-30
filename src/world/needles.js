@@ -11,10 +11,15 @@ const FINS = {
     wall_low: [[-7.5, 0, 6, 5, 19], [0.5, 0.4, 7, 5.4, 26], [8.5, -0.3, 5.4, 4.6, 16]],
     twin: [[-6.4, 0.6, 6.4, 8.6, 50], [6.6, -0.8, 6, 8, 43]],
     spire: [[0, 0, 7.6, 8, 79], [5.4, 2.4, 4.6, 5, 37], [-4.6, -3, 4.8, 5.2, 26]],
+    // (a needle's eye: two blades that lean together; the seventh number: how far a fin's top stands aside of its foot)
+    eye: [[-18, 0, 7.5, 6.5, 80, 0, 16], [18, 0, 7.5, 6.5, 80, 0, -16], [-24, 1, 5, 5, 30], [23, -1, 5, 5, 24]],
     // (the comb-maker's: a level place 34 m up the wall)
     camp: [[0, 1, 12, 8.5, 34, 1]],
 };
 const SUNK = 9;
+// no blade stands true: each leans its own way, more the higher up (a number for x and one for z; the comb-maker's, the eyes and the
+// bridge's pair stand as they were made)
+const leanOf = (kind, x, z) => kind === "camp" || kind === "eye" || (Math.abs(x - 121) < 30 && z > 80 && z < 190) ? [0, 0] : [0.15 * gnoise(x * 0.019, z * 0.023, 771), 0.15 * gnoise(x * 0.023, z * 0.019, 772)];
 // how thick a fin still is at the share t of its height
 const taper = (t, flat) => t <= 0 ? 1 + 0.12 * Math.min(1, -t * 4) : flat ? (t < 1 ? 1 - 0.12 * t : 0) : Math.max(0, 1 - 0.9 * dpow(Math.min(1, t), 1.75));
 export function needlesOf(D) {
@@ -22,7 +27,7 @@ export function needlesOf(D) {
     const list = [], G = new Map();
     for (const [kind, x, z, y, turn, size, tilt] of D.rocks) {
         const fallen = kind === "fallen"; if (!fallen && !FINS[kind]) continue;
-        const r = { kind, x, z, y: kind === "camp" ? y - 34 : y, s: size, c: dcos(turn * RAD), n: dsin(turn * RAD), tc: dcos((tilt || 0) * RAD), tn: dsin((tilt || 0) * RAD), fallen }; r.reach = (fallen ? 52 : 24) * size; r.top = fallen ? y + 32 * size : r.y + Math.max(...FINS[kind].map(f => f[4])) * size; list.push(r);
+        const r = { kind, x, z, y: kind === "camp" ? y - 34 : y, s: size, c: dcos(turn * RAD), n: dsin(turn * RAD), tc: dcos((tilt || 0) * RAD), tn: dsin((tilt || 0) * RAD), fallen }; [r.lx, r.lz] = fallen ? [0, 0] : leanOf(kind, x, z); r.reach = (fallen ? 52 : 33) * size; r.top = fallen ? y + 32 * size : r.y + Math.max(...FINS[kind].map(f => f[4])) * size; list.push(r);
         for (let j = Math.floor((z - r.reach) / 96); j <= Math.floor((z + r.reach) / 96); j++) for (let i = Math.floor((x - r.reach) / 96); i <= Math.floor((x + r.reach) / 96); i++) { const k = i * 4096 + j; if (!G.has(k)) G.set(k, []); G.get(k).push(r); }
     }
     return { list, near: (x, z) => G.get(Math.floor(x / 96) * 4096 + Math.floor(z / 96)) };
@@ -34,10 +39,11 @@ export function needleDist(N, x, y, z) {
         if (y > r.top + 30) continue;
         const dx = x - r.x, dz = z - r.z; let X = (dx * r.c - dz * r.n) / r.s, Z = (dx * r.n + dz * r.c) / r.s, Y = (y - r.y) / r.s;
         if (r.fallen) { const q = X * r.tc + Y * r.tn, p = Y * r.tc - X * r.tn, w = Math.max(0.15, 1 - dpow(Math.min(1, Math.abs(q) / 50), 2.4) * 0.6), d = Math.abs(q) > 50 ? hypot(Math.abs(q) - 50, hypot(p, Z)) : (hypot(p / (7.5 * w), Z / (6.5 * w)) - 1) * 6.5 * w; best = Math.min(best, d * r.s); continue; }
+        const up = Math.max(0, Y); X -= r.lx * up * up / 70; Z -= r.lz * up * up / 70;
         for (const f of FINS[r.kind]) {
-            const t = Y / f[4]; let d;
-            if (t > 1) { d = hypot(Math.max(0, Math.abs(X - f[0]) - (f[5] ? f[2] : 0.8)), Math.max(0, Math.abs(Z - f[1]) - (f[5] ? f[3] : 0.8))); d = hypot(d, Y - f[4]); }
-            else { const w = Math.max(0.08, taper(t, f[5])), a = f[2] * w, b = f[3] * w; d = (hypot((X - f[0]) / a, (Z - f[1]) / b) - 1) * Math.min(a, b); if (d > 0) d = Math.max(d, 0.01); }
+            const t = Y / f[4], fx = f[0] + (f[6] || 0) * Math.max(0, Math.min(1, t)); let d;
+            if (t > 1) { d = hypot(Math.max(0, Math.abs(X - fx) - (f[5] ? f[2] : 0.8)), Math.max(0, Math.abs(Z - f[1]) - (f[5] ? f[3] : 0.8))); d = hypot(d, Y - f[4]); }
+            else { const w = Math.max(0.08, taper(t, f[5])), a = f[2] * w, b = f[3] * w; d = (hypot((X - fx) / a, (Z - f[1]) / b) - 1) * Math.min(a, b); if (d > 0) d = Math.max(d, 0.01); }
             best = Math.min(best, d * r.s);
         }
     }
@@ -48,6 +54,7 @@ export function needleMesh(list, seed, fine) {
     const up = fine ? 17 : 6, round = fine ? 16 : 7, pos = [], idx = [], P = [0, 0, 0];
     const push = (r, X, Y, Z) => {
         if (r.fallen) { const q = X * r.tc - Y * r.tn, p = X * r.tn + Y * r.tc; X = q; Y = p; }
+        if (!r.fallen) { const up = Math.max(0, Y); X += r.lx * up * up / 70; Z += r.lz * up * up / 70; }
         P[0] = r.x + (X * r.c + Z * r.n) * r.s; P[1] = r.y + Y * r.s; P[2] = r.z + (Z * r.c - X * r.n) * r.s; pos.push(P[0], P[1], P[2]);
     };
     // rain has cut it: deep flutes down its sides, ledges across them, and no two alike
@@ -56,8 +63,8 @@ export function needleMesh(list, seed, fine) {
     for (const r of list) {
         if (r.fallen) { ring(r, 9, (v, a) => { if (v === 2) return push(r, 50, 0, 0); const q = -50 + 100 * v, w = Math.max(0.15, 1 - dpow(Math.abs(q) / 50, 2.4) * 0.6) * cut(r, 9, a, v * 1.5); push(r, q, -dcos(a) * 7.5 * w, dsin(a) * 6.5 * w); }); continue; }
         FINS[r.kind].forEach((f, k) => ring(r, k, (v, a) => {
-            if (v === 2) return push(r, f[0], f[4], f[1]);
-            const t = (v * (f[4] * (f[5] ? 1 : 0.985) + SUNK) - SUNK) / f[4], w = Math.max(f[5] ? 0.86 : 0.05, taper(f[5] ? Math.min(t, 0.99) : t, f[5])) * cut(r, k, a, t); push(r, f[0] + dcos(a) * f[2] * w, t * f[4], f[1] + dsin(a) * f[3] * w);
+            if (v === 2) return push(r, f[0] + (f[6] || 0), f[4], f[1]);
+            const t = (v * (f[4] * (f[5] ? 1 : 0.985) + SUNK) - SUNK) / f[4], w = Math.max(f[5] ? 0.86 : 0.05, taper(f[5] ? Math.min(t, 0.99) : t, f[5])) * cut(r, k, a, t); push(r, f[0] + (f[6] || 0) * Math.max(0, Math.min(1, t)) + dcos(a) * f[2] * w, t * f[4], f[1] + dsin(a) * f[3] * w);
         }));
     }
     // (each corner's normal from the faces round it)

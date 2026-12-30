@@ -1,12 +1,12 @@
 // Hacklestone: a stone table cut into ranks of grey blades, with canyons between them wide enough to fly. One island of the list in
 // ../epic.js, whose header says what every field is; `rocks` are the blades, each a model of the headset game's (art/needle there), laid
 // out with the canyons by art/scripts/epic/needles.mjs. (Drawn by world/needles.js.)
-import { AVENUE, CUTS, PLATE, POOL, ROCKS, STAIR, STEPS, STREAM } from "./hacklestone-rocks.js";
+import { AVENUE, CUTS, GARDEN, PLATE, POOL, ROCKS, STAIR, STEPS, STREAM } from "./hacklestone-rocks.js";
 export default {
     key: "hacklestone", name: "Hacklestone", n: 1000, type: "tropical", look: "basin", whole: true,
     land: { turf: 1.75, sheer: 2.1, open: 0.75, knolls: 0.12, bed: 30 },
     blurb: "a comb of stone, teeth up, that somebody left lying in the sea",
-    at: [-33000, 17500], R: 2700, top: 330, seed: 7019,
+    at: [-33000, 17500], R: 2700, top: 440, seed: 7019,
     relief: [
         { op: "coast", cap: 14, ring: [[0, 830, 0], [20, 860, 0], [40, 1010, 0], [60, 1330, 0], [78, 1640, 0], [95, 1960, 0], [112, 2180, 0], [128, 2140, 0], [142, 1760, 0], [156, 1180, 0], [170, 900, 0], [185, 850, 0], [205, 900, 0], [225, 1060, 0], [245, 1290, 0], [262, 1370, 0], [280, 1390, 0], [298, 1250, 0], [318, 1020, 0], [338, 870, 0]] },
         { op: "table", x: 0, z: 0, wall: 3.4, ring: [[0, 740, 178], [20, 775, 196], [40, 920, 184], [60, 1160, 166], [78, 1250, 160], [95, 1230, 158], [112, 1150, 166], [128, 1000, 178], [142, 890, 186], [156, 800, 180], [170, 770, 172], [185, 765, 176], [205, 810, 190], [225, 970, 198], [245, 1190, 186], [262, 1270, 170], [280, 1290, 168], [298, 1150, 186], [318, 930, 202], [338, 785, 190]] },
@@ -15,7 +15,9 @@ export default {
         { op: "bench", even: 1, ease: 13, path: STEPS },
     ],
     rivers: [{ id: "teasel", name: "the Teasel", depth: 0.9, wall: 2.4, bank: 9, white: 1.2, path: STREAM }], falls: [],
-    lakes: [{ id: "still", name: "the Still Pool", x: POOL[0], z: POOL[1], level: POOL[2] + 0.6, depth: 3.4, soft: true, ring: [[0, 15], [45, 18], [90, 24], [135, 17], [180, 15], [225, 19], [270, 25], [315, 17]] }],
+    lakes: [{ id: "still", name: "the Still Pool", x: POOL[0], z: POOL[1], level: POOL[2] + 0.6, depth: 3.4, soft: true, ring: [[0, 15], [45, 18], [90, 24], [135, 17], [180, 15], [225, 19], [270, 25], [315, 17]] },
+        // the pool of the sunken garden
+        { id: "garden", name: "the Green Pool", x: GARDEN[0] - 12, z: GARDEN[1] + 6, level: GARDEN[3] + 2, depth: 6, soft: true, hot: true, ring: [[0, 34], [50, 48], [95, 56], [140, 38], [185, 30], [230, 44], [280, 52], [325, 36]] }],
     isletsInLake: [],
     places: [
         { key: "heel", main: true, name: "Hacklestone", x: 1510, z: 890, hdg: 31, len: 560, surf: "grass", slope: 0, elev: 22 },
@@ -25,7 +27,7 @@ export default {
     solids: [], mists: [], rocks: ROCKS,
     tunnel: [30, 19],
     feet: { wall_long: [26, 12], wall_low: [18, 8.5], twin: [18, 13.5], spire: [12.5, 13] },
-    woods: { slope: [0.62, 0.42], line: [260, 320], giants: 0, palms: 90, stars: 0.05, glades: [[1510, 890, 170], [POOL[0], POOL[1], 40], [-330, 300, 34], ...[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(k => [k * 120, AVENUE, 75])], groves: [] },
+    woods: { slope: [0.62, 0.42], line: [260, 320], giants: 0, palms: 90, stars: 0.05, rims: { palm: 0.12, shrub: 0.4 }, oases: [[GARDEN[0], GARDEN[1], 74]], glades: [[1510, 890, 170], [POOL[0], POOL[1], 40], [-330, 300, 34], ...[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(k => [k * 120, AVENUE, 75])], groves: [] },
     finds: [
         { id: "warp", name: "The First Thread", at: [-330, 300], how: "run", within: 120, gates: [{ at: [-640, 302.1], hdg: 90, w: 30, y: [146, 236] }, { at: [-330, 300], hdg: 99, w: 30, y: [150, 214] }, { at: [120, 326], hdg: 90, w: 30, y: [140, 236] }, { at: [600, 348], hdg: 88, w: 30, y: [134, 232] }], coins: 160, hint: "South of the pool a lane runs the whole length of the comb, narrow, and with one tooth fallen across it. Go in at one end and don't come up before the other.", text: "In at one side of the cloth and out at the other. Behind you the grass in the lane lay combed flat, all one way, and slowly stood up again." },
         { id: "camp", name: "The Comb-maker's Ledge", at: [129, 85], how: "near", r: 90, agl: 70, coins: 80, hint: "Somebody lives on a flat stone in the middle, at the end of two rope bridges.", text: "A kettle, a bed roll and forty years of small bone combs, each with one tooth missing. They hang in rows, and the wind plays them a little. The latest is not finished." },
