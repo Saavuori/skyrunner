@@ -13,6 +13,7 @@ Off until a player joins. The server's address is `SERVER` in `src/data/net.js`;
 | `src/net/protocol.js` | The binary messages (the server reads the same bytes on its own) |
 | `src/net/peers.js` | Where each other player is: interpolation, short dead reckoning, fading, on the ground |
 | `src/net/client.js` | The connection, reconnecting, what we send |
+| `src/net/labels.js` | Where the names go, so that none lies on another |
 | `src/net/view.js` | Drawing: a few real models, one simple shape and one light for the rest, name tags |
 | `src/net/ui.js` | The menu's panel and the one call a frame |
 
