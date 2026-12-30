@@ -2,7 +2,7 @@
 // shader: each fish and each large animal swims a path of its own from the time alone, and minds a low aircraft. One mesh
 // a kind and a square of the sea, shown only near the eye. Drawn only: nothing of it is flown into.
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, cos, float, floor, fract, length, max, mix, normalize, positionWorld, sin, smoothstep, varying, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, cos, float, floor, fract, length, max, mix, normalize, positionWorld, sin, smoothstep, step, abs, varying, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { LAGOON, MEETINGS, SHOALS } from "../data/lagoon.js";
 import { SHAPES } from "../life/reefshapes.js";
@@ -12,7 +12,7 @@ import { rng } from "./dmath.js";
 import { coralAt, grassAt } from "./reefmask.js";
 import { noiseTex } from "../render/sea.js";
 import { lagoonShows } from "./lagoonshows.js";
-import { makePool, makePools } from "./pool.js";
+import { combine, makePool, makePools } from "./pool.js";
 import { scene } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { tierOf } from "../render/tier.js";
@@ -91,7 +91,7 @@ function bodyMaterial() {
     const at = mix(long, round, still);
     const ax = at.x.sub(U.x), az = at.z.sub(U.z), side = ax.mul(U.hz).sub(az.mul(U.hx)), along = ax.mul(U.hx).add(az.mul(U.hz));
     const gone = smoothstep(14, 5, side.abs()).mul(smoothstep(70, 10, along.abs())).mul(U.mind);
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
     m.positionNode = vec3(at.x, at.y.min(-0.4), at.z);
     m.colorNode = vec4(0.006, 0.03, 0.05, varying(smoothstep(1, 0.8, v.abs()).mul(gone.oneMinus())).mul(0.37));
     return under(m);
@@ -101,7 +101,8 @@ function bodyMaterial() {
 // aPath: the path's middle and radius; aOwn: angle on it, speed (rad/s, signed), depth, size; aOff: place in its group
 // (across, along), phase, kind's manner (1: turtles dive, 0: glide off)
 function largeMaterial(shadow = false) {
-    const P = attribute("aPath", "vec4"), O = attribute("aOwn", "vec4"), F = attribute("aOff", "vec4"), p0 = attribute("position", "vec3"), n0 = attribute("normal", "vec3"), flex = attribute("aFlex", "vec3");
+    const K = attribute("aKind", "vec3"), P = attribute("aPath", "vec4"), O = attribute("aOwn", "vec4"), F = attribute("aOff", "vec4"), p0 = attribute("position", "vec3");
+    const flex = shadow ? vec3(0) : attribute("aFlex", "vec3"), n0 = shadow ? vec3(0, 1, 0) : attribute("normal", "vec3");
     // (F.x: further out or in than the path, F.y: ahead or behind along it: each on a round of its own, so that it swims
     // the way it heads)
     const t = U.t, dir = O.y.sign(), R = max(P.w.add(F.x), 3), a = O.x.add(t.mul(O.y)).add(F.y.div(R).mul(dir));
@@ -116,14 +117,15 @@ function largeMaterial(shadow = false) {
     const p = p0.add(vec3(flex.y.mul(beat), flex.x.mul(beat), 0));
     if (shadow) {
         // (their shadow on the sand, a little to one side: it doubles what one sees of them)
-        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-        const q = turned(p.mul(O.w), h);
+        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+        const q = turned(vec3(p0.x.mul(K.y), 0, p0.z.mul(K.z)).mul(O.w), h);
         m.positionNode = vec3(q.x.add(x).add(2.5), O.z.add(0.2), q.z.add(z).add(1.6));
         m.colorNode = vec4(0.01, 0.05, 0.08, 0.42);
         return under(m);
     }
     const m = lit();
-    m.positionNode = turned(p.mul(O.w), h).add(vec3(x, y, z));
+    // (only the corners of its own shape)
+    m.positionNode = turned(p.mul(O.w).mul(step(abs(attribute("aShape", "float").sub(K.x)), 0.5)), h).add(vec3(x, y, z));
     m.normalNode = varying(viewDir(turned(normalize(n0), h)));
     m.colorNode = vec4(varying(attribute("aCol", "vec3")), float(1));
     return m;
@@ -152,7 +154,8 @@ function dugongShape() {
 function swayMaterial(sway) {
     const m = lit(), p = attribute("position", "vec3"), A = attribute("aAt", "vec4");
     const w = sin(U.t.mul(1.4).add(A.x.mul(0.7)).add(A.z.mul(0.9)).add(p.y.mul(2))).mul(p.y.max(0)).mul(sway);
-    m.positionNode = turned(p.add(vec3(w, 0, w.mul(0.6))).mul(A.w), attribute("aTurn", "float")).add(A.xyz);
+    const K = attribute("aKind", "vec2"), own = step(abs(attribute("aShape", "float").sub(K.x)), 0.5);
+    m.positionNode = turned(p.add(vec3(w.mul(K.y), 0, w.mul(K.y).mul(0.6))).mul(A.w).mul(own), attribute("aTurn", "float")).add(A.xyz);
     m.colorNode = vec4(varying(attribute("aTint", "vec3")), float(1));
     return m;
 }
@@ -206,12 +209,13 @@ function jumperMaterial() {
     m.emissiveNode = vec3(0.1, 0.12, 0.14);
     return m;
 }
-function sandMaterial(colour = [0.78, 0.72, 0.55]) {
+function sandMaterial() {
     const A = attribute("aAt", "vec4"), p = attribute("position", "vec3");
     const pulse = fract(U.t.mul(0.11).add(A.x.mul(0.017)));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     m.positionNode = p.mul(A.w.mul(pulse.mul(1.2).add(0.5))).add(A.xyz);
-    m.colorNode = vec4(...colour, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(pulse.oneMinus())).mul(0.7));
+    const foam = varying(step(0, A.y));
+    m.colorNode = vec4(mix(vec3(0.78, 0.72, 0.55), vec3(0.95, 0.98, 1), foam), varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(pulse.oneMinus())).mul(0.7));
     return under(m);
 }
 
@@ -224,10 +228,13 @@ export function lagoonView(L) {
     group.position.set(L.X, 0, L.Z); scene.add(group);
     // the squares made, by "s|w,i,j" and "m<i>": { x, z, size, parts }
     const cells = new Map(), SIZE = { s: LAGOON.cell, w: LAGOON.wide }, REACH = { s: LAGOON.far.shoals, w: LAGOON.far.large };
-    let mats = null, fish = null, disc = null, work = null;
+    let mats = null, fish = null, disc = null, work = null, bedShape = null, largeShape = null, flat = null;
     function ready() {
         if (mats) return;
-        mats = { body: bodyMaterial(), fish: fishMaterial(), large: largeMaterial(), shade: largeMaterial(true), jump: jumperMaterial(), sand: sandMaterial(), foam: sandMaterial([0.95, 0.98, 1]), sway: {} };
+        mats = { body: bodyMaterial(), fish: fishMaterial(), large: largeMaterial(), shade: largeMaterial(true), jump: jumperMaterial(), disc: sandMaterial(), sway: swayMaterial(0.22) };
+        bedShape = combine(BEDS.map(k => BED[k].shape()), ["position", "normal"]);
+        largeShape = combine(LARGE.map(k => shapeOf(k)), ["position", "normal", "aCol", "aFlex"]);
+        flat = new THREE.BufferGeometry(); flat.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 1, -1, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, -1, 1, 0, 0], 3));
         fish = fishShape();
         fish.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(fish.attributes.position.count * 3).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
         disc = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
@@ -235,13 +242,13 @@ export function lagoonView(L) {
     // one draw a kind, made when the first of it comes
     const most = LAGOON.most;
     function make(name) {
-        const [what, kind] = name.split(":");
-        if (what === "fish") return makePool(group, fish, mats.fish, [["aHome", 4], ["aOwn", 4], ["aHow", 4], ["aCol", 3]], most.fish);
-        if (what === "body") return makePool(group, new THREE.PlaneGeometry(1, 1, 28, 2).rotateX(-Math.PI / 2), mats.body, [["aHome", 4], ["aHow", 4]], most.body, { order: -1 });
-        if (what === "jump") return makePool(group, fish, mats.jump, [["aJump", 4], ["aOwn", 2]], most.jump);
-        if (what === "bed") return makePool(group, shapeCache(kind, BED[kind]), mats.sway[kind] || (mats.sway[kind] = swayMaterial(BED[kind].sway)), [["aAt", 4], ["aTurn", 1], ["aTint", 3]], most.bed);
-        if (what === "large") return makePool(group, shapeOf(kind), mats.large, [["aPath", 4], ["aOwn", 4], ["aOff", 4]], most.large, { shadow: mats.shade });
-        return makePool(group, disc, what === "sand" ? mats.sand : mats.foam, [["aAt", 4]], most[what], { order: what === "sand" ? -1 : 0 });
+        if (name === "fish") return makePool(group, fish, mats.fish, [["aHome", 4], ["aOwn", 4], ["aHow", 4], ["aCol", 3]], most.fish);
+        if (name === "body") return makePool(group, new THREE.PlaneGeometry(1, 1, 28, 2).rotateX(-Math.PI / 2), mats.body, [["aHome", 4], ["aHow", 4]], most.body, { order: -1 });
+        if (name === "jump") return makePool(group, fish, mats.jump, [["aJump", 4], ["aOwn", 2]], most.jump);
+        if (name === "bed") return makePool(group, bedShape, mats.sway, [["aAt", 4], ["aTurn", 1], ["aTint", 3], ["aKind", 2]], most.bed);
+        if (name === "large") return makePool(group, largeShape, mats.large, [["aPath", 4], ["aOwn", 4], ["aOff", 4], ["aKind", 3]], most.large);
+        if (name === "shade") return makePool(group, flat, mats.shade, [["aPath", 4], ["aOwn", 4], ["aOff", 4], ["aKind", 3]], most.large, { order: -1 });
+        return makePool(group, disc, mats.disc, [["aAt", 4]], most.disc, { order: -1 });
     }
     const view = makePools(make);
     const part = (cell, pool, far, n, data) => cell.parts.push({ pool, far, n, data });
@@ -273,7 +280,8 @@ export function lagoonView(L) {
         for (const [kind, list] of by(what.bed, "what")) {
             const B = BED[kind], m = list.length, at = new Float32Array(m * 4), turn = new Float32Array(m), tint = new Float32Array(m * 3);
             list.forEach((q, k) => { at.set([q.x, q.y - 0.05, q.z, q.s * B.size], k * 4); turn[k] = q.turn; const c = lin(B.colours[q.k]); tint.set([c.r, c.g, c.b], k * 3); });
-            part(cell, "bed:" + kind, LAGOON.far.bed, m, [at, turn, tint]);
+            const which = new Float32Array(m * 2); for (let k = 0; k < m; k++) which.set([BEDS.indexOf(kind), B.sway ? 1 : 0], k * 2);
+            part(cell, "bed", LAGOON.far.bed, m, [at, turn, tint, which]);
             yield;
         }
     }
@@ -299,10 +307,12 @@ export function lagoonView(L) {
                     if (kind === "dugong") sand.push([g.x + Math.cos(g.a) * g.path + across, g.bed + 0.25, g.z + Math.sin(g.a) * g.path + along, 4 + r() * 3]);
                 }
             }
-            part(cell, "large:" + kind, LAGOON.far.large, n, [path, own, off]);
+            const which = new Float32Array(n * 3); for (let k = 0; k < n; k++) which.set([LARGE.indexOf(kind), ...SHADE[kind]], k * 3);
+            part(cell, "large", LAGOON.far.large, n, [path, own, off, which]);
+            part(cell, "shade", LAGOON.far.large, n, [path, own, off, which]);
             yield;
         }
-        if (sand.length) part(cell, "sand", LAGOON.far.shoals, sand.length, [new Float32Array(sand.flat())]);
+        if (sand.length) part(cell, "disc", LAGOON.far.shoals, sand.length, [new Float32Array(sand.flat())]);
     }
     // the meetings, set out by name (data/lagoon.js): each a square of its own
     const meetings = (MEETINGS[L.key] || []).map((M, i) => {
@@ -316,7 +326,7 @@ export function lagoonView(L) {
         const M = meetings[i];
         yield* small(cell, i, 7, { shoals: M.shoals, jumpers: M.jumpers, bed: [] });
         yield* wide(cell, i, 7, { groups: M.groups });
-        if (M.jumpers.length) part(cell, "foam", LAGOON.far.shoals, M.jumpers.length, [new Float32Array(M.jumpers.flatMap(q => [q.x, 0.06, q.z, 1.5]))]);
+        if (M.jumpers.length) part(cell, "disc", LAGOON.far.shoals, M.jumpers.length, [new Float32Array(M.jumpers.flatMap(q => [q.x, 0.06, q.z, 1.5]))]);
     }
     // the nearest square within reach that is not made yet (ex, ez: the eye, from the lagoon's middle)
     function next(ex, ez) {
@@ -362,13 +372,17 @@ export function lagoonView(L) {
         },
         drop() {
             scene.remove(group); view.drop(); cells.clear();
-            if (mats) for (const m of [mats.body, mats.fish, mats.large, mats.shade, mats.jump, mats.sand, mats.foam, ...Object.values(mats.sway)]) m.dispose();
+            if (mats) for (const m of Object.values(mats)) m.dispose();
         },
     };
     return V;
 }
 const bedShapes = {};
 const shapeCache = (what, B) => bedShapes[what] || (bedShapes[what] = B.shape());
+
+// the large kinds (their shapes made one) and how far a kind's shadow reaches across and along, by its size
+const LARGE = ["manta", "ray", "turtle", "shark", "hammerhead", "whaleshark", "dugong"], BEDS = ["anemone", "clam", "star"];
+const SHADE = { manta: [1, 0.55], ray: [1, 0.5], turtle: [0.45, 0.5], shark: [0.18, 0.9], hammerhead: [0.22, 0.9], whaleshark: [0.2, 1], dugong: [0.35, 1.1] };
 
 // ----- an authored island's lagoon (those with `reef` in their data), made when first come near -----
 const made = new Map(), shows = new Map();

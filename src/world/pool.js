@@ -48,3 +48,18 @@ export function makePools(make) {
         drop() { for (const p of pools.values()) p.drop(); pools.clear(); },
     };
 }
+
+// several shapes as one, so that they are one draw: aShape tells each corner which shape it belongs to, and the material
+// draws to nothing those that are not the instance's own (keep, below)
+export function combine(shapes, names) {
+    const list = shapes.map(g => g.index ? g.toNonIndexed() : g), total = list.reduce((n, g) => n + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
+    for (const name of names) {
+        const size = list[0].attributes[name].itemSize, data = new Float32Array(total * size);
+        let at = 0; for (const g of list) { data.set(g.attributes[name].array, at); at += g.attributes[name].array.length; }
+        out.setAttribute(name, new THREE.BufferAttribute(data, size));
+    }
+    const which = new Float32Array(total);
+    let at = 0; list.forEach((g, i) => { which.fill(i, at, at += g.attributes.position.count); });
+    out.setAttribute("aShape", new THREE.BufferAttribute(which, 1));
+    return out;
+}

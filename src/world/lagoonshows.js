@@ -3,7 +3,7 @@
 // going. The flocks on the banks are fixed to their sand and go up as one comes. Everything moves in the shader from the
 // time alone; drawn only, nothing of it is flown into.
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, cos, float, fract, length, max, mix, normalize, sin, smoothstep, varying, vec3, vec4 } from "three/tsl";
+import { attribute, cameraViewMatrix, cos, float, fract, length, max, mix, normalize, sin, smoothstep, step, abs, varying, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { makeEncounters, plugMeeting } from "../life/encounters.js";
 import { SHAPES } from "../life/reefshapes.js";
@@ -11,7 +11,7 @@ import { scene } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { active } from "../run.js";
 import { dcos, dsin, hypot, rng } from "./dmath.js";
-import { makePool, makePools } from "./pool.js";
+import { combine, makePool, makePools } from "./pool.js";
 
 const TAU = 6.283185307179586;
 const T = uniform(0), PX = uniform(0), PZ = uniform(0), MIND = uniform(0);
@@ -49,7 +49,7 @@ const wader = (c, neck) => () => join([
 ]);
 const reefShape = kind => () => { const g = SHAPES[kind](true); return g.index ? g.toNonIndexed() : g; };
 const MAKE = {
-    flamingo: wader(PINK, 0.75), ibis: wader(SCARLET, 0.45),
+    wader: wader([1, 1, 1], 0.65), ground: () => combine(["seal", "hauled", "crab"].map(k => shape(k)), ["position", "normal", "aCol", "aFlex"]),
     tern: () => join([few(0.11, 0.11, 0.26, 0, 0.22, 0, WHITE), few(0.075, 0.075, 0.1, 0, 0.33, 0.23, INK), few(0.55, 0.02, 0.1, -0.5, 0.26, -0.03, WHITE, 1), few(0.55, 0.02, 0.1, 0.5, 0.26, -0.03, WHITE, 1), spike(0.05, 0.3, 0, 0.22, -0.2, WHITE, -1.7)]),
     seal: () => join([few(0.32, 0.26, 0.85, 0, 0.24, 0, [0.09, 0.07, 0.05]), few(0.2, 0.2, 0.22, 0, 0.48, 0.78, [0.08, 0.06, 0.045]), few(0.3, 0.05, 0.14, 0, 0.1, -0.9, [0.06, 0.045, 0.035])]),
     hauled: () => join([few(0.55, 0.3, 0.7, 0, 0.25, 0, [0.06, 0.09, 0.035]), few(0.14, 0.13, 0.2, 0, 0.26, 0.82, [0.16, 0.14, 0.07]), few(0.42, 0.05, 0.16, -0.62, 0.08, 0.35, [0.1, 0.1, 0.05]), few(0.42, 0.05, 0.16, 0.62, 0.08, 0.35, [0.1, 0.1, 0.05])]),
@@ -104,7 +104,7 @@ function foamMaterial(S) {
     const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p = attribute("position", "vec3");
     const s = fract(T.sub(S.t0).sub(A.z).sub(B.y).div(A.w)).mul(A.w), k = s.div(1.8).min(1);
     const at = local(S, A.xy).add(turned(vec3(0, 0, B.z.mul(B.w)), S.h));
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, forceSinglePass: true });
     m.positionNode = p.mul(B.x.mul(k.mul(1.3).add(0.35))).add(at).add(vec3(0, 0.12, 0));
     m.colorNode = vec4(0.94, 0.98, 1, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(2).min(1).mul(k.oneMinus())).mul(0.85));
     return m;
@@ -139,7 +139,7 @@ function plungeMaterial(S) {
 }
 // standing on the sand (or shuffling about it), and up and away when an aircraft comes low over. aA: place (x, y, z) and
 // heading; aB: size, how high it goes (0: stays), phase, how far it shuffles about (m)
-function bankMaterial() {
+function bankMaterial(many) {
     const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p = attribute("position", "vec3"), n = attribute("normal", "vec3"), F = attribute("aFlex", "vec3");
     const dx = A.x.sub(PX), dz = A.z.sub(PZ), d = max(length(vec3(dx, 0, dz)), 0.5);
     const k = smoothstep(170, 60, d.add(sin(B.z).mul(25))).mul(MIND).mul(B.y.sign());
@@ -147,9 +147,12 @@ function bankMaterial() {
     const at = A.xyz.add(shuffle).add(vec3(dx.div(d).mul(18).add(cos(wheel).mul(7)), B.y.add(sin(wheel.mul(1.3)).mul(2)), dz.div(d).mul(18).add(sin(wheel).mul(7))).mul(k));
     const beat = sin(T.mul(11).add(B.z.mul(3))).mul(F.x).mul(0.7).mul(k);
     // (wings folded to the body while it stands)
-    const q = vec3(p.x.mul(F.x.sign().abs().mul(k.oneMinus()).mul(0.75).oneMinus()), p.y.add(beat), p.z);
+    let q = vec3(p.x.mul(F.x.sign().abs().mul(k.oneMinus()).mul(0.75).oneMinus()), p.y.add(beat), p.z);
+    // (those on the sand are several shapes in one: only the corners of its own)
+    const G = attribute("aTint", "vec4");
+    if (many) q = q.mul(step(abs(attribute("aShape", "float").sub(G.w)), 0.5));
     const h = mix(A.w, dx.atan(dz), k);
-    return lit(COL(), turned(q.mul(B.x), h).add(at), turned(n, h));
+    return lit(COL().mul(varying(G.xyz)), turned(q.mul(B.x), h).add(at), turned(n, h));
 }
 
 // ----- the meetings at the surface -----
@@ -224,10 +227,12 @@ function bankCell(L, i, j) {
             list.push([px, y, pz, face + (r() - 0.5) * 1.2], [size * (0.85 + r() * 0.3), rise * (0.7 + r() * 0.6), r() * TAU, kind === "crab" ? 1.6 : kind === "hauled" ? 0.3 : 0.15]); k++;
         }
     }
+    // (flamingos and ibises are one shape, tinted; seals, turtles and crabs one draw of three shapes)
+    const DRAW = { flamingo: ["wader", PINK, 0], ibis: ["wader", SCARLET, 0], tern: ["tern", [1, 1, 1], 0], seal: ["ground", [1, 1, 1], 0], hauled: ["ground", [1, 1, 1], 1], crab: ["ground", [1, 1, 1], 2] };
     for (const [kind, list] of Object.entries(by)) {
-        const n = list.length / 2, A = new Float32Array(n * 4), B = new Float32Array(n * 4);
-        for (let k = 0; k < n; k++) { A.set(list[k * 2], k * 4); B.set(list[k * 2 + 1], k * 4); }
-        parts.push({ pool: kind, far: 1100, n, data: [A, B] });
+        const [pool, tint, which] = DRAW[kind], n = list.length / 2, A = new Float32Array(n * 4), B = new Float32Array(n * 4), G = new Float32Array(n * 4);
+        for (let k = 0; k < n; k++) { A.set(list[k * 2], k * 4); B.set(list[k * 2 + 1], k * 4); G.set([...tint, which], k * 4); }
+        parts.push({ pool, far: 1100, n, data: [A, B, G] });
     }
     return parts;
 }
@@ -239,7 +244,7 @@ plugMeeting({ id: "lagoon", start: (P, key) => !!current && current.key === key 
 export const shown = () => current;
 export function lagoonShows(L) {
     const group = new THREE.Group(); group.name = "lagoon shows"; group.position.set(L.X, 0, L.Z); scene.add(group);
-    const bank = bankMaterial(), banks = makePools(kind => makePool(group, shape(kind), bank, [["aA", 4], ["aB", 4]], 6000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
+    const bank = bankMaterial(false), heap = bankMaterial(true), banks = makePools(kind => makePool(group, shape(kind), kind === "ground" ? heap : bank, [["aA", 4], ["aB", 4], ["aTint", 4]], 14000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
     const director = makeEncounters({ herds: [], pool: () => null, release() {}, run() {}, summon: () => null }, L.key, { ground: L.ground, woods: () => 0, places: [] }, { seed: (Math.random() * 1e9) | 0 });
     let turn = 0, last = 0;
     const V = {
@@ -257,7 +262,7 @@ export function lagoonShows(L) {
                     if (-L.ground(x, z) < show.deep || -L.ground(x + dx * 40, z + dz * 40) < show.deep * 0.8) continue;
                     let Q = shows.get(show.kind); if (!Q) { shows.set(show.kind, Q = buildShow(show.kind, L)); group.add(Q.group); }
                     Q.S.x.value = x; Q.S.z.value = z; Q.S.h.value = Math.atan2(dx, dz); Q.S.t0.value = T.value; Q.S.v.value = show.run || 0;
-                    Q.group.visible = true; Q.at = { x, z, t: T.value };
+                    Q.group.visible = Q.on = true; Q.at = { x, z, t: T.value };
                     turn = (turn + k + 1) % SHOWS.length; V.log.push({ kind: show.kind, x, z, t: T.value });
                     return true;
                 }
@@ -273,7 +278,12 @@ export function lagoonShows(L) {
             PX.value = x; PZ.value = z; MIND.value = Math.max(0, Math.min(1, (90 - y) / 45));
             if (director) director.step(dt, { x, y, z, vx: st.vel.x, vy: st.vel.y, vz: st.vel.z, speed: st.vel.length(), parked: st.parked }, active());
             // (a meeting left far behind is put away)
-            for (const Q of shows.values()) if (Q.group.visible) { const age = T.value - Q.at.t, far = Q.S.v.value * age; if (age > 14 && Math.hypot(Q.at.x + Math.sin(Q.S.h.value) * far - x, Q.at.z + Math.cos(Q.S.h.value) * far - z) > 750) Q.group.visible = false; }
+            for (const Q of shows.values()) if (Q.on) {
+                const age = T.value - Q.at.t, run = Q.S.v.value * age, qx = Q.at.x + Math.sin(Q.S.h.value) * run - x, qz = Q.at.z + Math.cos(Q.S.h.value) * run - z, d = Math.hypot(qx, qz), way = Math.hypot(st.vel.x, st.vel.z) || 1;
+                const behind = -(qx * st.vel.x + qz * st.vel.z) / way;
+                if (age > 14 && d > 450) Q.on = false;
+                Q.group.visible = Q.on && !(behind > 140);
+            }
             // the banks' flocks: the squares near the eye, one a frame
             const ex = cam.x - L.X, ez = cam.z - L.Z, R = 900;
             let one = false;
