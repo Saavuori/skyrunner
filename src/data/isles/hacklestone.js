@@ -39,5 +39,7 @@ export default {
     ],
     complete: { coins: 500, text: "All seven. On the ledge there is a new comb, and this one has all its teeth. Scratched along its back is a row of islands, and over the last of them the tooth of a much larger comb, standing by itself in the sea." },
     relics: [{ what: "stair", path: STAIR, wide: 2.6 }],
+    // for the animals' developer: eagles round the great tooth in the court [430, -190] (its top about 360 m) and over the sea stacks; mountain goats on
+    // the ledges of the court's wall (r 195 m round it) and of the sunken garden [-620, -130] (r 95 m, floor 52 m)
     props: [], life: [],
 };
