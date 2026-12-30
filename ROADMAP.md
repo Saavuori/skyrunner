@@ -11,7 +11,7 @@ Rules for every step:
 
 ## Mouths, shade and runway lights (30 December 2026)
 
-- **River mouths** were a straight tongue between two walls into the sea. The banks now end at the shore, a bar of sand lies across one side and the water widens and fades into the sea. One rule for every island; the sea floor there moved (`determinism.json`).
+- **River mouths** were a straight tongue between two walls into the sea. The banks now end at the shore, a bar of sand lies across one side and the water widens and fades into the sea. One rule for every island; the ground there moved (the stored determinism values did not).
 - **Cloud shadows** have softer edges and are mild and blue on white salt, sand and snow.
 - **Pale boxes** round the runway lights and glows are gone.
 - For the headset game: the mouths' rule (`compile` in `src/world/epic.js`).
