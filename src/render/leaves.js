@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { Fn, attribute, batchIndirectIndex, clamp, float, floor, fract, int, ivec2, length, max, min, mix, modelWorldMatrix, positionGeometry, positionLocal, pow, textureLoad, textureSize, vec4 } from "three/tsl";
+import { Fn, attribute, batchIndirectIndex, clamp, float, floor, fract, int, ivec2, length, max, min, mix, modelWorldMatrix, positionGeometry, positionLocal, pow, sin, smoothstep, textureLoad, textureSize, varyingProperty, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { uEye } from "./fade.js";
 import { lightU } from "./sky.js";
 import { LEAF_WIDE } from "../data/surfaces.js";
+import { SWAY } from "../data/groundcover.js";
 
 // ---------- a crown with fewer leaves the further off it is ----------
 // A tree's leaves are some hundreds of cards. Drawn all of them, a tree 300 m off is a thousand triangles smaller than a pixel;
@@ -27,23 +28,58 @@ export const LEAF = {
     shade: 0.34,   // the most of its cards that cast its shadow
     back: 1.5,     // m
     eye: new THREE.Vector3(1e9, 0, 0), ver: 0, at: 0,
+    wind: null,     // the plants' one wind (world/envkit.js WIND, given from there)
 };
 const uAt = uniform(50);
 // (the area of a card goes up with the share kept to a power, down: less than 1, for the cards of a crown hide each other)
 export const wideStep = w => Math.max(0, Math.min(31, Math.round((w - 0.3) / 0.03)));
+
+// ---------- a tree in the wind ----------
+// Trunk, limbs and leaves of a tree move by one field over space and time, so that nothing comes apart: how far a point is
+// over its tree's foot says how far it leans (nothing at the foot, TREE m at full wind some 16 m up), the gusts roll over the
+// wood as they do over the grass (world/envkit.js WIND), a limb out from the trunk has a slow bob of its own, and the leaves
+// of a card flutter the more the further they are from its middle. What casts the shadow stands still.
+const TREE = 0.95;   // m for each m of the ground cover's sway
+const moved = (p, foot, far) => {
+    const w = LEAF.wind, t = w.time, wl = length(w.dir), dir = w.dir.div(max(wl, 0.001)), h = max(p.y.sub(foot.y), 0), k = min(h.div(16).pow(2), 1.7);
+    const ph = foot.x.mul(0.37).add(foot.z.mul(0.29)), gust = sin(foot.x.mul(dir.x).add(foot.z.mul(dir.y)).div(SWAY.gust).sub(t.mul(1.3).mul(wl.mul(0.25).add(0.6)))).mul(0.5).add(0.5);
+    const amt = min(wl.div(SWAY.strength).add(SWAY.calm), 1.6).mul(SWAY.amount).mul(TREE);
+    const lean = gust.mul(0.9).add(sin(t.mul(1.25).add(ph)).mul(0.35)).add(sin(t.mul(2.6).add(ph.mul(1.7)).add(h.mul(0.3))).mul(0.12)).mul(amt), across = sin(t.mul(0.95).add(ph.mul(2.3))).mul(amt).mul(0.3);
+    let off = vec3(dir.x.mul(lean).sub(dir.y.mul(across)), lean.abs().mul(-0.15), dir.y.mul(lean).add(dir.x.mul(across))).mul(k);
+    // (a limb: out from the trunk it bobs by itself)
+    const out = smoothstep(1, 5, length(p.xz.sub(foot.xz)));
+    off = off.add(vec3(0, sin(t.mul(2.2).add(ph).add(p.x.mul(0.45)).add(p.z.mul(0.45))).mul(amt).mul(out).mul(0.35), 0));
+    if (far) off = off.add(vec3(1, 0.6, 1).mul(sin(t.mul(6.3).add(p.x.mul(2.1)).add(p.y.mul(1.7)).add(p.z.mul(2.4)))).mul(amt).mul(0.3).mul(min(far, 1)));
+    return off;
+};
+// where the plant of a batch stands, and its frame (three.js's BatchNode reads it the same way)
+const frameOf = o => {
+    const t = textureLoad(o._matricesTexture).onObjectUpdate(({ object }) => object._matricesTexture), W = int(textureSize(t, 0).x).toVar(), j = int(batchIndirectIndex).mul(4).toVar(), x = j.mod(W).toVar(), y = j.div(W).toVar();
+    const row = k => textureLoad(o._matricesTexture, ivec2(x.add(k), y)).onObjectUpdate(({ object }) => object._matricesTexture).toVar();
+    return [row(0), row(1), row(2), row(3)];
+};
+// how far a point has swayed from where it stands: for what paints by the place in the world (render/bark.js), which would
+// else slide over the wood (nothing where nothing sways)
+export const swayed = varyingProperty("vec3", "vSwayed");
+// (the wood and whatever of a tree is not thinned leaf by leaf: positionLocal of a batch is placed already)
+const bowed = Fn((_, builder) => {
+    const o = builder.object;
+    if (!o || !o.isBatchedMesh) return positionLocal;
+    const off = moved(positionLocal, frameOf(o)[3].xyz, null).toVar();
+    swayed.assign(off);
+    return positionLocal.add(off);
+})();
+export function sways(m) {
+    if (!LEAF.wind || m.positionNode) return;
+    m.positionNode = bowed; m.castShadowPositionNode = positionLocal; m.userData.sways = true;
+}
 
 // the kept share of the cards at d metres of the eye, and what each is widened by there
 const shareAt = (d, least) => clamp(pow(uAt.div(max(d, 1)), LEAF.fall), least, 1);
 const placed = shade => Fn((_, builder) => {
     const o = builder.object;
     if (!builder.geometry || !builder.geometry.attributes.aCard) return positionLocal;
-    let M;
-    if (o && o.isBatchedMesh) {
-        // (the plant's own matrix, as three.js's BatchNode reads it)
-        const t = textureLoad(o._matricesTexture).onObjectUpdate(({ object }) => object._matricesTexture), W = int(textureSize(t, 0).x).toVar(), j = int(batchIndirectIndex).mul(4).toVar(), x = j.mod(W).toVar(), y = j.div(W).toVar();
-        const row = k => textureLoad(o._matricesTexture, ivec2(x.add(k), y)).onObjectUpdate(({ object }) => object._matricesTexture).toVar();
-        M = [row(0), row(1), row(2), row(3)];
-    }
+    const M = o && o.isBatchedMesh ? frameOf(o) : null;
     const at = M ? M[3].xyz : modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, c = attribute("aCard", "vec4"), code = int(floor(c.w)).toVar(), least = float(code.mod(65)).div(64), wide = float(code.div(65)).mul(0.03).add(0.3), rank = fract(c.w);
     let s = shareAt(length(uEye.sub(at)), least).toVar();
     if (shade) s = min(s, max(float(LEAF.shade), least)).toVar();
@@ -52,7 +88,8 @@ const placed = shade => Fn((_, builder) => {
     const up = M[0].xyz.mul(p.x).add(M[1].xyz.mul(p.y)).add(M[2].xyz.mul(p.z)).toVar(), sun = lightU.uSunDir;
     // (what casts the shadow stands a little further along the sun's rays: its shadow on the ground is where it was, but the crown's own
     // outer leaves are out of it, as they were. Never so far as to go under the ground)
-    return up.add(M[3].xyz).sub(shade ? sun.mul(min(float(LEAF.back), max(up.y, 0).mul(0.5).div(max(sun.y, 0.05)))) : 0);
+    const world = up.add(M[3].xyz);
+    return (!shade && LEAF.wind ? world.add(moved(world, M[3].xyz, length(positionGeometry.sub(c.xyz)).mul(k))) : world).sub(shade ? sun.mul(min(float(LEAF.back), max(up.y, 0).mul(0.5).div(max(sun.y, 0.05)))) : 0);
 })();
 export function thins(m) {
     if (!LEAF.on || m.userData.thin) return;

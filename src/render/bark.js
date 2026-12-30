@@ -6,6 +6,7 @@
 // Every tree its own shade. The numbers are in data/surfaces.js (TRUNKS).
 import * as THREE from "three";
 import { remade } from "./engine.js";
+import { swayed } from "./leaves.js";
 import { Fn, abs, attribute, clamp, cross, dFdx, dFdy, dot, float, int, inverseSqrt, luminance, max, mix, normalViewGeometry, normalWorldGeometry, normalize, positionGeometry, positionView, positionWorld, property, select, smoothstep, texture, uv, varying, vec2, vec3 } from "three/tsl";
 import { LOOK_NEW, surfaceLibrary } from "./surfaces.js";
 import { noiseTex } from "./sea.js";
@@ -122,7 +123,7 @@ function dressed(m, lib) {
     // (the willow's grain runs across its picture: leant back upright)
     const st = vec2(at.x.add(at.y.mul(pick(k => float(k.lean || 0)))), at.y);
     m.colorNode = Fn(() => {
-        const layer = pick(k => int(NAMES.indexOf(k.scan))).toVar(), N = normalize(normalWorldGeometry).toVar(), y = positionGeometry.y.toVar(), P = positionWorld;
+        const layer = pick(k => int(NAMES.indexOf(k.scan))).toVar(), N = normalize(normalWorldGeometry).toVar(), y = positionGeometry.y.toVar(), P = positionWorld.sub(swayed);
         const s = texture(lib.color, st).depth(layer).toVar(), d = texture(lib.data, st).depth(layer).toVar(), wide = texture(lib.color, st.mul(0.31).add(0.43)).depth(layer).rgb;
         // the scan's own light and dark, round the kind's colour; and the same picture three times the size over it, so it doesn't repeat
         const avg = pick(k => C(SURFACES[k.scan].avg)).toVar(), grain = s.rgb.div(avg).toVar(), broad = luminance(wide).div(luminance(avg)).toVar(), tree = texture(noiseTex, P.xz.div(61)).toVar();

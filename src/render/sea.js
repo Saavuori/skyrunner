@@ -39,9 +39,9 @@ function makeWaterNormals() {
     return t;
 }
 export const noiseTex = (() => {
-    const S = 256, a = tileNoise(S, [[8, 0.45], [16, 0.25], [32, 0.15], [64, 0.1], [128, 0.05]], 11), b = tileNoise(S, [[4, 0.5], [8, 0.3], [16, 0.2]], 29);
+    const S = 256, a = tileNoise(S, [[8, 0.45], [16, 0.25], [32, 0.15], [64, 0.1], [128, 0.05]], 11), b = tileNoise(S, [[4, 0.5], [8, 0.3], [16, 0.2]], 29), e = tileNoise(S, [[8, 0.4], [16, 0.3], [32, 0.2], [64, 0.1]], 47);
     const [c, g] = canvas(S, S), img = g.createImageData(S, S);
-    for (let i = 0; i < S * S; i++) { img.data[i * 4] = a[i] * 255; img.data[i * 4 + 1] = b[i] * 255; img.data[i * 4 + 2] = 128; img.data[i * 4 + 3] = 255; }
+    for (let i = 0; i < S * S; i++) { img.data[i * 4] = a[i] * 255; img.data[i * 4 + 1] = b[i] * 255; img.data[i * 4 + 2] = e[i] * 255; img.data[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);
     const t = canvasTex(c, false);
     // the same worked out here, not on the graphics card: its red and green at (u, v)
