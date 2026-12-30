@@ -17,6 +17,12 @@ Rules for every step:
 
 - A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: from 4 to 15 km dark ground keeps about two thirds to five sixths of it (more at its foot, so an island sits in the air), pale sand and snow half, and sand is warmed a little; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
 - For the headset game: the same two numbers, if it draws its far islands with this haze.
+## Birds, part 2, and up from the crowns (30 December 2026, version 146)
+
+- Hornbills, bee-eaters, hoopoes, falcons, swifts, skuas, swans, and at dusk owls and nightjars. Swifts tear round in tight parties, skuas chase puffins and terns, the nightjar hunts low in zigzags.
+- Over the woods of Veilcrown, Lanternwell and The Blank macaws and hornbills burst from the crowns ahead of the aircraft, when the director of meetings gives the birds a turn (`src/world/birdflocks.js`). Lanternwell and The Blank run a director for this alone.
+- Flocks over woods flew 14 m over the ground, inside the trees. Each now flies as high as its whole way round asks.
+- White birds keep their light on their shaded side.
 
 ## Coasts (30 December 2026)
 
