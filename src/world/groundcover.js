@@ -10,6 +10,7 @@
 // left drawn wider so the ground stays covered, and shrink away towards the radius, the sparse ones first, so the
 // edge of the cover never shows. Nothing is drawn when the camera is higher above the ground than the tier's ceiling.
 // Drawing code: Math is fine here.
+import { warmList } from "../render/warm.js";
 import * as THREE from "three";
 import { abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, float, length, max, min, mix, normalize, pow, sin, smoothstep, sqrt, step, texture, uv, varying, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
@@ -235,6 +236,7 @@ function makeMesh(g, mat, name, shadows) {
     // drawn in whatever frame the game is in, like the streamed tiles (main.js hides the authored world far from home)
     me.userData.groundCover = true;
     scene.add(me);
+    covers.push(me);
     return me;
 }
 // a mesh twice: the one drawn, and the one being filled (stepFill), with the same shape and material and their own copies
@@ -360,6 +362,10 @@ const keyOf = (f, X, Y) => `${f}/${X}/${Y}`;
 // (made ahead of the camera, so that a cell is there before it comes within the radius; no more than LEAD_MAX m)
 const LEAD = 1.5, LEAD_MAX = 180;
 const LIST = { id: "", want: [], keep: new Set() };
+// every kind of cover, for its shader to be made before it is first met (render/warm.js)
+const covers = [];
+warmList.add(() => covers);
+
 export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
     // the wind for everything that sways (the cover and the bushes, world/envkit.js), set even with the cover off
     if (windV) WIND.dir.value.set(windV.x, windV.z);

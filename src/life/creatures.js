@@ -242,6 +242,12 @@ function director(V, W, T) {
     if (M) { const step = M.step; M.step = (dt, P, quiet) => { if (P && (t -= dt) <= 0) { t = 5; w.postMessage(told ? { x: P.x, z: P.z } : { key, types: [...new Set(Object.values(kinds).flatMap(k => k.place))], x: P.x, z: P.z }); told = true; } step(dt, P, quiet); }; }
     return M;
 }
+// every kind here at every level drawn from afar, for their shaders (render/warm.js)
+export function creatureMeshes(V) {
+    const out = [];
+    if (V.creatures && V.creatures.state === "on") for (const k of V.creatures.kinds.values()) if (k.kit) for (const lod of [1, 2, 3]) out.push(setOf(V, k, lod).me);
+    return out;
+}
 export function dropCreatures(V) { if (V.worker) V.worker.terminate(); const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.material.dispose(); if (s.under) s.under.me.material.dispose(); } if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
 function setOf(V, k, lod) {
     if (!k.sets[lod]) { const cap = lod === 0 ? (WET(k.c.id) ? 3 : 4) : k.n; k.sets[lod] = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod), `creature ${k.c.id} ${lod}`); k.sets[lod].cap = cap; k.sets[lod].tris = k.kit.lods[lod].index.count / 3;

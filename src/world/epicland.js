@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, diffuseColor, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
@@ -21,7 +21,8 @@ import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
 import { atHome } from "./origin.js";
-import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.js";
+import { creaturesFrame, dropCreatures, makeCreatures, creatureMeshes } from "../life/creatures.js";
+import { warmList } from "../render/warm.js";
 import { dropIceLife, iceLifeFrame, makeIceLife } from "../life/iceview.js";
 import { choirFrame, forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
@@ -106,21 +107,31 @@ function pumpHere() {
 // weather an island far off comes through less of it still (src/data/isleview.js FAR), so that its shape can be told
 const farWeight = d => smoothstep(FAR.from, FAR.to, d);
 const HZ0 = 120, HZ = 1100;
-export const tallHaze = (() => {
+// how much of it: less off dark ground, and less at its foot than up its peaks, so that an island sits in the air; most off
+// pale ground, whose own colour is near the haze's and is lost in it
+const thinBy = () => mix(mix(float(FAR.thin[0]), float(FAR.thin[1]), smoothstep(0, FAR.peak, positionWorld.y)), float(FAR.pale), smoothstep(0.2, 0.4, luminance(diffuseColor.rgb)));
+const tall = thinned => {
     const yc = max(cameraPosition.y, 0), yp = max(positionWorld.y, 0), F = y => y.min(HZ0).add(log(max(y.sub(HZ0), 0).div(HZ).add(1)).mul(HZ));
     const lo = min(yc, yp), hi = max(yc, yp), here = float(1).div(max(yc.sub(300), 0).div(700).add(1));
     // (level with the eye the mean is the thinning at that height: 1 there drew a bright line across the mountains, 8 m tall)
     const level = float(1).div(max(hi.add(lo).mul(0.5).sub(HZ0), 0).div(HZ).add(1));
     const m = select(hi.sub(lo).greaterThan(4), F(hi).sub(F(lo)).div(max(hi.sub(lo), 1)), level).div(here).min(1);
     const far = positionView.z.negate(), clear = float(1).sub(smoothstep(FAR.clear[0], FAR.clear[1], fogDensity)), share = mix(float(FAR.low), float(FAR.haze), smoothstep(0, FAR.foot, positionWorld.y));
-    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear))));
+    // (and in the middle distance, in clear weather, less of it: FAR.thin)
+    const mid = smoothstep(FAR.band[0], FAR.band[1], far).mul(smoothstep(FAR.band[2], FAR.band[3], far).oneMinus()).mul(clear);
+    const h = hazeOf(far.mul(m).mul(mix(float(1), share, farWeight(far).mul(clear)))).mul(thinned ? thinBy().mul(mid).oneMinus() : float(1));
     // (and wholly into the haze before the camera's reach ends, or it would be cut there in full view)
     return mix(h, float(1), smoothstep(cameraFar.mul(FAR.fade[0]), cameraFar.mul(FAR.fade[1]), far));
-})();
+};
+export const tallHaze = tall(true);
+// (the cloud banks and mists are the sky's: none of their haze is taken off)
+export const skyHaze = tall(false);
 // far off, white sand and rock are no brighter than the air round them lets them be: a land's light, not paper's
 const farDim = c => {
     const seen = positionWorld.sub(cameraPosition), sky = luminance(hazeColor(normalize(seen))).mul(FAR.white), lum = max(luminance(c), 0.0001);
-    return c.mul(mix(float(1), min(float(1), sky.div(lum)), farWeight(length(seen))));
+    // (and in the middle distance sand is warmed, or it is the haze's own colour: warm is what is redder than it is blue)
+    const d = length(seen), warm = smoothstep(FAR.band[0], FAR.band[1], d).mul(smoothstep(FAR.band[2], FAR.band[3], d).oneMinus()).mul(smoothstep(0.08, 0.25, c.r.sub(c.b).div(lum)));
+    return c.mul(mix(vec3(1), vec3(...FAR.warm), warm)).mul(mix(float(1), min(float(1), sky.div(lum)), farWeight(d)));
 };
 
 // A rough surface seen against the light: three.js has any material mirror all of the light at a grazing angle, which put a
@@ -637,8 +648,20 @@ function choose(cam, heading) {
     }
     return [must, rest.sort((a, b) => a[0] - b[0]).map(r => r[1])];
 }
+// everything an island that is built is drawn with, its animals too
+warmList.add(() => { const out = []; for (const V of EL.views.values()) { if (V.wait) continue; V.group.traverse(o => { if (o.isMesh) out.push(o); }); out.push(...creatureMeshes(V)); } return out; });
+// Foam, splashes, a fire's fountain and a cave's spray of an island far off are too small to see, yet each had its values sent
+// every frame: past SMALL m from its shore they are not looked at at all (their layer, so that their own showing is left alone)
+const SMALL = 6000, FINE = /^(foam|splash|fountain|cave spray)$/;
+let looked = 0;
+function farSmall() {
+    if (++looked % 20) return;
+    for (const V of EL.views.values()) { const layer = V.near > SMALL ? 31 : 0; V.group.traverse(o => { if (FINE.test(o.name)) o.layers.set(layer); }); }
+}
+
 export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     unshow();
+    farSmall();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) { seaShoal(null, 0); seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); lagoonFrame(null, cam); return; }
