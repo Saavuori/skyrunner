@@ -13,7 +13,7 @@ Rules for every step:
 
 - **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).
 - **Winterhark's north-west wall** had a thin slit from top to bottom with the sea showing through: a coarse tile of ground beside a fine one. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
-- For the headset game: the skirts, if its tiles have them.
+- For the headset game: the skirts, if its tiles have them. The tile digests in `tests/fixtures/determinism.json` were recorded anew: only the skirt vertices hang lower (ground vertices, normals, triangles, heights and placements are as they were).
 
 ## Clear meadows (30 December 2026, version 139)
 
