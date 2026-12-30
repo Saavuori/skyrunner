@@ -68,7 +68,7 @@ const models = [];         // { key, full, group, blades, discs, peer, used }
 const templates = new Map();   // key -> { parts: [{ geometry, material, order, blade, cast }], discs: [[x, y, z, r]] }
 const POOL = 24, EVERY = 0.5;   // (the most kept, and the seconds between two templates made)
 let madeAt = -1e9, disc = null;
-export const VIEW_LIMIT = { models: null, made: 0 };   // (for the tests: a number of models in place of the tier's)
+export const VIEW_LIMIT = { models: null, made: 0, shadows: true };   // (for the tests: a number of models in place of the tier's; no shadows)
 const keyOf = (p, full) => `${p.plane}|${full ? 1 : 0}|${p.flags & F.gearUp ? 1 : 0}|${Object.values(p.up).join("")}`;
 
 const POSE = { flap: 0, ailL: 0, ailR: 0, elev: 0, rud: 0, spoil: 0, comp: [0.1, 0.1, 0.1], roll: 0, spin: 0, blur: 0, strobe: false, beacon: false, lamps: 0, gear: 1, wrud: 0, fold: 0, furl: 0, thr: 0, brk: 0 };
@@ -239,6 +239,7 @@ export function viewFrame(peers, T, me, tt, show) {
         p.drawn = true; m.used = tt;
         m.group.position.fromArray(p.pos); m.group.quaternion.fromArray(p.q);
         pose(m, p);
+        if (m.full) for (const c of m.group.children) c.castShadow = VIEW_LIMIT.shadows && !m.discs.includes(c);
     }
     for (const m of models) m.group.visible = !!m.peer;
     if (models.length > POOL) {
@@ -279,4 +280,4 @@ export function viewFrame(peers, T, me, tt, show) {
     for (let i = n; i < labels.length; i++) labels[i].el.hidden = true;
 }
 // for tests and ?stats
-export const viewInfo = () => ({ here: here.length, models: models.filter(m => m.peer).length, shapes: shapes ? shapes.count : 0, lights: lights ? lights.count : 0, made: VIEW_LIMIT.made, pool: models.length });
+export const viewInfo = () => ({ here: here.length, models: models.filter(m => m.peer).length, shapes: shapes ? shapes.count : 0, lights: lights ? lights.count : 0, full: models.filter(m => m.peer && m.full).length, made: VIEW_LIMIT.made, pool: models.length });
