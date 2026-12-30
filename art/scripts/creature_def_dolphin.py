@@ -57,15 +57,20 @@ def clips(rig, Clip):
     c, s = clip('look', 4.5, 24, loop=False, speed=1.8, fade=.5, note='one-shot: turns on its side, one eye up, and back'); u = c.u; w = ease(u, 0, .28) * (1 - ease(u, .70, 1)); s.beat(.35 * A, 4).solve(); c.off[:, rig.ix['root'], 2] += .62 * w; c.add('root', roll=72 * w); c.add('head', yaw=6 * w, pitch=4 * w); s.fins(left=(26 * w, 0, 0), right=(6 * w, 0, 0)); out.append(marked(c, rig, D))
     # a breath: the blowhole clears the water first, then the back and its fin roll over, and it goes under with no splash
     c, s = clip('surface', 2.8, 30, loop=False, speed=2.8, fade=.3, note='one-shot: a breath'); u = c.u; z = 1.26 * bump(u, .02, .98, 1.7); s.beat(.55 * A * (1 - .75 * bump(u, .2, .8)), 3).bend(24 * bump(u, .24, .82)).solve(); steer(c, u, z, 3.7); s.fins(out=4); out.append(marked(c, rig, D, blow=.42, slip=.78))
-    # out in an arc: up from below at full stroke, still in the air, in again nose first where the way down meets the water
-    def arc(top, before, after, v):
-        vz = (2 * 9.81 * top) ** .5; air = 2 * vz / 9.81; T = before + air + after; t = np.arange(int(round(T * 30))) / 30; z = np.zeros(len(t)); h = lambda q, Q, z0, z1, m0, m1: (2 * q ** 3 - 3 * q ** 2 + 1) * z0 + (q ** 3 - 2 * q ** 2 + q) * Q * m0 + (-2 * q ** 3 + 3 * q ** 2) * z1 + (q ** 3 - q ** 2) * Q * m1
-        k = t < before; z[k] = h(t[k] / before, before, 0, CRUISE, 0, vz); k = (t >= before) & (t <= before + air); q = t[k] - before; z[k] = CRUISE + vz * q - 4.905 * q * q; k = t > before + air; z[k] = h((t[k] - before - air) / after, after, CRUISE, 0, -vz, 0); return T, z, before / T, (before + air) / T
-    for nm, top, v, bow, turn, note in (('leap', 1.75, 5.6, 50, 0, 'one-shot: clean out, over and in'), ('leap_low', .62, 6.6, 26, 0, 'one-shot: the low fast leaps of a group on its way'), ('leap_turn', 2.1, 4.6, 26, 1, 'one-shot: high, turning over on its way down, and in on its side: a great splash')):
-        T, z, a, b = arc(top, 1.15, 1.7, v); c, s = clip(nm, T, 30, loop=False, speed=v, fade=.25, note=note); z = np.interp(np.arange(c.n), np.linspace(0, c.n - 1, len(z)), z); u = c.u; m = (a + b) / 2; w = ease(u, a - .10, a + .06) * (1 - ease(u, b - .02, b + .16)); beats = 1 - ease(u, a - .02, a + .05) + ease(u, b + .12, b + .3) * .6
-        s.beat(1.05 * A * beats, 5).bend(bow * w + 10 * turn * bump(u, a, b)).solve(feather=20, flap=12); lean = np.degrees(np.arctan2(np.gradient(z, u * c.T), v)); steer(c, u, z, v, lean * (1 - .45 * turn * ease(u, m, b)))
-        if turn: c.add('hips', roll=(100 * ease(u, a + .02, b) - 100 * ease(u, b + .10, .98)))
-        s.fins(out=-8 * w + 16 * turn * bump(u, a, b), back=10 * w); hits = dict(out=round(a - .03, 3), land=round(b, 3)) if turn else {'out': round(a - .03, 3), 'in': round(b, 3)}; out.append(marked(c, rig, D, **hits))
+    # out in a throw: up from below nose first, through the air on gravity alone, in again nose first at the angle it came out.
+    # The clip's speed is the throw's own speed over the water (the game keeps the animal at it), and the body points along the way
+    # it goes. top: the middle's height over the water (m); out: the angle it leaves at (degrees)
+    for nm, top, out_deg, bow, turn, note in (('leap', 1.8, 47, 50, 0, 'one-shot: clean out, over and in'), ('leap_turn', 2.5, 55, 34, 1, 'one-shot: high, a half roll on its way down, and in on its side: a great splash')):
+        vz = (2 * 9.81 * top) ** .5; v = vz / np.tan(np.radians(out_deg)); up = 2.6 * CRUISE / vz; air = 2 * vz / 9.81; T = 2 * up + air; c, s = clip(nm, T, 30, loop=False, speed=v, fade=.2, note=note); u = c.u; t = u * T
+        # under water: from level at the cruising depth to the surface, leaving it at vz (and the same backwards on the way in)
+        def rise(q): return (-2 * q ** 3 + 3 * q ** 2) * CRUISE + (q ** 3 - q ** 2) * up * vz
+        q = t - up; z = np.where(t < up, rise(np.clip(t / up, 0, 1)), np.where(t <= up + air, CRUISE + vz * q - 4.905 * q * q, rise(np.clip((T - t) / up, 0, 1)))); z[0] = 0
+        a, b = up / T, (up + air) / T; w = ease(u, a - .14, a + .08) * (1 - ease(u, b - .06, b + .14)); beats = 1 - ease(u, a - .04, a + .06) + ease(u, b + .06, b + .2) * .6
+        s.beat(1.05 * A * beats, 3).bend(bow * w + 8 * turn * bump(u, a, b)).solve(feather=20, flap=12); steer(c, u, z, v)
+        if turn: c.add('hips', roll=(150 * ease(u, a + .08, b - .02) - 150 * ease(u, b + .06, .99)))
+        s.fins(out=-8 * w + 16 * turn * bump(u, a, b), back=10 * w); hits = dict(out=round(a - .05, 3), land=round(b, 3)) if turn else {'out': round(a - .05, 3), 'in': round(b, 3)}; out.append(marked(c, rig, D, **hits))
+    # the low one: it rolls up only far enough to show its back and the fin, on its way, and throws no splash
+    c, s = clip('leap_low', 1.7, 30, loop=False, speed=5.5, fade=.25, note='one-shot: rolls up on its way, only its back out'); u = c.u; z = (CRUISE - .12) * bump(u, .02, .98, 1.5); s.beat(.7 * A * (1 - .6 * bump(u, .25, .75)), 4).bend(24 * bump(u, .2, .8)).solve(); steer(c, u, z, 5.5); s.fins(out=4); out.append(marked(c, rig, D, slip=.6))
     return out
 
 

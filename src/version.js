@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 let asked = -1e9;
 
 export function showVersion() {
-    for (const e of document.querySelectorAll(".ver")) e.textContent = `Version ${BUILD} · ${DATE} · New: ${NEWS}`;
+    for (const e of document.querySelectorAll(".ver")) { e.textContent = `Version ${BUILD} · ${DATE}${e.dataset.short ? "" : ` · New: ${NEWS}`}`; e.title = NEWS; }
     $("verFly").textContent = `v${BUILD}`;
     for (const e of document.querySelectorAll(".newer")) e.onclick = () => location.reload();
     askNewer();

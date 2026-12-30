@@ -1212,6 +1212,8 @@ export function validateContent(C = CONTENT) {
         const o = M.hosts; if (o) { str(`${w}.hosts.say`, o.say); if (!C.creatures.SPECIES[o.herd.species] || !(o.herd.n > 0) || o.haunt.at.length !== 2 || !(o.haunt.r >= 20)) bad(`${w}.hosts`, "needs a kind, a number and a place"); }
     }
     for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
+    for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_GOOD.${id}`, C.mode.FLY_GOOD[id]);
+    for (const k of ["home", ...Object.keys(C.mode.OPEN_ISLES)]) str(`mode.PLACE_WORDS.${k}`, C.mode.PLACE_WORDS[k]);
     for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
 
     // the challenges (src/challenges.js), the records and the computer pilots on their tables (src/board.js)

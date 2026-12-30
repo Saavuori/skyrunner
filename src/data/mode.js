@@ -5,7 +5,7 @@
 //                    record of its own (src/free.js); the full game's saves are not touched.
 //   MODE.free false  the full game
 // To try the other one without changing this: ?mode=full or ?mode=free in the address. Bump VERSION when it changes.
-export const VERSION = 11;
+export const VERSION = 12;
 
 export const MODE = { free: true };
 
@@ -47,4 +47,26 @@ export const FLY_WORDS = {
     swift: "A racer with one big engine: the fastest propeller aeroplane, low over the sea and round tight turns. Its wheels fold by themselves.",
     wind: "A motor glider with very long wings. Climb, close the throttle and the engine stops: sail along hills that face the wind and under the clouds.",
     haul: "A big freighter with four engines. Heavy and steady, and yet it lands on any strip, grass too. Think a little ahead: it answers slowly.",
+};
+
+// What the title screen (src/ui/title.js) says of each place to start from: what is there and its animals, in a line
+export const PLACE_WORDS = {
+    home: "A bay of bungalows and boats, a harbour, a lighthouse, and birds that go up with your engine.",
+    blank: "A lost valley: long-necks, duck-billed and horned herds, and wings over the walls.",
+    emberhorn: "A live volcano and black sand: sea lions, giant tortoises and marine iguanas.",
+    lanternwell: "A hall under the island: thousands of bats at dusk, wild boar in the woods.",
+    winterhark: "An ice fjord with a calving glacier: penguins, orcas, seals and walruses.",
+    hacklestone: "Lanes of stone blades and arches: mountain goats and eagles.",
+    veilcrown: "Great falls and a crater lake: stags, buffalo and thousands of birds.",
+    choir: "Stone pillars in the sea: clouds of seabirds, dolphins and monkeys.",
+    skyglass: "A salt mirror: wild horses and pink flamingos.",
+    palesand: "A buried ship in white dunes, camels in file and flamingos.",
+    highshade: "Gorges and umbrella trees: elephants, giraffes, zebras and hippos.",
+    stillwater: "A reef in clear water: manta rays, turtles and hammerheads.",
+};
+// and what each aircraft is good for, under its line of character (FLY_WORDS)
+export const FLY_GOOD = {
+    runner: "Good for: a first flight, and everything after it", bush: "Good for: short and rough strips", tide: "Good for: lagoons, lakes and the open sea",
+    twin: "Good for: long hops", jet: "Good for: getting far, fast", loop: "Good for: aerobatics", swift: "Good for: speed, low over the sea",
+    wind: "Good for: quiet soaring", haul: "Good for: a big, steady ride",
 };
