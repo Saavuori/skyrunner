@@ -158,6 +158,13 @@ async function pure() {
         check("the world's maths matches the stored values in Node", JSON.stringify(probe) === JSON.stringify(stored), "tests/fixtures/determinism.json (the headset game holds to it)");
     }
     const walk = d => fs.readdirSync(d).flatMap(f => { const p = path.join(d, f); return fs.statSync(p).isDirectory() ? walk(p) : [p]; });
+    // a bad number in the data: one NaN in the animals' file stopped every animal from loading
+    {
+        const bad = [], seen = new Set(), look = (at, v) => { if (typeof v === "number") { if (Number.isNaN(v)) bad.push(at); } else if (v && typeof v === "object" && !seen.has(v)) { seen.add(v); for (const [k, q] of v instanceof Map || v instanceof Set ? v.entries() : Object.entries(v)) look(`${at}.${k}`, q); } };
+        for (const f of walk(path.join(ROOT, "assets")).filter(f => f.endsWith(".json"))) try { JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { bad.push(`${path.relative(ROOT, f)}: ${e.message.slice(0, 80)}`); }
+        for (const f of walk(path.join(ROOT, "src/data")).filter(f => f.endsWith(".js"))) look(path.basename(f), await import(url.pathToFileURL(f).href));
+        check("no bad number in the animals' and islands' data", !bad.length, bad.slice(0, 6).join("; ") || "every file under assets/ reads, no NaN in src/data/");
+    }
     const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
     const missing = walk(path.join(ROOT, "src")).map(f => path.relative(ROOT, f).split(path.sep).join("/")).filter(f => !sw.includes(`"${f}"`));
     check("the service worker caches every module", missing.length === 0, missing.join(", ") || "all listed");
