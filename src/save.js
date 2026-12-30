@@ -26,7 +26,7 @@ import { byId, islandOf } from "./world/islands.js";
 import { payFor } from "./world/delivery.js";
 import { cleanBases, newBases } from "./bases.js";
 
-export const VERSION = 14, SLOTS = 3;
+export const VERSION = 15, SLOTS = 3;
 export const V1_KEY = "skyrunner-islands-v1", PREFS_KEY = "skyrunner-v2";
 export const slotKey = n => `skyrunner-v2-slot${n}`, freeKey = n => `skyrunner-v2-free${n}`;
 // The input settings: the curve (ui/curves.js), tilt steering, vibration and the touch layout (ui/layout.js)
@@ -48,7 +48,7 @@ export const FX = { aa: null, ao: null, bloom: null, lens: null, clouds: null, s
 // Finds (src/finds.js, version 12): the hidden things found on the authored islands, by their IDs, in order.
 // Airstrips (src/bases.js, version 10): bases, the strips owned by their strip IDs, each with its upgrades' IDs (Home
 // Key from the start); home, the home base's strip ID; moves, the repositions made (fast travel between owned strips).
-export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], finds: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, ...newBases(), best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
+export const DEF = { coins: 0, up: Object.fromEntries(UPGRADES.map(u => [u.id, 0])), at: HOME_STRIP, visited: [HOME_STRIP], ...newDiscovery(HOME_STRIP), tracks: [], finds: [], paid: [], met: [], dest: null, worldId: WORLD_ID, generatorVersion: GENERATOR_VERSION, settlements: SETTLEMENTS, invert: false, profile: DEFAULT_PROFILE, hand: "right", input: INPUT, camera: { motion: 1 }, job: null, trips: 0, ...newBases(), best: { to: 0, ld: 0 }, clock: 9, plane: START, owned: [START] };
 export const SETTINGS = ["invert", "profile", "hand", "input", "camera", "gfx", "gfxAuto", "fps", "beams", "stats", "fx", "dev", "braked"];
 export const fresh = () => JSON.parse(JSON.stringify(DEF));
 // the assists switch of versions 1 and 2, as the control profiles it became: on is Arcade, off is Pilot
@@ -195,6 +195,9 @@ export const MIGRATE = {
         s.version = 14;
         return s;
     },
+    // 14 → 15: Stillwater has two more hidden things. paid: the islands whose bonus for all of them has been paid (it is
+    // not paid twice): Stillwater's, to a game that had the six there were. met: the reefs' animals the HUD need not lead to again
+    14: s => Object.assign(s, { paid: ["eye", "closed", "needle", "wreck", "low", "tracks"].every(k => Array.isArray(s.finds) && s.finds.includes(`epic.stillwater.find.${k}`)) ? ["stillwater"] : [], met: [], version: 15 }),
 };
 // (where the islands that moved in version 14 then came to stand, [east, south, radius] in metres: kept as they were, whatever moves later)
 const MOVED_14 = [[35500, -9000, 6500], [29000, 9000, 4400], [9000, -23500, 5400], [25500, -30000, 5600], [8000, 17000, 5600], [20000, 29000, 5200], [-4000, 29000, 4200], [-18000, 8500, 4500], [-34000, 500, 5200], [-33000, 17500, 2700]];
@@ -233,6 +236,7 @@ export function normalize(s) {
     if (!Array.isArray(s.leads)) s.leads = [];
     s.tracks = cleanTracks(s.tracks);
     if (!s.newer) s.finds = Array.isArray(s.finds) ? [...new Set(s.finds.filter(isFindId))] : [];
+    if (!s.newer) for (const k of ["paid", "met"]) s[k] = Array.isArray(s[k]) ? [...new Set(s[k].filter(v => typeof v === "string"))] : [];
     if (s.dest === undefined) s.dest = null;
     // the load aboard goes where the plane is headed
     if (!s.newer && s.job && typeof s.job === "object" && typeof s.job.to === "string") s.dest = s.job.to;

@@ -13,6 +13,7 @@ import { drawMap } from "./map.js";
 import { CHARTED, aim } from "../discovery.js";
 import { EL } from "../world/epicland.js";
 import { meetAt, meetIsle } from "../meet.js";
+import { REEFVIEW } from "../life/reefview.js";
 import { aimHere, live } from "../world/fields.js";
 
 // ---------- HUD ----------
@@ -120,7 +121,7 @@ export function hud(dt) {
     // where the place is, in the frame the aircraft is in (the place is known in the home frame)
     const ap = aimHere(t, a), dx = ap.x - st.pos.x, dz = ap.z - st.pos.z, nm = a.known ? t.name : a.name;
     // (on the dinosaur island the arrow leads to the nearest herd first: src/meet.js)
-    const mk = meetIsle(), M = mk && meetAt(st.pos, EL.views.get(mk)?.creatures), ax = M ? M.x - st.pos.x : dx, az = M ? M.z - st.pos.z : dz;
+    const mk = meetIsle(), M = mk && meetAt(st.pos, EL.views.get(mk)?.creatures, REEFVIEW.R), ax = M ? M.x - st.pos.x : dx, az = M ? M.z - st.pos.z : dz;
     const fl = Math.hypot(_f.x, _f.z) || 1, fx = _f.x / fl, fz = _f.z / fl;
     H.arrow.style.transform = `rotate(${Math.atan2(ax * -fz + az * fx, ax * fx + az * fz)}rad)`;
     H.tdist.textContent = M ? (M.d / 1000).toFixed(1) + " km" : a.lead ? `~${Math.max(1, Math.round(Math.hypot(dx, dz) / 1000))} km` : (Math.hypot(dx, dz) / 1000).toFixed(1) + " km";
