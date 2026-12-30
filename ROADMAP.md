@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The pillar of fire at sunset (version 138, 30 December 2026)
+
+- With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
+- For the headset game: nothing to port (only drawn).
+
 ## Herds that differ (30 December 2026, version 137)
 
 - The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and
