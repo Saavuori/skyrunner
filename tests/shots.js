@@ -1145,6 +1145,9 @@ const SCENES = [
         if (leap) { W.shot(bull, "breach"); for (let i = 0; i < Math.round(60 * 1.9); i++) SH.step(); }
         console.log("sight orcas " + g.all.map(a => [Math.round(a.x + I.X - E.X), Math.round(a.z + I.Z - E.Z), +a.y.toFixed(1), a.phase]).join(" "));
     } })),
+    // the flamingos (--only=43x): standing, going up as the aircraft comes, from high, at sunset, and by a Palesand lagoon
+    ...[["430-flamingos-stand", "skyglass", [-1700, 34, 1820], [-1470, 4, 2090], 0, 1, 11], ["431-flamingos-rise", "skyglass", [-1720, 55, 1830], [-1440, 14, 2120], -14, 7, 11], ["432-flamingos-150m", "skyglass", [-1900, 150, 1500], [-1300, 4, 2150], -14, 9, 11],
+        ["433-flamingos-evening", "skyglass", [-1720, 45, 1830], [-1440, 10, 2120], -14, 7, 17.9], ["434-flamingos-lagoon", "palesand", [-300, 60, 330], [-20, 8, 490], -14, 6, 11]].map(([name, key, p, t, plane, secs, clock]) => ({ name, arg: [key, p, t, plane, secs, clock], run: a => SH.isle(a[1], a[2], { key: a[0], clock: a[5], plane: a[3], secs: a[4] }) })),
     { name: "408-hacklestone-lane", run: () => SH.isle([-640, 188, 302], [-330, 182, 300], { key: "hacklestone", clock: 13 }) },
     { name: "409-hacklestone-west", run: () => SH.isle([-1500, 40, -330], [-900, 60, -240], { key: "hacklestone", clock: 17 }) },
     { name: "410-skyglass-mirror", run: () => SH.isle([600, 16, 300], [-820, 34, 540], { key: "skyglass", clock: 17.2 }) },

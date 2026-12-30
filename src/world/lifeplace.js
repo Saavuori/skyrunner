@@ -13,9 +13,11 @@ export function placeLife(isle, L, seed) {
     // (along a winding water's edge, in clumps: rim is the lake's id)
     if (L.rim) {
         const l = C.lakes.find(q => q.id === L.rim), B = l.P.box, m = l.rmax * 1.4 + 10;
-        for (let tries = 0; out.length < L.n && tries < L.n * 90; tries++) {
+        for (let tries = 0; out.length < L.n && tries < L.n * 90 * (L.move === "still" ? 1 : 12); tries++) {
             const x = B[0] - m + r() * (B[2] - B[0] + 2 * m), z = B[1] - m + r() * (B[3] - B[1] + 2 * m), s = lakeOut(l, x, z, 40), g = C.ground(x, z);
             if (s < -4 || s > 5 || g < l.level - 1.1 || g > l.level + 0.9) continue;
+            // (a flock keeps to its own reach of the shore; the reeds go all the way round)
+            if (L.move !== "still" && Math.hypot(x - L.at[0], z - L.at[1]) > L.r) continue;
             for (let k = 0; k < 7 && out.length < L.n; k++) { const a = x + (r() - 0.5) * 9, b = z + (r() - 0.5) * 9, h = C.ground(a, b); if (h > l.level - 1.1 && h < l.level + 0.9) out.push([a + isle.X, h - 0.05, b + isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.7 + r() * 0.7)]); }
         }
         return out;

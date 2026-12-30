@@ -135,7 +135,10 @@ export default {
         { model: "post", n: 91, at: [-3920, 1150], r: 1, move: "still", line: [-1.1, 0.2] },
         { model: "reed", n: 700, rim: "l01", move: "still", at: [0, 0], r: 1, size: 1.3 }, { model: "reed", n: 260, rim: "l03", move: "still", at: [0, 0], r: 1, size: 1.3 }, { model: "reed", n: 300, rim: "long", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 260, rim: "l05", move: "still", at: [0, 0], r: 1, size: 1.2 },
         { model: "tuft", n: 900, patch: 12, move: "still", at: [-1900, 250], r: 900, size: 1.5 }, { model: "tuft", n: 700, patch: 12, move: "still", at: [-700, 900], r: 700, size: 1.5 }, { model: "tuft", n: 600, patch: 12, move: "still", at: [700, 3000], r: 800, size: 1.5 }, { model: "tuft", n: 600, patch: 12, move: "still", at: [2400, 600], r: 800, size: 1.5 }, { model: "tuft", n: 500, patch: 12, move: "still", at: [-300, -900], r: 700, size: 1.5 },
-        { model: "flamingo", n: 26, at: [900, 3080], r: 130, move: "stand", where: "open" },
+        // flamingos: a great flock on the flat of the White Pan, and others in the shallows of two lagoons
+        { model: "flamingo", n: 240, at: [900, 3080], r: 110, move: "flush", ribbon: true, roost: [0, 0], y: [10, 44], ring: [50, 140], speed: 13, wake: 330, size: 2.9 },
+        { model: "flamingo", n: 160, rim: "l01", at: [-40, 460], r: 230, move: "flush", ribbon: true, roost: "water", y: [8, 36], ring: [40, 120], speed: 12, wake: 320, size: 2.9 },
+        { model: "flamingo", n: 160, rim: "l05", at: [-700, 1850], r: 250, move: "flush", ribbon: true, roost: "water", y: [8, 36], ring: [40, 120], speed: 12, wake: 320, size: 2.9 },
         { model: "gull_flying", n: 18, at: [2050, -2300], r: 300, y: [12, 45], move: "circle", ring: [16, 60], speed: 9, stir: 260 },
         { model: "gull_flying", n: 14, at: [-3900, 900], r: 300, y: [12, 50], move: "circle", ring: [16, 60], speed: 9, stir: 260 },
     ],
