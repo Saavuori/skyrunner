@@ -52,7 +52,10 @@ export function join() {
         retry("The connection dropped. Trying again…");
     };
 }
-function retry(note, after = wait) {
+// (by chance, 1 to 6 s after the line first drops, and about the wait after that: a restarted server's players must not
+// all come back in one instant)
+function retry(note, least = 0) {
+    const after = least ? least * (1 + Math.random() / 3) : wait === 1000 ? 1000 + Math.random() * 5000 : wait * (0.75 + Math.random() / 2);
     wait = Math.min(15000, wait * 2);
     status("waiting", note);
     again = setTimeout(join, after);
