@@ -3,7 +3,7 @@
 // takes off towards, the life on and between them. Metres from the island's middle (x east, z south; Home Key's middle is
 // the world's). Nothing here moves the ground, a strip or a place to come upon. Everything stays under the approaches
 // (tests/homekey.test.js).
-export const VERSION = 1;
+export const VERSION = 2;
 export const ISLAND = 0;
 
 // models: [model, x, z, dx, dz]: where, and which way its front looks. water: stands at the sea's level, not on the ground
@@ -62,15 +62,23 @@ export const GROVES = [
 // In the strip's own frame: [a, c]: metres along it from its middle (the threshold one starts at is -325), and across to
 // the left of take-off (+). Nothing stands within 16 m of its middle line.
 export const APRON = {
-    lawn: { along: [-322, -110], across: [13, 50] },        // mown grass on both sides
-    terminal: [-258, 34], flag: [-270, 19], shed: [-236, -30], drums: [[-280, 22], [-245, 27], [-250, -22]],
-    parked: [[-283, 26, 2.2], [-232, 26, 1.1]],
+    lawn: { along: [-322, -110], across: [13, 58] },        // mown grass on both sides
+    // (whatever can be flown into stands 42 m or more from the middle line, its nearest part: a swerve never meets it)
+    terminal: [-222, 55], flag: [-232, 45], shed: [-212, -52], drums: [[-258, 46], [-206, 45], [-226, -45]],
+    parked: [[-252, 51, 2.2], [-186, 51, 1.1]],
     // borders of flowering shrubs: [a, c, long]
-    borders: [[-258, 28, 14], [-236, -24, 9], [-292, 18, 7], [-205, 18, 9], [-160, 18, 9], [-292, -18, 9], [-200, -19, 9]],
-    palms: { along: [-285, -110], step: 27, across: [50, -54] },
+    borders: [[-222, 44, 14], [-214, -42, 9], [-292, 18, 7], [-205, 18, 9], [-160, 18, 9], [-292, -18, 9], [-200, -19, 9]],
+    palms: { along: [-285, -110], step: 27, across: [66, -66] },
     // the birds that go up as the engine does: from here
     birds: [-258, -30], flock: 60, flockLow: 24,
 };
+// what one can fly into there, each as capsules in its own model's frame: [ax, ay, az, bx, by, bz, radius]; turn: which way
+// it faces (from the strip's heading); size: the model's
+export const BUILDINGS = {
+    terminal: { model: "shop", turn: -Math.PI / 2, size: 1.25, said: "the terminal", caps: [[-4, 2.4, -1.5, 2.7, 2.4, -1.5, 2.6], [-4, 2.4, 1.35, 2.7, 2.4, 1.35, 2.6], [-4, 2.4, 4.2, 2.7, 2.4, 4.2, 2.6]] },
+    shed: { model: "house_tin_cottage_b", turn: Math.PI / 2, size: 1, said: "the shed", caps: [[-2.6, 2.1, -0.8, 1.3, 2.1, -0.8, 2.2], [-2.6, 2.1, 2.1, 1.3, 2.1, 2.1, 2.2]] },
+};
+export const POLE = { high: 9, r: 0.13 };
 // ---------- the north bay ----------
 // The row of bungalows over the water (at these x, `out` m off the shore) joined by jetties; the bar's pier; boats lying
 // off them and canoes drawn up on the sand
@@ -78,3 +86,8 @@ export const ROW = { x: [100, 116, 132, 148, 164, 180, 196, 212, 228, 243], out:
 export const BAR = { x: 188, long: 46, size: 1.7 };
 export const FLEET = { at: [190, -500], spread: [110, 40], n: 12, nLow: 6, models: ["canoe_outrigger", "fishing_boat", "canoe_outrigger", "sailing_yacht"] };
 export const BEACHED = [[124, 1.9], [158, -1.2], [206, 0.6]];
+// ---------- the little reef ----------
+// A shelf under clear water off the north bay, round [x, z]: r m of it, depth m down, falling away at its edge. Drawn only
+// (the real bed lies far below, as before). The animals on it: data/reeflife.js REEFS.home. far: how near the eye must be
+// before it is drawn, and on the lowest tier (which has no coral heads, and nothing of it in sight from the strip)
+export const REEF = { at: [212, -510], r: 128, depth: 3.4, heads: 520, far: 1100, farLow: 420 };

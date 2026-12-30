@@ -127,6 +127,48 @@
     "zebra"
    ]
   },
+  "creatures.Boars": {
+   "color": "textures/boars_color.png",
+   "normal": "textures/boars_normal.png",
+   "orm": "textures/boars_orm.png",
+   "used_by": [
+    "boar",
+    "boar_young"
+   ]
+  },
+  "creatures.Horses": {
+   "color": "textures/horses_color.png",
+   "normal": "textures/horses_normal.png",
+   "orm": "textures/horses_orm.png",
+   "used_by": [
+    "horse"
+   ]
+  },
+  "creatures.Camels": {
+   "color": "textures/camels_color.png",
+   "normal": "textures/camels_normal.png",
+   "orm": "textures/camels_orm.png",
+   "used_by": [
+    "camel"
+   ]
+  },
+  "creatures.Goats": {
+   "color": "textures/goats_color.png",
+   "normal": "textures/goats_normal.png",
+   "orm": "textures/goats_orm.png",
+   "used_by": [
+    "goat"
+   ]
+  },
+  "creatures.Seals": {
+   "color": "textures/seals_color.png",
+   "normal": "textures/seals_normal.png",
+   "orm": "textures/seals_orm.png",
+   "used_by": [
+    "seal",
+    "walrus"
+   ]
+  },
   "creatures.Searock": {
    "color": "textures/searock_color.png",
    "normal": "textures/searock_normal.png",
@@ -3260,639 +3302,638 @@
     {
      "name": "leap",
      "loop": false,
-     "seconds": 4.045,
-     "fps": 29.916,
-     "frames": 121,
-     "speed_mps": 5.6,
-     "fade_s": 0.25,
+     "seconds": 2.349,
+     "fps": 29.799,
+     "frames": 70,
+     "speed_mps": 5.542,
+     "fade_s": 0.2,
      "texture_row": 407,
-     "texture_rows": 121,
+     "texture_rows": 70,
      "marks": {
-      "out": 0.254,
-      "in": 0.58
+      "out": 0.192,
+      "in": 0.758
      },
      "path": [
       [
        0.0,
-       -0.029,
-       -0.023,
-       0.15,
-       -4.8,
+       -0.0,
+       -0.02,
+       0.122,
+       -3.5,
        0.0
       ],
       [
-       0.042,
-       -0.118,
-       -0.074,
-       0.272,
-       -0.1,
-       0.0
-      ],
-      [
-       0.083,
-       -0.22,
-       -0.137,
-       -0.042,
-       1.4,
-       0.0
-      ],
-      [
-       0.133,
-       -0.22,
-       -0.177,
-       -0.442,
-       -2.7,
-       0.0
-      ],
-      [
-       0.175,
-       0.062,
-       -0.101,
-       -0.373,
-       2.8,
-       0.0
-      ],
-      [
-       0.217,
-       0.655,
-       0.193,
-       -0.13,
-       22.5,
-       0.0
-      ],
-      [
-       0.258,
-       1.431,
-       0.792,
-       0.051,
-       44.9,
-       0.0
-      ],
-      [
-       0.308,
-       2.414,
-       1.858,
-       0.761,
-       44.6,
-       0.0
-      ],
-      [
-       0.35,
-       2.885,
-       2.536,
-       1.636,
-       33.2,
-       0.0
-      ],
-      [
-       0.392,
-       3.023,
-       2.938,
-       2.306,
-       19.4,
-       0.0
-      ],
-      [
-       0.433,
-       2.829,
-       3.059,
-       2.785,
-       3.3,
-       0.0
-      ],
-      [
-       0.475,
-       2.376,
-       2.906,
-       3.018,
-       -13.0,
-       0.0
-      ],
-      [
-       0.525,
-       1.579,
-       2.372,
-       2.869,
-       -29.7,
-       0.0
-      ],
-      [
-       0.567,
-       0.712,
-       1.638,
-       2.358,
-       -40.3,
-       0.0
-      ],
-      [
-       0.608,
-       -0.166,
-       0.735,
-       1.455,
-       -39.4,
-       0.0
-      ],
-      [
-       0.65,
-       -0.623,
-       0.072,
-       0.647,
-       -29.5,
-       0.0
-      ],
-      [
-       0.692,
-       -0.76,
-       -0.344,
-       0.074,
-       -19.1,
-       0.0
-      ],
-      [
-       0.742,
-       -0.719,
-       -0.577,
-       -0.416,
-       -7.3,
-       0.0
-      ],
-      [
-       0.783,
-       -0.597,
-       -0.608,
-       -0.636,
-       -0.7,
-       0.0
-      ],
-      [
-       0.825,
-       -0.397,
-       -0.54,
-       -0.573,
+       0.043,
+       0.147,
+       0.01,
+       0.159,
        6.4,
        0.0
       ],
       [
-       0.867,
-       -0.179,
-       -0.391,
-       -0.515,
-       13.5,
+       0.087,
+       0.405,
+       0.12,
+       0.038,
+       18.3,
        0.0
       ],
       [
-       0.917,
-       -0.008,
-       -0.182,
-       -0.534,
-       10.8,
+       0.13,
+       0.752,
+       0.322,
+       -0.142,
+       28.2,
        0.0
       ],
       [
-       0.958,
-       0.047,
-       -0.057,
-       -0.346,
-       3.2,
+       0.174,
+       1.162,
+       0.63,
+       -0.251,
+       35.1,
+       0.0
+      ],
+      [
+       0.217,
+       1.654,
+       1.058,
+       -0.053,
+       39.9,
+       0.0
+      ],
+      [
+       0.261,
+       2.223,
+       1.609,
+       0.488,
+       44.2,
+       0.0
+      ],
+      [
+       0.304,
+       2.616,
+       2.112,
+       1.072,
+       41.7,
+       0.0
+      ],
+      [
+       0.348,
+       2.898,
+       2.513,
+       1.58,
+       35.1,
+       0.0
+      ],
+      [
+       0.391,
+       3.051,
+       2.812,
+       2.02,
+       27.3,
+       0.0
+      ],
+      [
+       0.435,
+       3.074,
+       3.008,
+       2.396,
+       18.5,
+       0.0
+      ],
+      [
+       0.478,
+       2.975,
+       3.101,
+       2.704,
+       8.7,
+       0.0
+      ],
+      [
+       0.522,
+       2.772,
+       3.093,
+       2.932,
+       -1.5,
+       0.0
+      ],
+      [
+       0.565,
+       2.483,
+       2.985,
+       3.061,
+       -11.4,
+       0.0
+      ],
+      [
+       0.609,
+       2.124,
+       2.782,
+       3.073,
+       -20.7,
+       0.0
+      ],
+      [
+       0.652,
+       1.702,
+       2.482,
+       2.958,
+       -28.8,
+       0.0
+      ],
+      [
+       0.696,
+       1.214,
+       2.086,
+       2.713,
+       -35.8,
+       0.0
+      ],
+      [
+       0.739,
+       0.657,
+       1.594,
+       2.347,
+       -41.7,
+       0.0
+      ],
+      [
+       0.783,
+       0.113,
+       1.025,
+       1.839,
+       -42.8,
+       0.0
+      ],
+      [
+       0.826,
+       -0.136,
+       0.58,
+       1.285,
+       -34.0,
+       0.0
+      ],
+      [
+       0.87,
+       -0.199,
+       0.286,
+       0.819,
+       -24.2,
+       0.0
+      ],
+      [
+       0.913,
+       -0.195,
+       0.114,
+       0.361,
+       -16.6,
+       0.0
+      ],
+      [
+       0.957,
+       -0.139,
+       0.022,
+       0.115,
+       -11.2,
        0.0
       ],
       [
        1.0,
-       0.035,
-       -0.009,
-       -0.009,
-       -0.9,
+       -0.058,
+       -0.014,
+       0.091,
+       -5.4,
        0.0
       ]
      ],
      "note": "one-shot: clean out, over and in"
     },
     {
-     "name": "leap_low",
+     "name": "leap_turn",
      "loop": false,
-     "seconds": 3.561,
-     "fps": 30.047,
-     "frames": 107,
-     "speed_mps": 6.6,
-     "fade_s": 0.25,
-     "texture_row": 528,
-     "texture_rows": 107,
+     "seconds": 2.393,
+     "fps": 30.087,
+     "frames": 72,
+     "speed_mps": 4.904,
+     "fade_s": 0.2,
+     "texture_row": 477,
+     "texture_rows": 72,
      "marks": {
-      "out": 0.293,
-      "in": 0.523
+      "out": 0.152,
+      "land": 0.798
      },
      "path": [
       [
        0.0,
-       -0.014,
-       -0.022,
-       0.136,
-       -4.1,
+       0.008,
+       -0.019,
+       0.115,
+       -3.1,
        0.0
       ],
       [
-       0.047,
-       0.054,
-       -0.009,
-       0.194,
-       6.2,
+       0.042,
+       0.22,
+       0.026,
+       0.105,
+       9.2,
        0.0
       ],
       [
        0.085,
-       0.089,
-       0.036,
-       -0.044,
-       8.3,
+       0.605,
+       0.18,
+       -0.065,
+       25.6,
        0.0
       ],
       [
-       0.132,
-       0.149,
-       0.108,
-       -0.255,
-       1.8,
+       0.127,
+       1.092,
+       0.468,
+       -0.246,
+       40.6,
        0.0
       ],
       [
-       0.17,
-       0.298,
-       0.186,
-       -0.073,
-       0.4,
+       0.169,
+       1.661,
+       0.912,
+       -0.21,
+       50.8,
        0.0
       ],
       [
-       0.217,
-       0.659,
-       0.377,
-       0.309,
-       12.1,
+       0.211,
+       2.338,
+       1.533,
+       0.301,
+       54.3,
        0.0
       ],
       [
-       0.264,
-       1.125,
-       0.725,
-       0.411,
-       26.3,
+       0.268,
+       3.048,
+       2.342,
+       1.211,
+       49.9,
        0.0
       ],
       [
-       0.302,
-       1.511,
-       1.109,
-       0.368,
-       29.1,
-       0.0
+       0.31,
+       3.447,
+       2.837,
+       1.78,
+       44.4,
+       0.2
       ],
       [
-       0.349,
-       1.905,
-       1.615,
-       0.94,
-       21.3,
-       0.0
+       0.352,
+       3.719,
+       3.231,
+       2.279,
+       37.7,
+       2.8
       ],
       [
-       0.387,
-       1.949,
-       1.857,
-       1.455,
-       12.7,
-       0.0
+       0.394,
+       3.86,
+       3.523,
+       2.718,
+       29.6,
+       10.6
       ],
       [
-       0.434,
-       1.73,
-       1.914,
-       1.841,
-       -1.4,
-       0.0
+       0.437,
+       3.879,
+       3.714,
+       3.111,
+       20.0,
+       24.4
       ],
       [
-       0.481,
-       1.255,
-       1.699,
-       1.953,
-       -15.1,
-       0.0
+       0.479,
+       3.799,
+       3.802,
+       3.467,
+       9.2,
+       43.4
       ],
       [
-       0.519,
-       0.721,
-       1.335,
-       1.815,
-       -25.0,
-       0.0
+       0.521,
+       3.647,
+       3.791,
+       3.774,
+       -2.2,
+       65.9
       ],
       [
-       0.566,
-       0.278,
-       0.815,
-       1.246,
-       -21.9,
-       0.0
+       0.563,
+       3.427,
+       3.682,
+       3.992,
+       -13.3,
+       89.4
       ],
       [
-       0.613,
-       0.059,
-       0.433,
-       0.786,
-       -16.5,
-       0.0
+       0.606,
+       3.125,
+       3.48,
+       4.071,
+       -23.4,
+       111.2
       ],
       [
-       0.651,
-       -0.042,
-       0.212,
-       0.501,
-       -12.4,
-       0.0
+       0.648,
+       2.727,
+       3.185,
+       3.989,
+       -32.1,
+       129.2
       ],
       [
-       0.698,
-       -0.122,
-       0.03,
-       0.207,
-       -7.3,
-       0.0
+       0.69,
+       2.237,
+       2.796,
+       3.749,
+       -39.4,
+       141.7
       ],
       [
-       0.736,
-       -0.156,
-       -0.052,
-       -0.019,
-       -5.3,
-       0.0
+       0.732,
+       1.661,
+       2.314,
+       3.367,
+       -45.3,
+       148.2
       ],
       [
-       0.783,
-       -0.157,
-       -0.112,
-       -0.096,
-       -5.3,
-       0.0
+       0.789,
+       0.757,
+       1.523,
+       2.662,
+       -51.8,
+       150.0
       ],
       [
-       0.83,
-       -0.083,
-       -0.121,
-       0.021,
-       1.2,
-       0.0
+       0.831,
+       0.104,
+       0.871,
+       1.954,
+       -49.0,
+       150.0
       ],
       [
-       0.868,
-       -0.024,
-       -0.087,
-       -0.034,
-       6.0,
-       0.0
+       0.873,
+       -0.225,
+       0.417,
+       1.275,
+       -37.3,
+       150.0
       ],
       [
        0.915,
-       -0.002,
-       -0.032,
-       -0.203,
-       3.7,
-       0.0
+       -0.312,
+       0.153,
+       0.739,
+       -24.4,
+       117.6
       ],
       [
-       0.953,
-       -0.008,
-       -0.009,
-       -0.194,
-       -1.5,
-       0.0
+       0.958,
+       -0.217,
+       0.028,
+       0.265,
+       -14.3,
+       34.3
       ],
       [
        1.0,
-       -0.005,
-       -0.01,
-       0.031,
-       -2.9,
+       -0.083,
+       -0.016,
+       0.118,
+       -6.5,
        0.0
       ]
      ],
-     "note": "one-shot: the low fast leaps of a group on its way"
+     "note": "one-shot: high, a half roll on its way down, and in on its side: a great splash"
     },
     {
-     "name": "leap_turn",
+     "name": "leap_low",
      "loop": false,
-     "seconds": 4.159,
-     "fps": 30.058,
-     "frames": 125,
-     "speed_mps": 4.6,
+     "seconds": 1.7,
+     "fps": 30.0,
+     "frames": 51,
+     "speed_mps": 5.5,
      "fade_s": 0.25,
-     "texture_row": 635,
-     "texture_rows": 125,
+     "texture_row": 549,
+     "texture_rows": 51,
      "marks": {
-      "out": 0.247,
-      "land": 0.591
+      "slip": 0.6
      },
      "path": [
       [
        0.0,
-       -0.037,
-       -0.024,
-       0.157,
-       -5.1,
+       -0.009,
+       -0.015,
+       0.095,
+       -2.7,
        0.0
       ],
       [
        0.04,
-       -0.189,
-       -0.093,
-       0.317,
-       -3.0,
+       0.22,
+       0.025,
+       0.006,
+       10.2,
        0.0
       ],
       [
-       0.089,
-       -0.351,
-       -0.202,
-       -0.081,
-       -2.1,
+       0.08,
+       0.451,
+       0.133,
+       -0.128,
+       19.6,
        0.0
       ],
       [
-       0.129,
-       -0.331,
-       -0.254,
-       -0.479,
-       -3.7,
+       0.14,
+       0.69,
+       0.332,
+       -0.256,
+       20.7,
        0.0
       ],
       [
-       0.177,
-       0.11,
-       -0.149,
-       -0.509,
-       7.6,
+       0.18,
+       0.828,
+       0.464,
+       -0.161,
+       17.4,
        0.0
       ],
       [
-       0.218,
-       0.835,
-       0.215,
-       -0.309,
-       31.8,
+       0.22,
+       0.963,
+       0.591,
+       0.069,
+       16.1,
        0.0
       ],
       [
-       0.258,
-       1.75,
-       0.92,
-       0.016,
-       55.4,
+       0.26,
+       1.087,
+       0.719,
+       0.331,
+       18.4,
        0.0
       ],
       [
-       0.306,
-       2.841,
-       2.093,
-       0.959,
-       50.6,
+       0.3,
+       1.186,
+       0.852,
+       0.5,
+       21.3,
        0.0
       ],
       [
-       0.347,
-       3.375,
-       2.815,
-       1.848,
-       39.6,
-       3.2
+       0.34,
+       1.236,
+       0.975,
+       0.561,
+       20.6,
+       0.0
       ],
       [
-       0.395,
-       3.529,
-       3.309,
-       2.69,
-       21.4,
-       19.6
+       0.4,
+       1.224,
+       1.112,
+       0.658,
+       12.9,
+       0.0
       ],
       [
-       0.435,
-       3.284,
-       3.406,
-       3.254,
-       1.9,
-       42.5
+       0.44,
+       1.178,
+       1.161,
+       0.803,
+       6.9,
+       0.0
       ],
       [
-       0.476,
-       2.831,
-       3.231,
-       3.575,
-       -17.0,
-       67.5
+       0.48,
+       1.113,
+       1.181,
+       0.979,
+       2.3,
+       0.0
       ],
       [
-       0.524,
-       2.2,
-       2.694,
-       3.302,
-       -26.5,
-       90.5
+       0.52,
+       1.029,
+       1.173,
+       1.138,
+       -0.9,
+       0.0
       ],
       [
+       0.56,
+       0.925,
+       1.142,
+       1.234,
+       -3.4,
+       0.0
+      ],
+      [
+       0.6,
+       0.797,
+       1.088,
+       1.238,
+       -6.5,
+       0.0
+      ],
+      [
+       0.66,
        0.565,
-       1.487,
-       1.965,
-       2.595,
-       -26.8,
-       99.0
+       0.96,
+       1.127,
+       -14.3,
+       0.0
       ],
       [
-       0.605,
-       0.484,
-       0.981,
-       1.631,
-       -27.7,
-       100.0
+       0.7,
+       0.402,
+       0.84,
+       1.085,
+       -20.4,
+       0.0
       ],
       [
-       0.653,
-       -0.345,
-       0.039,
-       0.536,
-       -20.8,
-       100.0
+       0.74,
+       0.258,
+       0.698,
+       1.119,
+       -23.5,
+       0.0
       ],
       [
-       0.694,
-       -0.699,
-       -0.435,
-       -0.102,
-       -13.9,
-       100.0
+       0.78,
+       0.145,
+       0.551,
+       1.156,
+       -21.6,
+       0.0
       ],
       [
-       0.742,
-       -0.804,
-       -0.703,
-       -0.578,
-       -5.2,
-       97.1
+       0.82,
+       0.046,
+       0.416,
+       1.041,
+       -17.5,
+       0.0
       ],
       [
-       0.782,
-       -0.737,
-       -0.736,
-       -0.736,
-       -0.1,
-       84.5
+       0.86,
+       -0.075,
+       0.293,
+       0.779,
+       -15.3,
+       0.0
       ],
       [
-       0.823,
-       -0.549,
-       -0.654,
-       -0.73,
-       4.9,
-       62.6
-      ],
-      [
-       0.871,
-       -0.26,
-       -0.444,
-       -0.574,
-       11.9,
-       32.0
-      ],
-      [
-       0.911,
-       -0.098,
-       -0.239,
-       -0.527,
-       9.5,
-       11.8
+       0.92,
+       -0.226,
+       0.124,
+       0.347,
+       -17.2,
+       0.0
       ],
       [
        0.96,
-       0.007,
-       -0.06,
-       -0.3,
-       1.2,
-       0.8
+       -0.244,
+       0.029,
+       0.188,
+       -16.5,
+       0.0
       ],
       [
        1.0,
-       0.013,
-       -0.009,
-       0.019,
-       -2.0,
+       -0.15,
+       -0.024,
+       0.143,
+       -10.1,
        0.0
       ]
      ],
-     "note": "one-shot: high, turning over on its way down, and in on its side: a great splash"
+     "note": "one-shot: rolls up on its way, only its back out"
     }
    ],
    "bone_texture": {
     "width": 40,
-    "height": 760,
+    "height": 600,
     "format": "RGBA32F, little endian, row 0 first",
-    "bytes": 486400
+    "bytes": 384000
    },
    "bounds_gltf": {
     "min": [
@@ -11210,6 +11251,1736 @@
      0.0,
      0.8,
      -1.27
+    ]
+   }
+  },
+  {
+   "id": "boar",
+   "name": "Wild boar",
+   "kind": "wild pig",
+   "what": "the sounders of the green table",
+   "length_m": 1.95,
+   "height_m": 1.05,
+   "hip_height_m": 0.75,
+   "mass_kg": 110,
+   "speeds": {
+    "walk": 1.0,
+    "run": 8.5
+   },
+   "herd": {
+    "min": 4,
+    "max": 20,
+    "young": 0,
+    "spacing_m": 3.2
+   },
+   "habitat": [
+    "meadow",
+    "open woodland"
+   ],
+   "diet": "roots and whatever turns up",
+   "senses": {
+    "notice_m": 400,
+    "look_m": 260,
+    "wake_m": 200,
+    "flee_m": 140,
+    "foot_notice_m": 40,
+    "foot_flee_m": 20
+   },
+   "group_speed_variation": 0.16,
+   "turn_radius_m": 1.4,
+   "behaviour": "Roots about in families, the young close. An aircraft low over them sends the whole sounder charging off through the grass in single file.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "trotters drumming",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 120
+    },
+    {
+     "id": "call",
+     "what": "grunting and a squeal",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 400
+    },
+    {
+     "id": "crop",
+     "what": "rooting",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Boars",
+   "atlas": "boars",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "boar/boar.glb",
+    "herd": "boar/boar_herd.glb",
+    "bones": "boar/boar_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "boar_LOD0",
+     "herd_node": null,
+     "triangles": 5594,
+     "vertices": 3252,
+     "to_m": 16
+    },
+    {
+     "lod": 1,
+     "node": "boar_LOD1",
+     "herd_node": "boar_herd_LOD1",
+     "triangles": 1644,
+     "vertices": 1103,
+     "to_m": 50
+    },
+    {
+     "lod": 2,
+     "node": "boar_LOD2",
+     "herd_node": "boar_herd_LOD2",
+     "triangles": 436,
+     "vertices": 369,
+     "to_m": 160
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "boar_herd_LOD3",
+     "triangles": 120,
+     "vertices": 138,
+     "to_m": 1500
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 3.08,
+     "fps": 14.935,
+     "frames": 46,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 47
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 2.695,
+     "fps": 14.842,
+     "frames": 40,
+     "speed_mps": 0.0,
+     "fade_s": 0.39,
+     "texture_row": 47,
+     "texture_rows": 41,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 0.7,
+     "fps": 30.0,
+     "frames": 21,
+     "speed_mps": 1.0,
+     "stride_m": 0.7,
+     "fade_s": 0.13,
+     "texture_row": 88,
+     "texture_rows": 22,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.001
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.36,
+     "fps": 30.556,
+     "frames": 11,
+     "speed_mps": 7.5,
+     "stride_m": 2.7,
+     "fade_s": 0.13,
+     "texture_row": 110,
+     "texture_rows": 12,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     },
+     "note": "a bounding gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 2.31,
+     "fps": 15.152,
+     "frames": 35,
+     "speed_mps": 0.0,
+     "fade_s": 0.27,
+     "texture_row": 122,
+     "texture_rows": 36,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.15,
+     "texture_row": 158,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a call from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 235,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 225600
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.259,
+     0.003,
+     -0.81
+    ],
+    "max": [
+     0.259,
+     1.07,
+     1.195
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.09,
+     0.7,
+     0.86
+    ],
+    "eye_R": [
+     -0.09,
+     0.7,
+     0.86
+    ],
+    "mouth": [
+     0.0,
+     0.45,
+     1.08
+    ],
+    "chest": [
+     0.0,
+     0.68,
+     0.32
+    ],
+    "tail_tip": [
+     0.0,
+     0.4,
+     -0.8
+    ]
+   }
+  },
+  {
+   "id": "boar_young",
+   "name": "Piglet",
+   "kind": "wild pig",
+   "what": "striped",
+   "length_m": 1.95,
+   "height_m": 1.05,
+   "hip_height_m": 0.75,
+   "mass_kg": 20,
+   "speeds": {
+    "walk": 1.0,
+    "run": 8.5
+   },
+   "herd": {
+    "min": 4,
+    "max": 20,
+    "young": 0,
+    "spacing_m": 3.2
+   },
+   "habitat": [
+    "meadow",
+    "open woodland"
+   ],
+   "diet": "roots and whatever turns up",
+   "senses": {
+    "notice_m": 400,
+    "look_m": 260,
+    "wake_m": 200,
+    "flee_m": 140,
+    "foot_notice_m": 40,
+    "foot_flee_m": 20
+   },
+   "group_speed_variation": 0.16,
+   "turn_radius_m": 1.4,
+   "behaviour": "Roots about in families, the young close. An aircraft low over them sends the whole sounder charging off through the grass in single file.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "trotters drumming",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 120
+    },
+    {
+     "id": "call",
+     "what": "grunting and a squeal",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 400
+    },
+    {
+     "id": "crop",
+     "what": "rooting",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Boars",
+   "atlas": "boars",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "boar_young/boar_young.glb",
+    "herd": "boar_young/boar_young_herd.glb",
+    "bones": "boar_young/boar_young_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "boar_young_LOD0",
+     "herd_node": null,
+     "triangles": 5486,
+     "vertices": 3190,
+     "to_m": 16
+    },
+    {
+     "lod": 1,
+     "node": "boar_young_LOD1",
+     "herd_node": "boar_young_herd_LOD1",
+     "triangles": 1604,
+     "vertices": 1077,
+     "to_m": 50
+    },
+    {
+     "lod": 2,
+     "node": "boar_young_LOD2",
+     "herd_node": "boar_young_herd_LOD2",
+     "triangles": 418,
+     "vertices": 355,
+     "to_m": 160
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "boar_young_herd_LOD3",
+     "triangles": 120,
+     "vertices": 138,
+     "to_m": 1500
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 3.08,
+     "fps": 14.935,
+     "frames": 46,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 47
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 2.695,
+     "fps": 14.842,
+     "frames": 40,
+     "speed_mps": 0.0,
+     "fade_s": 0.39,
+     "texture_row": 47,
+     "texture_rows": 41,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 0.7,
+     "fps": 30.0,
+     "frames": 21,
+     "speed_mps": 1.0,
+     "stride_m": 0.7,
+     "fade_s": 0.13,
+     "texture_row": 88,
+     "texture_rows": 22,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.001
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.36,
+     "fps": 30.556,
+     "frames": 11,
+     "speed_mps": 7.5,
+     "stride_m": 2.7,
+     "fade_s": 0.13,
+     "texture_row": 110,
+     "texture_rows": 12,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": 0.0
+     },
+     "note": "a bounding gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 2.31,
+     "fps": 15.152,
+     "frames": 35,
+     "speed_mps": 0.0,
+     "fade_s": 0.27,
+     "texture_row": 122,
+     "texture_rows": 36,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.15,
+     "texture_row": 158,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a call from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 235,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 225600
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.259,
+     0.003,
+     -0.81
+    ],
+    "max": [
+     0.259,
+     1.07,
+     1.195
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.09,
+     0.7,
+     0.86
+    ],
+    "eye_R": [
+     -0.09,
+     0.7,
+     0.86
+    ],
+    "mouth": [
+     0.0,
+     0.45,
+     1.08
+    ],
+    "chest": [
+     0.0,
+     0.68,
+     0.32
+    ],
+    "tail_tip": [
+     0.0,
+     0.4,
+     -0.8
+    ]
+   }
+  },
+  {
+   "id": "horse",
+   "name": "Wild horse",
+   "kind": "horse",
+   "what": "the herd on the mirror",
+   "length_m": 2.5,
+   "height_m": 2.2,
+   "hip_height_m": 1.5,
+   "mass_kg": 420,
+   "speeds": {
+    "walk": 1.5,
+    "run": 12.5
+   },
+   "herd": {
+    "min": 8,
+    "max": 60,
+    "young": 0,
+    "spacing_m": 6
+   },
+   "habitat": [
+    "salt flat",
+    "steppe"
+   ],
+   "diet": "grazes",
+   "senses": {
+    "notice_m": 500,
+    "look_m": 330,
+    "wake_m": 250,
+    "flee_m": 170,
+    "foot_notice_m": 60,
+    "foot_flee_m": 30
+   },
+   "group_speed_variation": 0.12,
+   "turn_radius_m": 2.8,
+   "behaviour": "A herd stands about, and when an aircraft comes low it is off at a flat gallop, manes and tails streaming.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "hoofs drumming",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 250
+    },
+    {
+     "id": "call",
+     "what": "a whinny",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 700
+    },
+    {
+     "id": "crop",
+     "what": "tearing grass",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 25
+    }
+   ],
+   "material": "creatures.Horses",
+   "atlas": "horses",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "horse/horse.glb",
+    "herd": "horse/horse_herd.glb",
+    "bones": "horse/horse_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "horse_LOD0",
+     "herd_node": null,
+     "triangles": 6928,
+     "vertices": 4040,
+     "to_m": 22
+    },
+    {
+     "lod": 1,
+     "node": "horse_LOD1",
+     "herd_node": "horse_herd_LOD1",
+     "triangles": 1878,
+     "vertices": 1236,
+     "to_m": 70
+    },
+    {
+     "lod": 2,
+     "node": "horse_LOD2",
+     "herd_node": "horse_herd_LOD2",
+     "triangles": 498,
+     "vertices": 413,
+     "to_m": 230
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "horse_herd_LOD3",
+     "triangles": 138,
+     "vertices": 150,
+     "to_m": 1600
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 5.6,
+     "fps": 15.0,
+     "frames": 84,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 85
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 4.9,
+     "fps": 14.898,
+     "frames": 73,
+     "speed_mps": 0.0,
+     "fade_s": 0.7,
+     "texture_row": 85,
+     "texture_rows": 74,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.05,
+     "fps": 30.476,
+     "frames": 32,
+     "speed_mps": 1.5,
+     "stride_m": 1.575,
+     "fade_s": 0.24,
+     "texture_row": 159,
+     "texture_rows": 33,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.024
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.48,
+     "fps": 29.167,
+     "frames": 14,
+     "speed_mps": 11.0,
+     "stride_m": 5.28,
+     "fade_s": 0.24,
+     "texture_row": 192,
+     "texture_rows": 15,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.024
+     },
+     "note": "a bounding gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.2,
+     "fps": 15.0,
+     "frames": 63,
+     "speed_mps": 0.0,
+     "fade_s": 0.49,
+     "texture_row": 207,
+     "texture_rows": 64,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.28,
+     "texture_row": 271,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a call from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 348,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 334080
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.36,
+     -0.024,
+     -1.39
+    ],
+    "max": [
+     0.36,
+     2.315,
+     1.594
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.095,
+     1.975,
+     1.24
+    ],
+    "eye_R": [
+     -0.095,
+     1.975,
+     1.24
+    ],
+    "mouth": [
+     0.0,
+     1.55,
+     1.49
+    ],
+    "chest": [
+     0.0,
+     1.32,
+     0.46
+    ],
+    "tail_tip": [
+     0.0,
+     0.8,
+     -1.32
+    ]
+   }
+  },
+  {
+   "id": "camel",
+   "name": "Camel",
+   "kind": "camel",
+   "what": "the slow line over the dunes",
+   "length_m": 2.9,
+   "height_m": 2.4,
+   "hip_height_m": 1.7,
+   "mass_kg": 550,
+   "speeds": {
+    "walk": 1.3,
+    "run": 10.0
+   },
+   "herd": {
+    "min": 4,
+    "max": 30,
+    "young": 0,
+    "spacing_m": 7
+   },
+   "habitat": [
+    "dunes",
+    "oasis"
+   ],
+   "diet": "dry scrub",
+   "senses": {
+    "notice_m": 450,
+    "look_m": 300,
+    "wake_m": 250,
+    "flee_m": 100,
+    "foot_notice_m": 50,
+    "foot_flee_m": 20
+   },
+   "group_speed_variation": 0.08,
+   "turn_radius_m": 3.2,
+   "behaviour": "Walks the sand in a long line. A low pass makes it swing into a rolling gallop.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "pads in sand",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 80
+    },
+    {
+     "id": "call",
+     "what": "a gurgling bellow",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 600
+    },
+    {
+     "id": "crop",
+     "what": "chewing",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 20
+    }
+   ],
+   "material": "creatures.Camels",
+   "atlas": "camels",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "camel/camel.glb",
+    "herd": "camel/camel_herd.glb",
+    "bones": "camel/camel_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "camel_LOD0",
+     "herd_node": null,
+     "triangles": 6928,
+     "vertices": 4037,
+     "to_m": 24
+    },
+    {
+     "lod": 1,
+     "node": "camel_LOD1",
+     "herd_node": "camel_herd_LOD1",
+     "triangles": 1880,
+     "vertices": 1208,
+     "to_m": 75
+    },
+    {
+     "lod": 2,
+     "node": "camel_LOD2",
+     "herd_node": "camel_herd_LOD2",
+     "triangles": 498,
+     "vertices": 404,
+     "to_m": 240
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "camel_herd_LOD3",
+     "triangles": 138,
+     "vertices": 139,
+     "to_m": 1700
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 5.6,
+     "fps": 15.0,
+     "frames": 84,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 85
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 4.9,
+     "fps": 14.898,
+     "frames": 73,
+     "speed_mps": 0.0,
+     "fade_s": 0.7,
+     "texture_row": 85,
+     "texture_rows": 74,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.45,
+     "fps": 30.345,
+     "frames": 44,
+     "speed_mps": 1.15,
+     "stride_m": 1.667,
+     "fade_s": 0.24,
+     "texture_row": 159,
+     "texture_rows": 45,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.024
+     }
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.62,
+     "fps": 30.645,
+     "frames": 19,
+     "speed_mps": 9.0,
+     "stride_m": 5.58,
+     "fade_s": 0.24,
+     "texture_row": 204,
+     "texture_rows": 20,
+     "foot_slide_mps": {
+      "worst": 0.0,
+      "mean": 0.0,
+      "lowest": -0.024
+     },
+     "note": "a bounding gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 4.2,
+     "fps": 15.0,
+     "frames": 63,
+     "speed_mps": 0.0,
+     "fade_s": 0.49,
+     "texture_row": 224,
+     "texture_rows": 64,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.28,
+     "texture_row": 288,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a call from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 365,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 350400
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.314,
+     -0.024,
+     -1.12
+    ],
+    "max": [
+     0.314,
+     2.455,
+     1.839
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.082,
+     2.27,
+     1.47
+    ],
+    "eye_R": [
+     -0.082,
+     2.27,
+     1.47
+    ],
+    "mouth": [
+     0.0,
+     2.09,
+     1.74
+    ],
+    "chest": [
+     0.0,
+     1.62,
+     0.48
+    ],
+    "tail_tip": [
+     0.0,
+     0.98,
+     -1.08
+    ]
+   }
+  },
+  {
+   "id": "goat",
+   "name": "Mountain goat",
+   "kind": "goat",
+   "what": "the white ones under the blades",
+   "length_m": 1.8,
+   "height_m": 1.55,
+   "hip_height_m": 0.96,
+   "mass_kg": 90,
+   "speeds": {
+    "walk": 0.9,
+    "run": 7.0
+   },
+   "herd": {
+    "min": 4,
+    "max": 30,
+    "young": 0,
+    "spacing_m": 3
+   },
+   "habitat": [
+    "rock",
+    "meadow"
+   ],
+   "diet": "grazes",
+   "senses": {
+    "notice_m": 400,
+    "look_m": 260,
+    "wake_m": 200,
+    "flee_m": 120,
+    "foot_notice_m": 40,
+    "foot_flee_m": 15
+   },
+   "group_speed_variation": 0.16,
+   "turn_radius_m": 1.4,
+   "behaviour": "Grazes in small bands. A low pass sends it bounding away.",
+   "sounds": [
+    {
+     "id": "step",
+     "what": "hoofs on stone",
+     "clips": [
+      "walk",
+      "run"
+     ],
+     "hear_m": 100
+    },
+    {
+     "id": "call",
+     "what": "a bleat",
+     "clips": [
+      "call"
+     ],
+     "hear_m": 500
+    },
+    {
+     "id": "crop",
+     "what": "tearing grass",
+     "clips": [
+      "graze"
+     ],
+     "hear_m": 20
+    }
+   ],
+   "material": "creatures.Goats",
+   "atlas": "goats",
+   "bones": 30,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "spine2",
+    "chest",
+    "breath",
+    "neck1",
+    "neck2",
+    "head",
+    "jaw",
+    "tail1",
+    "tail2",
+    "thigh_L",
+    "thigh_R",
+    "shin_L",
+    "shin_R",
+    "foot_L",
+    "foot_R",
+    "toes_L",
+    "toes_R",
+    "scap_L",
+    "scap_R",
+    "arm_L",
+    "arm_R",
+    "fore_L",
+    "fore_R",
+    "hand_L",
+    "hand_R",
+    "fingers_L",
+    "fingers_R"
+   ],
+   "files": {
+    "skinned": "goat/goat.glb",
+    "herd": "goat/goat_herd.glb",
+    "bones": "goat/goat_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "goat_LOD0",
+     "herd_node": null,
+     "triangles": 5138,
+     "vertices": 3051,
+     "to_m": 14
+    },
+    {
+     "lod": 1,
+     "node": "goat_LOD1",
+     "herd_node": "goat_herd_LOD1",
+     "triangles": 1530,
+     "vertices": 1020,
+     "to_m": 45
+    },
+    {
+     "lod": 2,
+     "node": "goat_LOD2",
+     "herd_node": "goat_herd_LOD2",
+     "triangles": 458,
+     "vertices": 379,
+     "to_m": 140
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "goat_herd_LOD3",
+     "triangles": 138,
+     "vertices": 138,
+     "to_m": 1400
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 3.36,
+     "fps": 14.881,
+     "frames": 50,
+     "speed_mps": 0.0,
+     "fade_s": 0.4,
+     "texture_row": 0,
+     "texture_rows": 51
+    },
+    {
+     "name": "graze",
+     "loop": true,
+     "seconds": 2.94,
+     "fps": 14.966,
+     "frames": 44,
+     "speed_mps": 0.0,
+     "fade_s": 0.42,
+     "texture_row": 51,
+     "texture_rows": 45,
+     "note": "head at the ground; drinking uses the same clip at a shore"
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 0.75,
+     "fps": 29.333,
+     "frames": 22,
+     "speed_mps": 0.9,
+     "stride_m": 0.675,
+     "fade_s": 0.15,
+     "texture_row": 96,
+     "texture_rows": 23
+    },
+    {
+     "name": "run",
+     "loop": true,
+     "seconds": 0.4,
+     "fps": 30.0,
+     "frames": 12,
+     "speed_mps": 6.0,
+     "stride_m": 2.4,
+     "fade_s": 0.15,
+     "texture_row": 119,
+     "texture_rows": 13,
+     "note": "a bounding gallop"
+    },
+    {
+     "name": "look",
+     "loop": true,
+     "seconds": 2.52,
+     "fps": 15.079,
+     "frames": 38,
+     "speed_mps": 0.0,
+     "fade_s": 0.29,
+     "texture_row": 132,
+     "texture_rows": 39,
+     "note": "turn the neck further towards the aircraft if the game can"
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.2,
+     "fps": 24.062,
+     "frames": 77,
+     "speed_mps": 0.0,
+     "fade_s": 0.17,
+     "texture_row": 171,
+     "texture_rows": 77,
+     "note": "starts and ends in the idle pose; a call from 28% to 74%"
+    }
+   ],
+   "bone_texture": {
+    "width": 60,
+    "height": 248,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 238080
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.219,
+     0.012,
+     -0.685
+    ],
+    "max": [
+     0.219,
+     1.586,
+     1.053
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.057,
+     1.275,
+     0.84
+    ],
+    "eye_R": [
+     -0.057,
+     1.275,
+     0.84
+    ],
+    "mouth": [
+     0.0,
+     1.146,
+     0.984
+    ],
+    "chest": [
+     0.0,
+     0.852,
+     0.3
+    ],
+    "tail_tip": [
+     0.0,
+     0.78,
+     -0.684
+    ]
+   }
+  },
+  {
+   "id": "seal",
+   "name": "Seal",
+   "kind": "seal",
+   "what": "asleep on the ice",
+   "length_m": 2.4,
+   "height_m": 0.65,
+   "mass_kg": 140,
+   "speeds": {
+    "walk": 0.7,
+    "toboggan": 1.6,
+    "swim": 2.5
+   },
+   "herd": {
+    "min": 3,
+    "max": 40,
+    "young": 0,
+    "spacing_m": 2.6
+   },
+   "habitat": [
+    "ice",
+    "cold sea"
+   ],
+   "diet": "fish",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 250,
+    "wake_m": 0,
+    "flee_m": 80,
+    "foot_notice_m": 25,
+    "foot_flee_m": 6
+   },
+   "group_speed_variation": 0.15,
+   "turn_radius_m": 0.8,
+   "behaviour": "Lies on the floes and lifts its head to look; an aircraft that comes low sends it humping to the edge and into the sea.",
+   "sounds": [],
+   "material": "creatures.Seals",
+   "atlas": "seals",
+   "bones": 11,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "neck1",
+    "head",
+    "tail1",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R"
+   ],
+   "files": {
+    "skinned": "seal/seal.glb",
+    "herd": "seal/seal_herd.glb",
+    "bones": "seal/seal_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "seal_LOD0",
+     "herd_node": null,
+     "triangles": 3774,
+     "vertices": 2154,
+     "to_m": 16
+    },
+    {
+     "lod": 1,
+     "node": "seal_LOD1",
+     "herd_node": "seal_herd_LOD1",
+     "triangles": 1300,
+     "vertices": 842,
+     "to_m": 50
+    },
+    {
+     "lod": 2,
+     "node": "seal_LOD2",
+     "herd_node": "seal_herd_LOD2",
+     "triangles": 432,
+     "vertices": 346,
+     "to_m": 160
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "seal_herd_LOD3",
+     "triangles": 110,
+     "vertices": 121,
+     "to_m": 2000
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 8.0,
+     "fps": 12.0,
+     "frames": 96,
+     "speed_mps": 0.0,
+     "fade_s": 0.6,
+     "texture_row": 0,
+     "texture_rows": 97
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.1,
+     "fps": 30.0,
+     "frames": 33,
+     "speed_mps": 0.7,
+     "fade_s": 0.3,
+     "texture_row": 97,
+     "texture_rows": 34
+    },
+    {
+     "name": "toboggan",
+     "loop": true,
+     "seconds": 0.75,
+     "fps": 29.333,
+     "frames": 22,
+     "speed_mps": 1.6,
+     "fade_s": 0.3,
+     "texture_row": 131,
+     "texture_rows": 23
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.0,
+     "fps": 20.0,
+     "frames": 60,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 154,
+     "texture_rows": 60
+    },
+    {
+     "name": "flap",
+     "loop": true,
+     "seconds": 1.6,
+     "fps": 23.75,
+     "frames": 38,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 214,
+     "texture_rows": 39
+    },
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 0.9,
+     "fps": 30.0,
+     "frames": 27,
+     "speed_mps": 2.5,
+     "fade_s": 0.3,
+     "texture_row": 253,
+     "texture_rows": 28
+    }
+   ],
+   "bone_texture": {
+    "width": 22,
+    "height": 281,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 98912
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.537,
+     -0.02,
+     -1.312
+    ],
+    "max": [
+     0.537,
+     0.621,
+     1.168
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.098,
+     0.45,
+     0.96
+    ],
+    "eye_R": [
+     -0.098,
+     0.45,
+     0.96
+    ],
+    "mouth": [
+     0.0,
+     0.34,
+     1.1
+    ],
+    "chest": [
+     0.0,
+     0.32,
+     0.38
+    ],
+    "tail_tip": [
+     0.0,
+     0.08,
+     -1.22
+    ]
+   }
+  },
+  {
+   "id": "walrus",
+   "name": "Walrus",
+   "kind": "walrus",
+   "what": "the crowd on the beach",
+   "length_m": 3.6,
+   "height_m": 1.2,
+   "mass_kg": 1300,
+   "speeds": {
+    "walk": 0.6,
+    "toboggan": 1.2,
+    "swim": 2.2
+   },
+   "herd": {
+    "min": 8,
+    "max": 60,
+    "young": 0,
+    "spacing_m": 3
+   },
+   "habitat": [
+    "beach",
+    "ice"
+   ],
+   "diet": "clams",
+   "senses": {
+    "notice_m": 300,
+    "look_m": 250,
+    "wake_m": 0,
+    "flee_m": 40,
+    "foot_notice_m": 30,
+    "foot_flee_m": 10
+   },
+   "group_speed_variation": 0.1,
+   "turn_radius_m": 1.4,
+   "behaviour": "Crowds the beach. Heads and tusks come up at an aircraft; they are too heavy to care for long.",
+   "sounds": [],
+   "material": "creatures.Seals",
+   "atlas": "seals",
+   "bones": 11,
+   "bone_names": [
+    "root",
+    "hips",
+    "spine1",
+    "chest",
+    "neck1",
+    "head",
+    "tail1",
+    "ffl1_L",
+    "ffl1_R",
+    "ffl2_L",
+    "ffl2_R"
+   ],
+   "files": {
+    "skinned": "walrus/walrus.glb",
+    "herd": "walrus/walrus_herd.glb",
+    "bones": "walrus/walrus_bones.bin"
+   },
+   "lods": [
+    {
+     "lod": 0,
+     "node": "walrus_LOD0",
+     "herd_node": null,
+     "triangles": 4530,
+     "vertices": 2567,
+     "to_m": 20
+    },
+    {
+     "lod": 1,
+     "node": "walrus_LOD1",
+     "herd_node": "walrus_herd_LOD1",
+     "triangles": 1568,
+     "vertices": 987,
+     "to_m": 65
+    },
+    {
+     "lod": 2,
+     "node": "walrus_LOD2",
+     "herd_node": "walrus_herd_LOD2",
+     "triangles": 512,
+     "vertices": 391,
+     "to_m": 220
+    },
+    {
+     "lod": 3,
+     "node": null,
+     "herd_node": "walrus_herd_LOD3",
+     "triangles": 148,
+     "vertices": 154,
+     "to_m": 2200
+    }
+   ],
+   "clips": [
+    {
+     "name": "idle",
+     "loop": true,
+     "seconds": 8.0,
+     "fps": 12.0,
+     "frames": 96,
+     "speed_mps": 0.0,
+     "fade_s": 0.6,
+     "texture_row": 0,
+     "texture_rows": 97
+    },
+    {
+     "name": "walk",
+     "loop": true,
+     "seconds": 1.1,
+     "fps": 30.0,
+     "frames": 33,
+     "speed_mps": 0.7,
+     "fade_s": 0.3,
+     "texture_row": 97,
+     "texture_rows": 34
+    },
+    {
+     "name": "toboggan",
+     "loop": true,
+     "seconds": 0.75,
+     "fps": 29.333,
+     "frames": 22,
+     "speed_mps": 1.6,
+     "fade_s": 0.3,
+     "texture_row": 131,
+     "texture_rows": 23
+    },
+    {
+     "name": "call",
+     "loop": false,
+     "seconds": 3.0,
+     "fps": 20.0,
+     "frames": 60,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 154,
+     "texture_rows": 60
+    },
+    {
+     "name": "flap",
+     "loop": true,
+     "seconds": 1.6,
+     "fps": 23.75,
+     "frames": 38,
+     "speed_mps": 0.0,
+     "fade_s": 0.3,
+     "texture_row": 214,
+     "texture_rows": 39
+    },
+    {
+     "name": "swim",
+     "loop": true,
+     "seconds": 0.9,
+     "fps": 30.0,
+     "frames": 27,
+     "speed_mps": 2.5,
+     "fade_s": 0.3,
+     "texture_row": 253,
+     "texture_rows": 28
+    }
+   ],
+   "bone_texture": {
+    "width": 22,
+    "height": 281,
+    "format": "RGBA32F, little endian, row 0 first",
+    "bytes": 98912
+   },
+   "bounds_gltf": {
+    "min": [
+     -0.879,
+     -0.025,
+     -1.86
+    ],
+    "max": [
+     0.879,
+     1.334,
+     1.786
+    ]
+   },
+   "points_gltf": {
+    "eye_L": [
+     0.19,
+     0.93,
+     1.38
+    ],
+    "eye_R": [
+     -0.19,
+     0.93,
+     1.38
+    ],
+    "mouth": [
+     0.0,
+     0.567,
+     1.595
+    ],
+    "chest": [
+     0.0,
+     0.534,
+     0.551
+    ],
+    "tail_tip": [
+     0.0,
+     0.133,
+     -1.769
     ]
    }
   }

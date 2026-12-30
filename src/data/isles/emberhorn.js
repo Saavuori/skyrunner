@@ -28,6 +28,12 @@ export default {
         // the crack that glows, out of the eastern flank
         { op: "flow", path: [[1080, -40, -8, 5], [1290, 10, -22, 13], [1500, -20, -26, 15], [1700, 40, -22, 12], [1900, 20, -8, 5]] },
         { op: "rough", scale: 120, amp: 13 },
+        // the black sand delta by the Red Road's eastern tongue: a low fan in three fingers out into the sea
+        { op: "spit", path: [[420, 3980, 4, 130], [520, 4180, 2.4, 150], [640, 4380, 1, 90]] },
+        { op: "spit", path: [[450, 4020, 3, 100], [300, 4300, 1.8, 90], [210, 4490, 0.8, 55]] },
+        { op: "spit", path: [[470, 4020, 3, 100], [760, 4180, 1.6, 85], [930, 4300, 0.8, 50]] },
+        // two flat shelves of rock at the sea's edge, where the iguanas lie
+        { op: "plate", x: 3838, z: 336, r: 26, ease: 16, h: 2.4 }, { op: "plate", x: 1309, z: -3598, r: 26, ease: 16, h: 2.4 },
         // the eastern head with the tunnel through it
         { op: "fin", path: [[3420, -1330, 118, 150], [3900, -1300, 112, 130], [4330, -1230, 78, 95]] },
         { op: "cut", path: [[3755, -2250, -12, 80], [3850, -1650, 4, 30], [3960, -950, 4, 30], [4035, -480, 0, 50], [4115, 30, -8, 80], [4180, 440, -14, 100]], wall: 9 },
@@ -75,6 +81,13 @@ export default {
         // (low wisps off the pool itself)
         { x: -2150, z: 1250, y: 153, r: 32, h: 2, n: 16, size: 17, wide: 1.5, strength: 0.34, kind: 2 },
         { x: -2760, z: 1920, y: 62, r: 210, h: 40, n: 12, size: 42, wide: 1.4, strength: 0.28, kind: 2 },
+        // (the fumarole grounds' steam: standing columns, and a low veil between them)
+        { x: 2070, z: 2860, y: 88, r: 20, h: 110, n: 26, size: 58, wide: 0.75, strength: 0.7, kind: 2 },
+        { x: 2180, z: 2960, y: 78, r: 18, h: 70, n: 16, size: 42, wide: 0.75, strength: 0.65, kind: 2 },
+        { x: 2100, z: 2900, y: 56, r: 190, h: 8, n: 18, size: 48, wide: 1.8, strength: 0.3, kind: 2 },
+        { x: -2840, z: 120, y: 205, r: 18, h: 110, n: 26, size: 58, wide: 0.75, strength: 0.7, kind: 2 },
+        { x: -2740, z: 230, y: 215, r: 18, h: 70, n: 16, size: 42, wide: 0.75, strength: 0.65, kind: 2 },
+        { x: -2800, z: 180, y: 186, r: 170, h: 8, n: 16, size: 48, wide: 1.8, strength: 0.3, kind: 2 },
         { x: 900, z: -1900, y: 640, r: 900, h: 70, n: 14, size: 280, wide: 2.8, strength: 0.17, kind: 3 },
     ],
     // the fire. vent: at [x, z], within r m warm steam rises up m/s, over `rise` m; lava: the air over it rises up m/s over a river and
@@ -85,7 +98,9 @@ export default {
         vent: { at: [-1870, -700], r: 320, up: 34, rise: 460 }, lava: { up: 2.4, lake: 4.5, out: 170, top: 380 },
         plume: { from: [0, 1120, 0], rise: 4300, lean: 1.75, r: [170, 1500] }, ash: { cost: 0.4, in: 7, out: 5 },
     },
-    woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120], [-1555, 3620, 90],
+    woods: { slope: [0.8, 0.6], line: [300, 540], giants: 0.05, palms: 90, glades: [
+        // the young lava fields and the fumarole grounds, where no forest has come yet
+        [850, 2350, 400], [2300, 1500, 420], [520, 4250, 260], [2100, 2900, 260], [-2800, 180, 230],[-3056, -1490, 130], [3000, 1480, 90], [-2150, 1262, 60], [-1500, 3480, 120], [-1555, 3620, 90],
         // the way through the Ember Door
         [3850, -1650, 100], [3864, -1562, 100], [3878, -1475, 100], [3891, -1388, 100], [3905, -1300, 100], [3919, -1212, 100], [3932, -1125, 100], [3946, -1038, 100], [3960, -950, 100], [3975, -856, 100], [3990, -762, 100], [4005, -668, 100], [4020, -574, 100]], groves: [] },
     finds: [
@@ -234,6 +249,10 @@ export default {
         { model: "gull_flying", n: 60, at: [4150, -1300], r: 220, y: [60, 190], abs: true, move: "circle", ring: [25, 90], speed: 10, stir: 320, size: 1.6 },
         { model: "gull_flying", n: 40, at: [-3700, -1500], r: 260, y: [20, 120], abs: true, move: "circle", ring: [20, 80], speed: 10, stir: 320, size: 1.6 },
         { model: "gull_flying", n: 24, at: [-2050, 3260], r: 240, y: [12, 50], abs: true, move: "circle", ring: [20, 70], speed: 10, stir: 300, size: 1.3 },
+        // ferns and saplings come up in the cracks of the young lava; what the sea has laid on the delta
+        { model: "fern", n: 700, at: [850, 2350], r: 330, move: "still", size: 3.4 },
+        { model: "fern", n: 800, at: [2300, 1500], r: 350, move: "still", size: 4.2 },
+        { model: "driftwood", n: 34, at: [520, 4230], r: 190, move: "still", size: 1.6 },
         { model: "eagle_soaring", n: 4, at: [-1870, -700], r: 120, y: [780, 1000], abs: true, move: "circle", ring: [60, 120], speed: 12, size: 1.7 },
         { model: "crab", n: 20, at: [-2250, 2990], r: 130, move: "crawl", where: "beach", size: 1.4 },
     ],

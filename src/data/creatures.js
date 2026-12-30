@@ -44,8 +44,17 @@ export const SPECIES = {
     // Highshade's own (creature_def_hippo.py, creature_def_elephant.py, creature_def_giraffe.py, creature_def_zebra.py)
     hippo: { many: true, nerve: "bolt", rest: [120, 300], still: [4, 14], tilt: 0.4, see: 240, feet: 4, neck: [0.5, 0.9], scale: 1.3, step: 0.9, wade: 2.2, wallow: [1.55, 2.15], deep: 2.6, yawn: 0.98, voice: { kind: "horn", hz: 90, secs: 2.2 } },
     elephant: { many: true, nerve: "calm", rest: [30, 80], still: [5, 14], tilt: 0.3, see: 420, feet: 4, neck: [0.4, 0.5], step: 0.95, wade: 1.3, file: true, calves: 0.55, salute: true, voice: { kind: "horn", hz: 210, secs: 2.4 } },
-    giraffe: { many: true, tall: true, nerve: "calm", rest: [60, 160], still: [6, 18], tilt: 0.3, see: 500, feet: 4, neck: [0.5, 0.6], scale: 1.12, calves: 0.7, voice: { kind: "grunt", hz: 90, secs: 1.0 } },
-    zebra: { many: true, nerve: "bolt", rest: [30, 90], still: [4, 12], tilt: 0.7, see: 320, feet: 4, neck: [1.0, 1.7], scale: 1.15, leash: 200, calves: 0.65, voice: { kind: "bark", hz: 300, secs: 0.9 } },
+    giraffe: { many: true, tall: true, nerve: "calm", rest: [60, 160], still: [6, 18], tilt: 0.3, see: 500, feet: 4, neck: [0.5, 0.6], scale: 1.4, calves: 0.7, voice: { kind: "grunt", hz: 90, secs: 1.0 } },
+    zebra: { many: true, dusty: true, nerve: "bolt", rest: [30, 90], still: [4, 12], tilt: 0.7, see: 320, feet: 4, neck: [1.0, 1.7], scale: 1.55, leash: 200, calves: 0.65, voice: { kind: "bark", hz: 300, secs: 0.9 } },
+    // Lanternwell's wild boar and her striped young (art/scripts/creature_def_boar.py, creature_def_boar_young.py)
+    boar: { many: true, nerve: "bolt", rest: [35, 90], still: [3, 11], tilt: 0.9, see: 240, feet: 4, neck: [0.6, 1.8], scale: 2.85, step: 0.95, leash: 130, over: 0.5, voice: { kind: "grunt", hz: 130, secs: 0.8 } },
+    boar_young: { many: true, nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.1, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
+    // Skyglass's wild horses (art/scripts/creature_def_horse.py); coats: from dark bay to pale dun
+    horse: { many: true, nerve: "bolt", splash: true, greys: [0.42, 0.43, 0.47], rest: [30, 90], still: [4, 14], tilt: 0.6, see: 300, feet: 4, neck: [1.0, 1.6], scale: 1.6, step: 0.9, leash: 320, over: 1.0, coats: [[0.55, 0.48, 0.46], [1.75, 1.7, 1.55]], voice: { kind: "horn", hz: 420, secs: 1.4 } },
+    // Hacklestone's goats (art/scripts/creature_def_goat.py)
+    goat: { many: true, nerve: "bolt", rest: [30, 80], still: [4, 12], tilt: 0.8, see: 220, feet: 4, neck: [0.9, 1.6], scale: 1.5, step: 0.95, leash: 90, over: 0.4, voice: { kind: "bark", hz: 330, secs: 0.7 } },
+    // Palesand's camels (art/scripts/creature_def_camel.py)
+    camel: { many: true, nerve: "bolt", rest: [40, 110], still: [5, 18], tilt: 0.6, see: 300, feet: 4, neck: [0.9, 1.2], scale: 1.7, step: 0.85, leash: 220, over: 0.5, voice: { kind: "low", hz: 120, secs: 1.8 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
     hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
@@ -56,6 +65,51 @@ export const SPECIES = {
     iguana: { nerve: "slip", rest: [200, 400], still: [6, 20], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 160, secs: 0.5 }, sizes: [1.2, 1.5], elder: 1.68, coats: [[0.86, 1.0, 0.92], [1.16, 1.0, 0.74]], lizard: { low: 0.4, span: 0.5 } },
     iguana_shore: { nerve: "slip", rest: [200, 400], still: [7, 24], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 130, secs: 0.6 }, sizes: [1.28, 1.6], elder: 1.8, coats: [[0.82, 0.88, 0.94], [1.24, 1.0, 0.88]], lizard: { low: 0.35, span: 0.5 } },
 };
+
+// How each kind stands together, island by island (src/life/variety.js). groups: [how many, from, to, what]; does: what a
+// group of that sort does, and so its shape (one of the list, not its near neighbour's): line, crescent (along water), clump
+// (resting close), front (a loose grazing line), pairs (scattered two and two, head to head), ring (the grown ones round the
+// young), file (walking one behind another), dust (rolling). keep: the kind keeps to its written places (pools, beaches), the
+// odd ones by them; near: for a kind that is company on the island, the haunts it is about
+const ANY = ["front", "crescent", "clump", "line", "pairs", "ring"], SMALL = ["front", "clump", "line", "dust"];
+export const GROUPS = {
+    veilcrown: {
+        stag: { tints: [3, 1], groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [2, 20, 26, "troop"], [9, 10, 20, "hinds"], [28, 1, 4, "few"]], does: { any: ANY, great: ["clump"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
+        buffalo: { tints: [2, 0], groups: [[1, 46, 52, "great"], [1, 12, 12, "string"], [3, 1, 1, "bull"]], does: { any: ["clump", "crescent"], string: ["file"], bull: ["dust", "front"] } },
+    },
+    emberhorn: {
+        tortoise: { tints: [3, 1], groups: [[1, 42, 46, "pool"], [5, 6, 10, "troop"], [46, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs"], pool: ["clump"] } },
+        sealion: { keep: true, groups: [[1, 100, 115, "colony"], [2, 24, 26, "troop"], [3, 8, 12, "few"], [5, 1, 1, "one"]], does: { any: ["clump", "crescent", "pairs", "line"], colony: ["front"], one: ["front"] } },
+        goat: { near: ["t3", "t14"], groups: [[1, 10, 12, "troop"], [3, 1, 4, "few"]], does: { any: SMALL } },
+    },
+    highshade: {
+        zebra: { tight: 2.4, green: true, groups: [[1, 100, 112, "great"], [4, 14, 20, "troop"], [7, 2, 6, "family"]], does: { any: ANY, great: ["crescent"] } },
+        giraffe: { tints: [0, 2], groups: [[1, 6, 7, "troop"], [1, 5, 5, "troop"], [1, 3, 3, "troop"], [2, 1, 2, "few"]], does: { any: ["front", "line", "pairs", "clump"], few: ["front", "line"] } },
+        elephant: { tints: [2, 0], groups: [[1, 13, 14, "mothers"], [1, 9, 10, "mothers"], [1, 7, 8, "mothers"], [1, 2, 2, "males"], [2, 1, 1, "bull"]], does: { any: ["front", "clump"], mothers: ["file", "ring", "front"], males: ["pairs"], bull: ["dust", "front"] } },
+        hippo: { keep: true, groups: [[1, 38, 42, "pool"], [1, 5, 5, "few"], [3, 2, 5, "few"]], does: { any: ["clump", "front", "pairs"], pool: ["clump"] } },
+        horse: { near: ["z_sands"], groups: [[1, 14, 20, "troop"], [2, 4, 7, "band"], [1, 1, 1, "one"]], does: { any: SMALL } },
+    },
+    lanternwell: {
+        boar: { groups: [[1, 28, 30, "sounder"], [1, 22, 25, "sounder"], [2, 14, 18, "troop"], [4, 4, 8, "sow"], [4, 1, 2, "lone"]], does: { any: ["front", "clump", "line", "file"], sow: ["file", "front", "clump"], lone: ["dust", "front"] } },
+        stag: { near: ["north", "south"], groups: [[1, 14, 18, "hinds"], [2, 3, 7, "few"]], does: { any: ANY } },
+    },
+    skyglass: { horse: { groups: [[1, 40, 44, "great"], [3, 14, 18, "troop"], [2, 5, 7, "band"], [2, 1, 1, "one"]], does: { any: ANY, great: ["front"], one: ["front"] } } },
+    palesand: { camel: { tints: [2, 0], groups: [[3, 13, 15, "troop"], [1, 7, 8, "string"], [1, 3, 3, "oasis"], [2, 1, 1, "stray"]], does: { any: ["front", "clump", "crescent", "line"], string: ["file"], stray: ["front"] } } },
+    hacklestone: { goat: { tints: [2, 0], groups: [[1, 12, 14, "troop"], [1, 5, 6, "troop"], [6, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs", "crescent"] } } },
+};
+// the usual way of each island from its first strip (the first two minutes of it): the great crowds keep beside it
+export const WAYS = {
+    veilcrown: [[-3560, 1100], [-3750, 900], [-2900, 720], [-2100, 640], [-1700, 480], [-900, 200], [-100, -100], [60, -330], [760, 700], [640, 330], [1050, -50], [1475, -500]],
+    highshade: [[-1700, 3900], [-1700, 3560], [0, 3000], [1200, 1900], [1200, 1686], [2235, 770], [1300, 1500], [1150, -1420], [300, -300], [-900, 560], [-1250, 760], [-2000, -1000]],
+    emberhorn: [[-2250, 2990], [-1984, 3178], [-2500, 1800], [-2150, 1250], [-1900, -650], [-900, -200], [-200, -150], [0, 200], [-30, 500], [-150, 1100], [-450, 1058], [-330, 1033]],
+    lanternwell: [[-1560, -1800], [-900, 900], [-1400, 200], [-1100, 400], [-700, -450], [200, -600], [1200, -800], [2300, -400], [2400, 60], [1550, 45], [1200, 64], [850, 72]],
+    skyglass: [[1650, -1180], [800, -600], [-700, 500], [-820, 540], [-1500, 2050], [-900, 2250], [-2250, -1500], [-900, -2200], [0, -400], [2500, -1800], [3800, 0], [2500, 2800]],
+    palesand: [[-3900, 900], [-3920, 1150], [-2300, 1800], [-1150, 1700], [-600, 800], [-650, 735], [-400, -450], [-1500, -1600], [-1500, -2500], [250, -2400], [2050, -2300], [2900, -900]],
+    hacklestone: [[900, 500], [-640, 302], [-330, 300], [0, 300], [330, 228], [129, 85], [0, -8], [-300, -535], [250, -515], [700, -512], [1500, -700], [1800, 400]],
+};
+// the colour variants (x the picture) worn by the animals of a shared-out herd: the common one, a warm one, a dark one (the
+// scarred old bull), a pale gold one, and a white one, rare enough to be a find
+export const TINTS = [[1, 1, 1], [1.3, 1.14, 0.94], [0.7, 0.68, 0.7], [1.95, 1.58, 0.98], [2.4, 2.4, 2.45]];
 
 // Herds.
 //   walkOf, runOf   the share of its clip's speed an animal may go to catch up or fall back (its feet keep time)
@@ -101,6 +155,9 @@ export const LIZARD = {
 export const HERD_DUST = {
     land: { colour: [0.42, 0.33, 0.2], thick: 0.42, up: 1.3, fall: 0.2, size: [0.9, 3.6], life: 2.6 },
     water: { colour: [0.72, 0.77, 0.8], thick: 0.34, up: 4.2, fall: 3.6, size: [0.5, 2.6], life: 1.3 },
+    // a wader's: flat drops to both sides, and the brown-green trail it churns up; both gone within 2 s
+    wade: { colour: [0.62, 0.68, 0.62], thick: 0.55, up: 1.1, fall: 4.5, size: [0.06, 0.16], life: 0.7 },
+    foam: { colour: [0.17, 0.16, 0.08], thick: 0.3, up: 0, fall: 0, size: [0.3, 0.7], life: 1.4 },
     rate: 22, near: 1200,
 };
 
@@ -108,6 +165,15 @@ export const HERD_DUST = {
 // what share of the art's distance; lod: the art's distances are multiplied by this; far: nothing beyond (m); shadows:
 // real ones within the near cascades (else a soft patch under each, which every tier has); wake: how near an island must be
 // before anything is downloaded; pictures: the size of the animals' pictures, × the files' own
+// Seen from the air (src/life/creatures.js): from near[0] to near[1] m an animal's tone moves away from its ground's (ground: × its own
+// brightness there, by island; under 1 on light ground, over 1 on dark), its hue gets stronger and it has less of the haze; far ones
+// are drawn a little larger (grow: at most so much, from grow.from to grow.to m); the soft shadow under each reaches shade m and lengthens.
+// Near by nothing changes.
+export const SEEN = {
+    near: [100, 400], ground: { emberhorn: 1.9, lanternwell: 1.9, veilcrown: 1.9 }, other: 0.35, hue: 0.4, haze: 0.67, hazeTo: [1500, 2500],
+    grow: { most: 1.35, from: 150, to: 500 }, shade: 1500,
+};
+
 export const TIERS = {
     high: { share: 1, skinned: 3, lod: 1, far: 3200, shadows: true, wake: 2500, pictures: 1 },
     balanced: { share: 0.55, skinned: 1, lod: 0.6, far: 2000, shadows: false, wake: 1500, pictures: 0.5 },
@@ -142,7 +208,7 @@ export const SEA_LIFE = {
     level: 10,
     kinds: {
         dolphin: { chance: 0.6, n: [5, 12], calf: 0.5, deep: [6, 420], shore: [420, 2600], roam: 650, wake: 3000, floor: 3.4, see: 130, reach: 0.45, body: [0.4, 0.085], call: { kind: "whistle", every: [5, 14] }, plume: [1.1, 0.9],
-            breath: [16, 38], leap: { every: [35, 90], n: [1, 4] }, visit: { near: 900, boat: 420, low: 45, slow: 48, stay: [70, 160], rest: [50, 100], ride: 9.5 } },
+            breath: [16, 38], leap: { every: [35, 90], n: [2, 3] }, visit: { near: 900, boat: 420, low: 45, slow: 48, stay: [70, 160], rest: [50, 100], ride: 9.5 } },
         // the orcas of the ice fjord (SEA_LIFE.always; no tile draws them): an old male and his pod on patrol between the bergs, shallow
         // enough that their white shows through the water. scale: × the art's size; cruise: how deep they swim (m, before the scale);
         // show: within `near` m of the aircraft they come up and one leaps every `every` s; turn: radians a second

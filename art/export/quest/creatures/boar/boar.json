@@ -1,0 +1,266 @@
+{
+ "id": "boar",
+ "name": "Wild boar",
+ "kind": "wild pig",
+ "what": "the sounders of the green table",
+ "length_m": 1.95,
+ "height_m": 1.05,
+ "hip_height_m": 0.75,
+ "mass_kg": 110,
+ "speeds": {
+  "walk": 1.0,
+  "run": 8.5
+ },
+ "herd": {
+  "min": 4,
+  "max": 20,
+  "young": 0,
+  "spacing_m": 3.2
+ },
+ "habitat": [
+  "meadow",
+  "open woodland"
+ ],
+ "diet": "roots and whatever turns up",
+ "senses": {
+  "notice_m": 400,
+  "look_m": 260,
+  "wake_m": 200,
+  "flee_m": 140,
+  "foot_notice_m": 40,
+  "foot_flee_m": 20
+ },
+ "group_speed_variation": 0.16,
+ "turn_radius_m": 1.4,
+ "behaviour": "Roots about in families, the young close. An aircraft low over them sends the whole sounder charging off through the grass in single file.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "trotters drumming",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 120
+  },
+  {
+   "id": "call",
+   "what": "grunting and a squeal",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 400
+  },
+  {
+   "id": "crop",
+   "what": "rooting",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 25
+  }
+ ],
+ "material": "creatures.Boars",
+ "atlas": "boars",
+ "bones": 30,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "boar.glb",
+  "herd": "boar_herd.glb",
+  "bones": "boar_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "boar_LOD0",
+   "herd_node": null,
+   "triangles": 5594,
+   "vertices": 3252,
+   "to_m": 16
+  },
+  {
+   "lod": 1,
+   "node": "boar_LOD1",
+   "herd_node": "boar_herd_LOD1",
+   "triangles": 1644,
+   "vertices": 1103,
+   "to_m": 50
+  },
+  {
+   "lod": 2,
+   "node": "boar_LOD2",
+   "herd_node": "boar_herd_LOD2",
+   "triangles": 436,
+   "vertices": 369,
+   "to_m": 160
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "boar_herd_LOD3",
+   "triangles": 120,
+   "vertices": 138,
+   "to_m": 1500
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 3.08,
+   "fps": 14.935,
+   "frames": 46,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 47
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 2.695,
+   "fps": 14.842,
+   "frames": 40,
+   "speed_mps": 0.0,
+   "fade_s": 0.39,
+   "texture_row": 47,
+   "texture_rows": 41,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 0.7,
+   "fps": 30.0,
+   "frames": 21,
+   "speed_mps": 1.0,
+   "stride_m": 0.7,
+   "fade_s": 0.13,
+   "texture_row": 88,
+   "texture_rows": 22,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": -0.001
+   }
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.36,
+   "fps": 30.556,
+   "frames": 11,
+   "speed_mps": 7.5,
+   "stride_m": 2.7,
+   "fade_s": 0.13,
+   "texture_row": 110,
+   "texture_rows": 12,
+   "foot_slide_mps": {
+    "worst": 0.0,
+    "mean": 0.0,
+    "lowest": 0.0
+   },
+   "note": "a bounding gallop"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 2.31,
+   "fps": 15.152,
+   "frames": 35,
+   "speed_mps": 0.0,
+   "fade_s": 0.27,
+   "texture_row": 122,
+   "texture_rows": 36,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.2,
+   "fps": 24.062,
+   "frames": 77,
+   "speed_mps": 0.0,
+   "fade_s": 0.15,
+   "texture_row": 158,
+   "texture_rows": 77,
+   "note": "starts and ends in the idle pose; a call from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 60,
+  "height": 235,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 225600
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.259,
+   0.003,
+   -0.81
+  ],
+  "max": [
+   0.259,
+   1.07,
+   1.195
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.09,
+   0.7,
+   0.86
+  ],
+  "eye_R": [
+   -0.09,
+   0.7,
+   0.86
+  ],
+  "mouth": [
+   0.0,
+   0.45,
+   1.08
+  ],
+  "chest": [
+   0.0,
+   0.68,
+   0.32
+  ],
+  "tail_tip": [
+   0.0,
+   0.4,
+   -0.8
+  ]
+ }
+}

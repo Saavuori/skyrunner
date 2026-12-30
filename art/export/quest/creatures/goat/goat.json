@@ -1,0 +1,256 @@
+{
+ "id": "goat",
+ "name": "Mountain goat",
+ "kind": "goat",
+ "what": "the white ones under the blades",
+ "length_m": 1.8,
+ "height_m": 1.55,
+ "hip_height_m": 0.96,
+ "mass_kg": 90,
+ "speeds": {
+  "walk": 0.9,
+  "run": 7.0
+ },
+ "herd": {
+  "min": 4,
+  "max": 30,
+  "young": 0,
+  "spacing_m": 3
+ },
+ "habitat": [
+  "rock",
+  "meadow"
+ ],
+ "diet": "grazes",
+ "senses": {
+  "notice_m": 400,
+  "look_m": 260,
+  "wake_m": 200,
+  "flee_m": 120,
+  "foot_notice_m": 40,
+  "foot_flee_m": 15
+ },
+ "group_speed_variation": 0.16,
+ "turn_radius_m": 1.4,
+ "behaviour": "Grazes in small bands. A low pass sends it bounding away.",
+ "sounds": [
+  {
+   "id": "step",
+   "what": "hoofs on stone",
+   "clips": [
+    "walk",
+    "run"
+   ],
+   "hear_m": 100
+  },
+  {
+   "id": "call",
+   "what": "a bleat",
+   "clips": [
+    "call"
+   ],
+   "hear_m": 500
+  },
+  {
+   "id": "crop",
+   "what": "tearing grass",
+   "clips": [
+    "graze"
+   ],
+   "hear_m": 20
+  }
+ ],
+ "material": "creatures.Goats",
+ "atlas": "goats",
+ "bones": 30,
+ "bone_names": [
+  "root",
+  "hips",
+  "spine1",
+  "spine2",
+  "chest",
+  "breath",
+  "neck1",
+  "neck2",
+  "head",
+  "jaw",
+  "tail1",
+  "tail2",
+  "thigh_L",
+  "thigh_R",
+  "shin_L",
+  "shin_R",
+  "foot_L",
+  "foot_R",
+  "toes_L",
+  "toes_R",
+  "scap_L",
+  "scap_R",
+  "arm_L",
+  "arm_R",
+  "fore_L",
+  "fore_R",
+  "hand_L",
+  "hand_R",
+  "fingers_L",
+  "fingers_R"
+ ],
+ "files": {
+  "skinned": "goat.glb",
+  "herd": "goat_herd.glb",
+  "bones": "goat_bones.bin"
+ },
+ "lods": [
+  {
+   "lod": 0,
+   "node": "goat_LOD0",
+   "herd_node": null,
+   "triangles": 5138,
+   "vertices": 3051,
+   "to_m": 14
+  },
+  {
+   "lod": 1,
+   "node": "goat_LOD1",
+   "herd_node": "goat_herd_LOD1",
+   "triangles": 1530,
+   "vertices": 1020,
+   "to_m": 45
+  },
+  {
+   "lod": 2,
+   "node": "goat_LOD2",
+   "herd_node": "goat_herd_LOD2",
+   "triangles": 458,
+   "vertices": 379,
+   "to_m": 140
+  },
+  {
+   "lod": 3,
+   "node": null,
+   "herd_node": "goat_herd_LOD3",
+   "triangles": 138,
+   "vertices": 138,
+   "to_m": 1400
+  }
+ ],
+ "clips": [
+  {
+   "name": "idle",
+   "loop": true,
+   "seconds": 3.36,
+   "fps": 14.881,
+   "frames": 50,
+   "speed_mps": 0.0,
+   "fade_s": 0.4,
+   "texture_row": 0,
+   "texture_rows": 51
+  },
+  {
+   "name": "graze",
+   "loop": true,
+   "seconds": 2.94,
+   "fps": 14.966,
+   "frames": 44,
+   "speed_mps": 0.0,
+   "fade_s": 0.42,
+   "texture_row": 51,
+   "texture_rows": 45,
+   "note": "head at the ground; drinking uses the same clip at a shore"
+  },
+  {
+   "name": "walk",
+   "loop": true,
+   "seconds": 0.75,
+   "fps": 29.333,
+   "frames": 22,
+   "speed_mps": 0.9,
+   "stride_m": 0.675,
+   "fade_s": 0.15,
+   "texture_row": 96,
+   "texture_rows": 23
+  },
+  {
+   "name": "run",
+   "loop": true,
+   "seconds": 0.4,
+   "fps": 30.0,
+   "frames": 12,
+   "speed_mps": 6.0,
+   "stride_m": 2.4,
+   "fade_s": 0.15,
+   "texture_row": 119,
+   "texture_rows": 13,
+   "note": "a bounding gallop"
+  },
+  {
+   "name": "look",
+   "loop": true,
+   "seconds": 2.52,
+   "fps": 15.079,
+   "frames": 38,
+   "speed_mps": 0.0,
+   "fade_s": 0.29,
+   "texture_row": 132,
+   "texture_rows": 39,
+   "note": "turn the neck further towards the aircraft if the game can"
+  },
+  {
+   "name": "call",
+   "loop": false,
+   "seconds": 3.2,
+   "fps": 24.062,
+   "frames": 77,
+   "speed_mps": 0.0,
+   "fade_s": 0.17,
+   "texture_row": 171,
+   "texture_rows": 77,
+   "note": "starts and ends in the idle pose; a call from 28% to 74%"
+  }
+ ],
+ "bone_texture": {
+  "width": 60,
+  "height": 248,
+  "format": "RGBA32F, little endian, row 0 first",
+  "bytes": 238080
+ },
+ "bounds_gltf": {
+  "min": [
+   -0.219,
+   0.012,
+   -0.685
+  ],
+  "max": [
+   0.219,
+   1.586,
+   1.053
+  ]
+ },
+ "points_gltf": {
+  "eye_L": [
+   0.057,
+   1.275,
+   0.84
+  ],
+  "eye_R": [
+   -0.057,
+   1.275,
+   0.84
+  ],
+  "mouth": [
+   0.0,
+   1.146,
+   0.984
+  ],
+  "chest": [
+   0.0,
+   0.852,
+   0.3
+  ],
+  "tail_tip": [
+   0.0,
+   0.78,
+   -0.684
+  ]
+ }
+}

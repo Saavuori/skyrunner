@@ -16,6 +16,45 @@ Rules for every step:
 - **Stillwater** at noon: the sand under its clear water is a little darker, so the shallows are not washed out to white.
 - **Cracks in cliffs.** Where a coarse tile of ground met a fine one across a sheer wall, a thin slit showed the sea through it. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
 - For the headset game: the islands' `water` and `seabed`, the wet sand, and the skirts if its tiles have them.
+## The pillar of fire at sunset (version 138, 30 December 2026)
+
+- With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
+- For the headset game: nothing to port (only drawn).
+
+## Herds that differ (30 December 2026, version 137)
+
+- The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and
+  doings that differ between neighbours, grown ones and young of different sizes, a few colours of each kind, and a fright that takes the nearest first.
+- The great gatherings stand in the open near the usual ways; zebras are larger, stand close and raise dust; deer share Lanternwell with the boar,
+  goats Emberhorn, horses Highshade.
+
+## Animals seen from the air (30 December 2026, version 136)
+
+- From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.
+- For the headset game: the same rules, if it draws the animals.
+
+## Home Key's little reef (30 December 2026)
+
+Version 135.
+
+- Off the north bay the water is clear over a shelf of sand and coral, with two shoals, turtles and rays. Drawn only: the sea's real bed, the waves and the flying are as they were.
+- By the start, what one can fly into (terminal, shed, flagpole, parked aircraft) now stands 42 m or more from the strip's middle line, and is solid.
+
+## The dolphins' leap (30 December 2026, version 134)
+
+The owner saw dolphins "jump backwards". By numbers no swimmer ever moved tail first; what was wrong was the leap itself: a slow (3.7 to 4.5 m/s) clip of four seconds, arched and turning over above much the same water. It is a throw now: out at 42 to 55 degrees, 1.7 to 2.5 m high, about 7 m over the water at 5 to 5.5 m/s, the nose along its way, in nose first with the larger splash, and on at the same speed; a low roll that shows the back, and seldom a high one with a half roll. Two or three go one after another, only the way the school goes.
+
+## The start screen browses the islands (30 December 2026, version 133)
+
+The owner: the home screen should be browsing the epic islands, choosing one of them or home, and then the vehicle. Done as two steps over one full-screen picture: places first (Home Key first), aircraft second, one main button on each. The scrolling list and the cards at the side are gone from the menu; small islands and practice strips are reached through the map.
+
+## Lanternwell's fall (30 December 2026, version 131)
+
+- The fall drops free down the well and breaks into mist, in place of a hard white line.
+
+## Emberhorn's empty stretches (30 December 2026)
+
+- The long forest legs of the way round Emberhorn now pass two fields of young black lava with ferns in the cracks, two fumarole grounds with standing steam and a black sand delta by the Red Road.
 
 ## Blue stripes up Winterhark's cliffs (30 December 2026)
 
@@ -40,6 +79,16 @@ Much of the "next level" list is already in the game:
 | Flight model | Lift from angle of attack with a stall and post-stall drop, induced drag, ground effect, controls that go soft when slow, propeller wash over the tail, P-factor and torque, adverse yaw, gusts and wind shear near the ground |
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
+
+## Bats, boars, horses and camels (30 December 2026)
+
+Version 125.
+
+- **Lanternwell:** some 3,600 bats pour out of the great well at dusk in one long smoke, and families of wild boar with striped piglets live in the meadows off the strip and toward the well.
+- **Skyglass:** herds of wild horses on the salt, galloping from a low pass, splashing the film and mirrored in it. **Palesand:** camels on the flats and a file of them walking a long crest. **Hacklestone:** eagles over the blades and round the great tooth.
+- **Winterhark's colony is cheaper:** far penguins live every fourth step and cast no shadows.
+- **To port to the headset game:** the models (boar, piglet, horse, camel), their species and herd entries (`file` and `rest` on a herd), and the bat model.
+
 
 ## Home Key is a home (30 December 2026)
 

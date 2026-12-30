@@ -8,7 +8,7 @@ import { openFlightMap, pauseGame, play, resumeGame, state } from "../game.js";
 import { cycleCam, directorNext, lookPad } from "../render/cameras.js";
 import { shape, shape2 } from "./curves.js";
 import { pad, pollPad } from "./gamepad.js";
-import { padNav } from "./padnav.js";
+import { padHooks, padNav } from "./padnav.js";
 import { tilt } from "./tilt.js";
 import { applyLayout, edit } from "./layout.js";
 import { auto, autoStep } from "./auto.js";
@@ -39,7 +39,7 @@ addEventListener("keydown", e => {
     // (in free flying Enter flies from the chooser too, but not when it is meant for a button or a list there)
     } else if (FREE && e.code === "Enter" && e.target.closest && e.target.closest("button,select,summary,input")) return;
     else if (FREE && e.code === "Enter" && $("pFly").classList.contains("on") && !atlasOn()) flyNow();
-    else if (state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading
+    else if (!FREE && state === "menu" && e.code === "Enter" && $("pMenu").classList.contains("on")) play();   // not while loading (free flying: ui/title.js)
 });
 // (a button that has the focus is pressed as Space comes up: not in flight, where Space is the brake)
 addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "Space" && state === "fly") e.preventDefault(); });
@@ -117,7 +117,7 @@ export function pollInput() {
     padA = P.brake && (padA || state !== "fly");
     lookPad(P.connected && state === "fly" ? dz(P.lookX) : 0, P.connected && state === "fly" ? dz(P.lookY) : 0);
     for (const a of P.pressed) {
-        if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) play(); }
+        if (a === "pause") { if (state === "fly") pauseGame(); else if (state === "paused") resumeGame(); else if (state === "menu" && $("pMenu").classList.contains("on")) { if (padHooks.start) padHooks.start(); else play(); } }
         else if (state === "fly") {
             if (a === "gear") cycleGear();
             else if (a === "camera") cycleCam(1);

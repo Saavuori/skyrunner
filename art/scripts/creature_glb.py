@@ -151,7 +151,10 @@ def bonetexture(rig, clips, path):
     scale: p' = scale * rotate(q, p) + move, in the glTF frame and from the rest pose. Loops repeat their first row at the end."""
     rows, at, y = [], {}, 0
     for c in clips:
-        q = quat(C @ c.R @ C.T); s = c.s; t = c.T_ - np.einsum('fjab,jb->fja', c.R, rig.rest) * s[..., None]; t = t @ C.T
+        q = quat(C @ c.R @ C.T); s = c.s
+        # (no jump of sign from one frame to the next: the shader mixes neighbouring rows)
+        for k in range(1, c.n): q[k] *= np.where((q[k] * q[k - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+        t = c.T_ - np.einsum('fjab,jb->fja', c.R, rig.rest) * s[..., None]; t = t @ C.T
         r = np.stack([q, np.concatenate([t, s[..., None]], -1)], 2).reshape(c.n, -1, 4)
         if c.loop:
             e = r[:1].copy(); sg = np.sign((r[-1, ::2] * e[0, ::2]).sum(-1, keepdims=True)); e[0, ::2] *= np.where(sg == 0, 1, sg); r = np.concatenate([r, e])
@@ -166,7 +169,9 @@ def slide(D, M, rig, c):
     for leg, st in c.stance.items():
         toe = rig.ix[rig.legs[leg][0][3]]; k = np.flatnonzero((m['v'][:, 2] < .012 * D.SIZE) & ((m['w'] * (m['j'] == toe)).sum(1) > .9))
         if not len(k): continue
-        V = skin(c.R, c.T_, c.s, rig.rest, m['v'][k], m['j'][k], m['w'][k]); d = (np.roll(V, -1, 0) - V) * c.fps; ok = st & np.roll(st, -1); w = c.speed * getattr(c, 'turn', 0); at = (V + np.roll(V, -1, 0)) / 2; d[..., 0] -= w * at[..., 1]; d[..., 1] -= c.speed - w * at[..., 0]; e = np.linalg.norm(d[ok][:, :, :2], axis=2); worst = max(worst, e.max()); mean.append(e.mean()); low = min(low, V[..., 2].min())
+        V = skin(c.R, c.T_, c.s, rig.rest, m['v'][k], m['j'][k], m['w'][k]); d = (np.roll(V, -1, 0) - V) * c.fps; ok = st & np.roll(st, -1)
+        if not ok.any(): continue
+        w = c.speed * getattr(c, "turn", 0); at = (V + np.roll(V, -1, 0)) / 2; d[..., 0] -= w * at[..., 1]; d[..., 1] -= c.speed - w * at[..., 0]; e = np.linalg.norm(d[ok][:, :, :2], axis=2); worst = max(worst, e.max()); mean.append(e.mean()); low = min(low, V[..., 2].min())
     if not mean: return None
     return dict(worst=round(float(worst), 4), mean=round(float(np.mean(mean)), 4), lowest=round(float(low), 3))
 

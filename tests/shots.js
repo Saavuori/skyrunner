@@ -570,13 +570,14 @@ const SCENES = [
     { name: "321-high-elephant-22m", run: () => SH.herd("elephant", -800, -800, 22, 7, { key: "highshade", from: 0.7 }) },
     { name: "321-high-elephant-60m", run: () => SH.herd("elephant", -800, -800, 60, 18, { key: "highshade", from: 0.7 }) },
     { name: "321-high-elephant-150m", run: () => SH.herd("elephant", -800, -800, 150, 45, { key: "highshade", from: 0.7 }) },
-    { name: "322-high-giraffe-22m", run: () => SH.herd("giraffe", 515, -860, 22, 7, { key: "highshade", from: 0.7 }) },
-    { name: "322-high-giraffe-60m", run: () => SH.herd("giraffe", 515, -860, 60, 18, { key: "highshade", from: 0.7 }) },
-    { name: "322-high-giraffe-150m", run: () => SH.herd("giraffe", 515, -860, 150, 45, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-22m", run: () => SH.herd("giraffe", 55, -310, 22, 7, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-60m", run: () => SH.herd("giraffe", 55, -310, 60, 18, { key: "highshade", from: 0.7 }) },
+    { name: "322-high-giraffe-150m", run: () => SH.herd("giraffe", 55, -310, 150, 45, { key: "highshade", from: 0.7 }) },
     { name: "323-high-zebra-22m", run: () => SH.herd("zebra", -1800, 300, 22, 7, { key: "highshade", from: 0.7 }) },
     { name: "323-high-zebra-60m", run: () => SH.herd("zebra", -1800, 300, 60, 18, { key: "highshade", from: 0.7 }) },
     { name: "323-high-zebra-150m", run: () => SH.herd("zebra", -1800, 300, 150, 45, { key: "highshade", from: 0.7 }) },
     // Highshade's river horses: gaping (all set to call, then 1.6 s on), and rushing into the deep from a low pass
+    { name: "322-high-giraffe-700m", run: () => SH.herd("giraffe", 55, -310, 700, 60, { key: "highshade", from: 0.7 }) },
     { name: "330-high-hippo-gape", run: async () => {
         await SH.herd("hippo", 360, 410, 24, 8, { key: "highshade", from: 0.7, secs: 2 });
         const W = __sky.epic.EL.views.get("highshade").creatures.W;
@@ -589,6 +590,9 @@ const SCENES = [
         for (let i = 0; i < 60 * 6; i++) { const t = i / 60; st.pos.set(E.X + 260 + 34 * t, y, E.Z + 410); st.vel.set(34, 0, 0); st.wheels = 0; st.parked = false; st.airT = 10; st.rpm = st.thr = 0.8; s.state = "fly"; SH.frames(1); if (i % 6 === 0) await new Promise(r => setTimeout(r, 3)); }
         SH.quiet();
     } },
+    // herds shared out (life/variety.js): three islands' herds from some 100 m
+    { name: "363-way-veil-herd", run: () => SH.herd("stag", -3595, 1088, 320, 100, { from: 3.01 }) },
+    { name: "366-way-high-zebras", run: () => SH.herd("zebra", -2337, 3176, 320, 100, { key: "highshade", from: -2.36 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },
@@ -1186,6 +1190,12 @@ const SCENES = [
     // the flamingos (--only=43x): standing, going up as the aircraft comes, from high, at sunset, and by a Palesand lagoon
     ...[["430-flamingos-stand", "skyglass", [-1700, 34, 1820], [-1470, 4, 2090], 0, 1, 11], ["431-flamingos-rise", "skyglass", [-1650, 40, 1870], [-1420, 14, 2120], -14, 7, 11], ["432-flamingos-150m", "skyglass", [-1900, 150, 1500], [-1300, 4, 2150], -14, 9, 11],
         ["433-flamingos-evening", "skyglass", [-1650, 35, 1870], [-1420, 12, 2120], -14, 7, 17.9], ["434-flamingos-lagoon", "palesand", [-300, 60, 330], [-20, 8, 490], -14, 6, 11]].map(([name, key, p, t, plane, secs, clock]) => ({ name, arg: [key, p, t, plane, secs, clock], run: a => SH.isle(a[1], a[2], { key: a[0], clock: a[5], plane: a[3], secs: a[4] }) })),
+    // Lanternwell's bats at dusk (--only=44x): from off the island, and from near the well
+    ...[["440-bats-far", [-1800, 640, 500], [-950, 330, -600]], ["441-bats-near", [-470, 338, -450], [-700, 405, -450]]].map(([name, p, t]) => ({ name, arg: [p, t], run: a => SH.isle(a[0], a[1], { key: "lanternwell", clock: 18.1, secs: 3 }) })),
+    // the herds of 125 from the air (--only=45x), each by where the island's data puts them; the aircraft hidden, so they are calm
+    ...[["450-boars", "lanternwell", [-1070, -2150, 45], [-1000, -2200], 10], ["451-horses", "skyglass", [2500, 130, 40], [2600, 200], 10], ["452-camels", "palesand", [1450, 3480, 40], [1546, 3550], 10], ["453-camel-file", "palesand", [-1420, 2480, 22], [-1500, 2530], 6],
+        ["454-horses-flee", "skyglass", [2530, 140, 26], [2600, 200], 5, -14], ["455-goats", "hacklestone", [1545, 985, 18], [1500, 940], 8],
+        ["456-boars-near", "lanternwell", [-1032, -2172, 20], [-1000, -2200], 8], ["457-walrus", "winterhark", [-35, 1960, 24], [-72, 2025], 6], ["458-seals", "winterhark", [-55, 400, 20], [-97, 362], 6]].map(([name, key, eye, at, secs, plane = 0]) => ({ name, arg: [key, eye, at, secs, plane], run: a => { const C = window.__sky.epic.epicIsle(a[0]).C, g = Math.max(0, C.ground(a[1][0], a[1][1])); return SH.isle([a[1][0], g + a[1][2], a[1][1]], [a[2][0], Math.max(0, C.ground(a[2][0], a[2][1])), a[2][1]], { key: a[0], clock: 10, secs: a[3], plane: a[4] }); } })),
     { name: "408-hacklestone-lane", run: () => SH.isle([-640, 188, 302], [-330, 182, 300], { key: "hacklestone", clock: 13 }) },
     { name: "409-hacklestone-west", run: () => SH.isle([-1500, 40, -330], [-900, 60, -240], { key: "hacklestone", clock: 17 }) },
     { name: "410-skyglass-mirror", run: () => SH.isle([600, 16, 300], [-820, 34, 540], { key: "skyglass", clock: 17.2 }) },
@@ -1229,6 +1239,8 @@ const SCENES = [
         const s = __sky, V = s.st.pos.constructor; s.clock = 9.5; s.respawn(); s.setWeather("fair"); document.body.classList.add("noui"); s.freeCam = { pos: new V(...p), at: new V(...at), fov: 55 };
         SH.frames(40); if (s.sceneryReady) await s.sceneryReady(60000); SH.frames(60);
     } })),
+    // Highshade: the giraffes on the canyon's brink, the fall from the crest behind, the sun low
+    { name: "cover-highshade", area: true, run: () => SH.herd("giraffe", 55, -310, 150, 40, { key: "highshade", from: 0.7, clock: 17.4 }) },
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },

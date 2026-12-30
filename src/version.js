@@ -1,13 +1,13 @@
 // Which version of the game this is, shown on the loading screen, the menu, the pause card and (small) in flight, so that anybody
 // can tell whether a change is in what they are playing. Every change that is merged raises BUILD by one, with its date and a few
 // words on what is new; sw.js's CACHE carries the same number. The tests hold both to it.
-export const BUILD = 128, DATE = "30 Dec 2026", NEWS = "each island its own shallows, wet sand where the sea runs up it, and no more cracks in the cliffs";
+export const BUILD = 138, DATE = "30 Dec 2026", NEWS = "sunsets without a pillar of fire before the mountains";
 
 const $ = id => document.getElementById(id);
 let asked = -1e9;
 
 export function showVersion() {
-    for (const e of document.querySelectorAll(".ver")) e.textContent = `Version ${BUILD} · ${DATE} · New: ${NEWS}`;
+    for (const e of document.querySelectorAll(".ver")) { e.textContent = `Version ${BUILD} · ${DATE}${e.dataset.short ? "" : ` · New: ${NEWS}`}`; e.title = NEWS; }
     $("verFly").textContent = `v${BUILD}`;
     for (const e of document.querySelectorAll(".newer")) e.onclick = () => location.reload();
     askNewer();
