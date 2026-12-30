@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length, cameraPosition, modelWorldMatrix, uniform } from "three/tsl";
+import { attribute, clamp, cross, dFdx, dFdy, dot, float, floor, fract, int, inverseSqrt, ivec2, max, mix, normalize, positionView, select, smoothstep, texture, textureLoad, uv, varying, vec2, vec3, vec4, cameraViewMatrix, length, cameraPosition, modelWorldMatrix, uniform, min } from "three/tsl";
 import { listedAsset, wantAsset } from "../assets.js";
 import { withHosts } from "../meet.js";
 import { camera, renderer } from "../render/graphics.js";
@@ -162,7 +162,11 @@ function creatureMaterial(V, K, lod, deep = false) {
     // (seen from the air: far off, its tone stands away from the ground's, data SEEN; what lives in the open sea is left as it is)
     if (V.U && !WET(K.c.id)) {
         const far = varying(smoothstep(SEEN.near[0], SEEN.near[1], length(cameraPosition.sub(modelWorldMatrix.mul(vec4(iA.xyz, 1)).xyz))).mul(seenFar)), c = m.colorNode.rgb, lum = dot(c, vec3(0.3, 0.6, 0.1));
-        m.colorNode = vec4(mix(vec3(lum), c, far.mul(SEEN.hue).add(1)).max(0).mul(mix(float(1), float(SEEN.ground[V.isle.key] ?? SEEN.other), far)), 1);
+        // (by what comes out, not by a factor: the far tone has a luminance to go to, so that no coat burns, white or orange)
+        const dark = (SEEN.ground[V.isle.key] ?? SEEN.other) > 1, L = lum.max(0.0001);
+        const to = dark ? max(L, min(float(SEEN.lift), L.mul(SEEN.most))) : L.mul(SEEN.ground[V.isle.key] ?? SEEN.other), out = c.mul(mix(float(1), min(to, float(SEEN.cap)).div(L), far));
+        const grey = dot(out, vec3(0.3, 0.6, 0.1));
+        m.colorNode = vec4(mix(vec3(grey), out, dark ? float(1) : far.mul(SEEN.hue).add(1)).max(0), 1);
     }
     if (V.U) m.hazeNode = WET(K.c.id) ? tallHaze : tallHaze.mul(mix(float(1), mix(float(SEEN.haze), float(1), smoothstep(SEEN.hazeTo[0], SEEN.hazeTo[1], positionView.z.negate())), seenFar));
     if (WET(K.c.id)) wetSkin(m, varying(iC.w), varying(iB.w), varying(fract(iC.z).mul(12)));
