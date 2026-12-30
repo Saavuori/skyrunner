@@ -11,8 +11,8 @@ Rules for every step:
 
 ## Places for the herds (30 December 2026, version 139)
 
-- Lanternwell: a dozen ragged clearings in the forest along the way, their grass pale, joined by a path, with fallen giants and boar or deer.
-- Hacklestone: ten ledges cut into the canyons' walls, pale and trodden, with bushes and strings of goats. Strips, gates and lanes are as they were.
+- Lanternwell: three long open valleys along the way one flies, a path along each, fallen giants, boar and deer.
+- Hacklestone: two broad pale terraces, beside the strip and at the court's entrance, with goats on them. Strips and gate openings are as they were.
 
 ## Herds that differ (30 December 2026, version 137)
 
