@@ -63,6 +63,8 @@ The big islands stand round Home Key in four neighbourhoods, about six minutes' 
 - **Sand and shallows, south:** Palesand, Skyglass and Stillwater.
 - **Stone country, west:** Lanternwell, Highshade and Hacklestone.
 
+Stillwater's lagoon is full of life: shoals that part under you, mantas in file, fish and dolphins breaking the surface beside your way, and pink flocks on the white banks that go up as you come low.
+
 Each island's dirt or gravel strip is laid in its own ground: black ash on Emberhorn, packed snow and gravel on Winterhark, red earth on Highshade, coral sand on Stillwater.
 
 Over the warm islands the water is clear: fly low round **Stillwater** and see the sand's ripples, coral gardens, the pale steps of the shelf and the round dark hole, the swell breaking on the outer reef, and foam and calm water round the mushroom rocks.
