@@ -41,9 +41,9 @@ function make(cap) {
     // edges alight where the sun is looked at through them
     const to = normalize(positionWorld.sub(cameraPosition)), through = dot(to, skyUniforms.uSun).max(0).pow(5);
     const face = normalize(R.mul(f.x).add(U.mul(f.y)).add(R.cross(U).mul(r2.sqrt().add(0.2)))), sunny = dot(face, skyUniforms.uSun).mul(0.55).add(0.55).add(own.x.sub(0.5).mul(0.2)).clamp(0, 1);
-    const warm = mix(vec3(1.12, 1.04, 0.92), vec3(1.02, 1.04, 1.06), smoothstep(0.1, 0.6, skyUniforms.uSun.y));
-    const lit = mix(vec3(0.5, 0.63, 0.82), warm, sunny).add(warm.mul(through.mul(r2.oneMinus().add(0.25)).mul(0.9)));
-    m.colorNode = lit.mul(mix(float(1), float(0.16), skyUniforms.uNight));
+    // (by the day's own light, as the wake's foam is, render/sea.js: as bright as that, warm at evening, dim at night)
+    const white = lightU.uFlat.mul(vec3(0.7, 0.73, 0.74));
+    m.colorNode = white.mul(mix(vec3(0.8, 0.88, 1), vec3(1.14, 1.1, 1.04), sunny).add(through.mul(r2.oneMinus().add(0.25)).mul(0.6)));
     m.opacityNode = sheet.mul(mix(drop, torn, kind)).mul(smoothstep(0, 0.04, age)).mul(age.mul(age).oneMinus()).mul(eye).mul(over).mul(mix(float(1), float(0.55), skyUniforms.uNight)).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "spray"; me.userData.air = true; scene.add(me);
     return { me, buf, cap, next: 0, until: 0, warm: 10, from: -1, n: 0 };

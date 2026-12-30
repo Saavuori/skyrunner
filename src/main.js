@@ -35,7 +35,7 @@ import { POST, applyPost, drawFrame, fxNow } from "./render/post.js";
 import { EYE_T } from "./render/eye.js";
 import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
-import { emit, shiftFx, tickFx } from "./render/effects.js";
+import { sprayOne } from "./render/spray.js";
 import { drawPanel } from "./ui/panel.js";
 import { cycleGear, gearStep, gearWanted, gearWrong, hullReset } from "./flight/hull.js";
 import { HULLS } from "./data/hull.js";
@@ -49,7 +49,7 @@ import { TOUCH, dustNow, groundKind, sprayNow, touchFrame } from "./plane/touch.
 import { shiftDust } from "./render/dust.js";
 import { shiftSpray } from "./render/spray.js";
 import { shiftSlalom } from "./render/slalom.js";
-import { LINES } from "./data/touch.js";
+import { FLOAT_SPRAY, LINES, TIERS as TOUCH_TIERS } from "./data/touch.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { auto, autoReset } from "./ui/auto.js";
@@ -148,7 +148,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftFx(mp, _turn); shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -228,7 +228,7 @@ function waterFrame(dt) {
         // the hull: a wake that narrows as it climbs onto the step; the bow throws water aside while it ploughs, and
         // planing it leaves two flat sheets from the chines at the step
         const Y = SP.hull.spray, k = smooth(Y.v[0], Y.v[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
-        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
+        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, fade: LINES.churn, line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
         // a few drops torn off the sheets (plane/spray.js), thrown further
         _sr.set(1, 0, 0).applyQuaternion(q);
         sprayAcc += dt * (V > 4 && st.wheels === 0 ? 4 + 9 * k : 0);
@@ -237,19 +237,22 @@ function waterFrame(dt) {
             const s = Math.random() < 0.5 ? -1 : 1, a = Y.plough, b = Y.plane, r = Math.random();
             _sp.set(s * (a[0] + (b[0] - a[0]) * k + 0.4), 0, a[2] + (b[2] - a[2]) * k + 0.8 + r).applyQuaternion(q).add(pos); _sp.y = h + 0.2;
             _sv2.copy(_sr).multiplyScalar(s * (0.8 + 0.2 * V) * (0.6 + 0.6 * r)); _sv2.x += vel.x * 0.3; _sv2.z += vel.z * 0.3; _sv2.y = 0.8 + 0.06 * V;
-            emit(_sp, { n: 1, color: "#ffffff", vel: _sv2, size: 0.12 + 0.2 * k, grow: 0.9 + 0.9 * k, life: 0.4, spread: 0.2, up: 0, speed: 0.5, opacity: 0.22 });
+            throwSpray(_sp, _sv2, 0.3 + 0.4 * k, 0.4, h);
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         // (and in it the line each float draws, which stays longest: data/touch.js LINES)
-        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k, { v: V, line: { side: FLOATS.x, wide: LINES.wide[0], grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
+        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k, { v: V, fade: LINES.churn, line: { side: FLOATS.x, wide: LINES.wide[0], grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
         // spray: from each float's bow, more and higher the faster, and thrown up as the bows slap a wave
         sprayAcc += dt * (V > 2 ? 4 + 26 * k : 0);
         while (sprayAcc >= 1) {
             sprayAcc -= 1;
             const s = Math.random() < 0.5 ? -1 : 1;
             _sp.set(s * FLOATS.x, FLOATS.y + 0.2, FLOATS.along[0] + 0.8 + Math.random() * 2.2).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
-            emit(_sp, { n: 1, color: "#ffffff", size: 0.3 + 0.4 * k, grow: 1.1 + 1.2 * k, life: 0.3 + 0.3 * k, spread: 0.4, up: 0.8 + 2.2 * k, speed: 1.2 + 0.08 * V, opacity: 0.45 + 0.3 * k });
+            // (out from the float's side, up, and left behind)
+            const out = s * (1 + 0.12 * V), keep = FLOAT_SPRAY.keep[0] + (FLOAT_SPRAY.keep[1] - FLOAT_SPRAY.keep[0]) * Math.random();
+            _sr.set(1, 0, 0).applyQuaternion(q); _sv2.set(vel.x * keep + _sr.x * out, 1.4 + 3 * k, vel.z * keep + _sr.z * out);
+            throwSpray(_sp, _sv2, 0.45 + 0.55 * k, 0.45 + 0.35 * k, h);
         }
     } else if (lake === null && pos.y < 18 && V > 12 && !st.inWater) {
         // a low pass: the air pressed down ruffles a wide strip behind, more the lower it is. Banked with a wing tip near the
@@ -265,7 +268,7 @@ function waterFrame(dt) {
             while (sprayAcc >= 1) {
                 sprayAcc -= 1; const r = Math.random();
                 _sv2.set(vel.x * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6, 2 + 0.09 * V * (0.5 + r), vel.z * (0.25 + 0.3 * r) + (Math.random() - 0.5) * 6); _sf.copy(t); _sf.y = sea + 0.15;
-                emit(_sf, { n: 1, color: "#ffffff", vel: _sv2, size: 0.25 + 0.3 * r, grow: 1.6, life: 0.7, spread: 0.3, up: 0, speed: 0.8, opacity: 0.5 });
+                throwSpray(_sf, _sv2, 0.6 + 0.4 * r, 0.7, sea);
             }
         } else {
             const s = (1 - (pos.y - seaHeight(groundAt, pos.x, pos.z, seaT)) / 15) * (0.6 + 0.4 * st.rpm), x = pos.x - _sf.x * 3, z = pos.z - _sf.z * 3;
@@ -273,6 +276,19 @@ function waterFrame(dt) {
             if (s > 0.1) seaTrail("wash", x, z, 3.2, 1.3, Math.min(1, s), { v: V });
         }
     }
+}
+// water thrown up (data/touch.js FLOAT_SPRAY), drawn with the wheels' (render/spray.js): from p, going at v; much: how
+// hard it is thrown (1: a float at speed), life: how long it flies (s), level: the water's height
+function throwSpray(p, v, much, life, level) {
+    const F = FLOAT_SPRAY, share = tierOf(TOUCH_TIERS, "touch").share, r = () => Math.random() - 0.5, between = a => a[0] + (a[1] - a[0]) * Math.random();
+    for (let i = Math.round(F.drops * much * share); i > 0; i--) {
+        const k = 0.55 + 0.9 * Math.random();
+        sprayOne(p.x + r() * 0.5, p.y + r() * 0.2, p.z + r() * 0.5, v.x * (0.85 + 0.3 * Math.random()) + r() * 2.5, v.y * k + r(), v.z * (0.85 + 0.3 * Math.random()) + r() * 2.5,
+            between(F.drop), 0.003, life * (0.6 + 0.9 * Math.random()), 0.6, 0.95, false, level, Math.random() * 0.04);
+    }
+    for (let i = Math.round(F.clumps * much * share); i > 0; i--)
+        sprayOne(p.x + r() * 0.6, p.y + r() * 0.2, p.z + r() * 0.6, v.x + r() * 1.5, v.y * (0.3 + 0.6 * Math.random()), v.z + r() * 1.5,
+            between(F.clump), 0.3, life * (0.5 + 0.6 * Math.random()), 0.9, F.thick * (0.6 + 0.8 * Math.random()), true, level, Math.random() * 0.04, 3);
 }
 function frame(now) {
     const t0 = performance.now();
@@ -405,7 +421,6 @@ function frame0(now) {
     }
     waterFrame(state === "paused" ? 0 : dt); seaSoundFrame(dt);
     touchFrame(state === "paused" ? 0 : dt, state, (x, z) => freshLevel(x, z) ?? seaHeight(groundAt, x, z, seaT));
-    tickFx(state === "paused" ? 0 : dt);
     vegFrame(land, camera.position.x, camera.position.z);
     if (state !== "hangar") fieldsFrame(st.pos, camera.position);
     scanFrame(dt, rainAt(camera.position.x, camera.position.y, camera.position.z).k, wx.grey > 0.4 ? 0.5 : 0);

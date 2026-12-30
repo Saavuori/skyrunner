@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Float spray and wakes (31 December 2026)
+
+- **Spray:** what the floats, the chines and a wing tip throw is drops of 1 to 3 cm drawn out along their flight, with torn clumps in them, lit by the day as the wake is (`src/data/touch.js` FLOAT_SPRAY); `src/render/effects.js` is gone.
+- **Wakes:** lace in place of an even white line; they widen behind the floats and are gone within some tens of metres. The bow wave's arms show only where the wake is young.
+- For the headset game: the spray's and the wake's numbers.
+
 ## Water that stays true (30 December 2026)
 
 - **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.

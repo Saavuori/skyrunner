@@ -1,6 +1,6 @@
 // ---------- content: what the wheels and the floats throw up (plane/touch.js, render/dust.js) ----------
 // Plain data. Drawn only: nothing here changes how an aircraft rolls or floats.
-export const VERSION = 4;
+export const VERSION = 5;
 // What lies under a wheel. colour: the dust's own (linear, 0 to 1); thick: how much one puff hides, close by; burst: puffs from
 // one wheel as it meets the ground gently (more, the harder it comes down); roll: puffs a second behind a wheel rolling fast;
 // up: how fast they rise (m/s); fall: how soon they sink back (m/s²); size: how wide a puff begins and how much it grows (m);
@@ -61,7 +61,11 @@ export const SPRAY = {
     glass: { rate: 90, most: 150 },
 };
 // The lines the floats (or the hull's keel) draw on the water. wide: a line's half-width as it is drawn, and how fast it widens
-// (m/s); fade: how fast it goes (1/s); v: the speeds (m/s) between which it begins and is whole
-export const LINES = { wide: [0.34, 0.07], hull: 0.55, fade: 0.085, v: [0.8, 5] };
+// (m/s); fade: how fast it goes (1/s); churn: how many times faster than other wakes the water churned between them goes;
+// v: the speeds (m/s) between which it begins and is whole
+export const LINES = { wide: [0.34, 0.45], hull: 0.55, fade: 0.4, churn: 3, v: [0.8, 5] };
+// The water a float, a chine or a wing tip throws, for each throw of it (main.js): how many drops and torn clumps (at the full
+// share of TIERS), their half-widths (m), how much a clump hides, and the share of the aeroplane's speed the water leaves with
+export const FLOAT_SPRAY = { drops: 30, clumps: 7, drop: [0.006, 0.015], clump: [0.07, 0.2], thick: 0.32, keep: [0.45, 0.75] };
 // cap: the most puffs in the air; share: of the numbers above; spray: the most drops and sheets of water in the air
 export const TIERS = { high: { cap: 420, share: 1, spray: 4500 }, balanced: { cap: 150, share: 0.45, spray: 800 } };
