@@ -432,7 +432,8 @@ function frame0(now) {
     const r0 = performance.now();
     EYE_T.dt = dt;
     // (behind the title screen's pictures the view is drawn only now and then, unless something is on its way)
-    if (!(state === "menu" && $("pMenu").classList.contains("on") && titleCovers(PIPES.pending > 0 || sceneryState().pending > 0))) drawFrame(scene, camera);
+    const menuUp = state === "menu" && $("pMenu").classList.contains("on"), loading = state === "menu" && $("pLoad").classList.contains("on");
+    if (!((menuUp || loading) && titleCovers(PIPES.pending > 0 || sceneryState().pending > 0, loading))) drawFrame(scene, camera);
     PERF.draw = performance.now() - r0;
     curveOff();
     showAuthored(hid);
