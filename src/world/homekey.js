@@ -11,8 +11,10 @@ import { homePlants, homeSolids, reefBed, strip, walk } from "./homeplan.js";
 import { floorPaint, seaPatch, underWater } from "../render/clearwater.js";
 import { dropReefView, makeReefView, reefFrame } from "../life/reefview.js";
 import { islandUniforms } from "./epicland.js";
+import { HEAD_SHAPES } from "./reefheads.js";
+import { FLOOR } from "../data/reef.js";
 import { craftShape } from "../flight/hit.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { APRON, BAR, BEACHED, BUILDINGS, REEF, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
@@ -136,8 +138,9 @@ function lawns(list) {
     const band = sin(at.x.mul(Math.PI).div(of.z)).mul(0.5).add(0.5);
     _c.set("#4b6f2c").convertSRGBToLinear();
     m.colorNode = vec3(_c.r, _c.g, _c.b).mul(band.mul(0.22).add(0.89)).mul(fine.mul(0.7).add(0.65)).mul(broad.mul(0.3).add(0.85));
-    const edge = of.x.sub(at.x.abs()).min(of.y.sub(at.y.abs()));
-    m.opacityNode = smoothstep(0, 2.5, edge.add(fine.sub(0.5).mul(4)).add(broad.sub(0.5).mul(5))).mul(of.w);
+    // (no ruled line: the edge wanders metres in and out, in big tongues and small, and fades over a wide band)
+    const edge = of.x.sub(at.x.abs()).min(of.y.sub(at.y.abs())), tongue = texture(noiseTex, positionWorld.xz.div(37)).r;
+    m.opacityNode = smoothstep(0, 7, edge.sub(3).add(tongue.sub(0.5).mul(18)).add(broad.sub(0.5).mul(9)).add(fine.sub(0.5).mul(4))).mul(of.w);
     mesh(list, m, false);
 }
 // the home flag, ours: a white wing over a yellow sun on sea blue
@@ -329,8 +332,10 @@ function reef(is, low) {
     const [cx, cz] = REEF.at, R = REEF.r, step = 4, n = Math.ceil(2.6 * R / step), pos = [], idx = [], at = new Int32Array((n + 1) * (n + 1)).fill(-1), own = [];
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
         const x = cx - 1.3 * R + i * step, z = cz - 1.3 * R + j * step, y = reefBed(is, x, z);
-        own.push(y > landH(is, x, z) + 0.15);
-        at[j * (n + 1) + i] = pos.length / 3; pos.push(x, y, z);
+        const land = landH(is, x, z), clear = y > land + 0.4;
+        own.push(clear);
+        // (elsewhere it runs well under the land, so that what shows ends on a soft line, not on the steps of its squares)
+        at[j * (n + 1) + i] = pos.length / 3; pos.push(x, clear ? y : land - 1.8, z);
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const k = j * (n + 1) + i, q = [k, k + 1, k + n + 1, k + n + 2];
@@ -345,29 +350,34 @@ function reef(is, low) {
     const group = new THREE.Group(); group.name = "home reef"; H.group.add(group);
     const bed = new THREE.Mesh(g, m); bed.receiveShadow = true; group.add(bed);
     if (!low) {
-        // coral heads: rounded, knobbly mounds in the reef's colours, in gardens with sand between
-        let ball = new THREE.IcosahedronGeometry(1, 3);
-        ball.deleteAttribute("normal"); ball.deleteAttribute("uv"); ball = mergeVertices(ball);
-        const P = ball.attributes.position, r = rng(0xc0a1);
-        for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + 0.16 * dsin(x * 11 + z * 5) * dsin(y * 9 + x * 7) + 0.1 * dsin(z * 17 + y * 13); P.setXYZ(i, x * k, y * k, z * k); }
-        ball.computeVertexNormals();
-        const cm = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
-        cm.afterLight = lit => underWater(lit, positionWorld);
-        const me = new THREE.InstancedMesh(ball, cm, REEF.heads);
+        // coral heads, the shapes of Stillwater's (world/reefheads.js: mounds, tables, thickets, fans, sea grass), in
+        // gardens with sand between
+        const COUNT = [0.3, 0.16, 0.3, 0.12, 0.12], lists = HEAD_SHAPES.map(() => []), r = rng(0xc0a1);
         let count = 0;
         for (let i = 0; i < REEF.heads * 6 && count < REEF.heads; i++) {
             // (in gardens: round a middle drawn now and then)
             const g0 = rng(0x9a + Math.floor(i / 36)), a0 = g0() * TAU, d0 = Math.sqrt(g0()) * R * 0.78;
-            const a = r() * TAU, d = r() * 8, x = cx + Math.cos(a0) * d0 + Math.cos(a) * d, z = cz + Math.sin(a0) * d0 + Math.sin(a) * d, y = reefBed(is, x, z);
-            if (y > -1.4 || y < -6 || y <= landH(is, x, z) + 0.15) continue;
-            const s = 0.3 + r() * r() * 1.3, tall = Math.min(s * (0.35 + r() * 0.45), -y - 0.5);
-            _m.compose(_p.set(x, y + tall * 0.35, z), _q.setFromAxisAngle(Y, r() * TAU), _s.set(s, tall, s * (0.7 + r() * 0.6)));
-            me.setMatrixAt(count, _m);
-            const c = [[0.19, 0.11, 0.035], [0.09, 0.055, 0.09], [0.07, 0.085, 0.035], [0.16, 0.06, 0.03], [0.24, 0.19, 0.1], [0.085, 0.05, 0.025]][Math.floor(g0() * 3 + r() * 3) % 6];
-            me.setColorAt(count, _c.setRGB(c[0], c[1], c[2]));
+            const a = r() * TAU, d = r() * 8, x = cx + dcos(a0) * d0 + dcos(a) * d, z = cz + dsin(a0) * d0 + dsin(a) * d, y = reefBed(is, x, z);
+            if (y > -1.4 || y < -6 || y <= landH(is, x, z) + 0.4) continue;
+            let p = r(), k = 0; while (k < 4 && p > COUNT[k]) p -= COUNT[k++];
+            const tall = Math.min(0.35 + r() * r() * 1.2, -y - 0.45), wide = Math.max(tall, 0.5) * HEAD_SHAPES[k].wide * (0.8 + 0.7 * r());
+            // (a garden keeps to two or three colours: ochre, rose, violet, rust, cream)
+            const c = k === 4 ? FLOOR.grass : FLOOR.coral[[0, 4, 2, 5, 0, 4, 1][(Math.floor(g0() * 7) + (r() < 0.3 ? 1 : 0)) % 7]], lit = 0.85 + 0.45 * r();
+            lists[k].push([x, y - 0.05, z, wide, tall, r() * TAU, c[0] * lit, c[1] * lit, c[2] * lit]);
             count++;
         }
-        me.count = count; me.receiveShadow = true; me.frustumCulled = false; group.add(me);
+        lists.forEach((L, k) => {
+            if (!L.length) return;
+            const shape = HEAD_SHAPES[k].make(), cm = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: k < 3 ? THREE.FrontSide : THREE.DoubleSide });
+            cm.colorNode = vec4(vec3(attribute("aShade", "float")), float(1));
+            cm.afterLight = lit => underWater(lit, positionWorld);
+            const me = new THREE.InstancedMesh(shape, cm, L.length);
+            L.forEach(([x, y, z, wide, tall, turn, cr, cg, cb], i) => {
+                _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(Y, turn), _s.set(wide, tall, wide)); me.setMatrixAt(i, _m);
+                me.setColorAt(i, _c.setRGB(cr, cg, cb));
+            });
+            me.receiveShadow = true; me.frustumCulled = false; group.add(me);
+        });
     }
     // the animals are the reefs' own (life/reefview.js), told of this reef as of an island
     const isle = { key: "home", X: 0, Z: 0, D: { seed: 640, R: 600 }, C: { ground: (x, z) => reefBed(is, x, z) } };
