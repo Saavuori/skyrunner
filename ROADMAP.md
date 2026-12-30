@@ -1975,7 +1975,7 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - **Veilcrown:** more stag herds (all round the island's ordinary way, not only at the strips), white birds between them, wider antlers, the river giant out on the sandbank.
 - The herds far off are moved less often, which more than halves what the animals cost.
 
-## Highshade's animals (version 121)
+## Highshade's animals (version 127)
 
 - River horses in pods in the shallow margins of the deep pools, half under, that gape and snort and rush into the deep from a low pass; a great bull that yawns at you.
 - Elephants in a line with their calves over the river plain, trunks up as one passes, and an old tusker by the elder tree.
