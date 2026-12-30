@@ -24,7 +24,7 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     const pool = [];
     for (const [species, k] of Object.entries(kinds)) for (const n of k.pool) { const H = W.pool({ species, n: Math.max(1, Math.round(n * (tier === "high" ? 1 : 0.5))) }); if (H) pool.push(H); }
     if (!pool.length) return null;
-    const M = { list: [], log: [], t: 0, next: between(...E.first), great: -1e9, last: {}, tick: 0, hd: null, rate: 0, pool };
+    const M = { list: [], log: [], t: 0, next: between(...E.first), due: null, job: null, great: -1e9, last: {}, tick: 0, hd: null, rate: 0, pool };
 
     // is (x, y, z) seen from (ex, ey, ez), past the ground and the woods' crowns?
     function sees(ex, ey, ez, x, y, z) {
@@ -43,51 +43,55 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
 
     // ----- what comes next: never the same kind, size, doing or side twice running -----
     const other = (L, was) => { const f = L.filter(v => v !== was); return pick(f.length ? f : L); };
-    function choose() {
+    function choose(agl) {
         const free = pool.filter(H => !H.out), names = [...new Set(free.map(H => H.id))]; if (!names.length) return null;
         const species = other(names, M.last.species), k = kinds[species], room = Math.max(...free.filter(H => H.id === species).map(H => H.max));
-        const fits = k.sizes.filter(s => E.sizes[s][0] <= room && (s !== "great" || M.t - M.great > E.great));
+        const fits = k.sizes.filter(s => E.sizes[s][0] <= room && (s !== "great" || M.t - M.great > E.great) && (agl < E.crowds || Math.min(room, E.sizes[s][1]) >= E.crowd));
         let sizes = fits.filter(s => s !== M.last.size); if (!sizes.length) sizes = fits; if (!sizes.length) return null;
         let u = R() * sizes.reduce((a, s) => a + E.sizes[s][2], 0), size = sizes[0]; for (const s of sizes) { u -= E.sizes[s][2]; if (u <= 0) { size = s; break; } }
-        const n = Math.min(room, Math.round(between(E.sizes[size][0], E.sizes[size][1])));
+        const n = Math.min(room, Math.max(agl < E.crowds ? 1 : E.crowd, Math.round(between(E.sizes[size][0], E.sizes[size][1]))));
         const H = free.filter(h => h.id === species && h.max >= n).sort((a, b) => a.max - b.max)[0];
-        return H && { H, species, size, n, doing: n === 1 ? other(["graze", "walk"], M.last.doing) : other(k.doing, M.last.doing), side: M.last.side ? -M.last.side : R() < 0.5 ? 1 : -1, types: k.place };
+        return H && { H, species, size, n, doing: n === 1 ? other(["graze", "walk"], M.last.doing) : other(k.doing, M.last.doing), side: M.last.side ? -M.last.side : R() < 0.5 ? 1 : -1, types: n > 8 ? k.place.filter(t => t !== "narrow") : k.place };
     }
-    // a place for it beside the way: of the open ground known, what lies ahead and to the side
-    function place(P, C) {
-        const path = []; for (let t = E.ahead[0]; t <= E.ahead[1]; t++) path.push({ t, ...ahead(P, t) });
-        const reach = E.ahead[1] * Math.hypot(P.vx, P.vz) + E.side[1], found = [];
+    // a place for it beside the way: of the open ground known, what lies ahead and to the side. How far to the side follows
+    // the height over the ground there. late: nothing fitted for a while, so any open one near the way, to run into view from
+    function place(P, C, late) {
+        const path = []; for (let t = E.ahead[0]; t <= E.ahead[1]; t++) { const a = ahead(P, t); path.push({ t, agl: Math.max(20, a.y - ground(a.x, a.z)), ...a }); }
+        const v = Math.hypot(P.vx, P.vz), far = late ? E.wide : E.side[1], reach = E.ahead[1] * v + far, k = between(...E.reach), turn = between(...E.angle) * Math.PI / 180, found = [];
         for (const [x, z, type] of places) {
             if (!C.types.includes(type) || Math.abs(x - P.x) > reach || Math.abs(z - P.z) > reach) continue;
             let a = null, d = 1e9; for (const p of path) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; a = p; } }
-            if (d < E.side[0] || d > E.side[1]) continue;
-            // (its own side first, and nearer the way before further)
+            const want = clamp(a.agl * k * Math.sin(turn), ...E.side);
+            if (d < Math.max(E.side[0], want * 0.6) || d > (late ? far : want * 1.4 + 20)) continue;
+            // (its own side first, and nearer to where it should be)
             const side = (x - a.x) * Math.cos(a.hd) - (z - a.z) * Math.sin(a.hd) > 0 ? 1 : -1;
-            found.push({ x, z, a, side, off: d, rank: R() + (side === C.side ? 0 : 0.6) + d / 400 });
+            found.push({ x, z, a, side, off: d, want, rank: R() * 0.6 + (side === C.side ? 0 : 0.5) + Math.abs(d - want) / 100 });
         }
         found.sort((p, q) => p.rank - q.rank);
         // (the rays are the costly part: a few at a step, the best first; the rest another time)
-        for (const { x, z, a, side } of found.slice(0, 8)) {
+        for (const { x, z, a, side, off, want } of found.slice(0, 8)) {
             const y = ground(x, z); if (a.y - y > E.under || a.y - y < 8) continue;
-            // (from where the pilot will look at it: some seconds before passing)
-            const v = ahead(P, Math.max(1, a.t - 5)); if (!sees(v.x, v.y + 3, v.z, x, y + 1.5, z)) continue;
+            // (where they will be looked at: at the spot, or for those that come running, beside the way)
+            const come = off > want * 1.4 + 20, at = come ? { x: a.x + Math.cos(a.hd) * want * side, z: a.z - Math.sin(a.hd) * want * side } : { x, z }, ay = ground(at.x, at.z);
+            const q = ahead(P, Math.max(1, a.t - Math.hypot(want / Math.tan(turn), 0) / v)); if (!sees(q.x, q.y + 3, q.z, at.x, ay + 1.5, at.z)) continue;
             // (never set down where its coming could be seen, nor on the way itself)
             if (inView(P, x, y, z)) continue;
-            if ([1, 3, 5, 7, 9].some(s => { const q = ahead(P, s); return Math.hypot(q.x - x, q.z - z) < 40 && Math.abs(q.y - y) < 30; })) continue;
-            if (W.herds.some(H => H.state !== "air" && Math.hypot(H.x - x, H.z - z) < 110)) continue;
-            return { x, z, y, side, path: a.hd, t: a.t };
+            if ([1, 3, 5, 7, 9].some(s => { const p = ahead(P, s); return Math.hypot(p.x - x, p.z - z) < 30 && Math.abs(p.y - y) < 30; })) continue;
+            if (W.herds.some(H => H.state !== "air" && Math.hypot(H.x - x, H.z - z) < 70)) continue;
+            return { x, z, y, side, path: a.hd, t: a.t, come: come ? at : null };
         }
         return null;
     }
-    function bring(P) {
-        if (PLUGS.size && !M.plugged && R() < PLUGS.size / (PLUGS.size + 2) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
-        const C = choose(); if (!C) return false;
+    function bring(P, agl) {
+        const late = M.due !== null && M.t - M.due > E.overdue;
+        if (PLUGS.size && !M.plugged && (late || R() < PLUGS.size / (PLUGS.size + 2)) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
+        const C = choose(agl); if (!C) return false;
         if (M.list.reduce((s, m) => s + m.n, 0) + C.n > most) return false;
-        const p = place(P, C); if (!p) return false;
+        const p = place(P, C, late); if (!p) return false;
         // (it faces across the way or along it, never all the same)
         const face = p.path + (R() < 0.5 ? Math.PI / 2 : -Math.PI / 2) * p.side + between(-0.7, 0.7);
-        M.job = W.summon(C.H, { x: p.x, z: p.z, n: C.n, doing: C.doing, face }); M.job.next(); C.H.out = true;
-        const m = { H: C.H, species: C.species, size: C.size, n: C.n, doing: C.doing, side: p.side, x: p.x, z: p.z, at: M.t, ran: false, from: Math.hypot(p.x - P.x, p.z - P.z) };
+        M.job = W.summon(C.H, { x: p.x, z: p.z, n: C.n, doing: p.come ? "graze" : C.doing, face }); M.job.next(); C.H.out = true;
+        const m = { H: C.H, species: C.species, size: C.size, n: C.n, doing: p.come ? "come" : C.doing, side: p.side, x: p.x, z: p.z, come: p.come, at: M.t, ran: false, from: Math.hypot(p.x - P.x, p.z - P.z) };
         M.plugged = false; M.list.push(m); M.log.push(m); if (M.log.length > 60) M.log.shift();
         M.last = { species: C.species, size: C.size, doing: C.doing, side: p.side }; if (C.size === "great") M.great = M.t;
         return true;
@@ -102,12 +106,13 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
             const m = M.list[i], H = m.H, x = H.x, z = H.z, d = P ? Math.hypot(P.x - x, P.z - z) : 1e9;
             if (!P || d > E.behind && M.t - m.at > 20 && (d > 2200 || Math.abs(wrap(Math.atan2(x - P.x, z - P.z) - M.hd)) > 1.3)) { W.release(H); M.list.splice(i, 1); continue; }
             // (startled as it comes on, so that they are running by the time it is beside them, along its way)
-            if (!m.ran && d < E.startle && M.hd !== null) { m.ran = true; W.run(H, M.hd); }
+            if (!m.ran && M.job === null) { if (m.come) { m.ran = true; W.run(H, Math.atan2(m.come.x - x, m.come.z - z), Math.hypot(m.come.x - x, m.come.z - z) / 9 + 3); } else if (d < E.startle && M.hd !== null) { m.ran = true; W.run(H, M.hd); } }
         }
         if (!P || M.hd === null || quiet || P.parked || v < 18) return;
         const agl = P.y - Math.max(0, ground(P.x, P.z)); if (agl < 25 || agl > E.high) return;
         M.next -= h; if (M.next > 0) return;
-        M.next = bring(P) ? between(...(agl < E.low ? E.every.low : E.every.mid)) : 0.25;
+        M.due ??= M.t;
+        if (bring(P, agl)) { M.due = null; M.next = between(...(agl < E.low ? E.every.low : E.every.mid)); } else M.next = 0.25;
     };
     return M;
 }

@@ -2,10 +2,14 @@
 export const VERSION = 1;
 export const ENCOUNTERS = {
     // how often (s, between meetings) under `low` m over the ground and under `high` m; none above that
-    every: { low: [18, 30], mid: [40, 75] }, low: 250, high: 600,
-    first: [6, 12],                    // the first after this long in the air
+    every: { low: [15, 26], mid: [35, 60] }, low: 250, high: 600,
+    first: [4, 8],                    // the first after this long in the air
     ahead: [8, 19],                    // s along the pilot's way
-    side: [60, 120],                   // m to the side of it
+    // a group is looked at from so many times its height above the ground, and so far off the nose (degrees): it comes into the
+    // picture at half its width and leaves at the lower corner. That sets how far from the way it is set down (within `side` m)
+    reach: [1.8, 2.5], angle: [18, 35], side: [28, 150],
+    crowds: 150, crowd: 40,            // over `crowds` m up only groups of `crowd` and more, or nothing
+    overdue: 8, wide: 250,             // s past due with no place on the way: any open one within `wide` m, and they run into view
     startle: 330,                      // m from the aircraft they break into a run, along its way
     under: 200,                        // the animals are at most this far below the aircraft
     hidden: 600,                       // nothing is set down nearer than this unless it cannot be seen there
@@ -22,7 +26,7 @@ export const ENCOUNTERS = {
     // the sizes it comes in, what it may be doing, the kind of place
     isles: {
         veilcrown: {
-            stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford"] },
+            stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford", "narrow"] },
             buffalo: { pool: [30, 30], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "crescent", "dust"], place: ["open", "ford"] },
         },
         highshade: {

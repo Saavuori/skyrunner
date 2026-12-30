@@ -23,7 +23,9 @@ export function placeAt(key, x, z, type) {
     }
     // (a ford: shallow water, nothing grows in it)
     if (type === "ford") return w !== null && w - h > 0.05 && w - h < 0.55;
-    if (w !== null || h < 1.5) return false;
+    if (w !== null || h < 0.6) return false;
+    // (narrow: room for a file of them, a few metres wide, in a clearing or along a bank or a beach)
+    if (type === "narrow") return woodsAt(C, x, z, h, 1) < 0.2 && Math.hypot(C.ground(x + 5, z) - h, C.ground(x, z + 5) - h) < 3 && openGround(key, x, z, 9, 1.5) >= 0.85;
     // (the cheap look first: woods, and ground too broken to stand on)
     let wood = 0;
     for (let k = -1; k < 6; k++) {
