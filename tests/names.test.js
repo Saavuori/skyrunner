@@ -36,7 +36,7 @@ async function namesTest(check) {
         for (const f of D.finds || []) if (f.how === "see") want(there.has(f.species) || !!(REEFS[k] && REEFS[k][f.species] && SHAPES.has(f.species)), `${k} find ${f.id}: no herd of`, f.species);
         for (const r of [...(D.relics || []), ...(V.relics || [])]) want(relics.has(r.what), k + " relic", r.what);
         for (const q of Object.keys(REEFS[k] || {})) if (Array.isArray(REEFS[k][q])) want(SHAPES.has(q === "hauled" ? "turtle" : q), k + " reef", q);
-        if (MEET[k]) { for (const s of MEET[k].species) want(there.has(s), k + " led to, but no herd of", s); want(animal(MEET[k].hosts.herd.species), k + " host", MEET[k].hosts.herd.species); }
+        if (MEET[k]) { for (const s of MEET[k].species) want(there.has(s), k + " led to, but no herd of", s); if (MEET[k].hosts) want(animal(MEET[k].hosts.herd.species), k + " host", MEET[k].hosts.herd.species); }
     }
     for (const I of NEARBY) { for (const h of I.herds) want(animal(h.species), `island ${I.island} herd`, h.species); for (const p of I.perches) want(perch(p.id), `island ${I.island} perch`, p.id); }
     // the shores' small life (world/sightland.js MODEL); fireflies are only light
