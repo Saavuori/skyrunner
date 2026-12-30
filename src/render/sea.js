@@ -286,8 +286,18 @@ const seaMaterial = ({ displace, waves }) => {
     const shelf = shelfAt(p.add(S.uOrigin));
     const G = displace ? lagoonAt(p.add(S.uOrigin)) : null, within = displace ? sstep(1.02, 0.86, G.t).mul(G.on).toVar() : float(0);
     if (displace) {
-        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, texture(noiseTex, m2(1, 2, -2, 1, q)).r)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).toVar();
-        const at = (R, a, b) => texture(R.rt.texture, m2(a, b, -b, a, q));
+        // (each picture repeats, and its rows lay straight to the horizon: where they are read is bent, a dozen metres one way and
+        // the other over some hundreds; smooth, or the water looks stirred. Whole waves to the 4096 m the origin snaps by)
+        const wave = (a, b) => sin(q.x.mul(a * 2 * Math.PI).add(q.y.mul(b * 2 * Math.PI)));
+        const bend = q.add(vec2(wave(5, 3).mul(0.004).add(wave(-7, 11).mul(0.0022)), wave(-3, 5).mul(0.004).add(wave(11, 6).mul(0.0022))));
+        // (cat's paws: the wind comes down in patches some hundred metres across that drift over the water, rippled and dark,
+        // with slicker water between them; read far more bent than the ripples, and with the slow patches' own read in it, so
+        // that no row of them shows from high up)
+        const slow = texture(noiseTex, m2(1, 2, -2, 1, q)).r;
+        const astray = q.add(vec2(wave(2, 1).mul(0.045), wave(-1, 2).mul(0.045)));
+        const paws = smoothstep(0.38, 0.62, texture(noiseTex, m2(3, 2, -2, 3, astray).add(vec2(t.mul(0.0017), t.mul(0.0011)))).g.add(slow.sub(0.5).mul(0.35)));
+        const patch = mix(0.62, 1.18, smoothstep(0.25, 0.75, slow)).mul(L.lee.mul(0.6).add(0.4)).mul(within.mul(-0.4).add(1)).mul(mix(float(0.66), float(1.46), paws)).toVar();
+        const at = (R, a, b) => texture(R.rt.texture, m2(a, b, -b, a, bend));
         const c0a = at(RIPPLE[0], RIPPLE[0].t.per, 0), c0b = at(RIPPLE[0], 11, 7).toVar(), c1a = at(RIPPLE[1], RIPPLE[1].t.per, 0), c1b = at(RIPPLE[1], 107, 29).toVar(), c2a = at(RIPPLE[2], RIPPLE[2].t.per, 0), c2b = at(RIPPLE[2], 659, -187).toVar(), cL = at(RIPPLE[0], 4, 1).toVar();
         // (the slope of a picture laid turned by (a, b), turned back)
         const back = (c, a, b) => vec2(c.x.mul(a).add(c.y.mul(b)), c.y.mul(a).sub(c.x.mul(b))).div(Math.hypot(a, b));
@@ -296,9 +306,12 @@ const seaMaterial = ({ displace, waves }) => {
         const c0 = both(c0a, c0b, 11, 7), c1 = both(c1a, c1b, 107, 29), c2 = both(c2a, c2b, 659, -187);
         const g1 = wander(13, -9, 9, 13, "g", 0.6).toVar(), g2 = wander(97, 61, -61, 97, "g", 0.5).toVar();
         const left = (c, k) => max(c.z.sub(dot(c.xy, c.xy)), 0).mul(k.mul(k));
-        small = c0.xy.mul(patch).add(c1.xy.mul(patch.mul(g1))).add(c2.xy.mul(patch.mul(g2))).add(back(cL, 4, 1).mul(0.12)).toVar();
+        // (the longest ripples' picture repeats every few hundred metres, and far off its rows ran to the horizon like furrows:
+        // there their slopes go over into roughness, a plain sheen)
+        const f0 = smoothstep(900, 4500, dist).mul(0.5).oneMinus(), far0 = max(c0.z.sub(dot(c0.xy, c0.xy).mul(f0.mul(f0))), 0).mul(patch.mul(patch));
+        small = c0.xy.mul(f0).mul(patch).add(c1.xy.mul(patch.mul(g1))).add(c2.xy.mul(patch.mul(g2))).add(back(cL, 4, 1).mul(0.12)).toVar();
         crowd = c0.w.add(c1.w).mul(patch).mul(0.8).toVar();
-        rough2 = left(c0, patch).add(left(c1, patch.mul(g1))).add(left(c2, patch.mul(g2))).add(wv.lost.mul(L.kw.mul(L.kw))).add(0.0012).toVar();
+        rough2 = far0.add(left(c1, patch.mul(g1))).add(left(c2, patch.mul(g2))).add(wv.lost.mul(L.kw.mul(L.kw))).add(0.0012).toVar();
     }
     const g = displace ? small.sub(wv.sl).sub(sfSl).add(fx.xy) : (displace ? g0.add(ripple(m2(1180, 530, -530, 1180, q).add(vec2(-0.05, 0.07).mul(t)), false).add(ripple(m2(613, -1571, 1571, 613, q).add(vec2(0.08, 0.05).mul(t)), false)).mul(0.13).mul(wander(97, 61, -61, 97, "g", 0.2)).mul(smoothstep(15, 90, dist).oneMinus())) : g0)
         .mul(rough).mul(L.lee.mul(0.6).add(0.4))
