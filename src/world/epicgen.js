@@ -6,7 +6,7 @@ import { needleMesh } from "./needles.js";
 import { fallShape, lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, iceFace, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, iceFace, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt, inVista } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -232,6 +232,7 @@ export function buildWoods(key, x0, z0, size, under) {
         }
         if (kind < 0 || held(x, z, 1.6) || (C.D.trails && (C.D.trails.length || C.D.fire) && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        if (PLANTS[PLANT_NAMES[kind]].top * sc > 4 && inVista(C.D, x, z)) continue;
         // on a slope the trunk's downhill side must reach the ground
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
     }
@@ -249,6 +250,7 @@ export function buildWoods(key, x0, z0, size, under) {
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
             if ((herd && (lone || a > 0.3)) || held(x, z, 1.6)) continue;
+            if (lone && inVista(C.D, x, z)) continue;   // (no lone tree between the way and a herd)
             const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 || meadow(C, x, z) ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);

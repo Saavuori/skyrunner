@@ -13,7 +13,7 @@ Rules for every step:
 
 - The great animals are at the largest of their kinds, and walk the slower for it (`SPECIES` in `src/data/creatures.js`): long-necks `scale` 1.45 (33 m long, 15 m high), their young 1.6 (13 m), duckbills 1.55 (13 m), three-horns 1.37 (10 m), armoured 1.45 (9 m), hunter 1.3 (14 m); runners are drawn 3.6 times as far (`far`). Every kind has two `coats` and each herd a colour of its own (`hue`).
 - No two herds alike along the ways a pilot takes (`herds` in `src/data/epic.js`): a family, sixty duckbills at the ford, a lone old bull, a pair, packs of runners, and empty stretches between; herds may give `spread`, `rest`, `calves` and `size`.
-- Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them.
+- Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them, and lines of sight kept free of trees from the way to the herds (`vistas`, `inVista` in `src/world/epic.js`); the dinosaurs are paler, so they stand out.
 - For the headset game: all of the above; it copies these numbers.
 
 ## Lanternwell's fall (30 December 2026, version 131)

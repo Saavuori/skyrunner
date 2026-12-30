@@ -273,7 +273,9 @@ export const ISLES = [
             { id: "searock", at: [-3735.5, 797], hd: 0.3 }, { id: "searock", at: [-3738, 805.5], hd: 1.9 }, { id: "searock", at: [-3734.5, 788], hd: 1.7 },
         ],
         // short pale grass where the herds stand, with trampled pieces in it, ragged (no shape to it): [x, z, r]
-        grazed: [[1850, -340, 150], [1700, -130, 110], [950, -800, 170], [40, -90, 130], [220, -260, 100], [-60, 1060, 130], [270, 1440, 150], [460, 1300, 100], [560, 1700, 120]],
+        grazed: [[1422, -354, 120], [2230, 120, 120], [730, -638, 120], [501, -449, 120], [447, -371, 120], [-245, 614, 120], [414, 1415, 120], [-397, 844, 120], [726, 2180, 120], [2390, 265, 120]],
+        // lines of sight from the way to the herds, kept free of trees: [from x, z, to x, z, half width]
+        vistas: [[2661, 189, 2230, 120, 50], [1868, -319, 1422, -354, 50], [1175, -685, 730, -638, 50], [585, -878, 501, -449, 50], [-150, 197, -245, 614, 50], [-350, 500, -397, 844, 50], [57, 1195, 414, 1415, 50], [596, 1712, 726, 2180, 50], [2672, 196, 2390, 265, 45]],
         // ground trodden bare: [x, z, r]
         bare: [[760, 700, 17], [60, -330, 19], [-3586, 759, 25]],   // (the last: where the dragons lie, or the grass would hide them)
         // the lights of the grove: plants that glow after dark
@@ -462,15 +464,16 @@ export const ISLES = [
             plain: { at: [1520, -780], r: 330, do: "graze" }, plainwest: { at: [560, -880], r: 220, do: "graze" }, meadow: { at: [820, 2020], r: 230, do: "graze" }, mid: { at: [-380, 640], r: 170, do: "graze" },
             northfoot: { at: [640, -1560], r: 130, do: "graze" }, tar: { at: [2010, 1880], r: 110, do: "graze" }, lair: { at: [-1760, 1960], r: 50, do: "rest" }, nests: { at: [-330, -2420], r: 120, do: "rest" }, lake: { at: [1050, 520], r: 330, do: "swim" },
             // (open ground under the ways a pilot takes, where some of them always are)
-            barplain: { at: [1850, -340], r: 120, do: "graze" }, fordplain: { at: [950, -800], r: 130, do: "graze" }, midwood: { at: [40, -90], r: 110, do: "graze" },
-            saddle: { at: [-60, 1060], r: 100, do: "graze" }, southwood: { at: [270, 1440], r: 120, do: "graze" }, westrun: { at: [560, 1700], r: 110, do: "graze" },
-            barwalk: { at: [1700, -130], r: 90, do: "graze" }, midwalk: { at: [220, -260], r: 90, do: "graze" }, southwalk: { at: [460, 1300], r: 90, do: "graze" },
+            barplain: { at: [1422, -354], r: 120, do: "graze" }, fordplain: { at: [730, -638], r: 130, do: "graze" }, midwood: { at: [501, -449], r: 110, do: "graze" },
+            saddle: { at: [-245, 614], r: 100, do: "graze" }, southwood: { at: [414, 1415], r: 120, do: "graze" }, westrun: { at: [726, 2180], r: 110, do: "graze" },
+            barwalk: { at: [2230, 120], r: 90, do: "graze" }, midwalk: { at: [447, -371], r: 90, do: "graze" }, southwalk: { at: [-397, 844], r: 90, do: "graze" },
+            stripside: { at: [2390, 265], r: 70, do: "graze" },
             barslope: { at: [2640, 318], r: 22, do: "rest" }, barbank: { at: [2544, 194], r: 20, do: "rest" }, mouthsand: { at: [3764, -722], r: 22, do: "rest" }, mouthrocks: { at: [4064, -752], r: 20, do: "rest" },
         },
         trails: [
             ["northshore", [1450, -480], "plain"], ["plain", [1180, -980], [860, -920], "plainwest"], ["plainwest", [520, -1220], "northfoot"], ["northshore", [1800, -230], [2040, -40], "eastshore"],
             ["eastshore", [2280, 340], [2290, 560], [2310, 760], [2480, 960], [2590, 1130], [2660, 1380], [2520, 1700], [2320, 1980], "tar"], ["tar", [1800, 2330], [1400, 2560], [1080, 2330], "meadow"], ["meadow", [960, 1720], "southshore"], ["meadow", [380, 1790], [60, 1380], [-190, 960], "mid"],
-            ["barplain", "barwalk"], ["midwood", "midwalk"], ["southwood", "southwalk"], ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
+            ["midwood", "midwalk"], ["mid", [-240, 680], "westshore"], ["mid", [-760, 1080], [-1200, 1500], "lair"], ["plainwest", [160, -420], [-120, 60], [-330, 330], "mid"],
         ],
         // ground trodden bare: [x, z, r]
         bare: [[-330, -2420, 60], [-300, -2370, 40], [2150, 1750, 95], [2230, 1810, 60], [2641, 320, 25], [3762, -724, 25]],   // (the last two: where the dragons lie)
@@ -495,7 +498,7 @@ export const ISLES = [
             // (those that stay where they are flown over. Last in the list: the herds above stand where they always have)
             // (no two alike along the ways a pilot takes: a family, a great gathering at the ford, a lone old bull, a pair, and
             // stretches between with nothing. hue: the herd's own colour; calves: how many are half grown)
-            { species: "sauropod", n: 4, young: 2, haunts: ["barplain", "barwalk"], spread: 1.5, rest: [4, 24], hue: 0.85, size: 1.45 },
+            { species: "sauropod", n: 4, young: 2, haunts: ["barwalk"], stay: true, spread: 1.3, hue: 0.85, size: 1.45 }, { species: "sauropod", n: 3, young: 2, haunts: ["stripside"], stay: true, spread: 1, hue: 0.6, size: 1.45 }, { species: "sauropod", n: 3, haunts: ["southwalk"], stay: true, spread: 1.3, hue: 0.4, size: 1.45 },
             { species: "duckbill", n: 60, calves: 14, haunts: ["fordplain"], stay: true, spread: 1.7, hue: 0.75, size: 1.55 },
             { species: "sauropod", n: 1, haunts: ["midwood", "midwalk"], rest: [30, 90], size: 1.74, hue: 0.05 },
             { species: "horned", n: 2, haunts: ["saddle"], stay: true, spread: 1.2, hue: 0.1, size: 1.37 },
