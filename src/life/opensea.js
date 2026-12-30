@@ -104,6 +104,12 @@ function wet(W, isle, eye, events, dt) {
             continue;
         }
         // the breath stands as high as `h`: the air stops it within a few tenths of a second, and it hangs and drifts
+        // (an orca's is a quick burst of fine mist, thin, and gone in two or three seconds on the wind)
+        if (a.k.ways.fine) {
+            spot(a, W, HOLE[a.id], _p); const v = j.h * 2.3 * (1 - 0.7 * Math.min(1, j.t / j.T));
+            puff(n, _p.x + X, Math.max(_p.y + a.k.height_m * 0.42 * a.size, a.sea + 0.05), _p.z + Z, { v: [wind[0] * 0.8, v, wind[1] * 0.8], out: v * 0.12, wide: 0.02 * j.h, size: 0.025 * j.h + 0.05, grow: 0.14 * j.h, life: j.secs, hold: 2.1, fall: 1.1, thick: 0.19, wind, sea: a.sea });
+            continue;
+        }
         spot(a, W, HOLE[a.id], _p); const w = a.k.whale, hold = w ? 2.1 : 4, y = Math.max(_p.y + a.k.height_m * 0.42 * a.size, a.sea + 0.05), tall = a.id === "bluewhale", go = Math.min(1, j.t / j.T), g = 1 - 0.85 * (tall ? go : Math.pow(go, 1.7)), v = j.h * hold * 1.15 * g, up = g * g;
         // (narrow at the blowhole, wide and ragged above; a blue whale's stands as a column; the wind takes it)
         puff(n, _p.x + X, y, _p.z + Z, { v: [Math.sin(a.hd) * a.v * 0.5, v, Math.cos(a.hd) * a.v * 0.5], out: v * (tall ? 0.02 + 0.07 * up : 0.03 + 0.2 * up), wide: 0.03 * j.h, size: 0.05 * j.h + 0.05, grow: (0.13 + (tall ? 0.05 : 0.21) * up) * j.h, life: tall ? 5 : w ? 3 : j.secs, hold, fall: w ? 0.9 : 1.2, thick: w ? 0.4 : 0.3, wind, sea: a.sea });
