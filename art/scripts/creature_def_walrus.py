@@ -8,7 +8,7 @@ from creature_cetacean import eyeball
 ID = 'walrus'; LENGTH = 3.6; SIZE = 1.4; VOXEL = .011; K = 1.45
 J = {n: (p, x * K, f * K, z * K * 1.15) for n, (p, x, f, z) in S.J.items()}
 TIP = {n: (x * K, f * K, z * K * 1.15) for n, (x, f, z) in S.TIP.items()}
-def rows(t): return [(r[0] * K, r[1] * K, r[2] * K * 1.15, r[3] * K * 1.22, r[4] * K * 1.22, r[5] * K * 1.1) for r in t]
+def rows(t): return [(r[0] * K, r[1] * K, r[2] * K * 1.15 + .012, r[3] * K * 1.22, r[4] * K * 1.22, r[5] * K * 1.1) for r in t]
 AXIS = [(0, -1.05, .10, .05, .05, .06), (0, -.85, .18, .14, .13, .15), (0, -.55, .26, .26, .24, .24), (0, -.15, .33, .36, .34, .30), (0, .25, .37, .40, .40, .32), (0, .55, .42, .31, .32, .28), (0, .72, .46, .22, .22, .22), (0, .85, .50, .17, .17, .18), (0, .98, .49, .15, .13, .15), (0, 1.08, .46, .12, .09, .12)]
 PARTS = [
     Tube('axis', rows(AXIS), k=.16, n=140, soft=.14, bones=['tail1', 'hips', 'spine1', 'chest', 'neck1', 'head'], sections=[('tail', (0, -.62 * K, .28)), ('body', (0, .62 * K, .55)), ('head', None)]),
