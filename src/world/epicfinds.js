@@ -59,6 +59,22 @@ function relicMesh(V) {
     const lie = (x, z, h) => { const N = new THREE.Vector3(C.ground(x - 1.5, z) - C.ground(x + 1.5, z), 3, C.ground(x, z - 1.5) - C.ground(x, z + 1.5)).normalize(); return new THREE.Quaternion().setFromUnitVectors(UP, N).multiply(new THREE.Quaternion().setFromAxisAngle(UP, h)); };
     for (const R of L) {
         const r = rng(I.D.seed + 1700 + L.indexOf(R));
+        // the bones of what walked into the tar: a great back and its ribs, a skull, a leg
+        if (R.what === "bones") {
+            const rib = new THREE.TorusGeometry(1, 0.1, 5, 14, Math.PI * 0.8), [x0, z0] = R.at, y0 = R.y, q0 = new THREE.Quaternion().setFromAxisAngle(UP, -R.hdg * RAD);
+            const at = (px, py, pz, e, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz).applyQuaternion(q0).add(new THREE.Vector3(x0, y0, z0)), q0.clone().multiply(new THREE.Quaternion().setFromEuler(e)), new THREE.Vector3(sx, sy, sz));
+            const bone = () => { const k = 0.85 + r() * 0.3; return [0.56 * k, 0.49 * k, 0.33 * k]; }, E = (a, b, c) => new THREE.Euler(a, b, c);
+            for (let i = 0; i < 9; i++) {
+                const k = Math.sin((i + 1) / 10 * Math.PI), s = R.size * (0.45 + 0.55 * k), z = (i - 4) * R.size * 0.42;
+                put(egg, at(0, s * 0.62, z, E(0, 0, 0), s * 0.13, s * 0.16, s * 0.17), bone());
+                for (const side of [-1, 1]) if (r() < 0.86) put(rib, at(side * s * 0.42, s * (0.18 - r() * 0.22), z, E(0, side > 0 ? 0 : Math.PI, -0.25 + r() * 0.3), s * 0.62, s * 0.62, s * 0.9), bone());
+            }
+            // the skull, its snout in the black, and two long bones by it
+            const z = -R.size * 2.6, s = R.size;
+            put(egg, at(0.2 * s, 0.22 * s, z, E(0.25, 0.3, 0.1), s * 0.34, s * 0.27, s * 0.46), bone()); put(box, at(0.34 * s, 0.1 * s, z - s * 0.55, E(0.3, 0.3, 0.1), s * 0.26, s * 0.13, s * 0.7), bone());
+            for (const side of [-1, 1]) put(egg, at(0.2 * s + side * 0.19 * s, 0.34 * s, z - 0.3 * s, E(0, 0.3, 0), s * 0.08, s * 0.08, s * 0.1), [0.06, 0.045, 0.03]);
+            for (const [px, pz, a, b] of [[1.2, -0.6, 1.2, 0.5], [-1.1, 1.4, -0.4, -0.9]]) { put(box, at(px * s, 0.08 * s, pz * s, E(0.12, a, b * 0.15), s * 0.11, s * 0.11, s * 1.1), bone()); for (const e of [-1, 1]) put(egg, at(px * s + Math.sin(a) * e * s * 0.55, 0.08 * s, pz * s + Math.cos(a) * e * s * 0.55, E(0, 0, 0), s * 0.14, s * 0.11, s * 0.14), bone()); }
+        }
         if (R.what === "nests") for (let i = 0, k = 0; i < R.n && k < 600; k++) {
             const a = i * 2.4 + r() * 0.5, d = Math.sqrt((i + 0.6) / R.n) * R.r, x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, s = 1.7 + r() * 0.5, y = C.ground(x, z), q = lie(x, z, r() * 6); i++;
             const at = (dx, dy, dz, sx, sy, sz, h = 0) => new THREE.Matrix4().compose(new THREE.Vector3(dx, dy, dz).applyQuaternion(q).add(new THREE.Vector3(x, y, z)), q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(h, h * 2, 0))), new THREE.Vector3(sx, sy, sz));

@@ -10,7 +10,7 @@ export function lakeShape(isle, l) {
     for (let r = 0; r <= R; r++) for (let a = 0; a < A; a++) {
         const b = a / A * 720, T = l.T[Math.round(b)] * 1.012, k = r / R, q = 1 - (1 - k) ** 1.7, th = b / 720 * Math.PI * 2, x = l.x + Math.sin(th) * T * q, z = l.z - Math.cos(th) * T * q;
         let br = 0; for (const f of falls) if (Math.abs(f.foot[1] - l.level) < 6) br = Math.max(br, gauss(Math.hypot(x - f.foot[0], z - f.foot[2]), f.width));
-        pos.push(x, l.level, z); wat.push(r === R ? -0.05 : l.level - C.ground(x, z), br, l.tar ? -1 : l.hot ? 1 : 0, 0); flow.push(x + X, z + Z);
+        pos.push(x, l.level, z); wat.push(r === R ? -0.05 : l.level - C.ground(x, z), br, l.tar ? -1 - q : l.hot ? 1 : 0, 0); flow.push(x + X, z + Z);
     }
     for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const n = (a + 1) % A, p = r * A + a, q = r * A + n, s = p + A, t = q + A; idx.push(p, q, s, q, t, s); }
     return shape(pos, wat, flow, idx);
