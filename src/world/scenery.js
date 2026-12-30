@@ -15,7 +15,7 @@ import { wantAsset } from "../assets.js";
 import { growth, inSight, placesOf } from "./sights.js";
 import { KINDS as UNDER_KINDS } from "../data/biomes.js";
 import { tierOf } from "../render/tier.js";
-import { homeDress, homeDrop, homeFrame, homeKeep, isHome } from "./homekey.js";
+import { homeDress, homeDrop, homeFrame, isHome } from "./homekey.js";
 
 // ---------- the island scenery from assets/env/: what to load, when, and putting it in the world ----------
 // world/vegetation.js builds each island's terrain (and its procedural palms and bushes) at once, then hands the island
@@ -143,9 +143,8 @@ function pump() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
 function place(is, G) {
     const S = placeSettlements(is, G);
-    // Home Key has more to it than the others (world/homekey.js): its places are kept clear before anything is scattered
+    // Home Key has more to it than the others (world/homekey.js)
     const home = isHome(is);
-    if (home) S.keep.push(...homeKeep(is));
     const plants = scatterPlants(is, G, S.keep), rocks = scatterRocks(is, G, S.keep);
     // (they stand on the ground as it is drawn)
     const own = home && homeDress(is, (model, x, y, z, yaw, size) => S.props.push({ model, x, y, z, yaw, size }), (model, x, z, yaw, ph) => { const b = { model, x, z, yaw, ph }; S.boats.push(b); return b; });
