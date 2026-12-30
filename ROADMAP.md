@@ -9,6 +9,48 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Low: shallows with a colour, not a white sheet (30 December 2026)
+
+- On *Low* a flat beach's shallows (Palesand's) were a blank white sheet: the flat sea's froth is not torn into lace, and it lay everywhere the water was thin. Froth on *Low* now comes with a wave only; past some 30 cm of depth the island's own water colour wins over the sand; the water thins to nothing at the edge (`src/render/sea.js`). The dunes' islands have the dark wet strip along the water on every tier (`src/world/isleskin.js`).
+
+## Far islands are no white smears (30 December 2026)
+
+- A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: from 4 to 15 km dark ground keeps about two thirds to five sixths of it (more at its foot, so an island sits in the air), pale sand and snow half, and sand is warmed a little; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
+- For the headset game: the same two numbers, if it draws its far islands with this haze.
+## Hacklestone's two cut mounds taken out (30 December 2026, version 151)
+
+The two terraces levelled for goats (version 148) looked from the air like cut steps: a flat-topped mound by the strip and a sharp-edged slab in the court. Both are gone, with the goats kept on them. For the headset game: `src/data/isles/hacklestone.js` has no `bench` terraces, `keeps` or bare ground there any more (the determinism fixture is unchanged).
+
+## Shorter jolts in flight (30 December 2026, version 150)
+
+- Shaders of the islands, their animals and the ground cover are put together under the cover before a flight (`src/render/warm.js`; what can be met later registers in `warmList`), not at their first look in the air, and every island's lakes, rivers, mists and cloud banks share one material, so the second island needs none written (`src/render/inland.js`). Measured over three take-offs from Veilcrown: the ten worst frames about 15 % shorter. Foam, splashes, fountains and cave spray of islands past 6 km are no longer worked out. The record line no longer re-reads the stored records five times a second, and the browser's number formats are loaded at the start.
+## The sky (version 149, 30 December 2026)
+
+- **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
+- **Low sun**: between 34 and 24 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
+- Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
+- For the headset game: nothing to port (only drawn).
+
+## Animals come your way on more islands (30 December 2026, version 148)
+
+The director of meetings now also brings herds on Lanternwell (boar), The Blank (long-necks and horned ones), Skyglass (wild horses, pale or black) and Palesand (camels), with The Blank's dinosaur herds and the open valleys made for them. Boar, goats, tortoises, horses and camels are drawn up to 1.6 times their size far off (true size within 60 m), so that they can be made out from the air. Hacklestone and the other wooded places are left to the birds; Winterhark, Stillwater and the Choir have no herd animal of their own. The headset game must take over the changed island data (`tests/fixtures/determinism.json`) and may want the same far size (`SEEN.small`).
+
+For the headset game, what 148 changed in the shared data (all deterministic unless said):
+- `src/data/epic.js`, The Blank: the dinosaur herds rewritten (hue, size, calves, spread), six meeting places with their haunts, `grazed` and `vistas`, new trails; `src/world/epic.js` (`inVista`: no woods on a vista) and `src/world/epicgen.js` (grazed and trodden ground, no lone tree or tall plant in a vista).
+- `src/data/isles/lanternwell.js`: long valleys (woods.glades), haunts, kept groups, fallen logs, trails. `src/data/isles/hacklestone.js`: two levelled terraces (`bench`), the goats kept on them, bare ground (taken out again in 151). `src/world/epicgen.js` also places an island's `logs`.
+- `src/data/creatures.js`: dinosaurs' coats, scales and steps; `GROUPS.blank` with `walks` (`src/life/variety.js`: those groups keep the rounds the island's herds walked, and `keeps`); `SEEN.small` (far size of the small kinds, drawing only).
+- `src/data/encounters.js` (the director's numbers; not deterministic, every flight differs).
+- `tests/fixtures/determinism.json` recorded anew.
+
+## Stillwater's lagoon alive (30 December 2026, version 147)
+
+The owner: "the lagoon looks still quite dead, there should be plenty of life in the corals". Shoals of every size over the lagoon (hundreds of glints and dark slivers in one changing shape, parted by an aircraft going over), meetings under the water beside the usual ways (mantas in file, rays, turtles, sharks, dugongs, a whale shark), meetings at the surface brought to the pilot's way by the director (mantas breaching, a boiling feeding ball with plunging terns, dolphins, fish bursting out), flamingos, ibises, terns, seals and crabs on the white banks that go up as one comes, and the coral gathered into larger reefs. Home Key's bay has the shoals too. All of it moves in the shaders; one draw a kind; some 55,000 triangles (`src/world/lagoon.js`, `lagoonview.js`, `lagoonshows.js`, `pool.js`, `src/data/lagoon.js`).
+
+## Animals come your way (30 December 2026, version 141)
+
+The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins.
+
+
 ## Birds, part 2, and up from the crowns (30 December 2026, version 146)
 
 - Hornbills, bee-eaters, hoopoes, falcons, swifts, skuas, swans, and at dusk owls and nightjars. Swifts tear round in tight parties, skuas chase puffins and terns, the nightjar hunts low in zigzags.
@@ -31,6 +73,8 @@ Rules for every step:
 ## Animals come your way (30 December 2026, version 144)
 
 The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins. Veilcrown has new long openings beside the ways and the river (`src/data/epic.js` woods.glades), so that more places are open for them; `tests/fixtures/determinism.json` is recorded anew, and the headset game must take over Veilcrown's glades.
+
+For the headset game, what 144 changed in the shared data: Veilcrown's new long openings (`src/data/epic.js` woods.glades) with `tests/fixtures/determinism.json` recorded anew, and the new `src/data/encounters.js`.
 
 ## Birds of colour and habit, part 1 (30 December 2026)
 
@@ -55,6 +99,11 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
 - For the headset game: nothing to port (only drawn).
 
+## Places for the herds (30 December 2026, version 139)
+
+- Lanternwell: three long open valleys along the way one flies, a path along each, fallen giants, boar and deer.
+- Hacklestone: two broad pale terraces, beside the strip and at the court's entrance, with goats on them. Strips and gate openings are as they were.
+
 ## Herds that differ (30 December 2026, version 137)
 
 - The herds are no longer copies of one another: very uneven groups (lone animals, families, great gatherings of a hundred and more), in shapes and
@@ -62,6 +111,12 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - The great gatherings stand in the open near the usual ways; zebras are larger, stand close and raise dust; deer share Lanternwell with the boar,
   goats Emberhorn, horses Highshade.
 
+## The Blank's dinosaurs (30 December 2026, version 137)
+
+- The great animals are at the largest of their kinds, and walk the slower for it (`SPECIES` in `src/data/creatures.js`): long-necks `scale` 1.45 (33 m long, 15 m high), their young 1.6 (13 m), duckbills 1.55 (13 m), three-horns 1.37 (10 m), armoured 1.45 (9 m), hunter 1.3 (14 m); runners are drawn 3.6 times as far (`far`). Every kind has two `coats` and each herd a colour of its own (`hue`).
+- Six meetings along the way from the runway, each on open ground 60 to 140 m beside it, with quiet stretches between: a long-neck family, duckbills, three-horns, a lone old giant, a pack with a hunter, a great gathering (`meet0` to `meet5` in `src/data/epic.js`); herds may give `spread`, `calves`, `hue` and `size`.
+- Short pale grass with trampled pieces where they graze (`grazed`), glades where the forest hid them, and lines of sight kept free of trees from the way to the herds (`vistas`, `inVista` in `src/world/epic.js`); the dinosaurs are paler, so they stand out.
+- For the headset game: all of the above; it copies these numbers.
 ## Animals seen from the air (30 December 2026, version 136)
 
 - From 100 to 400 m an animal's tone moves away from its ground's (darker on light ground, brighter on black), its hue gets stronger, it has a third less haze, it is drawn up to 1.35 as large, and its soft shadow reaches 1500 m, longer and darker (`SEEN` in `src/data/creatures.js`). Near by nothing changes.

@@ -264,7 +264,9 @@ export function makeReef(key, seed, land, { low = false, lazy = false } = {}) {
                 if (over) { const dx = x - c.x, dz = z - c.z, l = hypot(dx, dz); if (l < 17) { const k = (17 - l) / Math.max(0.5, l); wx = dx * k; wz = dz * k; } }
                 const k = Math.min(1, dt * (hypot(wx, wz) > hypot(a.px, a.pz) ? 4 : 0.5)); a.px += (wx - a.px) * k; a.pz += (wz - a.pz) * k;
                 x += a.px; z += a.pz;
-                const mx = x - a.x, mz = z - a.z; if (mx * mx + mz * mz > 1e-6) a.hd += wrap(datan2(mx, mz) - a.hd) * Math.min(1, dt * 5);
+                // (a fish heads the way it goes: easing after it, it was carried tail first one step in six)
+                const mx = x - a.x, mz = z - a.z, go = mx * mx + mz * mz;
+                if (go > 0.01 * dt * dt) a.hd = datan2(mx, mz); else if (go > 1e-6) a.hd += wrap(datan2(mx, mz) - a.hd) * Math.min(1, dt * 5);
                 a.x = x; a.z = z; a.y = Math.min(-0.12, Math.max(ground(x, z) + 0.2, -0.45 - a.c * thick - 0.15 * dsin(R.t * 0.8 + a.ph))); a.ph += dt * (9 + a.b * 5); a.amp = 1; a.roll = dsin(R.t * 0.9 + a.ph * 0.1) * 0.6;
             }
         },

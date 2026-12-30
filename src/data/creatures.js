@@ -32,9 +32,9 @@ export const VERSION = 7;
 //           somewhere between them
 //   lizard  low: how high (m) over the sea they lie at least; span: how far (m) to each side the ground must be fit to lie on
 export const SPECIES = {
-    sauropod: { nerve: "calm", rest: [150, 330], still: [9, 26], tilt: 1, see: 420, feet: 4, neck: [1.0, 0.45], voice: { kind: "low", hz: 46, secs: 4.2 } },
-    sauropod_young: { nerve: "calm", rest: [150, 330], still: [6, 16], tilt: 1, see: 200, feet: 4, neck: [1.0, 0.8], voice: { kind: "low", hz: 88, secs: 2.4 } },
-    horned: { nerve: "stand", rest: [120, 280], still: [6, 18], tilt: 1, see: 280, feet: 4, neck: [0.55, 0.9], voice: { kind: "grunt", hz: 74, secs: 1.6 } },
+    sauropod: { coats: [[1.25, 1.32, 1.4], [2.1, 1.75, 1.3]], many: true, scale: 1.45, step: 0.83, nerve: "calm", rest: [150, 330], still: [9, 26], tilt: 1, see: 420, feet: 4, neck: [1.0, 0.45], voice: { kind: "low", hz: 46, secs: 4.2 } },
+    sauropod_young: { coats: [[1.25, 1.32, 1.4], [2.1, 1.75, 1.3]], many: true, scale: 1.6, step: 0.8, nerve: "calm", rest: [150, 330], still: [6, 16], tilt: 1, see: 200, feet: 4, neck: [1.0, 0.8], voice: { kind: "low", hz: 88, secs: 2.4 } },
+    horned: { coats: [[1.35, 1.38, 1.45], [2.15, 1.75, 1.25]], many: true, scale: 1.37, step: 0.85, nerve: "stand", rest: [120, 280], still: [6, 18], tilt: 1, see: 280, feet: 4, neck: [0.55, 0.9], voice: { kind: "grunt", hz: 74, secs: 1.6 } },
     // the hoofed ones of Veilcrown (art/scripts/creature_def_stag.py, creature_def_buffalo.py)
     stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], many: true, scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
     buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], many: true, scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
@@ -55,10 +55,10 @@ export const SPECIES = {
     goat: { many: true, nerve: "bolt", rest: [30, 80], still: [4, 12], tilt: 0.8, see: 220, feet: 4, neck: [0.9, 1.6], scale: 1.5, step: 0.95, leash: 90, over: 0.4, voice: { kind: "bark", hz: 330, secs: 0.7 } },
     // Palesand's camels (art/scripts/creature_def_camel.py)
     camel: { many: true, nerve: "bolt", rest: [40, 110], still: [5, 18], tilt: 0.6, see: 300, feet: 4, neck: [0.9, 1.2], scale: 1.7, step: 0.85, leash: 220, over: 0.5, voice: { kind: "low", hz: 120, secs: 1.8 } },
-    armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
-    duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
-    hunter: { nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
-    runner: { nerve: "curious", rest: [50, 130], still: [2, 7], tilt: 0.5, see: 160, feet: 2, neck: [1.25, 2.6], voice: { kind: "bark", hz: 420, secs: 0.9 } },
+    armoured: { coats: [[0.75, 0.82, 0.72], [1.3, 1.02, 0.78]], many: true, scale: 1.45, step: 0.83, nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
+    duckbill: { coats: [[1.3, 1.45, 1.2], [2.1, 1.5, 0.95]], many: true, scale: 1.55, step: 0.8, nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
+    hunter: { coats: [[0.72, 0.72, 0.78], [1.28, 0.98, 0.76]], many: true, scale: 1.3, step: 0.88, nerve: "none", rest: [60, 150], still: [6, 14], tilt: 0.5, see: 340, feet: 2, neck: [0.8, 1.1], voice: { kind: "roar", hz: 52, secs: 2.8 } },
+    runner: { coats: [[0.7, 0.78, 0.8], [1.45, 1.05, 0.66]], far: 3.6, nerve: "curious", rest: [50, 130], still: [2, 7], tilt: 0.5, see: 160, feet: 2, neck: [1.25, 2.6], voice: { kind: "bark", hz: 420, secs: 0.9 } },
     skysail: { nerve: "none", rest: [60, 120], still: [6, 12], tilt: 0, see: 400, feet: 0, neck: [0, 0], voice: { kind: "croak", hz: 310, secs: 1.1 } },
     marine: { nerve: "dive", rest: [60, 120], still: [6, 14], tilt: 0, see: 260, feet: 0, neck: [0, 0], voice: { kind: "moan", hz: 96, secs: 2.6 } },
     dragon: { nerve: "hold", rest: [200, 400], still: [9, 26], tilt: 1, see: 70, feet: 4, neck: [0.85, 0.9], voice: { kind: "hiss", hz: 90, secs: 2.6 }, sizes: [0.9, 1.06], elder: 1.14, coats: [[0.84, 0.86, 0.9], [1.14, 1.0, 0.86]], lizard: { low: 0.7, span: 1.1 } },
@@ -73,6 +73,13 @@ export const SPECIES = {
 // odd ones by them; near: for a kind that is company on the island, the haunts it is about
 const ANY = ["front", "crescent", "clump", "line", "pairs", "ring"], SMALL = ["front", "clump", "line", "dust"];
 export const GROUPS = {
+    // The Blank's dinosaurs (the herds placed by hand under the ways a pilot takes give their size, so they stay as written)
+    blank: {
+        sauropod: { walks: true, groups: [[1, 8, 9, "great"], [1, 4, 4, "troop"], [2, 2, 2, "pair"], [3, 1, 1, "bull"]], does: { any: ["line", "front", "clump"], bull: ["front"], great: ["file", "crescent"] } },
+        duckbill: { walks: true, groups: [[1, 30, 36, "great"], [1, 14, 16, "troop"], [3, 4, 8, "family"], [3, 1, 2, "few"]], does: { any: ANY } },
+        horned: { walks: true, groups: [[1, 12, 14, "great"], [1, 5, 6, "family"], [3, 1, 2, "few"]], does: { any: ANY, few: ["pairs", "front", "dust"] } },
+        runner: { walks: true, groups: [[1, 14, 16, "pack"], [2, 5, 7, "few"]], does: { any: ["clump", "line", "front", "ring"] } },
+    },
     veilcrown: {
         stag: { tints: [3, 1], groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [2, 20, 26, "troop"], [9, 10, 20, "hinds"], [28, 1, 4, "few"]], does: { any: ANY, great: ["clump"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
         buffalo: { tints: [2, 0], groups: [[1, 46, 52, "great"], [1, 12, 12, "string"], [3, 1, 1, "bull"]], does: { any: ["clump", "crescent"], string: ["file"], bull: ["dust", "front"] } },
@@ -175,6 +182,9 @@ export const SEEN = {
     // to other x its own. Far off none is lighter than cap, linear; hue: only the darkened ones gain a little)
     lift: 0.4, most: 1.35, cap: 0.45, hue: 0, haze: 0.67, hazeTo: [1500, 2500],
     grow: { most: 1.35, from: 150, to: 500 }, shade: 1500,
+    // the small kinds grow sooner and more, so that they can be made out from the air: true to size at `from` m, `most` times at
+    // `to` m and beyond (the great ones stay as above). About their feet, which stay on the ground
+    small: { kinds: ["goat", "boar", "boar_young", "tortoise", "horse", "camel"], most: 1.6, from: 60, to: 140 },
 };
 
 export const TIERS = {
