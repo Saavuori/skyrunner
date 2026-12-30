@@ -707,8 +707,7 @@ body.free #pMenu.step2 .bshot{visibility:hidden}
 
 /* flying together (src/net/ui.js): names over the others, and the panel */
 #netTags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-#netTags div{transition:opacity .3s;position:absolute;left:0;top:0;font:600 13px Barlow,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
-#netTags div.far{font-size:11px}
+#netTags div{transition:opacity .3s;position:absolute;left:0;top:0;font:600 13px Barlow,sans-serif;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75),0 1px 3px #000;white-space:nowrap}
 #pTogether label.row{justify-content:flex-start;gap:8px}
 #netList{max-height:34vh;overflow:auto;touch-action:pan-y}
 #netList>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0}

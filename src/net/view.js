@@ -15,6 +15,7 @@ import { dropAt } from "../render/curve.js";
 import { cloneRig, dressRig, poseRig, rigCopy } from "../plane/rig.js";
 import { lodFor, modelId, rigFor } from "../plane/aircraft.js";
 import { floatGear } from "../plane/upgrades.js";
+import { plane } from "../plane/model.js";
 import { AC, fits } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { frame, frameNo, toHome } from "../world/origin.js";
@@ -191,27 +192,44 @@ function hidden(p) {
 let turn = 0;   // (one name a frame is looked at, in turn, for the ground)
 const names = new Map();   // peer id -> { el, text, width, far, x, y, w, h, state, seen, peer }
 const wanted = [], ruler = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
-function nameOf(p, tt) {
+// the names' size goes by the window's height; far ones are smaller and a little paler
+const SIZE = { share: 0.0135, least: 12, most: 20, far: 0.8, pale: 0.8 };
+function nameOf(p, tt, big) {
     let l = names.get(p.id);
     if (!l) {
-        l = { el: document.createElement("div"), text: "", width: 0, far: null, state: { line: -1 }, seen: tt, out: tt };
+        l = { el: document.createElement("div"), text: "", width: 0, size: 0, far: false, state: { line: -1 }, seen: tt, out: tt };
         l.el.style.opacity = 0; tags.appendChild(l.el); names.set(p.id, l);
     }
     const far = p.dist > 1000, text = `${nameText(p.name)} · ${p.dist < 1000 ? Math.round(p.dist / 10) * 10 + " m" : (p.dist / 1000).toFixed(1) + " km"}`;
-    if (text !== l.text || far !== l.far) {
-        if (far !== l.far) l.el.className = far ? "far" : "";
-        l.el.textContent = l.text = text; l.far = far;
-        ruler.font = `600 ${far ? 11 : 13}px Barlow, sans-serif`;
+    const size = Math.round(far ? big * SIZE.far : big);
+    if (text !== l.text || size !== l.size) {
+        if (size !== l.size) l.el.style.fontSize = size + "px";
+        l.el.textContent = l.text = text; l.size = size;
+        ruler.font = `600 ${size}px Barlow, sans-serif`;
         l.width = ruler.measureText(text).width;
     }
-    l.w = l.width + 8; l.h = far ? 14 : 17; l.peer = p; l.seen = tt;
+    l.far = far; l.w = l.width + 8; l.h = size + 4; l.peer = p; l.seen = tt;
     return l;
 }
-const _size = new THREE.Vector2();
+const _size = new THREE.Vector2(), own = [{ left: 0, right: 0, top: 0, bottom: 0 }], none = [];
+// the screen's box round our own aircraft, seen from outside (none from the cockpit)
+function ownBox(w, h) {
+    if (!plane.visible || camera.position.distanceTo(plane.position) < 7) return none;
+    const b = own[0];
+    b.left = b.top = 1e9; b.right = b.bottom = -1e9;
+    // (the wing's tips, the nose, the tail's top and bottom, the wheels)
+    for (const [x, y, z] of [[-5.4, 0.8, -0.6], [5.4, 0.8, -0.6], [0, 0, -4], [0, 1.8, 4.6], [-1.6, 0.3, 4.6], [1.6, 0.3, 4.6], [-1.3, -1.6, 0], [1.3, -1.6, 0]]) {
+        _v.set(x, y, z).applyQuaternion(plane.quaternion).add(plane.position).project(camera);
+        if (_v.z > 1) return none;
+        const sx = (_v.x + 1) / 2 * w, sy = (1 - _v.y) / 2 * h;
+        b.left = Math.min(b.left, sx); b.right = Math.max(b.right, sx); b.top = Math.min(b.top, sy); b.bottom = Math.max(b.bottom, sy);
+    }
+    return own;
+}
 // names over the near ones in view: placed so that none lies on another (net/labels.js)
 function nameFrame(here, tt) {
     renderer.getSize(_size);
-    const w = _size.x, h = _size.y;
+    const w = _size.x, h = _size.y, big = Math.max(SIZE.least, Math.min(SIZE.most, h * SIZE.share));
     wanted.length = 0;
     for (const p of here) {
         if (wanted.length >= FAR.tags * 3) break;
@@ -220,18 +238,18 @@ function nameFrame(here, tt) {
         if (_v.z > 1 || Math.abs(_v.x) > 0.98 || Math.abs(_v.y) > 0.98) continue;
         // (a name just come into view is looked at at once, not written over a hill until its turn)
         if (p.behind === undefined) p.behind = hidden(p);
-        const l = nameOf(p, tt);
+        const l = nameOf(p, tt, big);
         l.x = (_v.x + 1) / 2 * w; l.y = (1 - _v.y) / 2 * h;
         if (p.behind) { if (l.state.line !== -1) { l.state.line = -1; l.state.since = tt; } continue; }
         wanted.push(l);
     }
     if (here.length) { const p = here[turn++ % Math.min(here.length, FAR.tags * 3)]; if (p && p.dist <= FAR.tag) p.behind = hidden(p); }
-    placeNames(wanted, w < 900 ? Math.min(4, FAR.tags) : FAR.tags, tt);
+    placeNames(wanted, w < 900 ? Math.min(4, FAR.tags) : FAR.tags, tt, ownBox(w, h));
     for (const [id, l] of names) {
         // (out of view or gone: faded, and after a moment taken away)
         const on = l.seen === tt && l.state.line >= 0 && !l.peer.behind;
         if (l.seen !== tt && tt - l.seen > 0.4) { l.el.remove(); names.delete(id); continue; }
-        l.el.style.opacity = on ? (l.far ? 0.7 : 1) : 0;
+        l.el.style.opacity = on ? (l.far ? SIZE.pale : 1) : 0;
         if (l.seen === tt) {
             // (left out: it keeps to the line it was on while it fades)
             if (l.state.line >= 0) l.line = l.state.line;
