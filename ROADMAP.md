@@ -21,9 +21,19 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## The great sights made whole (30 December 2026)
+
+Version 118.
+
+- **Lanternwell's cave** (`world/caveview.js`, `world/cavelight.js`): limestone in beds with wet streaks, lit from the openings by the way each face looks; a still black lake the length of the hall that mirrors the roof holes and drips rings; shafts of sunlight with dust in them, the patch the sun lays on wall and floor, creepers hanging from the lips; puddles and stones on the dry floor. The flying width is as it was. The lake is wider water in the island's data, with fallen blocks standing in it.
+- **Winterhark's glacier** (`render/icecliff.js`): a broken cliff with blue clefts, pillars, notches and leaning towers, meltwater mouths, fallen ice at its foot, and a fall every minute with a splash and spreading foam. Its line is the ground's own (`iceFace`, `iceNotch` in `world/epic.js`).
+- **Hacklestone's fallen blades** are arches of rock with legs down into the walls and teeth along the crown (`world/needles.js`, drawn and hit from the same shape).
+- **The Blank's tar** is black and glossy, heaves in slow domes, has a dried rim, old bones in it and a skin of splashes and plates round it.
+- **Palesand's ship** was drawn pure black (the land map's normal on her was not a number); she is silvered wood with sand drifted against her.
+
 ## Emberhorn's fire and warm water (30 December 2026)
 
-Version 107.
+Version 118.
 
 - **Lava** (`render/fire.js`): a black crust in drifting rafts, open along a wandering middle and where it falls, closed and cracked at the banks, with a trembling surface near by. Clinker levees stand along both banks, part of the ground (`world/epic.js`). The rock beside it glows from dusk, and the steam where it meets the sea is lit orange.
 - **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
