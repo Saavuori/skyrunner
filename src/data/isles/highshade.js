@@ -81,6 +81,26 @@ export default {
     ],
     complete: { coins: 600, text: "All nine. In the ring of stones, where the ninth should be, there is a flat place just the size of one flying machine. It would seem that they were expecting you." },
     props: [],
+    // the great animals: river horses in the shallow margins of the deep pools (surf: where they rush to from a low pass), the
+    // elephants' line over the river plain and the old tusker by the elder tree, giraffes in the groves, zebras on the table
+    haunts: {
+        h_broad: { at: [360, 410], r: 30, do: "wallow" }, h_broad_bank: { at: [480, 480], r: 25, do: "rest" }, d_broad: { at: [385, 398], r: 20, do: "rest" },
+        h_east: { at: [670, 400], r: 25, do: "wallow" }, d_east: { at: [730, 490], r: 20, do: "rest" },
+        h_lower: { at: [1720, 2100], r: 30, do: "wallow" }, h_lower_bank: { at: [1890, 2040], r: 25, do: "rest" }, d_lower: { at: [1670, 2110], r: 20, do: "rest" },
+        e_pool: { at: [-800, -800], r: 40, do: "graze" }, e_plain: { at: [-640, -720], r: 40, do: "graze" }, e_gorge: { at: [250, 560], r: 35, do: "graze" }, e_gorge2: { at: [170, 640], r: 35, do: "graze" },
+        e_elder: { at: [330, 110], r: 25, do: "rest" },
+        g_table: { at: [210, -750], r: 60, do: "graze" }, g_west: { at: [-1900, 200], r: 70, do: "graze" }, g_far: { at: [-2000, 100], r: 60, do: "graze" },
+        z_west: { at: [-1800, 300], r: 90, do: "graze" }, z_shade: { at: [-1100, 660], r: 90, do: "graze" }, z_sands: { at: [-2500, 2440], r: 90, do: "graze" }, z_table: { at: [280, -820], r: 80, do: "graze" },
+    }, trails: [["e_pool", "e_plain"], ["e_gorge", "e_gorge2"]],
+    herds: [
+        { species: "hippo", n: 16, haunts: ["h_broad"], surf: "d_broad" }, { species: "hippo", n: 7, haunts: ["h_broad_bank"], surf: "d_broad" },
+        { species: "hippo", n: 12, haunts: ["h_east"], surf: "d_east" }, { species: "hippo", n: 16, haunts: ["h_lower"], surf: "d_lower" }, { species: "hippo", n: 6, haunts: ["h_lower_bank"], surf: "d_lower" },
+        { species: "hippo", n: 1, haunts: ["h_broad"], stay: true, size: 1.75, yawns: true },
+        { species: "elephant", n: 22, haunts: ["e_pool", "e_plain"] }, { species: "elephant", n: 14, haunts: ["e_gorge", "e_gorge2"] },
+        { species: "elephant", n: 1, haunts: ["e_elder"], stay: true, size: 1.9 },
+        { species: "giraffe", n: 9, haunts: ["g_table"] }, { species: "giraffe", n: 8, haunts: ["g_west", "g_far"] },
+        { species: "zebra", n: 60, haunts: ["z_west"] }, { species: "zebra", n: 50, haunts: ["z_shade"] }, { species: "zebra", n: 50, haunts: ["z_sands"] }, { species: "zebra", n: 40, haunts: ["z_table"] },
+    ],
     life: [
         { model: "reed", n: 500, rim: "braid1", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 400, rim: "braid2", move: "still", at: [0, 0], r: 1, size: 1.2 }, { model: "reed", n: 900, rim: "cut", move: "still", at: [0, 0], r: 1, size: 1.3 },
         { model: "gull_flying", n: 70, at: [-2392, -3505], r: 260, y: [30, 150], abs: true, move: "circle", ring: [25, 100], speed: 10, stir: 380, size: 1.7 },
