@@ -115,7 +115,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         const q = H.q, i = H.all.length, n = q.n, alone = ["bull", "one", "lone", "stray", "males"].includes(q.as), r = a.R();
         a.young = !alone && n > 3 && i >= n - Math.round(n * 0.25);
         a.size *= a.young ? 0.5 + a.R() * 0.18 : alone ? 1.14 + a.R() * 0.1 : r < 0.3 ? 1.06 + a.R() * 0.1 : 0.88 + a.R() * 0.12;
-        const c = a.R(), tint = q.as === "bull" || q.as === "lone" || q.as === "one" ? 2 : c < 0.55 ? 0 : c < 0.72 ? 1 : c < 0.86 ? 2 : c < 0.996 ? 3 : 4;
+        // (two variants chosen for the ground it stands on, data/creatures.js tints; the old bull is the dark one, and a white one is a find)
+        const c = a.R(), two = q.tints || [0, 1], tint = q.as === "bull" || q.as === "lone" || q.as === "one" ? 2 : c > 0.996 ? 4 : c < 0.7 ? two[0] : two[1];
         if (!a.k.ways.coats && !a.k.ways.sea && !(a.k.ways.pale && q.pale)) a.coat = tint / 10;
     }
     function footing(a, force) {
@@ -184,6 +185,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         a.wait = lerp(S, R());
         const does = H.q.doing;
         // (rolling: now one, now another goes down in a cloud of its own dust; pairs toss and call at each other)
+        if (a.k.ways.dusty && r < 0.05) { W.events.push({ kind: "roll", a }); return; }
         if (does === "watch" && r < 0.85) { setClip(a, "look"); return; }
         if (does === "dust" && r < 0.3 && !a.young) { setClip(a, "graze"); W.events.push({ kind: "roll", a }); return; }
         if (does === "pairs" && r < 0.45) { if (r < 0.15) say(a); else setClip(a, r < 0.3 ? "graze" : "look"); return; }
@@ -218,7 +220,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
     // the place of a in its group's shape, round the haunt: null where the ground will not have it
     function shaped(H, a) {
         const d = H.q.doing, i = H.all.indexOf(a), n = H.q.n, h = H.here; if (!d || d === "file" || i < 0) return null;
-        const g = Math.max(1.4, a.k.length_m * (a.k.ways.scale || 1) * 1.15), q = H.face ?? (H.face = R() * TAU), jit = (a.lag - 0.5) * g * 0.6;
+        const g = H.q.tight && H.all.length > 1 ? H.q.tight * 1.5 : Math.max(1.4, a.k.length_m * (a.k.ways.scale || 1) * 1.15), q = H.face ?? (H.face = H.q.face ?? R() * TAU), jit = (a.lag - 0.5) * g * 0.6;
         // (a half circle about the hunter that lies there, every head its way, the young behind)
         if (d === "watch") {
             const L = haunt(H.at).lair, m = Math.ceil(n / 2), t = -Math.PI / 2 + ((i % m) / Math.max(1, m - 1) - 0.5) * 2.7, r = 34 + Math.floor(i / m) * g * 1.3 + jit, X = L[0] + Math.sin(t) * r, Z = L[1] + Math.cos(t) * r;

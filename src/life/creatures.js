@@ -317,7 +317,7 @@ function thrown(V, L, W, eye, dt, events) {
             if (!(a.v > 0.3)) continue;
             // (a film of water over flat ground, drawn only: the salt mirror's. Its horses splash)
             const g = C.ground(a.x, a.z), w = C.water(a.x, a.z) ?? (g < 0 ? 0 : null), wet = w !== null && w - g > 0.1 || !!SPECIES[H.id].splash && !!V.mirror;
-            if (!wet && !out) continue;
+            if (!wet && !out && !a.k.ways.dusty) continue;
             H.puff--;
             const y = wet ? w : g, x = a.x + V.isle.X, z = a.z + V.isle.Z;
             dust(1, wet ? HERD_DUST.water : HERD_DUST.land, x, y + 0.2, z, { v: [Math.sin(a.hd) * a.v * 0.2, wet ? 1.4 : 0.3, Math.cos(a.hd) * a.v * 0.2], out: 1.4, ground: y, size: a.size * 0.7 });
