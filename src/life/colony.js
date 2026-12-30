@@ -9,7 +9,7 @@
 // stay. When it has been quiet a while they hop back on to the ice and walk home. Nothing ever catches one.
 // Positions are the island's own (metres from its middle), y from the sea's rest; headings turn from south (+z) to east.
 // C: { ground(x, z) (m), sea(x, z) (the water's height) }.
-import { rng } from "../world/dmath.js";
+import { dcos, dpow, dsin, hypot, rng } from "../world/dmath.js";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
@@ -28,12 +28,12 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     };
     // the ice or land under (x, z) of group g; null: water there
     const floor = (g, x, z) => {
-        if (g.floe) return ((x - g.x) / g.rx) ** 2 + ((z - g.z) / g.rz) ** 2 < 1 ? g.floe : null;
+        if (g.floe) { const u = (x - g.x) / g.rx, v = (z - g.z) / g.rz; return u * u + v * v < 1 ? g.floe : null; }
         const h = height(x, z); return h > 0.25 ? h : null;
     };
     const offStrip = (x, z) => {
         const dx = K.b[0] - K.a[0], dz = K.b[1] - K.a[1], u = clamp(((x - K.a[0]) * dx + (z - K.a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
-        return Math.hypot(x - K.a[0] - dx * u, z - K.a[1] - dz * u) > K.off;
+        return hypot(x - K.a[0] - dx * u, z - K.a[1] - dz * u) > K.off;
     };
     const stands = (g, x, z) => floor(g, x, z) !== null && offStrip(x, z);
 
@@ -42,7 +42,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         const g = { ...q, edges: [], all: [], young: [] };
         // out from the heart in 48 directions to the first water: the places to go in at
         for (let k = 0; k < 48; k++) {
-            const a = k / 48 * TAU, sx = Math.sin(a), sz = Math.cos(a);
+            const a = k / 48 * TAU, sx = dsin(a), sz = dcos(a);
             for (let d = 4; d < 170; d += 2) {
                 const x = g.x + sx * d, z = g.z + sz * d;
                 if (!offStrip(x, z)) break;
@@ -54,13 +54,13 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         g.exits = [g.edges[Math.floor(R() * g.edges.length)]];
         while (g.exits.length < 6) {
             let best = null, far = 12;
-            for (const e of g.edges) { const d = Math.min(...g.exits.map(o => Math.hypot(o.x - e.x, o.z - e.z))) - 0.35 * Math.hypot(e.x - g.x, e.z - g.z) / 4; if (d > far) { far = d; best = e; } }
+            for (const e of g.edges) { const d = Math.min(...g.exits.map(o => hypot(o.x - e.x, o.z - e.z))) - 0.35 * hypot(e.x - g.x, e.z - g.z) / 4; if (d > far) { far = d; best = e; } }
             if (!best) break;
             g.exits.push(best);
         }
         // knots in the crowd, thickest towards the heart
         g.knots = [];
-        for (let i = 0; i < 40 && g.knots.length < Math.ceil(g.n / 45); i++) { const a = R() * TAU, d = R() * 0.85, x = g.x + Math.sin(a) * g.rx * d, z = g.z + Math.cos(a) * g.rz * d; if (stands(g, x, z)) g.knots.push({ x, z, r: 4 + R() * 6 }); }
+        for (let i = 0; i < 40 && g.knots.length < Math.ceil(g.n / 45); i++) { const a = R() * TAU, d = R() * 0.85, x = g.x + dsin(a) * g.rx * d, z = g.z + dcos(a) * g.rz * d; if (stands(g, x, z)) g.knots.push({ x, z, r: 4 + R() * 6 }); }
         W.groups.push(g);
     }
 
@@ -75,16 +75,16 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     // a place in a crowd: nearer the middle more often than not, the rim uneven
     function place(g, tries = 40) {
         for (let i = 0; i < tries; i++) {
-            const a = R() * TAU, ragged = 1 + 0.35 * Math.sin(a * 3 + g.rx) + 0.2 * Math.sin(a * 7 + g.rz), d = Math.pow(R(), 0.72) * ragged * (R() < 0.06 ? 1.5 : 1);
-            let x = g.x + Math.sin(a) * g.rx * d, z = g.z + Math.cos(a) * g.rz * d;
-            if (g.knots.length && R() < 0.55) { const k = g.knots[Math.floor(R() * g.knots.length)], r = k.r * Math.sqrt(R()) * (R() < 0.5 ? 0.6 : 1); x = k.x + Math.sin(a) * r; z = k.z + Math.cos(a) * r; }
+            const a = R() * TAU, ragged = 1 + 0.35 * dsin(a * 3 + g.rx) + 0.2 * dsin(a * 7 + g.rz), d = dpow(R(), 0.72) * ragged * (R() < 0.06 ? 1.5 : 1);
+            let x = g.x + dsin(a) * g.rx * d, z = g.z + dcos(a) * g.rz * d;
+            if (g.knots.length && R() < 0.55) { const k = g.knots[Math.floor(R() * g.knots.length)], r = k.r * Math.sqrt(R()) * (R() < 0.5 ? 0.6 : 1); x = k.x + dsin(a) * r; z = k.z + dcos(a) * r; }
             if (stands(g, x, z) && stands(g, x + 1.5, z) && stands(g, x - 1.5, z) && !g.all.some(o => Math.abs(o.x - x) < 0.95 && Math.abs(o.z - z) < 0.95)) return { x, z };
         }
         return null;
     }
     const nearest = (g, x, z, R2) => {
         let best = g.exits[0], d = 1e9;
-        for (const e of g.exits) { const q = Math.hypot(e.x - x, e.z - z) * (R2 ? 0.75 + 0.5 * R2() : 1); if (q < d) { d = q; best = e; } }
+        for (const e of g.exits) { const q = hypot(e.x - x, e.z - z) * (R2 ? 0.75 + 0.5 * R2() : 1); if (q < d) { d = q; best = e; } }
         return best;
     };
 
@@ -94,15 +94,15 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         const huddles = [];
         for (let i = 0; i < g.creches && chicks; i++) { const p = place(g); if (p) huddles.push(p); }
         for (let i = 0; i < chicks && huddles.length; i++) {
-            const h = huddles[i % huddles.length], a = R() * TAU, d = Math.sqrt(R()) * 4.5, x = h.x + Math.sin(a) * d, z = h.z + Math.cos(a) * d;
+            const h = huddles[i % huddles.length], a = R() * TAU, d = Math.sqrt(R()) * 4.5, x = h.x + dsin(a) * d, z = h.z + dcos(a) * d;
             if (kinds.has("penguinchick") && stands(g, x, z)) g.young.push(Object.assign(make(g, "penguinchick", x, z, "stand"), { huddle: h }));
         }
         // the files: paths from places in the crowd down to the water
         const walkers = Math.round(adults * spec.files), paths = [];
         for (let i = 0; i < 24 && paths.length < Math.max(2, Math.round(walkers / 16)); i++) {
             const e = g.edges[Math.floor(R() * g.edges.length)];
-            if (paths.some(p => Math.hypot(p.e.x - e.x, p.e.z - e.z) < 14)) continue;
-            const p = place(g); if (p && Math.hypot(p.x - e.x, p.z - e.z) > 10) paths.push({ p, e, len: Math.hypot(e.x - p.x, e.z - p.z) });
+            if (paths.some(p => hypot(p.e.x - e.x, p.e.z - e.z) < 14)) continue;
+            const p = place(g); if (p && hypot(p.x - e.x, p.z - e.z) > 10) paths.push({ p, e, len: hypot(e.x - p.x, e.z - p.z) });
         }
         for (let i = 0; i < walkers && paths.length; i++) {
             const path = paths[i % paths.length], u = R(), a = make(g, "penguin", 0, 0, "file");
@@ -113,7 +113,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     }
     // the lines in the water
     for (const [j, L] of spec.porpoise.entries()) {
-        const n = low ? L.low : L.n, len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]);
+        const n = low ? L.low : L.n, len = hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]);
         for (let i = 0; i < n; i++) {
             const a = make(null, "penguin", L.a[0], L.a[1], "line");
             Object.assign(a, { line: L, len, u: (i / n * 1.3 + 0.12 * R() + j * 0.37) % 2, off: (R() - 0.5) * 7, phase: R() * 0.35 + (i % 7) * 0.09, foot: null });
@@ -123,7 +123,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
 
     // where one of a file stands: a share u of the way from the crowd to the edge, a little to one side
     function along(a) {
-        const { p, e } = a.path, dx = e.x - p.x, dz = e.z - p.z, l = Math.max(1, a.path.len), side = (a.lag - 0.5) * 1.3 + Math.sin(a.u * 9) * 1.2;
+        const { p, e } = a.path, dx = e.x - p.x, dz = e.z - p.z, l = Math.max(1, a.path.len), side = (a.lag - 0.5) * 1.3 + dsin(a.u * 9) * 1.2;
         a.x = p.x + dx * a.u + dz / l * side; a.z = p.z + dz * a.u - dx / l * side;
         const h = floor(a.g, a.x, a.z); if (h !== null) a.y = h;
     }
@@ -135,7 +135,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     const turnTo = (a, hd, dt, most = 4) => { a.hd = wrap(a.hd + clamp(wrap(hd - a.hd), -most * dt, most * dt)); };
     // a step over the ground towards (x, z); true when there
     function go(a, x, z, v, dt) {
-        const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz);
+        const dx = x - a.x, dz = z - a.z, d = hypot(dx, dz);
         if (d < Math.max(0.4, v * dt)) return true;
         turnTo(a, Math.atan2(dx, dz), dt, 6);
         a.x += dx / d * v * dt; a.z += dz / d * v * dt; a.v = v;
@@ -145,8 +145,8 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
     // porpoising: out of the water over part of each bound, under it for the rest
     function bound(a, dt, speed, x, z) {
         const before = a.phase % 1; a.phase += dt * speed / 6.5; const u = a.phase % 1, sea = C.sea(x, z), UP = 0.5;
-        const up = u < UP, y = up ? Math.sin(Math.PI * u / UP) * 1.7 - 0.5 : -0.5 - Math.sin(Math.PI * (u - UP) / (1 - UP)) * 0.8;
-        const slope = up ? Math.cos(Math.PI * u / UP) * 1.7 * Math.PI / (UP * 6.5) : -Math.cos(Math.PI * (u - UP) / (1 - UP)) * 0.8 * Math.PI / ((1 - UP) * 6.5);
+        const up = u < UP, y = up ? dsin(Math.PI * u / UP) * 1.7 - 0.5 : -0.5 - dsin(Math.PI * (u - UP) / (1 - UP)) * 0.8;
+        const slope = up ? dcos(Math.PI * u / UP) * 1.7 * Math.PI / (UP * 6.5) : -dcos(Math.PI * (u - UP) / (1 - UP)) * 0.8 * Math.PI / ((1 - UP) * 6.5);
         a.x = x; a.z = z; a.y = sea + y; a.pitch = -Math.atan(slope); a.v = speed;
         if (before < UP && u >= UP) W.events.push({ kind: "in", x, y: sea, z, size: a.size });
         else if (u < before) W.events.push({ kind: "out", x, y: sea, z, size: a.size });
@@ -159,7 +159,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         if (P && P.speed > S.speed) for (const g of W.groups) {
             if (P.y - (g.floe || 4) > S.high) continue;
             // (where it is and where it will be in three seconds)
-            for (const t of [0, 1.5, 3]) { const x = P.x + P.vx * t, z = P.z + P.vz * t, d = Math.hypot((x - g.x) * S.near / (S.near + g.rx), (z - g.z) * S.near / (S.near + g.rz)); if (d < S.near && (!worst || d < worst.d)) worst = { d, g, x: P.x, z: P.z }; }
+            for (const t of [0, 1.5, 3]) { const x = P.x + P.vx * t, z = P.z + P.vz * t, d = hypot((x - g.x) * S.near / (S.near + g.rx), (z - g.z) * S.near / (S.near + g.rz)); if (d < S.near && (!worst || d < worst.d)) worst = { d, g, x: P.x, z: P.z }; }
         }
         for (const g of W.groups) g.quiet = (g.quiet || 0) + dt;
         if (!worst) return;
@@ -170,7 +170,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         // where most of them will go in: for whoever else wants to know (the orcas)
         const e = nearest(g, g.x + 60, g.z - 40); W.lure = { x: e.x + e.sx * 45, z: e.z + e.sz * 45, t: W.t };
         let first = 1e9;
-        for (const a of g.all) first = Math.min(first, a.near = Math.hypot(a.x - worst.x, a.z - worst.z));
+        for (const a of g.all) first = Math.min(first, a.near = hypot(a.x - worst.x, a.z - worst.z));
         for (const a of g.all) if (a.mode === "stand" || a.mode === "file" || a.mode === "home") {
             a.wake = W.t + (a.near - first) / S.wave + a.R() * 0.35;
             a.fright = true;
@@ -228,7 +228,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         case "flee": {
             const e = a.edge, x = e.x + e.sz * a.side, z = e.z - e.sx * a.side, slide = a.slide, v = (slide ? 2.7 + a.lag : 1.5 + a.lag) * a.size;
             setClip(a, slide ? "toboggan" : "walk", slide ? 1.3 : v / (a.k.clip.walk.speed_mps * a.size) * 0.8);
-            const there = go(a, x, z, v, dt), d = Math.hypot(e.x - a.x, e.z - a.z);
+            const there = go(a, x, z, v, dt), d = hypot(e.x - a.x, e.z - a.z);
             // (at the edge, or past the last of the ice)
             if (there || d < 2.2 + Math.abs(a.side) * 0.6 || floor(g, a.x + e.sx * 1.2, a.z + e.sz * 1.2) === null) {
                 a.mode = "leap"; a.t = 0; a.foot = null; a.herd.state = "water"; a.y0 = a.y; a.x0 = a.x; a.z0 = a.z; a.hd = Math.atan2(e.sx, e.sz) + (a.R() - 0.5) * 0.5; a.reach = 4 + a.R() * 4;
@@ -237,9 +237,9 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
             break;
         }
         case "leap": {
-            a.t += dt; const T = 0.75, u = Math.min(1, a.t / T), x = a.x0 + Math.sin(a.hd) * a.reach * u, z = a.z0 + Math.cos(a.hd) * a.reach * u, sea = C.sea(x, z), rise = 1.1;
-            const y = a.y0 + (sea - 0.7 - a.y0) * u + rise * Math.sin(Math.PI * u);
-            a.pitch = -Math.atan(((sea - 0.7 - a.y0) + rise * Math.PI * Math.cos(Math.PI * u)) / a.reach); a.x = x; a.z = z; a.y = y;
+            a.t += dt; const T = 0.75, u = Math.min(1, a.t / T), x = a.x0 + dsin(a.hd) * a.reach * u, z = a.z0 + dcos(a.hd) * a.reach * u, sea = C.sea(x, z), rise = 1.1;
+            const y = a.y0 + (sea - 0.7 - a.y0) * u + rise * dsin(Math.PI * u);
+            a.pitch = -Math.atan(((sea - 0.7 - a.y0) + rise * Math.PI * dcos(Math.PI * u)) / a.reach); a.x = x; a.z = z; a.y = y;
             if (u >= 1) { W.events.push({ kind: "splash", x, y: sea, z, size: a.size }); a.mode = "sea"; a.t = 0; a.phase = 0.6 + a.R() * 0.3; a.turnWay = a.R() < 0.5 ? 1 : -1; a.out = 14 + a.R() * 30; }
             break;
         }
@@ -247,15 +247,15 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
             a.t += dt;
             const calm = g.quiet > spec.scare.calm, e = a.edge;
             // out from where it went in, then round and round off there
-            const cx = e.x + e.sx * a.out, cz = e.z + e.sz * a.out, to = calm ? Math.atan2(e.x + e.sx * 3 - a.x, e.z + e.sz * 3 - a.z) : Math.hypot(a.x - cx, a.z - cz) > 9 + a.lag * 8 ? Math.atan2(cx - a.x, cz - a.z) : a.hd + a.turnWay * 0.9;
+            const cx = e.x + e.sx * a.out, cz = e.z + e.sz * a.out, to = calm ? Math.atan2(e.x + e.sx * 3 - a.x, e.z + e.sz * 3 - a.z) : hypot(a.x - cx, a.z - cz) > 9 + a.lag * 8 ? Math.atan2(cx - a.x, cz - a.z) : a.hd + a.turnWay * 0.9;
             turnTo(a, to, dt, 2.2);
-            bound(a, dt, 3.4 + a.lag * 1.6, a.x + Math.sin(a.hd) * (3.4 + a.lag * 1.6) * dt, a.z + Math.cos(a.hd) * (3.4 + a.lag * 1.6) * dt);
-            if (calm && Math.hypot(a.x - e.x - e.sx * 3, a.z - e.z - e.sz * 3) < 3.5) { a.mode = "hop"; a.t = 0; a.x0 = a.x; a.z0 = a.z; a.y0 = a.y; }
+            bound(a, dt, 3.4 + a.lag * 1.6, a.x + dsin(a.hd) * (3.4 + a.lag * 1.6) * dt, a.z + dcos(a.hd) * (3.4 + a.lag * 1.6) * dt);
+            if (calm && hypot(a.x - e.x - e.sx * 3, a.z - e.z - e.sz * 3) < 3.5) { a.mode = "hop"; a.t = 0; a.x0 = a.x; a.z0 = a.z; a.y0 = a.y; }
             break;
         }
         case "hop": {
             a.t += dt; const e = a.edge, u = Math.min(1, a.t / 0.7), top = floor(g, e.x, e.z) ?? 1;
-            a.x = a.x0 + (e.x - a.x0) * u; a.z = a.z0 + (e.z - a.z0) * u; a.y = a.y0 + (top - a.y0) * u + 1.2 * Math.sin(Math.PI * u); a.pitch = -(1 - u) * 0.9; a.hd = Math.atan2(e.x - a.x0, e.z - a.z0);
+            a.x = a.x0 + (e.x - a.x0) * u; a.z = a.z0 + (e.z - a.z0) * u; a.y = a.y0 + (top - a.y0) * u + 1.2 * dsin(Math.PI * u); a.pitch = -(1 - u) * 0.9; a.hd = Math.atan2(e.x - a.x0, e.z - a.z0);
             if (u >= 1) { a.mode = "home"; a.pitch = 0; a.herd.state = "ground"; a.foot = { gx: 0, gz: 0 }; setClip(a, "walk"); }
             break;
         }
@@ -275,7 +275,7 @@ export function makeColony(art, C, spec, { tier = "high" } = {}) {
         for (const a of W.agents) { live(a, dt); play(a, dt); }
         return W.events;
     };
-    W.seen = p => { const out = new Set(); for (const a of W.agents) if (!out.has(a.id) && Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z) < spec.see) out.add(a.id); return out; };
+    W.seen = p => { const out = new Set(); for (const a of W.agents) if (!out.has(a.id) && hypot(a.x - p.x, a.y - p.y, a.z - p.z) < spec.see) out.add(a.id); return out; };
     W.stands = stands; W.floor = floor;
     return W;
 }
