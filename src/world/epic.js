@@ -819,7 +819,14 @@ export function compile(D) {
     }
     // on an island with a glacier, how much of the ground at (x, z), h m up, is its ice
     const ices = D.ice ? D.relief.filter(o => o.op === "glacier").map(o => iceTop(o, D)) : [];
-    function frozen(x, z, h) { let b = 0; for (const f of ices) b = Math.max(b, smooth(-5, -0.5, f(x, z) - h)); return b; }
+    ices.front = D.ice ? D.relief.find(o => o.op === "glacier").front : 0;
+    function frozen(x, z, h) {
+        let b = 0; for (const f of ices) { const over = f(x, z) - h; b = Math.max(b, smooth(-5, -0.5, over) * smooth(60, 30, over)); }
+        // (not at the brink of a sheer fall, far from the glacier's own face: the land map is one number a texel, and half ice
+        // there and none in the sea below is drawn as stripes down the whole cliff)
+        if (b > 0 && z < ices.front - 200 && Math.min(ground(x - 24, z), ground(x + 24, z), ground(x, z - 24), ground(x, z + 24)) < h - 45) return 0;
+        return b;
+    }
     // the water's level over (x, z), or null where there is none (the sea isn't counted): out.kind "lake" or "river"
     function water(x, z) {
         for (const l of lakes) { if (l.P) { if (lakeOut(l, x, z, 1) < 0) return l.level; continue; } const dx = x - l.x, dz = z - l.z; if (abs(dx) < l.rmax + 1 && abs(dz) < l.rmax + 1 && hypot(dx, dz) < ringAt(l.T, ringPos(dx, dz))) return l.level; }
