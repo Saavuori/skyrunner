@@ -58,7 +58,7 @@ function fishMaterial() {
         const centre = vec3(H.x.add(sin(p.mul(w1).add(seed)).mul(H.w).mul(1.6)), H.y, H.z.add(sin(p.mul(w2).add(seed.mul(1.7))).mul(H.w).mul(1.6)));
         const open = mix(float(1), float(0.6).add(smoothstep(0.82, 1, sin(q.mul(0.23).add(seed))).mul(1.8)), ball);
         const a = O.x.add(q.mul(W.x).mul(float(1.25).sub(O.y.mul(0.5))));
-        const width = H.w.mul(mix(float(0.34).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.6))), float(0.9), ball));
+        const width = H.w.mul(mix(float(0.5).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.6))), float(0.9), ball));
         const out = O.y.mul(width).mul(open).mul(sin(q.mul(0.7).add(O.z)).mul(0.14).add(1));
         const at = centre.add(vec3(cos(a).mul(out), sin(q.mul(1.3).add(O.z.mul(3))).mul(0.18), sin(a).mul(out)));
         const s = shy(at), flee = s.k.mul(O.y.mul(0.6).add(0.7));
@@ -86,11 +86,11 @@ function bodyMaterial() {
     const c = vec3(H.x.add(sin(q.mul(w1).add(seed)).mul(H.w).mul(1.6)), H.y.sub(0.15), H.z.add(sin(q.mul(w2).add(seed.mul(1.7))).mul(H.w).mul(1.6)));
     const s = shy(c), at = c.add(vec3(s.dx.mul(s.k).mul(15), s.k.mul(-0.4), s.dz.mul(s.k).mul(15)));
     const open = mix(float(1), float(0.6).add(smoothstep(0.82, 1, sin(t.mul(0.23).add(seed))).mul(1.8)), ball);
-    const wide = H.w.mul(mix(float(0.34).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.6))), float(0.9), ball)).mul(open);
+    const wide = H.w.mul(mix(float(0.62).mul(float(1.2).sub(u.sub(0.4).abs().mul(1.4))), float(0.9), ball)).mul(open);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     m.positionNode = p.mul(wide.mul(1.7)).add(vec3(at.x, at.y.min(-0.35), at.z));
     // (thinner where it has burst open, and where the aircraft goes over)
-    m.colorNode = vec4(0.008, 0.035, 0.055, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(1.6).min(1).div(open).mul(s.k.mul(0.6).oneMinus())).mul(0.55));
+    m.colorNode = vec4(0.008, 0.035, 0.055, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(1.6).min(1).div(open).mul(s.k.mul(0.6).oneMinus())).mul(0.66));
     return under(m);
 }
 
