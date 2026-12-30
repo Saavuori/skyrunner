@@ -6,7 +6,7 @@ import { needleMesh } from "./needles.js";
 import { fallShape, lakeShape, riverShape } from "./watershape.js";
 import { buildCaveFloor, buildCaveRock } from "./cavegen.js";
 import { TAU, clamp, gnoise, hash2, hypot, smooth, u01 } from "./dmath.js";
-import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, iceFace, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt } from "./epic.js";
+import { ROCK_ROOM, clearOfLanes, clearOfStrips, epicIsle, greenAt, iceFace, lakeOut, onStrip, pathAt, smoothPath, ringAt, ringPos, solidDist, woodsAt, inVista } from "./epic.js";
 import { BLOOM, PLANTS, STANDS } from "../data/scenery.js";
 import { KINDS } from "../data/biomes.js";
 import { inSight, sightTree, sightsNear } from "./sights.js";
@@ -74,6 +74,8 @@ function wetness(C, x, z, h) {
 function worn(C, x, z) {
     let w = 0;
     for (const p of C.strips) { if (p.unmarked) continue; const px = x - p.x, pz = z - p.z, a = Math.abs(px * p.dx + pz * p.dz) - p.len / 2, c = px * p.dz - pz * p.dx; w = Math.max(w, smooth(50, 10, a) * smooth(p.hw + 40, p.hw + 8, c > 0 ? c - 60 : -c)); }
+    // (where the herds graze: short pale grass, its edge all in tongues and bays)
+    for (const g of C.D.grazed || []) { const d = hypot(x - g[0], z - g[1]); if (d < g[2] * 1.9) w = Math.max(w, smooth(g[2] * 1.15, g[2] * 0.35, d + g[2] * (0.5 * gnoise(x / 47, z / 47, 91) + 0.3 * gnoise(x / 15, z / 15, 92)))); }
     return w;
 }
 
@@ -88,7 +90,7 @@ const tp = {};
 function trail(C, x, z) { let w = 0; for (const { P, B } of trailsOf(C)) { if (x < B[0] - 14 || x > B[2] + 14 || z < B[1] - 14 || z > B[3] + 14) continue; const d = pathAt(P, x, z, tp).d + 3 * gnoise(x / 19, z / 19, 78); w = Math.max(w, 0.75 * smooth(8, 2.5, d)); } return w; }
 // round the great herds' meadows (a haunt that says plain) no bush is in flower: at a distance a tawny animal is taken for one
 const meadow = (C, x, z) => Object.values(C.D.haunts || {}).some(q => q.plain && hypot(x - q.at[0], z - q.at[1]) < q.r + 60);
-export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
+export const trodden = (C, x, z) => { let w = trail(C, x, z); for (const g of C.D.grazed || []) { const d = hypot(x - g[0], z - g[1]); if (d < g[2]) w = Math.max(w, 0.7 * smooth(0.2, 0.55, gnoise(x / 11, z / 11, 93) + 0.5 * gnoise(x / 4, z / 4, 94)) * smooth(1, 0.35, d / g[2])); } for (const b of C.D.bare || []) w = Math.max(w, smooth(b[2], b[2] * 0.55, hypot(x - b[0], z - b[1]) + 4 * gnoise(x / 5, z / 5, 77))); return w; };
 
 // ---------- the relief map ----------
 // Rows j0..j1 of an N × N picture of the whole island (2R across): height, the normal's x and z, canopy. The far ground's
@@ -240,6 +242,7 @@ export function buildWoods(key, x0, z0, size, under) {
         }
         if (kind < 0 || held(x, z, 1.6) || (C.D.trails && (C.D.trails.length || C.D.fire) && trodden(C, x, z) > 0.25)) continue;
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
+        if (PLANTS[PLANT_NAMES[kind]].top * sc > 4 && inVista(C.D, x, z)) continue;
         // on a slope the trunk's downhill side must reach the ground
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, yaw, keep, tint, (u01(hash2(I, J, S + 8)) - 0.5) * 0.09, (u01(hash2(I, J, S + 9)) - 0.5) * 0.09]);
     }
@@ -257,6 +260,7 @@ export function buildWoods(key, x0, z0, size, under) {
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
             if ((herd && (lone || a > 0.3)) || held(x, z, 1.6)) continue;
+            if (lone && inVista(C.D, x, z)) continue;   // (no lone tree between the way and a herd)
             const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : SR, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
@@ -336,6 +340,8 @@ export function buildWoods(key, x0, z0, size, under) {
                 U.push([UI("boulder_granite_a"), px, at(px, pz) - 0.35 * ps, pz, ps, u(85 + p) * TAU, Math.floor(u(76) * 256)]);
             }
         }
+        // (the island's own, placed by hand: a fallen giant in a glade, a bush on a ledge; data logs)
+        for (const [model, x, z, sc, yaw] of D.logs || []) if (x >= x0 && x < x0 + size && z >= z0 && z < z0 + size) U.push([UI(model), x, C.ground(x, z) - 0.1, z, sc, yaw, 128]);
         const c = (k, T) => T.from(U, p => p[k]);
         out.under = { kind: c(0, Uint8Array), x: c(1, Float32Array), y: c(2, Float32Array), z: c(3, Float32Array), s: c(4, Float32Array), yaw: c(5, Float32Array), tint: c(6, Uint8Array) };
     }

@@ -237,10 +237,16 @@ function director(V, W, T) {
     w.onmessage = e => { for (const p of e.data.places) places.push(p); };
     V.worker = w;
     const woods = (x, z) => woodsAt(C, x, z, C.ground(x, z), 1);
-    const M = makeEncounters(W, key, { ground: (x, z) => Math.max(C.ground(x, z), C.water(x, z) ?? -1e9), woods, places }, { seed: (Math.random() * 1e9) | 0, tier: T.share < 1 ? "balanced" : "high" });
+    const M = makeEncounters(W, key, { ground: (x, z) => Math.max(C.ground(x, z), C.water(x, z) ?? -1e9), woods, places, dry: (x, z) => { const h = C.ground(x, z); return h > 1 && C.water(x, z) === null && Math.hypot(C.ground(x + 5, z) - h, C.ground(x, z + 5) - h) < 3; } }, { seed: (Math.random() * 1e9) | 0, tier: T.share < 1 ? "balanced" : "high" });
     let told = false, t = 0;
     if (M) { const step = M.step; M.step = (dt, P, quiet) => { if (P && (t -= dt) <= 0) { t = 5; w.postMessage(told ? { x: P.x, z: P.z } : { key, types: [...new Set(Object.values(kinds).flatMap(k => k.place))], x: P.x, z: P.z }); told = true; } step(dt, P, quiet); }; }
     return M;
+}
+// every kind here at every level drawn from afar, for their shaders (render/warm.js)
+export function creatureMeshes(V) {
+    const out = [];
+    if (V.creatures && V.creatures.state === "on") for (const k of V.creatures.kinds.values()) if (k.kit) for (const lod of [1, 2, 3]) out.push(setOf(V, k, lod).me);
+    return out;
 }
 export function dropCreatures(V) { if (V.worker) V.worker.terminate(); const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.material.dispose(); if (s.under) s.under.me.material.dispose(); } if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
 function setOf(V, k, lod) {
@@ -282,13 +288,13 @@ export function creaturesFrame(V, cam, dt) {
         const k = L.kinds.get(a.id); if (!k || !k.kit) { a.d = 1e9; continue; }
         a.d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z); a.k3 = k;
         // (a great one is seen, and in detail, that much further off)
-        const big = SPECIES[a.id] && SPECIES[a.id].scale ? a.size : 1, far = Math.min(T.far, k.c.lods[3].to_m * T.lod * big);
+        const big = SPECIES[a.id] && SPECIES[a.id].scale ? a.size : (SPECIES[a.id] && SPECIES[a.id].far) || 1, far = Math.min(T.far, k.c.lods[3].to_m * T.lod * big);
         // (nothing is seen of one deep under the water)
         if (a.d > far || (a.sea !== undefined && a.sea - a.y > SEA_LIFE.sight + k.c.height_m)) { a.d = 1e9; continue; }
         a.show = Math.min(1, (far - a.d) / (far * 0.12));
         // (far off drawn a little larger, growing gently: data SEEN.grow)
-        const g = SEEN.grow, q = WET(a.id) ? 0 : Math.min(1, Math.max(0, (a.d - g.from) / (g.to - g.from))); a.grow = 1 + (g.most - 1) * q * q * (3 - 2 * q) * seenFar.value;
-        ball.center.set(a.x + X, a.y + k.c.height_m * 0.5 * big, a.z + Z); ball.radius = Math.max(k.c.length_m, k.c.wingspan_m || 0) * 0.62 * 1.35 * big + (a.d < 160 ? 14 : 1);
+        const g = SEEN.small.kinds.includes(a.id) ? SEEN.small : SEEN.grow, q = WET(a.id) ? 0 : Math.min(1, Math.max(0, (a.d - g.from) / (g.to - g.from))); a.grow = 1 + (g.most - 1) * q * q * (3 - 2 * q) * seenFar.value;
+        ball.center.set(a.x + X, a.y + k.c.height_m * 0.5 * big, a.z + Z); ball.radius = Math.max(k.c.length_m, k.c.wingspan_m || 0) * 0.62 * SEEN.small.most * big + (a.d < 160 ? 14 : 1);
         if (!fr.intersectsSphere(ball)) { a.d = 1e9; continue; }
         // one level finer only once well inside its distance, so it doesn't flicker at the line
         const D = k.c.lods.map(l => l.to_m * T.lod * big); let l = 1; while (l < 3 && a.d > D[l] * (a.lod !== undefined && a.lod <= l ? 1.08 : 1)) l++;

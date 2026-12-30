@@ -178,6 +178,9 @@ export function skin(m, V, solid = false) {
         sand = mix(sand, sand.mul(1.1).add(0.015), wind.mul(0.6).add(crest.mul(0.4)));
         sand = mix(sand, C(K.lee), lee.mul(mix(float(0.82), float(1), farAway)));
         sand = sand.mul(trough.mul(0.3).oneMinus()).mul(n(9.1, "g").mul(0.1).add(n(1.7).mul(0.1)).add(0.9));
+        // (dark and wet where the sea runs up: a strip by height, its edge ragged)
+        const low = y.add(n(13, "g").sub(0.5).mul(0.3));
+        sand = sand.mul(mix(float(1), vec3(0.66, 0.64, 0.6), smoothstep(0.6, 0.3, low).mul(smoothstep(-0.4, -0.05, low))));
         // The wind's ripples, in three sizes, bent along the dunes' flanks; each goes out before it is finer than the screen can hold. None
         // on the slip faces, where the sand slides: there, thin streaks running down
         const d = vec2(Math.sin(from), -Math.cos(from)), run = dot(P, d).add(y.mul(0.8)), wob = n(61, "g").mul(9).add(n(17).mul(3));
