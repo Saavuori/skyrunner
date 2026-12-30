@@ -63,6 +63,20 @@ export function skipHidden(scene) {
     };
 }
 
+// ---------- a shape's buffers sent as it arrives ----------
+// three.js sends a geometry to the graphics card when it is first drawn: an island's ground came into view as a hundred buffers in
+// one frame. Sent when the shape is made instead (and whoever makes them does so a few a frame: world/epicland.js), the frame that
+// shows them has nothing to send. Three.js lets the buffers go with the shape, drawn or not. After renderer.init().
+export const SEND = { on: true, sent: 0 };
+export function sendNow(renderer, g) {
+    const A = renderer._attributes;
+    if (!SEND.on || !A || !renderer.backend.device) return;
+    try {
+        if (g.index) A.update(g.index, 2);
+        for (const k in g.attributes) { A.update(g.attributes[k], 1); SEND.sent += g.attributes[k].array.byteLength; }
+    } catch (e) { SEND.on = false; console.warn("shapes are sent when first drawn:", e.message); }
+}
+
 // ---------- shaders put together in the background ----------
 // The driver takes 0.2 to 1.4 s to turn one of the game's big shaders into what the card runs, and three.js asks for it in a way that holds up all else
 // that goes to the card: the start, and every first look at an island, stood still for as long. Here a thing not drawn before asks for it to be done

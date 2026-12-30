@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Fn, attribute, cameraPosition, clamp, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
-import { SUN, lin, scene } from "../render/graphics.js";
+import { SUN, lin, renderer, scene } from "../render/graphics.js";
 import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
 import { noiseTex, floor, SHORE } from "../render/sea.js";
 import { floorPaint, underWater, sunkLight, washUp, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
@@ -14,8 +14,8 @@ import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
-import { BUILD, TIERS } from "../data/epic.js";
-import { built, seenOnce } from "../render/engine.js";
+import { BUILD, STEP, TIERS } from "../data/epic.js";
+import { built, seenOnce, sendNow } from "../render/engine.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
@@ -45,7 +45,7 @@ import { tier, tierOf } from "../render/tier.js";
 // impostors, near the camera as models with every other island's (world/flora.js).
 // Everything is made in Web Workers (world/epicgen.js) and put into the scene a piece or a few a frame.
 // The water is render/inland.js, the animals world/wildlife.js, the hidden things' looks world/epicfinds.js.
-export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null, want: new Set() };
+export const EL = { views: new Map(), jobs: { queue: [], busy: 0, id: 1, wait: new Map(), workers: null, failed: false }, ready: [], bytes: 0, planted: 0, stats: { tiles: 0, chunks: 0, impostors: 0, made: 0 }, tier: "", first: null, want: new Set() };
 // (want: islands held ready however far off they are: a challenge's, src/run.js)
 // a view's tiles start as V.top by V.top squares of TOP m: as many as cover the island
 const TOP = 2816, CHUNK = 1056;
@@ -350,6 +350,8 @@ function geometry(r, box) {
     if (r.mix) g.setAttribute("aMix", new THREE.BufferAttribute(r.mix, 4, true));
     g.setIndex(new THREE.BufferAttribute(r.idx, 1));
     if (box) { g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); } else g.computeBoundingSphere();
+    EL.bytes += r.pos.byteLength + r.nrm.byteLength + r.idx.byteLength + (r.mix ? r.mix.byteLength : 0);
+    sendNow(renderer, g);
     return g;
 }
 function tileMesh(V, r, x0, z0, size) {
@@ -493,8 +495,8 @@ function chunksFrame(V, cam) {
         const k = Math.min(c.n, Math.ceil(c.n * (1 + KEPT) * COUNT(tr, Math.max(c.d, Math.abs(cam.y - c.midY) - 260))));
         c.mesh.geometry.instanceCount = k; c.mesh.visible = k > 0; c.shade.visible = shade && c.d < SHADOWS.far; imps += k; n++;
         const nearD = Math.hypot(c.d, Math.max(0, Math.abs(cam.y - c.midY) - c.halfY));
-        if (nearD < tr.mesh + 60) { if (!c.flora) { floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; c.flora.density = tr.density; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
-        if (nearD < 480) { if (!c.under && c.U && c.U.x.length) { biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 620 && c.under) { biomeFloraHome(c, null); c.under = false; }
+        if (nearD < tr.mesh + 60) { if (!c.flora && EL.planted !== tick) { EL.planted = tick; floraAdd(c, c.L); c.flora.midY = c.midY; c.flora.reach = tr.mesh; c.flora.density = tr.density; } } else if (nearD > tr.mesh + 160 && c.flora) floraDrop(c);
+        if (nearD < 480) { if (!c.under && c.U && c.U.x.length && EL.planted !== tick) { EL.planted = tick; biomeFloraHome(c, c.U); c.under = true; } } else if (nearD > 620 && c.under) { biomeFloraHome(c, null); c.under = false; }
     }
     EL.stats.chunks += n; EL.stats.impostors += imps;
 }
@@ -665,7 +667,16 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }
     if (quiet) warm();
     pumpHere(); pump();
-    for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) EL.ready.shift()();
+    // what the workers have made goes in a little at a time: a piece at least, then while the frame's time and megabytes last
+    const t0 = performance.now(); EL.bytes = 0;
+    for (let k = epicTier().perFrame; k > 0 && EL.ready.length; k--) { EL.ready.shift()(); if (performance.now() - t0 > STEP.ms || EL.bytes > STEP.mb * 1e6) break; }
+}
+// whether the big islands nearest to (x, z) (the two besides the one stood on) are made and each of their materials has been
+// drawn once: behind the cover before a flight, so that their shaders are not written in its first seconds (ui/loading.js)
+export function nearReady(x, z, but) {
+    if (!atHome() || LEFT_OUT()) return true;
+    const near = epicIsles.filter(i => i !== but && (!but || i.key !== but.key)).map(i => [Math.hypot(x - i.X, z - i.Z) - i.D.R, i]).sort((a, b) => a[0] - b[0]).slice(0, 2);
+    return near.every(([, isle]) => { const V = EL.views.get(isle.key); return !V || (!V.wait && V.far && (!V.land || V.look) && V.warm && [...materialsOf(V).keys()].every(m => V.warm.has(m))); });
 }
 // for the tests and screenshots: resolves once everything asked for is in; step() draws a frame
 export async function epicReady(step, ms = 60000) {

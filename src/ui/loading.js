@@ -11,7 +11,7 @@ import { save } from "../progress.js";
 import { VIEW } from "../data/isleview.js";
 import { islandOf } from "../world/islands.js";
 import { atHome } from "../world/origin.js";
-import { EL, epicDrawn, epicWooded } from "../world/epicland.js";
+import { EL, epicDrawn, epicWooded, nearReady } from "../world/epicland.js";
 import { sceneryState } from "../world/scenery.js";
 import { PIPES } from "../render/engine.js";
 import { renderer } from "../render/graphics.js";
@@ -25,6 +25,8 @@ import { openName, signSvg } from "./startlist.js";
 const LIMIT = 45000, AFTER_GROUND = 8000, SMALL = 6000;   // ms: the longest a cover stands (an island; an island once its ground is there; elsewhere)
 const IDLE = 8000;   // ms: nothing at all on the way and still not there (a file failed for good): no use waiting
 const SHOW_AFTER = 150;                                     // ms: a wait shorter than this needs no cover
+const NEIGHBOURS = 2000;   // ms: the longest the cover also waits for the neighbouring islands' shaders (world/epicland.js nearReady)
+let nearAt = 0;
 
 const veil = $("veil"), bar = window.__bar(veil, 15000);
 // (log: when each part of the wait that stands was first done, ms from its start: for measuring the bar's weights)
@@ -34,7 +36,7 @@ const menuBar = window.__bar($("menuBusy"), 1e9);
 let busyT = 0, idleT = 0;
 
 // a flight is about to start where the aircraft now stands (game.js spawnOn)
-export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; }
+export function arm() { COVER.armed = true; nearAt = 0; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; }
 $("veilGo").onclick = () => { forced = true; };
 bar.lower = veil.querySelector("[data-lower]");
 // (the cover's own "Lower graphics" changes the setting in place: no reload, the flight stays)
@@ -63,7 +65,10 @@ function missing(isle) {
         ? [[0.6, ground ? 1 : 0.9 * left("jobs", jobs)], [0.1, trees ? 1 : 0], [0.2, files ? 0.9 * left("files", files) : 1], [0.1, paint ? 0.9 * left("paint", paint) : 1]]
         : [[0.5, files ? 0.9 * left("files", files) : 1], [0.5, paint ? 0.9 * left("paint", paint) : 1]];
     const words = !ground ? "Raising the mountains…" : !trees ? "Planting the trees…" : beasts ? "Letting the animals out…" : files ? "Bringing in the scenery…" : "Warming the engine…";
-    return { done: { ground, trees, files: !files, paint: !paint }, ok: ground && trees && !files && !paint, idle: !files && !paint && !jobs && !EL.ready.length, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
+    // (and the islands next door, for two seconds at most once all else is in)
+    let holding = false;
+    if (ground && trees && !files && !paint && !nearReady(st.pos.x, st.pos.z, isle)) { nearAt = nearAt || performance.now(); holding = performance.now() - nearAt < NEIGHBOURS; }
+    return { done: { ground, trees, files: !files, paint: !paint }, ok: ground && trees && !files && !paint && !holding, idle: !files && !paint && !jobs && !EL.ready.length && !holding, ground, v: parts.reduce((a, [w, k]) => a + w * k, 0), words };
 }
 
 // ---------- the pictures behind the cover ----------
