@@ -378,7 +378,9 @@ const seaMaterial = ({ displace, waves }) => {
     const surf = displace ? max(sstep(0.9, 0.985, sf.v), max(sstep(0.16, 0.0, sf.v), sstep(0.55, 0.05, sf.v).mul(0.5))).mul(torn).mul(smoothstep(0.25, 0.55, brk3.mul(0.7).add(brk1.mul(0.3)))) : crest;
     // (in a warm island's lagoon the swell breaks on its reef, not round every head of coral inside it)
     const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus());
-    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(brk(sf.v).mul(0.6).add(0.4));
+    // (the flat sea's froth is no lace, so a lasting share of it lay over a flat beach's shallows as a white sheet: there it comes
+    // with the wave alone, and torn)
+    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(displace ? brk(sf.v).mul(0.6).add(0.4) : brk(sf.v).mul(smoothstep(0.4, 0.62, brk2)));
     const foam = clamp(zone.mul(surf.mul(inner.oneMinus()).add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
@@ -401,7 +403,9 @@ const seaMaterial = ({ displace, waves }) => {
     const turq = paintedLight(shoalU).mul(dayHere);
     // (the flat sea has no body to carry the strip: laid on here)
     const colS0 = mix(col, mix(turq, col, fres.mul(0.8)), shallow.mul(0.6).mul(stripK.oneMinus()));
-    const colS = displace ? colS0 : mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85));
+    // (the flat sea, away from the wading shelf: from some 30 cm of depth the island's own water colour wins over the sand)
+    const own = displace ? float(0) : shelf.near.greaterThan(0.5).select(float(0), float(1)), deepen = smoothstep(0.12, 0.55, depth);
+    const colS = displace ? colS0 : mix(mix(colS0, mix(stripColour, col, fres), stripK.mul(0.85)), mix(turq, col, fres.mul(0.8)), own.mul(shallow).mul(deepen));
     // see-through over the shallows, more so the shallower (the seabed shows, then the sand at the water's edge), and
     // all but opaque in deep water, where only the dark floor would show
     // (not where the wading shelf stands over a bottom that is really far deeper: there the water is the bed one sees, so the
@@ -411,13 +415,13 @@ const seaMaterial = ({ displace, waves }) => {
     // (and opaque where it is deeper, the floor's dark colour mixed in as it showed through before: else the ground
     // under the sea showed faintly through deep water too, and where the streamed tiles end, the edge between them and
     // the floor was a straight line across the sea)
-    const aS = mix(float(1), a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), clear);
+    const aS0 = a.mul(mix(float(0.62), float(0.35), sstep(2.5, 0.3, depth))), aS = mix(float(1), displace ? aS0 : mix(aS0, a.mul(mix(float(0.12), float(0.8), deepen)), own), clear);
     const colD = mix(colS, mix(colS, paintedLight(vec3(0.027, 0.165, 0.251)).mul(dayHere), a.oneMinus()), clear.oneMinus().mul(lie.oneMinus()));   // (no deep floor mixed in over the shelf)
     // the waterline: a thin line of white water where the sea meets the beach. Unbroken from far off; near by it comes with each
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
     const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8)
-        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : float(1));
+        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : smoothstep(0.44, 0.6, brk1.mul(0.6).add(brk2.mul(0.4))).mul(mix(float(0.15), float(1), sstep(0.8, 0.1, sf.v))));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     // round a rock: a skirt of foam that swells and falls with the waves, broken water coming in on the weather side, and
