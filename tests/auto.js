@@ -173,4 +173,3 @@ function judge(o, check) {
     check("the automatic flaps and air brakes are the same at 30, 60 and 144 fps", !o.same.some(q => q.why) && d(a, b) < 1e-6 && d(a, c) < 1e-6, o.same.some(q => q.why) ? o.same.map(q => q.why).join() : `${f(d(a, b), 9)} and ${f(d(a, c), 9)} apart, flap ${f(a.flap, 2)} at ${f(a.kt, 0)} kt`);
 }
 module.exports = { fly, judge };
-if (require.main === module) require("./jet.js").alone("wind", fly, judge);   // node tests/auto.js [--gpu]
