@@ -7,7 +7,10 @@ import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, f
 import { uniform, uniformArray } from "./uniforms.js";
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
-import { hullWater, wadeWater } from "./waterline.js";
+import { craftShadow, hullWater, wadeWater } from "./waterline.js";
+import { cloudsInWater, waterSky } from "./cloudreflect.js";
+import { sunAt } from "./hillsun.js";
+import { tier } from "./tier.js";
 import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
 import { shelfAt } from "./shelf.js";
 import { SHELF } from "../data/shallows.js";
@@ -330,7 +333,9 @@ const seaMaterial = ({ displace, waves }) => {
     // (the sun's glitter: how many of the facets within the pixel lean just so as to mirror the sun, Beckmann's share)
     const H = normalize(V.add(skyUniforms.uSun)), nh2 = nh.mul(nh).max(0.01), fH = pow(max(dot(V, H), 0).oneMinus(), 5).mul(0.98).add(0.02);
     const glint = displace ? exp(nh2.oneMinus().div(nh2.mul(rough2)).negate()).div(rough2.mul(Math.PI).mul(nh2).mul(nh2)).mul(fH).div(max(nv, 0.12)).mul(0.6).min(mix(float(2.5), float(8), sstep(0.5, 6, depth))) : pow(nh, 900).mul(8).add(pow(nh, 120).mul(0.2));
-    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
+    // (no glitter where the hills keep the sun off the water, nor in an aeroplane's shadow)
+    const craft = craftShadow().toVar();
+    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus()).mul(sunAt(W)).mul(craft.oneMinus());
     // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
     const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
     // (all of it light from here on: the colours picked by eye are what daylight makes of them, render/tone.js paintedLight)
@@ -370,7 +375,7 @@ const seaMaterial = ({ displace, waves }) => {
     // (never darker than the water it lies over: in a cloud's shadow it is still lit by the whole sky, as that is)
     const stripColour = stripOwn.mul(max(float(1), luminance(body).mul(1.04).div(max(luminance(stripOwn), 0.001))));
     body = mix(body, stripColour, stripK.mul(0.8));
-    const mirrored = skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
+    const mirrored = displace ? waterSky(W, R, skyColor(R), smoothstep(0.03, 0.004, rough2).mul(smoothstep(1500, 6000, dist).oneMinus())) : skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
     const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
@@ -478,10 +483,11 @@ const seaMaterial = ({ displace, waves }) => {
     // round wheels standing in it, and the shadow of the aeroplane over them (render/waterline.js wadeWater). The shadow
     // only where the water is the bed one sees: where it is see-through, the sun's own shadow already falls on the ground
     const wade = wadeWater(noiseTex).toVar();
-    let colW = col3.mul(wade.w.mul(displace ? clear.mul(0.8).oneMinus() : float(1)).mul(glass.oneMinus()).mul(0.5).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
-    colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(wade.w.mul(0.45).oneMinus()), wade.z.mul(0.8));
+    let colW = col3.mul(craft.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
+    colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(craft.mul(0.45).oneMinus()), wade.z.mul(0.8));
     colW = mix(colW, lightHere.mul(vec3(0.7, 0.73, 0.74)), wade.x);
-    const aW = max(mix(a3, 0.5, wade.z), wade.x);
+    // (the shadow darkens what is seen through clear water too)
+    const aW = max(max(mix(a3, 0.5, wade.z), wade.x), craft.mul(0.3));
     const f = hazeOf(dist);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(colW, hazeColor(V.negate()), f), opacityNode: mix(aW, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
@@ -552,6 +558,7 @@ scene.add(sea, floor);
 const TAU = Math.PI * 2, wrap = x => x - TAU * Math.floor(x / TAU);
 let leeKey = "";
 export function seaFrame(S, t) {
+    cloudsInWater(tier() === "high" || tier() === "ultra");
     const U = seaU, O = texOrigin;
     for (let i = 0; i < S.n; i++) {
         const k = S.k[i], qa = S.q[i] * S.a[i];

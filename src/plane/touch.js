@@ -14,7 +14,9 @@ import { atHome, frame } from "../world/origin.js";
 import { rainAt } from "../world/daytime.js";
 import { WHEELS, airHard, freshLevel, st, wheelAt, windV } from "../flight/physics.js";
 import { AIR } from "./aircraft.js";
-import { wadeRound, wadeSpot, wadeStroke } from "../render/waterline.js";
+import { OTHERS, craftRound, craftStroke, wadeRound, wadeSpot } from "../render/waterline.js";
+import { uCraftSun } from "../render/landlight.js";
+import { OTHER_CRAFT } from "../net/craft.js";
 import { skyUniforms } from "../render/sky.js";
 import { dust, dustFrame, dustNow } from "../render/dust.js";
 import { filmAt } from "../render/saltmirror.js";
@@ -168,26 +170,16 @@ export function groundKind(x, z, h) {
 }
 // ---------- where it stands in the water, drawn by the water (render/waterline.js) ----------
 const _c = new V3(), _a = new V3(), _b = new V3();
-let wadeT = 0, wadeD = 0.3;
-// a point of the aeroplane (its own frame) laid down along the sun's rays: to the water at `level`, then, bent as light is,
-// `down` m further to the bed
-function shade(p, sun, level, down, out) {
-    out.copy(p).applyQuaternion(st.q).add(st.pos);
-    const flat = Math.hypot(sun.x, sun.z) || 1e-4, under = flat / 1.33, bent = under / Math.sqrt(1 - under * under);
-    const up = Math.max(0, out.y - level);
-    out.x -= sun.x / sun.y * up + sun.x / flat * bent * down; out.z -= sun.z / sun.y * up + sun.z / flat * bent * down;
-    return out;
-}
+let wadeT = 0;
 function wadeDraw(dt, state, level) {
     wadeT += dt;
     const on = state === "fly" && !SP.hull && !(SP.floats > 0);
     // the water here, and how deep it stands: the wheels' own, or what was last met
-    let lv = null, deep = 0;
-    for (const W of WETS) if (W.h > 0) { lv = W.y; deep = Math.max(deep, W.h); }
-    if (BODY.s > 0) { lv = BODY.y; deep = Math.max(deep, BODY.s + 0.6); }
-    // (the water's own picture of her, the tinted patch and the shadow, is a wader's: a skiing one has its spray and wake)
-    if (!on || lv === null || WETS[0].skim > 0.5 && WETS[0].h > 0 || WETS[1].skim > 0.5 && WETS[1].h > 0) { for (let i = 0; i < 5; i++) wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); wadeRound(0, 0, 0, 0, wadeT); return; }
-    wadeD += (Math.min(0.9, deep) - wadeD) * Math.min(1, dt * 4);
+    let lv = null;
+    for (const W of WETS) if (W.h > 0) { lv = W.y; }
+    if (BODY.s > 0) lv = BODY.y;
+    // (the water's own picture of her, the tinted patch, is a wader's: a skiing one has its spray and wake)
+    if (!on || lv === null || WETS[0].skim > 0.5 && WETS[0].h > 0 || WETS[1].skim > 0.5 && WETS[1].h > 0) { for (let i = 0; i < 5; i++) wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); wadeRound(0, 0, 0, wadeT); return; }
     const V = Math.hypot(st.vel.x, st.vel.z);
     _b.set(0, 0, -1).applyQuaternion(st.q); const l = Math.hypot(_b.x, _b.z) || 1, fx = _b.x / l, fz = _b.z / l;
     // each wheel as it is drawn: the water's own line round the tyre (a chord of it), or round the leg above it
@@ -208,21 +200,61 @@ function wadeDraw(dt, state, level) {
         const k = smooth(0, 0.15, level(_c.x, _c.z) - _c.y);
         wadeSpot(i, _c.x, _c.z, fx, fz, len, wid, k, V, 0.3 * k);
     }
-    // the shadow: the fuselage, the wing and the tailplane
-    const sun = skyUniforms.uSun.value, H = airHard();
-    let span = 5, wingY = 0.7, wingZ = -0.5, nose = -3.4, tail = 3.9;
-    for (const [why, p] of H) {
-        if (why === "Wingtip strike" && p.x > 0) { span = p.x * SP.span; wingY = p.y; wingZ = p.z; }
-        nose = Math.min(nose, p.z); tail = Math.max(tail, p.z);
+    let span = 5;
+    for (const [why, p] of airHard()) if (why === "Wingtip strike" && p.x > 0) span = p.x * SP.span;
+    wadeRound(st.pos.x, st.pos.z, span + 6, wadeT);
+}
+// ---------- the aeroplanes' shadows on the water (render/waterline.js craftShadow) ----------
+// h m over the water: none past 150 m, paler and softer on the way there
+const shadowK = (h, sun) => (1 - smooth(60, 150, h)) / (1 + h / 150) * smooth(0.06, 0.22, sun.y);
+const soft = h => 0.1 + h * 0.02;
+// a point of an aeroplane (its own frame, at pos, turned q) laid along the sun's rays onto the water at lv
+function cast(x, y, z, pos, q, sun, lv, out) {
+    out.set(x, y, z).applyQuaternion(q).add(pos);
+    const up = Math.max(0, out.y - lv);
+    out.x -= sun.x / sun.y * up; out.z -= sun.z / sun.y * up;
+    return out;
+}
+// the water under the shadow of an aeroplane at pos, and how high it is over it
+function under(pos, sun, level) {
+    const run = Math.max(0, pos.y - level(pos.x, pos.z)) / Math.max(sun.y, 0.06), lv = level(pos.x - sun.x * run, pos.z - sun.z * run);
+    return { lv, h: Math.max(0, pos.y - lv) };
+}
+const _p = new V3();
+function craftShadows(state, level) {
+    const sun = skyUniforms.uSun.value;
+    let mine = 0, mx = 0, mz = 0;
+    if (state !== "hangar") {
+        const { lv, h } = under(st.pos, sun, level), k = h < 150 ? shadowK(h, sun) * uCraftSun.value : 0;
+        if (k > 0.01) {
+            let span = 5, wingY = 0.7, wingZ = -0.5, nose = -3.4, tail = 3.9;
+            for (const [why, p] of airHard()) {
+                if (why === "Wingtip strike" && p.x > 0) { span = p.x * SP.span; wingY = p.y; wingZ = p.z; }
+                nose = Math.min(nose, p.z); tail = Math.max(tail, p.z);
+            }
+            const strokes = [[0, 0, nose, 0, 0.2, tail, 0.55], [-span, wingY, wingZ, span, wingY, wingZ, Math.max(0.5, span * 0.14)], [-span * 0.34, 0.2, tail - 0.3, span * 0.34, 0.2, tail - 0.3, Math.max(0.28, span * 0.07)]];
+            strokes.forEach(([ax, ay, az, bx, by, bz, r], i) => {
+                cast(ax, ay, az, st.pos, st.q, sun, lv, _p); const x = _p.x, z = _p.z;
+                cast(bx, by, bz, st.pos, st.q, sun, lv, _p);
+                craftStroke(i, x, z, _p.x, _p.z, r, soft(h), k);
+            });
+            cast(0, 0, 0, st.pos, st.q, sun, lv, _p); mx = _p.x; mz = _p.z; mine = Math.max(span, tail) + soft(h) + 3;
+        }
     }
-    const strokes = [[0, 0, nose, 0, 0.2, tail, 0.5], [-span, wingY, wingZ, span, wingY, wingZ, Math.max(0.45, span * 0.14)], [-span * 0.34, 0.2, tail - 0.3, span * 0.34, 0.2, tail - 0.3, Math.max(0.25, span * 0.07)]];
-    strokes.forEach(([ax, ay, az, bx, by, bz, r], i) => {
-        shade(_c.set(ax, ay, az), sun, lv, wadeD, _a); const x = _a.x, z = _a.z;
-        shade(_c.set(bx, by, bz), sun, lv, wadeD, _a);
-        wadeStroke(i, x, z, _a.x, _a.z, r);
-    });
-    const high = st.pos.y - lv;
-    wadeRound(st.pos.x - sun.x / Math.max(sun.y, 0.15) * Math.max(0, high) * 0.5, st.pos.z - sun.z / Math.max(sun.y, 0.15) * Math.max(0, high) * 0.5, span + 6 + high * 2, smooth(0.08, 0.3, sun.y) * smooth(7, 3, high), wadeT);
+    let n = 0;
+    for (const o of OTHER_CRAFT) {
+        if (n === OTHERS) break;
+        const { lv, h } = under(o.pos, sun, level), k = h < 150 ? shadowK(h, sun) * o.k : 0;
+        if (!(k > 0.01)) continue;
+        const half = 5.1 * o.span, i = 3 + 2 * n++;
+        for (const [j, ax, ay, az, bx, by, bz, r] of [[0, 0, 0, -3.4, 0, 0.2, 3.9, 0.6], [1, -half, 0.7, -0.5, half, 0.7, -0.5, Math.max(0.55, half * 0.15)]]) {
+            cast(ax, ay, az, o.pos, o.q, sun, lv, _p); const x = _p.x, z = _p.z;
+            cast(bx, by, bz, o.pos, o.q, sun, lv, _p);
+            craftStroke(i + j, x, z, _p.x, _p.z, r, soft(h), k);
+        }
+    }
+    for (let i = n; i < OTHERS; i++) for (let j = 0; j < 2; j++) craftStroke(3 + 2 * i + j, 0, 0, 0, 0, 0, 0, 0);
+    craftRound(mx, mz, mine, n);
 }
 // once a frame. state: the game's (out of flight what is in the air only settles); level(x, z): the water's height
 export function touchFrame(dt, state, level) {
@@ -230,6 +262,7 @@ export function touchFrame(dt, state, level) {
     dustFrame(dt, T.cap);
     sprayFrame(dt, T.spray, st.vel);
     wadeDraw(dt, state, level);
+    craftShadows(state, level);
     if (state !== "fly") { skiSound(0, 1000); glassFrame(dt, 0, 0, T.share); return; }
     // (put somewhere else, a respawn say: whatever it stands on now it did not come down on)
     if (_was.distanceToSquared(st.pos) > 900) { off.fill(0); due.fill(0); dry = 0; sink = 0; }
