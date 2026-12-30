@@ -15,8 +15,6 @@ import { combine, flat, makePool, makePools } from "./pool.js";
 
 const TAU = 6.283185307179586;
 const T = uniform(0), PX = uniform(0), PZ = uniform(0), MIND = uniform(0);
-// the eye, from the lagoon's middle
-const EX = uniform(0), EY = uniform(0), EZ = uniform(0);
 const viewDir = v => normalize(cameraViewMatrix.mul(vec4(v, 0)).xyz);
 // turned about the upright so that +z looks along (sin h, cos h)
 const turned = (v, h) => vec3(v.x.mul(cos(h)).add(v.z.mul(sin(h))), v.y, v.z.mul(cos(h)).sub(v.x.mul(sin(h))));
@@ -93,7 +91,7 @@ function instanced(kind, attrs, n) {
 // fast it runs (those that race the aircraft: at its own pace for `race` seconds, then they turn off (turn: to which side)
 // and fall behind), and after how long its water gives out
 const OWN = 12;
-const stage = () => ({ x: uniform(0), z: uniform(0), h: uniform(0), t0: uniform(0), v: uniform(0), end: uniform(1e6), race: uniform(10), turn: uniform(0) });
+const stage = () => ({ x: uniform(0), z: uniform(0), h: uniform(0), t0: uniform(0), v: uniform(0), end: uniform(1e6), race: uniform(10), turn: uniform(0), grow: uniform(1) });
 // how far a stage has run at `age` seconds: never backwards, so that nothing goes tail first
 const run = (S, age) => S.v.mul(age.min(S.race)).add(S.v.min(OWN).mul(age.sub(S.race).max(0)));
 // a place (across, along) of the stage as it stood at `age`
@@ -109,7 +107,7 @@ const COL = () => varying(attribute("aCol", "vec3"));
 
 // leaping, again and again. aA: place (across, along), delay, period (s); aB: how far a leap goes (along), how high, size,
 // how it lies to the stage's way (rad). air: how long one is out; bank: the most it leans over (rad); steep: the most its
-// nose points up or down; bend: how the back arches; grow: larger when far off (at most 1.6 times at 120 m)
+// nose points up or down; bend: how the back arches; grow: drawn larger where it is set down far off (S.grow)
 function leapMaterial(S, air, { bank = 0, steep = 1.3, bend = 0, grow = false } = {}) {
     const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p0 = attribute("position", "vec3"), n = attribute("normal", "vec3");
     const age = T.sub(S.t0), s = fract(age.sub(A.z).div(A.w)).mul(A.w), u = s.div(air).min(1), up = smoothstep(air, air - 0.05, s);
@@ -120,7 +118,7 @@ function leapMaterial(S, air, { bank = 0, steep = 1.3, bend = 0, grow = false } 
     const h = heading(S, age).add(B.w), turn = v => turned(rx(rz(v)), h);
     const p = vec3(p0.x, p0.y.sub(p0.z.mul(p0.z).mul(bend)).add(bend * 0.4), p0.z);
     const middle = local(S, A.xy).add(turned(vec3(0, 0, u.sub(0.5).mul(B.x)), h)).add(vec3(0, u.mul(u.oneMinus()).mul(4).mul(high).sub(0.2).sub(up.oneMinus().mul(6)), 0));
-    const size = grow ? B.z.mul(smoothstep(40, 120, length(middle.sub(vec3(EX, EY, EZ)))).mul(0.6).add(1)) : B.z;
+    const size = grow ? B.z.mul(S.grow) : B.z;
     return lit(COL(), turn(p.mul(size).mul(up).mul(there(S))).add(middle), turn(n));
 }
 // the spray where they leave and where they strike. aA: as the leaper's; aB: velocity (across, up, along), size; aC: when
@@ -215,7 +213,7 @@ function buildShow(kind, L) {
             const q = list[Math.floor(i / (drops * 2))], strike = i % (drops * 2) >= drops, a = r() * TAU, v = spread * (0.35 + r() * 0.3);
             return [[q.x, q.y, q.delay, q.period], [Math.cos(a) * v, (strike ? 3.2 : 2) + r() * spread * (strike ? 1.3 : 0.8), Math.sin(a) * v, (strike ? 0.35 : 0.2) + r() * 0.4], [strike ? air : 0, strike ? 0.5 : -0.5, q.far, q.way]];
         });
-        add("disc", foamMaterial(S), list.length * (1 + rings), AB, i => {
+        if (rings >= 0) add("disc", foamMaterial(S), list.length * (1 + rings), AB, i => {
             const q = list[Math.floor(i / (1 + rings))], k = i % (1 + rings);
             return [[q.x, q.y, q.delay, q.period], [spread * (k ? 1.3 + k * 0.5 : 1), k ? air + (k - 1) * 0.3 : 0, k ? 0.5 : -0.5, q.far]];
         });
@@ -226,8 +224,8 @@ function buildShow(kind, L) {
     if (kind === "mantas") leapers("manta", list(3, i => ({ x: (i - 1) * 9, y: i * 7 - 7, delay: 2 + i * 0.4, period: 9, far: 8, high: 3.6 + r(), size: 3.3 + r() * 0.3, way: 0 })), 1.7, { bank: 0.4, steep: 0.5 }, 60, 6, 2);
     // (dolphins: four, one behind another, so that one or two are always in the air)
     if (kind === "dolphins") {
-        const pod = list(4, i => ({ x: (i & 1 ? 1 : -1) * (1.5 + i * 0.7), y: 6 - i * 4.5, delay: i * 0.45, period: 1.8, far: 5, high: 2.5 + r() * 0.5, size: 0.85 + r() * 0.08, way: 0 }));
-        leapers("dolphin", pod, 1.15, { bend: 0.16, grow: true }, 18, 2);
+        const pod = list(5, i => ({ x: (i & 1 ? 1 : -1) * (1.5 + i * 0.6), y: 9 - i * 4.5, delay: i * 0.36, period: 1.8, far: 5, high: 3 + r() * 0.3, size: 0.76 + r() * 0.06, way: 0 }));
+        leapers("dolphin", pod, 1.2, { bend: 0.16, grow: true }, 14, 2, -1);
         add("disc", wakeMaterial(S), pod.length * 16, AB, i => { const q = pod[i >> 4], k = i & 15; return [[q.x, q.y, 0, 1], [k * 0.045, 1.15 - k * 0.04, 0, 0]]; });
     }
     if (kind === "burst") leapers("fish", list(120, i => ({ x: (r() - 0.5) * 9, y: i * 0.9 - 54, delay: i * 0.018 + r() * 0.25, period: 3.4, far: 5 + r() * 4, high: 1.2 + r() * 1.8, size: 1.2 + r() * 0.3, way: (r() - 0.5) * 0.5 })), 0.9, {}, 3, 1.6);
@@ -317,13 +315,13 @@ export function lagoonShows(L) {
                 let best = null;
                 // (the lower one flies, the longer the dolphins stay)
                 const race = Math.max(7, Math.min(16, 16 - (P.y - 30) * 0.12));
-                for (let go = 0; go < 24 && !(best && (!show.race || best.end > race)); go++) {
+                for (let go = 0; go < 24 && !(best && (!(show.race && P.y < 45) || best.end > race)); go++) {
                     const sign = go & 1 ? -1 : 1, wide = show.side[0] + r() * (show.side[1] - show.side[0]);
-                    const mantas = show.kind === "mantas";
-                    const side = sign * (show.race ? 30 + r() * 8 : mantas ? 28 + r() * 17 : high * wide), ahead = show.race ? 40 + r() * 10 : mantas ? v * 2.8 + 80 + r() * 15 : v * (5 + r() * 4);
+                    const mantas = show.kind === "mantas", racing = show.race && P.y < 45;
+                    const side = sign * (racing ? 30 + r() * 8 : show.race ? 50 + r() * 40 : mantas ? 28 + r() * 17 : high * wide), ahead = racing ? 40 + r() * 10 : show.race ? 180 + r() * 90 : mantas ? v * 2.8 + 80 + r() * 15 : v * (5 + r() * 4);
                     const x = P.x + dx * ahead - dz * side, z = P.z + dz * ahead + dx * side;
-                    if (!show.race) {
-                        if (deep(x - dx * 20, z - dz * 20, show.deep) && deep(x, z, show.deep) && deep(x + dx * 40, z + dz * 40, show.deep * 0.8)) best = { x, z, v: 0, end: 1e6, h: Math.atan2(dx, dz), race: 10, turn: 0 };
+                    if (!racing) {
+                        if (deep(x - dx * 20, z - dz * 20, show.deep) && deep(x, z, show.deep) && deep(x + dx * 40, z + dz * 40, show.deep * 0.8)) best = { x, z, v: show.race ? 3 : 0, end: 1e6, h: Math.atan2(dx, dz), race: show.race ? 1e6 : 10, turn: 0 };
                         continue;
                     }
                     // (the runners: at the aircraft's pace and drifting across its way to as far on the other side; how long
@@ -335,8 +333,11 @@ export function lagoonShows(L) {
                 if (!best) continue;
                 let Q = shows.get(show.kind); if (!Q) { shows.set(show.kind, Q = buildShow(show.kind, L)); group.add(Q.group); }
                 Q.S.x.value = best.x; Q.S.z.value = best.z; Q.S.h.value = best.h; Q.S.t0.value = T.value; Q.S.v.value = best.v; Q.S.end.value = best.end; Q.S.race.value = best.race; Q.S.turn.value = best.turn;
+                // (true below 30 m from the eye, twice from 60 m on: by where it is set down)
+                const far = Math.hypot(best.x - (P.x - dx * 12), P.y, best.z - (P.z - dz * 12)), k = Math.max(0, Math.min(1, (far - 30) / 30));
+                Q.S.grow.value = 1 + k * k * (3 - 2 * k);
                 Q.group.visible = Q.on = true; Q.at = { x: best.x, z: best.z, t: T.value };
-                turn = (turn + k + 1) % SHOWS.length; V.log.push({ kind: show.kind, x: best.x, z: best.z, t: T.value, v: best.v, end: best.end, h: best.h, race: best.race });
+                turn = (turn + k + 1) % SHOWS.length; V.log.push({ kind: show.kind, x: best.x, z: best.z, t: T.value, v: best.v, end: best.end, h: best.h, race: best.race, grow: Q.S.grow.value });
                 return true;
             }
             return false;
@@ -357,7 +358,6 @@ export function lagoonShows(L) {
             }
             if (warming > 0) { if (--warming === 0) { banks.cool(); for (const Q of shows.values()) Q.group.visible = false; } return; }
             const x = st.pos.x - L.X, z = st.pos.z - L.Z, y = st.pos.y;
-            EX.value = cam.x - L.X; EY.value = cam.y; EZ.value = cam.z - L.Z;
             PX.value = x; PZ.value = z; MIND.value = Math.max(0, Math.min(1, (90 - y) / 45));
             if (director) director.step(dt, { x, y, z, vx: st.vel.x, vy: st.vel.y, vz: st.vel.z, speed: st.vel.length(), parked: st.parked }, active());
             // (a meeting left far behind is put away)
