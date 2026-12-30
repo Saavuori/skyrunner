@@ -32,7 +32,7 @@ export default {
         { op: "stack", x: -2300, z: -3560, r: 44, h: 92 }, { op: "stack", x: -2408, z: -3488, r: 26, h: 58 }, { op: "stack", x: 900, z: -4080, r: 52, h: 110 }, { op: "stack", x: 4320, z: -900, r: 34, h: 64 },
     ],
     // the river of the Long Cut, deep and slow, with pools broad enough for a school of hippos (below)
-    rivers: [{ id: "cut", name: "the Long Cut's river", path: [[-800, -930, 13, 28], [-500, -830, 12, 26], [-340, -540, 11.6, 24], [-520, -260, 11, 26], [-420, 60, 10.6, 30], [-90, 120, 10, 28], [20, 420, 9.6, 26], [250, 520, 9, 30], [560, 380, 8, 34], [760, 640, 7, 26], [1060, 820, 6, 28], [1190, 1130, 5, 24], [980, 1420, 4, 26], [1380, 1960, 3, 30], [1700, 2150, 2, 42], [2050, 2080, 1, 45], [2450, 2560, 0.5, 60]], depth: 4, bank: 26, wall: 0.5 }],
+    rivers: [{ id: "cut", name: "the Long Cut's river", path: [[-800, -930, 12.5, 28], [-500, -830, 12, 26], [-340, -540, 11.6, 24], [-520, -260, 11, 26], [-420, 60, 10.6, 30], [-90, 120, 10, 28], [20, 420, 9.6, 26], [250, 520, 9, 30], [560, 380, 7.1, 34], [760, 640, 7, 26], [1060, 820, 6, 28], [1190, 1130, 5, 24], [980, 1420, 4, 26], [1380, 1960, 3, 30], [1700, 2150, 1.1, 42], [2050, 2080, 1, 45], [2450, 2560, 0.5, 60]], depth: 4, bank: 26, wall: 0.5 }],
     falls: [
         // the great fall at the head of the Cut, and the side gorge's own where it hangs over the main one
         { id: "head", name: "the Head of the Cut", lip: [-810, 279, -1268], foot: [-810, 13, -1125], width: 46 },
@@ -41,9 +41,9 @@ export default {
     lakes: [
         // where the animals' developer puts the hippos (and elephants on the gravel beside them): the Broad Water [560, 380] and the Lower Pool [1700, 2150];
         // the Fall's Pool [-800, -900] for elephants; all 4 to 6 m deep
-        { id: "broad", name: "the Broad Water", soft: true, level: 8, depth: 6, path: [[760, 520, 30], [600, 420, 85], [500, 330, 80], [360, 420, 32]] },
-        { id: "lower", name: "the Lower Pool", soft: true, level: 2, depth: 5, path: [[1520, 2070, 30], [1700, 2150, 75], [1900, 2120, 60], [2000, 2090, 40]] },
-        { id: "plunge", name: "the Fall's Pool", soft: true, level: 13, depth: 8, path: [[-690, -880, 45], [-800, -930, 100], [-900, -930, 60]] },
+        { id: "broad", name: "the Broad Water", soft: true, level: 7.1, depth: 6, path: [[760, 520, 30], [600, 420, 85], [500, 330, 80], [360, 420, 32]] },
+        { id: "lower", name: "the Lower Pool", soft: true, level: 1.1, depth: 5, path: [[1520, 2070, 30], [1700, 2150, 75], [1900, 2120, 60], [2000, 2090, 40]] },
+        { id: "plunge", name: "the Fall's Pool", soft: true, level: 12.5, depth: 8, path: [[-690, -880, 45], [-800, -930, 100], [-900, -930, 60]] },
         { id: "eye", name: "the Cool Eye", x: 2235, z: 770, level: 66, depth: 12, soft: true, ring: [[0, 84], [50, 92], [100, 80], [150, 88], [200, 94], [250, 82], [300, 90]] },
     ], isletsInLake: [],
     places: [
