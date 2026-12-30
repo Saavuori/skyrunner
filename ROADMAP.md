@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Surf on Low, and the birds in fewer draws (31 December 2026, version 161)
+
+- On *Low* the shore seen from the air carried a dashed white line with hooks in it, like road paint: the gaps of the surf are cut by a noise that comes round every few tens of metres. From 300 to 900 m each gap's mean now stands for it. No texture read is added.
+- Flocks of one kind that differ only in where they are and how many are one mesh and one draw (at Veilcrown 66 flocks in 12, at Emberhorn 57 in 6): each still stirs and rises by itself.
+
 ## No lattice on the green slopes (30 December 2026, version 159)
 
 - On *Low* and *Medium* the green slopes seen from a few kilometres off carried a regular lattice of light lines, like graph paper: the noise of the forest's crowns repeats every 31 m. Far off (700 to 2000 m) its mean now stands for it. No texture read is added.
