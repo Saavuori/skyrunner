@@ -174,6 +174,14 @@ function greenRim(C, W, x, z, a, b, r) {
     return r < W.rims.palm * thick * 3 ? 2 : d < 24 && r < W.rims.palm * 3 + W.rims.shrub * thick ? 1 : 0;
 }
 const STEP = 10.4, UNDER_STEP = 6.6, PLAIN_STEP = 7, HILL_STEP = 8.2, ROCK_STEP = 8.8, UMBRELLA = 14, LA = {};
+// Open meadows are left clean, so that an animal is not taken for one more bush: what grows there stands together, in clumps with
+// 150 to 300 m of grass between and in hedges along the water; green bushes only (the flowering, rust ones keep to the woods and crags)
+const clumpAt = (S, x, z) => smooth(0.3, 0.46, gnoise(x / 170, z / 170, S + 110) + 0.3 * gnoise(x / 41, z / 41, S + 111));
+const wet = (C, x, z) => C.water(x + 14, z) !== null || C.water(x - 14, z) !== null || C.water(x, z + 14) !== null || C.water(x, z - 14) !== null;
+// lone trees come three to five together: a group to a square of GROVE m, where chance has it
+const GROVE = 260;
+const grouped = (S, x, z) => { const i = Math.floor(x / GROVE), j = Math.floor(z / GROVE); return u01(hash2(i, j, S + 112)) < 0.45 && hypot(x - (i + 0.2 + 0.6 * u01(hash2(i, j, S + 113))) * GROVE, z - (j + 0.2 + 0.6 * u01(hash2(i, j, S + 114))) * GROVE) < 15; };
+
 export function buildWoods(key, x0, z0, size, under) {
     const { D, C } = epicIsle(key), W = D.woods, n = Math.ceil(size / 11), s = size / n, m = n + 1, H = new Float32Array(m * m), S = D.seed + 701;
     let top = -1e9;
@@ -222,7 +230,7 @@ export function buildWoods(key, x0, z0, size, under) {
                     }
                 }
             }
-        } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && (!W.green || greenAt(C, x, z) > 0.4) && r < d + 0.1 * smooth(0.5, 0.66, up)) { kind = a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
+        } else if (h > 3 && shore > 20 && up > 0.5 && !onStrip(C, x, z) && (!W.green || greenAt(C, x, z) > 0.4) && r < d + 0.1 * smooth(0.5, 0.66, up) * (up < 0.9 ? 1 : 2.2 * Math.max(clumpAt(S, x, z), wet(C, x, z) ? 1 : 0))) { kind = up > 0.8 || a < (W.bloom || 0.8) ? SR : SF; sc = 0.8 + b * 1.1; }
         // (on an island of standing rocks a tree that would grow into one, or reach into a canyon's open air, is a bush there, or nothing)
         if (kind >= 0) {
             const high = PLANTS[PLANT_NAMES[kind]].top * sc;
@@ -241,13 +249,13 @@ export function buildWoods(key, x0, z0, size, under) {
             const x = (I + u01(hash2(I, J, S + 40))) * PLAIN_STEP, z = (J + u01(hash2(I, J, S + 41))) * PLAIN_STEP;
             if (x < x0 || x >= x0 + size || z < z0 || z >= z0 + size || hypot(x - g[0], z - g[1]) > g[2]) continue;
             if (W.plains.some(q => q !== g && W.plains.indexOf(q) < W.plains.indexOf(g) && hypot(x - q[0], z - q[1]) <= q[2])) continue;
-            const thick = smooth(0.1, 0.34, gnoise(x / 74, z / 74, S + 42) + 0.4 * gnoise(x / 21, z / 21, S + 43)), r = u01(hash2(I, J, S + 44)), lone = r > 0.994;
-            if (!lone && r > 0.55 * thick) continue;
+            const thick = smooth(0.1, 0.34, gnoise(x / 74, z / 74, S + 42) + 0.4 * gnoise(x / 21, z / 21, S + 43)) * clumpAt(S, x, z), r = u01(hash2(I, J, S + 44)), lone = grouped(S, x, z) && r > 0.72;
+            if (!lone && r > 0.72 * thick) continue;
             const h = at(x, z), up = ny(x, z), wl = C.water(x, z);
             if (h < 2.5 || up < 0.8 || (wl !== null && Math.min(h, C.ground(x, z)) < wl + 0.2) || woodsAt(C, x, z, h, up) > 0.05 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05)) continue;
             const a = u01(hash2(I, J, S + 45)), b = u01(hash2(I, J, S + 46)), herd = Object.values(D.haunts || {}).some(q => hypot(x - q.at[0], z - q.at[1]) < q.r);
             if ((herd && (lone || a > 0.3)) || held(x, z, 1.6)) continue;
-            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : a < 0.93 || meadow(C, x, z) ? SR : SF, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
+            const kind = lone ? (a < SS.lone[SS.lone.length - 1][1] ? pickOf(SS.lone, a) : palm[b * 4 | 0]) : SR, sc = lone ? 0.9 + b * 0.7 : herd ? 0.35 + b * 0.3 : (0.45 + b * 0.85) * (0.7 + 0.5 * thick);
             if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
             list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 47)) * TAU, lone ? 0.02 : u01(hash2(I, J, S + 48)), u01(hash2(I, J, S + 49)), 0, 0]);
         }
@@ -259,8 +267,8 @@ export function buildWoods(key, x0, z0, size, under) {
         const up = ny(x, z); if (up > 0.975 || up < 0.6) continue;
         const h = at(x, z), l = C.land.at(x, z, LA); if (D.ice || h < 6 || l.rock > 0.42 || (D.fire && (l.stone > 0.3 || h > 560))) continue;
         const thick = smooth(0.02, 0.42, gnoise(x / 62, z / 62, S + 63) + 0.4 * gnoise(x / 24, z / 24, S + 64) + 0.9 * (0.5 - l.dry) + 0.35 * smooth(0.05, 0.3, l.rock) - 0.3 * l.scree);
-        if (r > 0.5 * thick || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
-        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 || meadow(C, x, z) ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
+        if (r > 0.5 * thick * (up > 0.9 ? clumpAt(S, x, z) : 1) || woodsAt(C, x, z, h, up) > 0.3 || onStrip(C, x, z) || (D.trails && trodden(C, x, z) > 0.05) || C.water(x, z) !== null || held(x, z, 1.6)) continue;
+        const a = u01(hash2(I, J, S + 65)), b = u01(hash2(I, J, S + 66)), kind = a < 0.94 || up > 0.85 ? SR : SF, sc = (0.4 + b * b * 1.2) * (0.7 + 0.4 * thick);
         if (!clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc) || !clearOfLanes(C, x, z, h, PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2.2 * sc, z, sc, u01(hash2(I, J, S + 67)) * TAU, u01(hash2(I, J, S + 68)), u01(hash2(I, J, S + 69)), 0, 0]);
     }
@@ -277,11 +285,11 @@ export function buildWoods(key, x0, z0, size, under) {
         if (h < 150) for (const q of C.rivers) { const B = q.P.box; if (x < B[0] - 120 || x > B[2] + 120 || z < B[1] - 120 || z > B[3] + 120) continue; const p = C.riverAt(q, x, z); near = Math.min(near, p.d - p.w); }
         const grove = smooth(0.17, 0.34, gnoise(x / 470, z / 470, S + 84) + 0.35 * gnoise(x / 130, z / 130, S + 85)), sort = gnoise(x / 820, z / 820, S + 89);
         if (near < 75) { if (up > 0.82 && a < 0.62 * smooth(75, 10, near) && near > 5) { kind = b < 0.45 ? palm[c * 4 | 0] : b < 0.7 ? RF : SR; sc = kind === RF ? 0.7 + c * 0.6 : 0.8 + c * 0.7; } }
-        else if (h < 232) { if (up > 0.86 && a < 0.16 + 0.55 * smooth(0, 0.3, gnoise(x / 110, z / 110, S + 90))) { kind = b < 0.55 ? SR : b < 0.72 ? SF : b < 0.93 ? palm[c * 4 | 0] : RF; sc = kind === RF ? 0.55 + c * 0.4 : 0.7 + c * 0.9; } }
+        else if (h < 232) { if (up > 0.86 && a < 0.16 + 0.55 * smooth(0, 0.3, gnoise(x / 110, z / 110, S + 90))) { kind = b < 0.72 ? SR : b < 0.93 ? palm[c * 4 | 0] : RF; sc = kind === RF ? 0.55 + c * 0.4 : 0.7 + c * 0.9; } }
         else if (up > 0.9) {
             if (a < grove * 0.9) { kind = sort > 0.14 ? (b < 0.8 ? RF : SR) : sort < -0.14 ? (b < 0.6 ? SF : SR) : UM; sc = kind === UM ? 0.75 + 0.6 * c * c : kind === SF ? 1.6 + c * 1.6 : kind === SR ? 0.8 + c : 0.7 + c * 0.5; }
-            else if (a > 0.995) { kind = UM; sc = 1 + 0.8 * c; }
-            else if (a > 0.975) { kind = SR; sc = 0.5 + c * 0.6; }
+            else if (grouped(S, x, z) && a > 0.55) { kind = UM; sc = 1 + 0.8 * c; }
+            else if (a > 0.94 && clumpAt(S, x, z) > 0.5) { kind = SR; sc = 0.5 + c * 0.6; }
         }
         if (kind < 0 || !clearOfStrips(C, x, z, h + PLANTS[PLANT_NAMES[kind]].top * sc)) continue;
         list.push([kind, x, h - (1 - up) * 2, z, sc, u01(hash2(I, J, S + 85)) * TAU, u01(hash2(I, J, S + 86)), u01(hash2(I, J, S + 87)), 0, 0]);

@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Clear meadows (30 December 2026, version 139)
+
+- The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
+- For the headset game: the same rules (`buildWoods` in `src/world/epicgen.js`, the grass in `src/world/epicland.js`); `tests/fixtures/determinism.json` is recorded anew.
 ## The pillar of fire at sunset (version 138, 30 December 2026)
 
 - With the sun low behind a mountain, its glow in the haze stood before the land as a broad orange column. The haze's glow is now spread over a wider bearing, and wider yet where the land stands between the eye and the sun (`uSunOpen`, looked at twice a second in `world/weather.js`). The sky itself is unchanged.
