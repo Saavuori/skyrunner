@@ -130,7 +130,9 @@ class CloudsNode extends THREE.Node {
             // (a tall one is one body: its top is heaped less deeply, or it came apart into columns)
             const tall = smoothstep(500, 1400, m.g.mul(TOPS)), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
             // (a tall one's base is flat only roughly: ragged and soft, or seen edge on, over a mist on the heights, it was a sheet)
-            const h = P.y.sub(base).add(lobe.sub(0.5).mul(tall.mul(130))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
+            // (and not one level for all: it wavers some 70 m from cloud to cloud and is torn by the lobes, or, level with
+            // the eye, it cut a mountain across with a ruled line. Both from noises already read)
+            const h = P.y.sub(base).add(tw.sub(0.5).mul(tall.mul(170))).add(lobe.sub(0.5).mul(tall.mul(220))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
             // (and narrower as it rises: a heap, not a column)
             const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, mix(float(0.03), mix(float(0.14), float(0.3), smoothstep(150, 500, m.b.mul(LIFT))), tall), h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(2.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
@@ -163,7 +165,7 @@ class CloudsNode extends THREE.Node {
         // where the ray is between the clouds' lowest base and highest top (and short of the scene)
         const span = (p, rd, ro) => {
             const far = halfDepth.sample(p).r;
-            const lo = cfU.uBase.sub(75), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
+            const lo = cfU.uBase.sub(200), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
             const ta = lo.sub(ro.y).div(ry), tb = hi.sub(ro.y).div(ry);
             const inside = ro.y.greaterThan(lo).and(ro.y.lessThan(hi));
             return [inside.select(float(0), max(min(ta, tb), 0)), min(min(max(ta, tb), VC.maxDist), far)];
@@ -241,9 +243,16 @@ class CloudsNode extends THREE.Node {
                             // degrees into a blue-violet shade, never grey, and the rim is only a little brighter (the sharp
                             // first octave on three samples drew thin pale outlines). Gone again after dusk
                             const low = evening();
-                            const reach = exp(od.mul(-0.5)), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
+                            // (with the sun behind the watcher every face seen is a lit one and a tower was one flat colour:
+                            // there the shade bites sooner, and the light falls off down the cloud's side)
+                            const away = smoothstep(0.1, 0.8, cosT.negate()), h01 = clamp(P.y.sub(cfU.uBase.add(m.b.mul(LIFT))).div(max(m.g.mul(TOPS), 1)), 0, 1);
+                            const reach = exp(od.mul(mix(float(-0.5), float(-1.3), away))).mul(mix(float(1), smoothstep(0, 0.8, h01).mul(0.65).add(0.35), away)), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
                             const tint = mix(mix(mix(vec3(1), vec3(1, 0.9, 0.72), smoothstep(0.56, 0.4, L.y)), vec3(1, 0.8, 0.5), smoothstep(0.4, 0.17, L.y)), vec3(1, 0.82, 0.76), smoothstep(0.17, 0.08, L.y));
-                            const warmL = sunC.mul(tint).mul(reach.mul(0.9).add(0.08).add(rim)).mul(2.2);
+                            // (nearly set: orange-gold on the sunny crests, a quieter pink only lower down and in the half-shade)
+                            const set = smoothstep(0.08, 0.19, L.y).oneMinus(), lum = dot(sunC, vec3(0.2126, 0.7152, 0.0722));
+                            const dusky = mix(sunC.mul(tint), vec3(lum), 0.28), gilt = vec3(1.5, 0.95, 0.45).mul(lum);
+                            const hue = mix(sunC.mul(tint), mix(dusky, gilt, smoothstep(0.3, 0.8, reach).mul(smoothstep(0.15, 0.6, h01))), set);
+                            const warmL = hue.mul(reach.mul(0.9).add(0.08).add(rim)).mul(2.2);
                             const shade = mix(amb, vec3(dot(amb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(1, 0.95, 1.5)), 0.55).mul(vec3(0.8, 0.9, 1.18)).mul(0.38);
                             const Lc = mix(sunL.add(amb), warmL.add(shade), low);
                             // this sample's light: hazed by the air in front of it, as the world is
