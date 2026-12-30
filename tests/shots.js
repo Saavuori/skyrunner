@@ -1162,6 +1162,11 @@ const SCENES = [
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
     // the eight islands the headset game had first
     // Emberhorn's black beach under the clear water: its bed is dark sand
+    // (the birds of src/data/birds.js)
+    { name: "460-birds-home", run: () => SH.isle([-120, 70, 40], [220, 35, -330], { key: "home", clock: 18.2, secs: 4 }) },
+    { name: "461-birds-highshade", run: () => SH.isle([-2790, 60, 2700], [-2300, 90, 3100], { key: "highshade", clock: 11, secs: 4 }) },
+    { name: "462-birds-skyglass", run: () => SH.isle([1800, 70, 1400], [2200, 45, 820], { key: "skyglass", clock: 11, secs: 4 }) },
+    { name: "463-birds-winterhark", run: () => SH.isle([-130, 45, 1500], [-180, 10, 1100], { key: "winterhark", clock: 11, secs: 4 }) },
     { name: "400b-emberhorn-shore", run: () => SH.isle([3760, 45, 2940], [3350, 0, 2620], { key: "emberhorn", clock: 12, secs: 3 }) },
     { name: "400-emberhorn", run: () => SH.isle([4200, 1900, 4600], [0, 300, 0], { key: "emberhorn", clock: 10 }) },
     { name: "401-emberhorn-night", run: () => SH.isle([-2600, 900, 4200], [0, 1300, 0], { key: "emberhorn", clock: 21.5 }) },
