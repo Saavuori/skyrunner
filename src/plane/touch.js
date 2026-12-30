@@ -31,7 +31,7 @@ import { tierOf } from "../render/tier.js";
 const off = [0, 0, 0], due = [0, 0, 0], _w = new V3(), _s = new V3(), _was = new V3(), B = {}, NEAR = { x: 1e9, z: 0, f: null, kind: "earth" };
 let sink = 0, dry = 9, braking = false;
 export const TOUCH = { kind: null, bursts: 0, splashes: 0, wade: 0, spraying: 0 };   // (for the tests)
-const wetWas = [0, 0, 0, 0], dropDue = [0, 0, 0, 0], sheetDue = [0, 0, 0, 0], mistDue = [0, 0, 0, 0], DROP = [0.95, 0.98, 1], _d = new V3();
+const wetWas = [0, 0, 0, 0], dropDue = [0, 0, 0, 0], sheetDue = [0, 0, 0, 0], mistDue = [0, 0, 0, 0], plumeDue = [0, 0, 0, 0], DROP = [0.95, 0.98, 1], _d = new V3();
 let ringT = 0, soundT = 0, bodyWas = 0, bodyDue = 0;
 // the main wheels as render/slalom.js takes them
 const SKI = [0, 1].map(() => ({ on: 0, x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0 }));
@@ -78,6 +78,15 @@ function wheelSpray(i, W, dt, d, k, share) {
         const up = (tail ? P.tail.up[0] + P.tail.up[1] * deep : P.fan.up[0] * 0.6 + P.fan.up[1] * deep) * k * rand(0.3, 0.75) * (1 + 0.5 * wall), keep = rand(P.tail.keep[0], P.fan.keep[1]);
         sprayOne(W.x - Vx * ago - ax * 0.25, W.y + 0.04, W.z - Vz * ago - az * 0.25, Vx * keep + px * out, up, Vz * keep + pz * out,
             P.sheet[0] * rand(0.7, 1.3), (P.sheet[1] - P.sheet[0]) * (0.4 + deep) * (1 + wall), rand(P.life[0], P.life[1]) * (0.6 + 0.4 * deep), P.hold * 1.6, 0.4 + 0.25 * Math.min(1, d) + 0.25 * wall, true, W.y, ago);
+    }
+    // the plume: the body of the throw, clumps torn off it from the wheel's own side, each on its own arc
+    const M3 = P.plume;
+    plumeDue[i] += dt * M3.rate * k * (0.45 + 0.55 * Math.min(1, d)) * share * (own ? 1 : 0);
+    for (; plumeDue[i] >= 1; plumeDue[i]--) {
+        const ago = Math.random() * dt, a = (M3.angle[0] + (M3.angle[1] - M3.angle[0]) * Math.random()) * Math.PI / 180, rr = Math.random();
+        const u = Math.min(M3.speed[2], M3.speed[0] + M3.speed[1] * W.h) * (0.4 + 0.6 * Math.sqrt(rr)), up = u * Math.sin(a), out = own * u * Math.cos(a) * M3.wide * rand(0.75, 1.15), keep = rand(0.74, 0.86);
+        sprayOne(W.x - Vx * ago + px * out * ago, W.y + 0.05, W.z - Vz * ago + pz * out * ago, Vx * keep + px * out, up, Vz * keep + pz * out,
+            M3.size[0] * rand(0.6, 1.3), M3.size[1] * rand(0.5, 1.2), Math.min(1.7, 0.2 + 0.17 * up), P.hold, M3.thick * rand(0.6, 1.2), true, W.y, ago);
     }
     // mist: what is torn finest hangs in the air behind and is left there
     const M_ = P.mist;
@@ -248,7 +257,7 @@ export function touchFrame(dt, state, level) {
     TOUCH.spraying = 0;
     if (dt > 0) { wading(dt, T.share, few); spraySend(); }
     else skiSound(0, 1000);
-    if (!SP.hull && !(SP.floats > 0)) slalomFrame(dt, skiing(dt, level), level, T.share);
+    if (!SP.hull && !(SP.floats > 0)) slalomFrame(dt, skiing(dt, level), level);
     glassFrame(dt, TOUCH.spraying, V, T.share);
     // the floats, or the hull
     if (!st.afloat) dry += dt;

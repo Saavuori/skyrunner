@@ -46,11 +46,13 @@ export const SPRAY = {
     drop: [0.009, 0.026], sheet: [0.14, 0.7], life: [0.5, 1.15], hold: 0.5, wall: 0.8,
     foam: { wide: 0.2, grow: 0.1, fade: 0.07, strength: 0.55, churn: [0.55, 0.3] },
     hiss: { gain: [0.03, 0.26], freq: [3200, 750], roar: 0.22 },
-    // the large sheets (render/slalom.js): how long one is followed (s), the air's hold (1/s), the speed water is thrown at
-    // (m/s: at the surface, more for each m of the tyre's depth, at most), how wide of the way (×), and the wake: how often a
-    // point is left (m), how long it lasts (s), the band's width and widening (m, m/s), the ripples' width and how fast they
-    // run out (m, m/s)
-    sheets3: { tear: 1600, life: 2, hold: 0.45, speed: [9.5, 55, 17], wide: 1.05, foam: { step: 1.4, life: 8, wide: 0.4, grow: 0.55, ripple: 0.3, spread: 1.6 } },
+    // the plume: the body of what a wheel throws, a wide V seen from behind: clumps a second (torn, soft), how steep
+    // (degrees, least and most), the speed water leaves at (m/s: at the surface, more for each m of the tyre's depth, at
+    // most), how wide of the way (×), half width at first and how much it gains (m), and how much one hides
+    plume: { rate: 800, angle: [38, 72], speed: [6, 70, 13], wide: 1, size: [0.14, 0.5], thick: 0.42 },
+    // the wake on the water (render/slalom.js): how often a point is left (m), how long it lasts (s), the band's width and
+    // widening (m, m/s), the ripples' width and how fast they run out (m, m/s)
+    wake: { step: 1.4, life: 8, wide: 0.4, grow: 0.55, ripple: 0.3, spread: 1.6 },
     // the mist that hangs behind: a second, half widths (m), life (s), how much the air bears it up (m/s²)
     mist: { rate: 14, size: [0.5, 2.2], life: [0.9, 1.7], thick: 0.055, bear: 9.3 },
     // drops on the windscreen, from the seat: a second at full spray, the most at once
@@ -60,4 +62,4 @@ export const SPRAY = {
 // (m/s); fade: how fast it goes (1/s); v: the speeds (m/s) between which it begins and is whole
 export const LINES = { wide: [0.34, 0.07], hull: 0.55, fade: 0.085, v: [0.8, 5] };
 // cap: the most puffs in the air; share: of the numbers above; spray: the most drops and sheets of water in the air
-export const TIERS = { high: { cap: 420, share: 1, spray: 4400 }, balanced: { cap: 150, share: 0.45, spray: 800 } };
+export const TIERS = { high: { cap: 420, share: 1, spray: 6000 }, balanced: { cap: 150, share: 0.45, spray: 800 } };
