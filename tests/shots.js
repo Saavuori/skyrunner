@@ -1189,6 +1189,10 @@ const SCENES = [
     { name: "443-glacier-above-noon", run: () => SH.isle([-420,190,-1650], [-60,30,-2050], { key: "winterhark", clock: 11, fov: 62 }) },
     { name: "443-glacier-above-low", run: () => SH.isle([-420,190,-1650], [-60,30,-2050], { key: "winterhark", clock: 16, fov: 62 }) },
     { name: "444-glacier-calving", run: async () => { await SH.isle([-60,55,-1600], [-40,25,-2000], { key: "winterhark", clock: 12, fov: 62 }); const s = __sky, V = s.epic.EL.views.get("winterhark"), h = k => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 2000; i++) { const t = V.U.time.value, k = Math.floor(t / 60); if (Math.abs(t % 60 - 3.1) < 0.12 && h(k) > 0.3 && h(k) < 0.7) break; SH.frames(1, 0.1); } SH.frames(2); } },
+    // Hacklestone's arches (--only=445*)
+    { name: "445-arch-lane", run: () => SH.isle([-520,215,300], [-330,238,300], { key: "hacklestone", clock: 13, fov: 62 }) },
+    { name: "446-arch-over", run: () => SH.isle([-200,300,240], [-335,235,300], { key: "hacklestone", clock: 13, fov: 62 }) },
+    { name: "447-arch-near", run: () => SH.isle([-390,228,345], [-328,240,298], { key: "hacklestone", clock: 13, fov: 70 }) },
     { name: "413-stillwater-eye", run: () => SH.isle([420, 190, 200], [420, 0, -260], { key: "stillwater", clock: 12 }) },
 ];
 
