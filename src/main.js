@@ -118,6 +118,7 @@ import { recordLine, recorder } from "./recording.js";
 import { challengeLine } from "./ui/challenges.js";
 import { courseFrame } from "./render/course.js";
 import { COVER, coverFrame } from "./ui/loading.js";
+import { titleCovers, titleFrame, titleGone } from "./ui/title.js";
 
 // ---------- render loop ----------
 export { camF };
@@ -294,6 +295,7 @@ function frame0(now) {
     // the map covers the screen: nothing behind it is drawn (the game is paused or in the hub then)
     if (atlasOn()) return;
     if (!coverFrame(now) && state === "fly") { gameTick(dt); recTick(dt); }
+    if (state === "menu" && !$("pLoad").classList.contains("on")) titleFrame(now); else titleGone();
     // (the cover has just been put up: it gets on screen before the frame that may take long)
     if (COVER.skip) { COVER.skip = false; return; }
     if (state !== "hangar") followOrigin();
@@ -425,7 +427,8 @@ function frame0(now) {
     curveOn(camera.position);
     const r0 = performance.now();
     EYE_T.dt = dt;
-    drawFrame(scene, camera);
+    // (behind the title screen's pictures the view is drawn only now and then, unless something is on its way)
+    if (!(state === "menu" && $("pMenu").classList.contains("on") && titleCovers(PIPES.pending > 0 || sceneryState().pending > 0))) drawFrame(scene, camera);
     PERF.draw = performance.now() - r0;
     curveOff();
     showAuthored(hid);

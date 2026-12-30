@@ -70,9 +70,9 @@ function missing(isle) {
 // A still of each big island and of Home Key, taken in the game (tests/shots.js "cover-"), in assets/loading/. Fetched when the
 // menu stands (the place one is at first), so that a press finds them there; until one is, the cover is plain blue.
 const PICS = new Map(), PIC_KEYS = ["home", ...Object.keys(VIEW)];
-const picKey = is => is.epic && PIC_KEYS.includes(is.epic.key) ? is.epic.key : "home";
+export const picKey = is => is.epic && PIC_KEYS.includes(is.epic.key) ? is.epic.key : "home";
 // the picture's address once it is here and unpacked, null if it can't be had; asked for once
-function picture(key) {
+export function picture(key) {
     if (!PICS.has(key)) PICS.set(key, assetUrl(`loading.${key}`).then(async url => {
         if (!url) return null;
         const img = new Image(); img.src = url;
