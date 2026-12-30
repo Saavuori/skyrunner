@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 13,
-      "size": 160533
+      "version": 14,
+      "size": 170084
     },
     {
       "id": "creature.duckbill",
@@ -4913,8 +4913,8 @@
       "path": "creatures/meadow_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
-      "size": 93748
+      "version": 3,
+      "size": 91234
     },
     {
       "id": "creature.tex.meadow_normal",
@@ -4933,6 +4933,56 @@
       "color": false,
       "version": 2,
       "size": 19554
+    },
+    {
+      "id": "creature.tex.cinder_color",
+      "path": "creatures/cinder_color.webp",
+      "kind": "texture",
+      "lazy": true,
+      "version": 1,
+      "size": 118722
+    },
+    {
+      "id": "creature.tex.cinder_normal",
+      "path": "creatures/cinder_normal.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 236022
+    },
+    {
+      "id": "creature.tex.cinder_orm",
+      "path": "creatures/cinder_orm.webp",
+      "kind": "texture",
+      "lazy": true,
+      "color": false,
+      "version": 1,
+      "size": 14248
+    },
+    {
+      "id": "creature.tortoise",
+      "path": "creatures/tortoise.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 282804
+    },
+    {
+      "id": "creature.tortoise.herd",
+      "path": "creatures/tortoise_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 102676
+    },
+    {
+      "id": "creature.tortoise.bones",
+      "path": "creatures/tortoise_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 557760
     },
     {
       "id": "creature.searock",
@@ -4957,6 +5007,30 @@
       "lazy": true,
       "version": 1,
       "size": 192
+    },
+    {
+      "id": "creature.sealion",
+      "path": "creatures/sealion.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 229192
+    },
+    {
+      "id": "creature.sealion.herd",
+      "path": "creatures/sealion_herd.glb",
+      "kind": "gltf",
+      "lazy": true,
+      "version": 1,
+      "size": 96932
+    },
+    {
+      "id": "creature.sealion.bones",
+      "path": "creatures/sealion_bones.bin",
+      "kind": "binary",
+      "lazy": true,
+      "version": 1,
+      "size": 369600
     },
     {
       "id": "creature.stag",
