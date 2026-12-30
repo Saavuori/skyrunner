@@ -91,6 +91,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         const a = { k, id, herd, R, i: W.agents.length, coat: undefined, x, z, y: C.ground(x, z), hd: R() * TAU, pitch: 0, roll: 0, size: S ? lerp(S, R()) : (1 + (R() - 0.5) * 0.16) * (herd.q.size ?? k.ways.scale ?? 1), tone: 0.9 + R() * 0.2, clip: null, frame: 0, rate: 1, last: null, fade: 1, fadeS: 0.4, wait: R() * 6, goal: null, v: 0, plan: null, slot: { x: 0, z: 0 }, lag: R(), up: true, gaze: 0, dread: 0 };
         if (S && !herd.all.length && herd.q.n > 1) a.size = k.ways.elder;
         if (k.ways.pale) a.coat = herd.q.pale ? 0.99 : 0;
+        if (k.ways.bulls && herd.all.length % 9 === 4) a.size *= k.ways.bulls;
         a.clip = k.clip.idle || k.clip.glide; a.frame = R() * a.clip.frames;
         // the plane it stands on: a height and two slopes, looked up now and then as it walks
         a.foot = { x, z, h: a.y, gx: 0, gz: 0, t: 0 };
@@ -490,6 +491,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
             for (const a of H.all) if (a.mother && !startled(a, dt)) follow(a, dt);
             for (const a of H.all) { stand(a, dt); gaze(a, P, dt); }
         }
+        // (out of the sea they are dark with water, and dry again over a minute or two)
+        if (SPECIES[H.id]?.sea) for (const a of H.all) { a.dry ??= a.tone; a.wet = C.ground(a.x, a.z) < 0.1 ? 1 : Math.max(0, (a.wet || 0) - dt / 90); a.tone = a.dry * (1 - 0.55 * a.wet); }
         for (const a of H.all) {
             const c = a.clip; a.frame += dt * c.fps * a.rate;
             if (c.loop) { if (a.frame >= c.frames) a.frame %= c.frames; else if (a.frame < 0) a.frame += c.frames; } else if (a.frame >= c.frames - 1) { a.frame = c.frames - 1.001; a.done = true; }

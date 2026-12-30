@@ -1,5 +1,5 @@
-# The ember sea lion of Emberhorn: a big eared seal of our own, 3.2 m long, tawny gold with a pale throat and dark flippers,
-# pale enough that a colony reads on black sand. It goes about on its flippers as on short legs, head and chest held up.
+# The ember sea lion of Emberhorn: a big eared seal of our own, dark brown with a paler throat and black flippers,
+# that shines on black sand by its own gloss. It goes about on its flippers as on short legs, head and chest held up.
 import numpy as np
 from creature_core import Tube, Ell, P, horn, ball, orient, smooth
 import creature_mammal as M
@@ -66,14 +66,14 @@ def paint(X):
     from creature_common import hardpaint
     z, f, d = X.z, X.f, X.dorsal; c = X.chart; n = len(z)
     flip = np.isin(c, ['hind', 'fore', 'in_hind', 'in_fore', 'sole']); hair = X.noise(.012, 2, 0, (1, .3, 1))
-    col = mix(hexc('b98b4e') * np.ones((n, 3)), hexc('9c7040')[None], X.noise(.35, 3)); col = mix(col, hexc('7a5432')[None], smooth(.6, .98, d) * .5)
-    col = mix(col, hexc('ecd9a8')[None], (1 - smooth(-.7, -.1, d)) * (~flip) * .9)
-    col = mix(col, hexc('f0e0b4')[None], smooth(.9, 1.2, z) * smooth(.55, .8, f) * .45)       # the pale mane
+    col = mix(hexc('6a4a34') * np.ones((n, 3)), hexc('50382a')[None], X.noise(.35, 3)); col = mix(col, hexc('2e2019')[None], smooth(.5, .98, d) * .7)
+    col = mix(col, hexc('a98d6c')[None], (1 - smooth(-.7, -.1, d)) * (~flip) * .8)
+    col = mix(col, hexc('b99f7c')[None], smooth(.9, 1.2, z) * smooth(.55, .8, f) * .45)       # the pale mane
     col = mix(col, hexc('3a2b20')[None], flip * (1 - smooth(.20, .45, z)) * .95)
     col = mix(col, hexc('2a1d14')[None], X.near(0, 1.40, 1.52, .09) * .9)
     col = col * (.88 + .24 * hair)[:, None] * (.9 + .2 * X.noise(.1, 3))[:, None]
     col = mix(col, hexc('120e0b')[None], X.near(.115, 1.17, 1.60, .045) * .85)
-    h = .003 * hair + .004 * X.noise(.08, 3); rough = np.full(n, .62)
+    h = .003 * hair + .004 * X.noise(.08, 3); rough = np.full(n, .42)
     return hardpaint(X, np.clip(col, 0, 1), h, rough, '241406', claw=('3a2f24', '17120e'), hornc=('cdbb92', 'f6f0dc'))
 
 
