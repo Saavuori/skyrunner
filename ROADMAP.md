@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Animals come your way on more islands (30 December 2026, version 145)
+
+The director of meetings now also works on Lanternwell (boar), Hacklestone (goats), The Blank (long-necks, duckbills, horned, armoured and runners), Emberhorn (tortoises, sea lions), Skyglass (wild horses) and Palesand (camels), with The Blank's dinosaur herds and the open valleys and terraces made for them. Winterhark, Stillwater and the Choir have no herd animal of their own yet. When nothing open is known near the way, any dry, level, unwooded ground will do. The headset game must take over the changed island data (`tests/fixtures/determinism.json`).
+
 ## Animals come your way (30 December 2026, version 144)
 
 The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins. Veilcrown has new long openings beside the ways and the river (`src/data/epic.js` woods.glades), so that more places are open for them; `tests/fixtures/determinism.json` is recorded anew, and the headset game must take over Veilcrown's glades.

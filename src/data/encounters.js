@@ -2,15 +2,16 @@
 export const VERSION = 1;
 export const ENCOUNTERS = {
     // how often (s, between meetings) under `low` m over the ground and under `high` m; none above that
-    every: { low: [15, 26], mid: [35, 60] }, low: 250, high: 600,
+    every: { low: [13, 22], mid: [35, 60] }, low: 250, high: 600,
     first: [4, 8],                    // the first after this long in the air
-    ahead: [8, 19],                    // s along the pilot's way
+    ahead: [8, 15],                    // s along the pilot's way
     // a group is looked at from so many times its height above the ground, and so far off the nose (degrees): it comes into the
     // picture at half its width and leaves at the lower corner. That sets how far from the way it is set down (within `side` m)
     reach: [1.8, 2.5], angle: [18, 35], side: [20, 140], most_side: 2.2,   // (never further than so many times the height)
     lone: 90,                          // m: one by itself is set no further from the way
     crowds: 150, crowd: 40,            // over `crowds` m up only groups of `crowd` and more, or nothing
     overdue: 8, wide: 250,             // s past due with no place on the way: any open one within `wide` m, and they run into view
+    rough: 14,                         // s past due: then any dry, level, unwooded ground beside the way will do (bushes or not)
     looks: 2,                          // places looked at closely in one step (the rays are what costs)
     tall: ["giraffe", "elephant", "sauropod"],     // set where no hillside stands behind them: against the sky or water
     startle: 330,                      // m from the aircraft they break into a run, along its way
@@ -29,8 +30,6 @@ export const ENCOUNTERS = {
     // island: kind: the groups that wait out of sight (their room, two of a kind so that one can leave while one comes),
     // the sizes it comes in, what it may be doing, the kind of place
     isles: {
-        // (no herds to bring over these woods: the birds go up from the crowns, world/birdflocks.js)
-        lanternwell: {}, blank: {},
         veilcrown: {
             stag: { pool: [60, 60, 130], sizes: ["one", "few", "troop", "crowd", "great"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "ford", "narrow"] },
             buffalo: { pool: [30, 30], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "crescent", "dust"], place: ["open", "ford"] },
@@ -45,7 +44,7 @@ export const ENCOUNTERS = {
             boar: { pool: [40, 40], sizes: ["one", "few", "troop", "crowd"], doing: ["graze", "walk", "run", "clump", "line"], place: ["open", "narrow"] },
         },
         hacklestone: {
-            goat: { pool: [26, 26], sizes: ["one", "few", "troop"], doing: ["graze", "walk", "run", "line", "crescent"], place: ["open", "narrow"] },
+            goat: { pool: [26, 26], sizes: ["few", "troop"], doing: ["graze", "walk", "run", "line", "crescent"], place: ["open", "narrow"], side: [20, 70] },
         },
         // (side: the great ones are looked at from further off; the hunter keeps to itself, and the lizards are no herds)
         blank: {

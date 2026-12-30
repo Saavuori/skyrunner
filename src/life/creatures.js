@@ -237,7 +237,7 @@ function director(V, W, T) {
     w.onmessage = e => { for (const p of e.data.places) places.push(p); };
     V.worker = w;
     const woods = (x, z) => woodsAt(C, x, z, C.ground(x, z), 1);
-    const M = makeEncounters(W, key, { ground: (x, z) => Math.max(C.ground(x, z), C.water(x, z) ?? -1e9), woods, places }, { seed: (Math.random() * 1e9) | 0, tier: T.share < 1 ? "balanced" : "high" });
+    const M = makeEncounters(W, key, { ground: (x, z) => Math.max(C.ground(x, z), C.water(x, z) ?? -1e9), woods, places, dry: (x, z) => { const h = C.ground(x, z); return h > 1 && C.water(x, z) === null && Math.hypot(C.ground(x + 5, z) - h, C.ground(x, z + 5) - h) < 3; } }, { seed: (Math.random() * 1e9) | 0, tier: T.share < 1 ? "balanced" : "high" });
     let told = false, t = 0;
     if (M) { const step = M.step; M.step = (dt, P, quiet) => { if (P && (t -= dt) <= 0) { t = 5; w.postMessage(told ? { x: P.x, z: P.z } : { key, types: [...new Set(Object.values(kinds).flatMap(k => k.place))], x: P.x, z: P.z }); told = true; } step(dt, P, quiet); }; }
     return M;

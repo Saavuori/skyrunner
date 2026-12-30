@@ -17,8 +17,8 @@ const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Ma
 export const PLUGS = new Map();
 export const plugMeeting = plug => { PLUGS.set(plug.id, plug); };
 
-// ground(x, z) and woods(x, z): what can hide an animal; places: [[x, z, type], ...], the open ground known so far (it may grow)
-export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, tier = "high" } = {}) {
+// ground(x, z) and woods(x, z): what can hide an animal; dry(x, z): could one stand there at all; places: [[x, z, type], ...], the open ground known so far (it may grow)
+export function makeEncounters(W, key, { ground, woods, dry = () => false, places }, { seed = 1, tier = "high" } = {}) {
     const kinds = E.isles[key]; if (!kinds) return null;   // ({}: no herds here, only the plug-ins' meetings)
     const R = rng(seed ^ 0x3e7c11), between = (a, b) => a + (b - a) * R(), pick = L => L[Math.floor(R() * L.length)], most = E.most[tier] ?? E.most.high;
     const pool = [];
@@ -50,9 +50,10 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
 
     // ----- what comes next: never the same kind, size, doing or side twice running -----
     const other = (L, was) => { const f = L.filter(v => v !== was); return pick(f.length ? f : L); };
-    function choose(agl) {
+    function choose(agl, late) {
         const free = pool.filter(H => !H.out), names = [...new Set(free.map(H => H.id))]; if (!names.length) return null;
-        const species = other(names, M.last.species), k = kinds[species], room = Math.max(...free.filter(H => H.id === species).map(H => H.max));
+        // (late: any kind, or one that finds no place would hold up all the others)
+        const species = late ? pick(names) : other(names, M.last.species), k = kinds[species], room = Math.max(...free.filter(H => H.id === species).map(H => H.max));
         const fits = k.sizes.filter(s => E.sizes[s][0] <= room && (s !== "great" || M.t - M.great > E.great) && (agl < E.crowds || Math.min(room, E.sizes[s][1]) >= E.crowd));
         let sizes = fits.filter(s => s !== M.last.size); if (!sizes.length) sizes = fits; if (!sizes.length) return null;
         let u = R() * sizes.reduce((a, s) => a + E.sizes[s][2], 0), size = sizes[0]; for (const s of sizes) { u -= E.sizes[s][2]; if (u <= 0) { size = s; break; } }
@@ -75,6 +76,11 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
             // (its own side first, and nearer to where it should be)
             const side = (x - a.x) * Math.cos(a.hd) - (z - a.z) * Math.sin(a.hd) > 0 ? 1 : -1;
             found.push({ x, z, a, side, off: d, want, most, rank: R() * 0.6 + (side === C.side ? 0 : 0.5) + Math.abs(d - want) / 100 });
+        }
+        // (long overdue and nothing known there: ground beside the way as it is)
+        if (M.due !== null && M.t - M.due > E.rough && !C.types.includes("water")) for (let i = 0; i < 24; i++) {
+            const a = path[Math.floor(R() * path.length)], want = clamp(a.agl * k * Math.sin(turn), keep[0], keep[1]), side = i % 2 ? 1 : -1, off = want * between(0.8, 1.2), x = a.x + Math.cos(a.hd) * off * side, z = a.z - Math.sin(a.hd) * off * side;
+            if (dry(x, z) && woods(x, z) < 0.25) found.push({ x, z, a, side, off, want, most: keep[1], rank: 2 + R() });
         }
         found.sort((p, q) => p.rank - q.rank);
         // (the rays are the costly part: a few at a step, the best first; the rest another time)
@@ -101,7 +107,7 @@ export function makeEncounters(W, key, { ground, woods, places }, { seed = 1, ti
     function bring(P, agl) {
         const late = M.due !== null && M.t - M.due > E.overdue;
         if (PLUGS.size && !M.plugged && (late || R() < PLUGS.size / (PLUGS.size + 2)) && pick([...PLUGS.values()]).start(P, key)) { M.plugged = true; return true; }
-        const C = choose(agl); if (!C) return false;
+        const C = choose(agl, late); if (!C) return false;
         if (M.list.reduce((s, m) => s + m.n, 0) + C.n > most) return false;
         const p = place(P, C, late); if (!p) return false;
         // (it faces across the way or along it, never all the same)
