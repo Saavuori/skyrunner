@@ -590,6 +590,10 @@ const SCENES = [
         for (let i = 0; i < 60 * 6; i++) { const t = i / 60; st.pos.set(E.X + 260 + 34 * t, y, E.Z + 410); st.vel.set(34, 0, 0); st.wheels = 0; st.parked = false; st.airT = 10; st.rpm = st.thr = 0.8; s.state = "fly"; SH.frames(1); if (i % 6 === 0) await new Promise(r => setTimeout(r, 3)); }
         SH.quiet();
     } },
+    // herds shared out (life/variety.js): three islands' herds from some 100 m
+    { name: "360-herds-veilcrown", run: () => SH.herd("stag", 1172, -899, 190, 85, { from: 0.7 }) },
+    { name: "361-herds-highshade", run: () => SH.herd("zebra", -2482, 2596, 190, 85, { key: "highshade", from: 0.7 }) },
+    { name: "362-herds-lanternwell", run: () => SH.herd("boar", -1580, -2070, 130, 70, { key: "lanternwell", from: 0.7 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
     { name: "302-veil-climbout-30s", run: () => SH.climbout(30) },

@@ -481,7 +481,7 @@ export const ISLES = [
             { species: "sauropod", n: 6, young: 2, haunts: ["mid", "westshore", "meadow"], hue: 0.9 },
             { species: "duckbill", n: 40, haunts: ["plain", "northshore", "plainwest", "northfoot"], hue: 0.15 },
             { species: "duckbill", n: 18, haunts: ["southshore", "meadow", "mid"], hue: 0.7 },
-            { species: "duckbill", n: 7, haunts: ["nests"], stay: true },
+            { species: "duckbill", n: 7, haunts: ["nests"], stay: true, size: 1.55 },
             { species: "horned", n: 13, haunts: ["meadow", "mid", "westshore"], hue: 0.45 },
             { species: "horned", n: 9, haunts: ["plainwest", "northfoot", "plain"], hue: 0.6 },
             { species: "armoured", n: 3, haunts: ["tar"], stay: true }, { species: "armoured", n: 2, haunts: ["northfoot", "plainwest"] },
@@ -495,13 +495,13 @@ export const ISLES = [
             // (those that stay where they are flown over. Last in the list: the herds above stand where they always have)
             // (no two alike along the ways a pilot takes: a family, a great gathering at the ford, a lone old bull, a pair, and
             // stretches between with nothing. hue: the herd's own colour; calves: how many are half grown)
-            { species: "sauropod", n: 4, young: 2, haunts: ["barplain", "barwalk"], spread: 1.5, rest: [4, 24], hue: 0.85 },
-            { species: "duckbill", n: 60, calves: 14, haunts: ["fordplain"], stay: true, spread: 1.7, hue: 0.75 },
+            { species: "sauropod", n: 4, young: 2, haunts: ["barplain", "barwalk"], spread: 1.5, rest: [4, 24], hue: 0.85, size: 1.45 },
+            { species: "duckbill", n: 60, calves: 14, haunts: ["fordplain"], stay: true, spread: 1.7, hue: 0.75, size: 1.55 },
             { species: "sauropod", n: 1, haunts: ["midwood", "midwalk"], rest: [30, 90], size: 1.74, hue: 0.05 },
-            { species: "horned", n: 2, haunts: ["saddle"], stay: true, spread: 1.2, hue: 0.1 },
-            { species: "horned", n: 15, calves: 4, haunts: ["southwood"], stay: true, spread: 2, hue: 0.8 },
-            { species: "runner", n: 18, haunts: ["westrun", "meadow"], rest: [3, 12], hue: 0.95 },
-            { species: "duckbill", n: 8, haunts: ["nests"], stay: true }, { species: "runner", n: 14, haunts: ["nests"], stay: true },
+            { species: "horned", n: 2, haunts: ["saddle"], stay: true, spread: 1.2, hue: 0.1, size: 1.37 },
+            { species: "horned", n: 15, calves: 4, haunts: ["southwood"], stay: true, spread: 2, hue: 0.8, size: 1.37 },
+            { species: "runner", n: 18, haunts: ["westrun", "meadow"], rest: [3, 12], hue: 0.95, size: 1 },
+            { species: "duckbill", n: 8, haunts: ["nests"], stay: true, size: 1.55 }, { species: "runner", n: 14, haunts: ["nests"], stay: true, size: 1 },
         ],
         // what they lie on: a heap of rocks, a log (assets/creatures: perches), and the way it lies (radians, as headings turn)
         perches: [
