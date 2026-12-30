@@ -205,7 +205,107 @@ def albatross():
     legs(M, 0.06, -0.11, -0.3, -0.62, (0.7, 0.45, 0.4), 0.018)
     return M, 0.45
 
-KINDS = dict(pelican=pelican, macaw=macaw, ibis=ibis, crane=crane, tern=tern, frigate=frigate, puffin=puffin, vulture=vulture, stork=stork, albatross=albatross)
+# ---------- the second set ----------
+def plain(half, chord, top, under, y=0.0, point=1.0, hand=None, tipc=None):
+    # wing stations of an ordinary wing: root to near the tip, chord at the root; hand: the colour from the wrist out
+    hand = hand or top; tipc = tipc or hand
+    return [(0.0, chord * 0.5, -chord * 0.5, y + 0.02 * half, chord * 0.11, top, under), (0.22, chord * 0.54, -chord * 0.5, y + 0.06 * half, chord * 0.1, top, under), (0.45, chord * 0.58, -chord * 0.44, y + 0.085 * half, chord * 0.08, top, under),
+            (0.64, chord * 0.42, -chord * 0.44, y + 0.08 * half, chord * 0.055, hand, under), (0.82, chord * 0.2, -chord * 0.42, y + 0.072 * half, chord * 0.035, tipc, tipc)]
+
+def feathers(chord, n, reach, back, width, col):
+    return [(1.0 - 0.02 * i, (chord * (0.22 - 0.22 * i), chord * (back - 0.26 * i)), chord * width, col) for i in range(n)] if reach else []
+
+def hornbill():
+    M = Mesh(); M.inner = 1.1; cream = (0.75, 0.68, 0.45); ivory = (0.85, 0.55, 0.04)
+    loft(M, [(-0.30, 0.0, 0.05, 0.04, INK, INK), (-0.16, 0.0, 0.11, 0.1, INK, INK), (0.04, 0.0, 0.15, 0.14, INK, INK), (0.20, 0.01, 0.11, 0.11, INK, INK), (0.30, 0.04, 0.075, 0.08, cream, cream), (0.40, 0.06, 0.09, 0.092, cream, INK), (0.49, 0.06, 0.065, 0.068, INK, INK)])
+    spike(M, [(0, 0.06, 0.485, 0.046, 0.055), (0, 0.04, 0.62, 0.035, 0.045), (0, -0.005, 0.73, 0.022, 0.028), (0, -0.06, 0.79, 0.001, 0.001)], ivory, 6, tip_colour=(0.8, 0.18, 0.02))
+    spike(M, [(0, 0.12, 0.42, 0.03, 0.022), (0, 0.135, 0.54, 0.036, 0.034), (0, 0.11, 0.66, 0.008, 0.008)], ivory, 6)
+    both_wings(M, 0.80, 0.11, plain(0.8, 0.32, INK, INK, hand=(0.7, 0.66, 0.5), tipc=INK), feathers(0.32, 5, 1, -0.1, 0.1, INK), 0.45)
+    tail(M, -0.27, 0.01, 0.44, 0.17, WHITE)
+    tail(M, -0.45, 0.014, 0.12, 0.19, INK)
+    return M, 0.45
+
+def beeeater():
+    M = Mesh(); green = (0.02, 0.42, 0.10); chestnut = (0.42, 0.09, 0.015); teal = (0.01, 0.30, 0.34)
+    loft(M, [(-0.09, 0.0, 0.014, 0.012, green, green), (-0.04, 0.0, 0.032, 0.03, green, teal), (0.02, 0.0, 0.042, 0.04, green, teal), (0.07, 0.003, 0.033, 0.034, chestnut, teal), (0.095, 0.008, 0.026, 0.027, chestnut, YELLOW), (0.13, 0.012, 0.03, 0.031, chestnut, YELLOW), (0.16, 0.012, 0.02, 0.02, chestnut, INK)])
+    spike(M, [(0, 0.012, 0.162, 0.008, 0.009), (0, 0.006, 0.21, 0.004, 0.004), (0, -0.008, 0.245, 0.001, 0.001)], INK, 4)
+    both_wings(M, 0.24, 0.03, plain(0.24, 0.085, green, ORANGE, hand=teal, tipc=INK), feathers(0.085, 2, 1, -0.55, 0.13, INK), 0.46)
+    tail(M, -0.08, 0.002, 0.09, 0.045, teal)
+    spike(M, [(0, 0.002, -0.16, 0.006, 0.002), (0, 0.0, -0.23, 0.004, 0.0015), (0, 0.0, -0.26, 0.001, 0.001)], INK, 4)
+    return M, 0.46
+
+def hoopoe():
+    M = Mesh(); buff = (0.72, 0.30, 0.07)
+    loft(M, [(-0.09, 0.0, 0.014, 0.012, INK, WHITE), (-0.04, 0.0, 0.033, 0.03, buff, buff), (0.02, 0.0, 0.043, 0.041, buff, buff), (0.07, 0.005, 0.03, 0.032, buff, buff), (0.11, 0.014, 0.031, 0.032, buff, buff), (0.14, 0.014, 0.022, 0.022, buff, buff)])
+    spike(M, [(0, 0.014, 0.142, 0.007, 0.008), (0, 0.008, 0.19, 0.0035, 0.004), (0, -0.012, 0.235, 0.001, 0.001)], (0.06, 0.04, 0.03), 4)
+    # the crest, fanned back
+    for k, (yy, zz) in enumerate(((0.085, 0.13), (0.092, 0.095), (0.082, 0.062), (0.064, 0.04))):
+        a = M.vert((0.004, 0.038, 0.125 - 0.012 * k), buff); b = M.vert((0.0, yy, zz), INK); d = M.vert((-0.004, 0.038, 0.11 - 0.012 * k), buff)
+        M.tri(a, b, d); M.tri(d, b, a)
+    st = [(0.0, 0.05, -0.05, 0.005, 0.01, buff, buff), (0.22, 0.056, -0.052, 0.014, 0.009, INK, INK), (0.40, 0.06, -0.05, 0.02, 0.008, WHITE, WHITE), (0.56, 0.055, -0.048, 0.02, 0.006, INK, INK), (0.70, 0.045, -0.046, 0.019, 0.005, WHITE, WHITE), (0.84, 0.028, -0.04, 0.017, 0.004, INK, INK)]
+    both_wings(M, 0.24, 0.03, st, feathers(0.1, 3, 1, -0.35, 0.12, INK), 0.45)
+    tail(M, -0.08, 0.002, 0.10, 0.05, INK)
+    return M, 0.45
+
+def falcon():
+    M = Mesh(); slate = (0.09, 0.12, 0.19); belly = (0.62, 0.55, 0.44)
+    loft(M, [(-0.20, 0.0, 0.028, 0.024, slate, belly), (-0.09, 0.0, 0.066, 0.058, slate, belly), (0.04, 0.0, 0.088, 0.085, slate, belly), (0.13, 0.008, 0.064, 0.068, slate, belly), (0.17, 0.02, 0.048, 0.05, INK, WHITE), (0.22, 0.024, 0.053, 0.054, INK, WHITE), (0.27, 0.022, 0.036, 0.036, INK, INK)])
+    spike(M, [(0, 0.026, 0.268, 0.022, 0.024), (0, 0.016, 0.295, 0.012, 0.015), (0, -0.006, 0.305, 0.001, 0.001)], YELLOW, 5, tip_colour=INK)
+    st = [(0.0, 0.10, -0.12, 0.02, 0.022, slate, belly), (0.22, 0.12, -0.10, 0.04, 0.02, slate, belly), (0.45, 0.12, -0.08, 0.05, 0.016, slate, belly), (0.64, 0.06, -0.09, 0.046, 0.011, slate, (0.3, 0.27, 0.22)), (0.82, -0.02, -0.11, 0.042, 0.007, INK, INK)]
+    both_wings(M, 0.55, 0.07, st, [(1.0, (-0.07, -0.2), 0.016, INK), (0.95, (-0.11, -0.21), 0.014, INK)], 0.45)
+    tail(M, -0.18, 0.003, 0.18, 0.09, slate, tip_colour=INK)
+    return M, 0.45
+
+def swift():
+    M = Mesh(); dark = (0.028, 0.022, 0.018)
+    loft(M, [(-0.07, 0.0, 0.012, 0.01, dark, dark), (-0.03, 0.0, 0.026, 0.023, dark, dark), (0.02, 0.0, 0.033, 0.031, dark, dark), (0.055, 0.003, 0.027, 0.027, dark, dark), (0.085, 0.006, 0.026, 0.025, dark, (0.4, 0.36, 0.3)), (0.11, 0.005, 0.014, 0.013, dark, dark)])
+    spike(M, [(0, 0.004, 0.108, 0.006, 0.005), (0, 0.001, 0.122, 0.001, 0.001)], INK, 4)
+    st = [(0.0, 0.035, -0.035, 0.004, 0.007, dark, dark), (0.22, 0.045, -0.02, 0.01, 0.006, dark, dark), (0.45, 0.038, -0.012, 0.013, 0.005, dark, dark), (0.64, 0.012, -0.03, 0.012, 0.004, dark, dark), (0.84, -0.025, -0.055, 0.011, 0.003, dark, dark)]
+    both_wings(M, 0.23, 0.025, st, [(1.0, (-0.06, -0.10), 0.008, dark)], 0.35)
+    tail(M, -0.06, 0.001, 0.07, 0.035, dark, fork=0.8)
+    return M, 0.35
+
+def skua():
+    M = Mesh(); M.inner = 1.05; brown = (0.12, 0.072, 0.04); warm = (0.19, 0.11, 0.055)
+    loft(M, [(-0.24, 0.0, 0.03, 0.026, brown, brown), (-0.12, 0.0, 0.09, 0.08, brown, warm), (0.04, 0.0, 0.125, 0.12, brown, warm), (0.17, 0.01, 0.09, 0.095, warm, warm), (0.24, 0.03, 0.065, 0.07, brown, warm), (0.31, 0.035, 0.072, 0.072, brown, brown), (0.38, 0.03, 0.046, 0.046, brown, brown)])
+    spike(M, [(0, 0.03, 0.378, 0.028, 0.032), (0, 0.022, 0.43, 0.018, 0.022), (0, -0.004, 0.455, 0.001, 0.001)], (0.05, 0.045, 0.04), 5)
+    st = plain(0.7, 0.24, brown, brown, tipc=INK); st[3] = st[3][:5] + (WHITE, WHITE)
+    both_wings(M, 0.70, 0.09, st, feathers(0.24, 3, 1, -0.3, 0.1, INK), 0.45)
+    tail(M, -0.21, 0.005, 0.18, 0.13, INK)
+    return M, 0.45
+
+def swan():
+    M = Mesh(); M.inner = 1.12; T, L, R, H = 0.20, 0.82, 0.62, 0.062
+    loft(M, long_neck(WHITE, WHITE, WHITE, WHITE, T, L, R, H)); z = L * 0.5 + R + H * 1.3; y = T * 0.5
+    spike(M, [(0, y, z - 0.01, 0.04, 0.042), (0, y - 0.015, z + 0.07, 0.028, 0.022), (0, y - 0.025, z + 0.11, 0.012, 0.008), (0, y - 0.028, z + 0.12, 0.001, 0.001)], ORANGE, 6, tip_colour=INK)
+    spike(M, [(0, y + 0.035, z - 0.035, 0.018, 0.018), (0, y + 0.04, z, 0.016, 0.02), (0, y + 0.02, z + 0.03, 0.004, 0.004)], INK, 5)
+    both_wings(M, 1.12, 0.15, plain(1.12, 0.46, WHITE, WHITE), feathers(0.46, 5, 1, -0.1, 0.08, WHITE), 0.45)
+    tail(M, -L * 0.46, 0.015, 0.2, 0.2, WHITE)
+    legs(M, 0.05, -0.03, -0.34, -L * 0.5 - 0.1, INK, 0.018)
+    return M, 0.45
+
+def owl():
+    M = Mesh(); M.inner = 1.15; tawny = (0.42, 0.24, 0.085); dark = (0.17, 0.095, 0.035); face = (0.75, 0.64, 0.42)
+    loft(M, [(-0.20, 0.0, 0.03, 0.028, tawny, face), (-0.11, 0.0, 0.08, 0.075, dark, face), (0.01, 0.0, 0.11, 0.105, tawny, face), (0.09, 0.015, 0.10, 0.10, dark, face), (0.14, 0.03, 0.12, 0.118, tawny, tawny), (0.21, 0.035, 0.12, 0.115, tawny, face), (0.245, 0.033, 0.095, 0.095, face, face)])
+    spike(M, [(0, 0.04, 0.244, 0.018, 0.022), (0, 0.022, 0.268, 0.009, 0.012), (0, 0.0, 0.27, 0.001, 0.001)], (0.3, 0.22, 0.1), 5)
+    for side in (-1, 1): spike(M, [(side * 0.04, 0.062, 0.246, 0.016, 0.016), (side * 0.04, 0.062, 0.262, 0.002, 0.002)], INK, 6)
+    st = [(0.0, 0.11, -0.13, 0.015, 0.026, tawny, face), (0.22, 0.13, -0.13, 0.035, 0.024, dark, face), (0.45, 0.14, -0.12, 0.048, 0.02, tawny, face), (0.64, 0.12, -0.12, 0.046, 0.015, dark, face), (0.82, 0.08, -0.11, 0.042, 0.01, tawny, dark)]
+    both_wings(M, 0.55, 0.08, st, [(1.0, (0.05, 0.01), 0.026, dark), (0.985, (0.0, -0.05), 0.028, tawny), (0.96, (-0.055, -0.11), 0.028, dark), (0.92, (-0.1, -0.15), 0.026, tawny)], 0.45)
+    tail(M, -0.17, 0.004, 0.13, 0.13, dark)
+    return M, 0.45
+
+def nightjar():
+    M = Mesh(); grey = (0.20, 0.155, 0.10); dark = (0.07, 0.048, 0.028); pale = (0.42, 0.33, 0.20)
+    loft(M, [(-0.11, 0.0, 0.016, 0.012, dark, grey), (-0.05, 0.0, 0.036, 0.03, grey, pale), (0.02, 0.0, 0.048, 0.042, dark, pale), (0.07, 0.004, 0.046, 0.038, grey, grey), (0.105, 0.008, 0.05, 0.038, dark, pale), (0.135, 0.006, 0.03, 0.022, grey, grey)])
+    spike(M, [(0, 0.005, 0.133, 0.016, 0.006), (0, 0.0, 0.152, 0.001, 0.001)], INK, 4)
+    st = [(0.0, 0.045, -0.055, 0.005, 0.009, grey, pale), (0.22, 0.055, -0.05, 0.014, 0.008, dark, pale), (0.45, 0.055, -0.04, 0.019, 0.007, grey, grey), (0.64, 0.03, -0.045, 0.018, 0.005, dark, dark), (0.74, 0.018, -0.047, 0.017, 0.005, WHITE, WHITE), (0.84, 0.0, -0.05, 0.016, 0.004, dark, dark)]
+    both_wings(M, 0.30, 0.035, st, [(1.0, (-0.03, -0.075), 0.012, dark), (0.95, (-0.052, -0.085), 0.01, dark)], 0.4)
+    tail(M, -0.095, 0.002, 0.14, 0.055, grey, tip_colour=dark)
+    return M, 0.4
+
+SECOND = ("hornbill", "beeeater", "hoopoe", "falcon", "swift", "skua", "swan", "owl", "nightjar")
+KINDS = dict(pelican=pelican, macaw=macaw, ibis=ibis, crane=crane, tern=tern, frigate=frigate, puffin=puffin, vulture=vulture, stork=stork, albatross=albatross,
+             hornbill=hornbill, beeeater=beeeater, hoopoe=hoopoe, falcon=falcon, swift=swift, skua=skua, swan=swan, owl=owl, nightjar=nightjar)
 
 def write(made):
     out = ["// Made by art/scripts/birds_near.py: the near shapes of the birds. Edit that, not this.",
@@ -255,4 +355,4 @@ made = {k: f() for k, f in KINDS.items()}
 for k, (M, _) in made.items(): print(k, "triangles", len(M.f), "corners", len(M.v))
 write(made)
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if "--sheet" in args: sheet(made, args[args.index("--sheet") + 1])
+if "--sheet" in args: sheet({k: v for k, v in made.items() if "--second" not in args or k in SECOND}, args[args.index("--sheet") + 1])

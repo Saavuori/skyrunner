@@ -313,11 +313,14 @@ function helpers() {
         },
         // the camera and the aircraft T s on from eye toward at at 49 m/s, a new flight counted from the start: for what comes
         // to an aircraft under way (the birds' meetings)
-        async meet(key, eye, at, T, clock) {
+        async meet(key, eye, at, T, clock, crowns = 0) {
             await this.isle(eye, at, { key, clock, plane: 14 });
             const s = window.__sky, p = s.freeCam.pos, q = s.freeCam.at, d = q.clone().sub(p).setY(0).normalize();
             this.fly = st => { st.parked = true; this.fly = null; }; this.step();
-            for (let i = 0; i < T * 60; i++) { p.addScaledVector(d, 49 / 60); q.addScaledVector(d, 49 / 60); this.step(); if (i % 30 === 0) await new Promise(r => setTimeout(r, 5)); }
+            for (let i = 0; i < T * 60; i++) { p.addScaledVector(d, 49 / 60); q.addScaledVector(d, 49 / 60); this.step(); if (i % 30 === 0) await new Promise(r => setTimeout(r, 5));
+                // (and from `crowns` s on the director's turn is given to the birds, as soon as there are woods ahead)
+                if (crowns && i >= crowns * 60 && i % 20 === 0) { const I = s.epic.epicIsle(key), st = s.st, P = (await import("/src/life/encounters.js")).PLUGS.get("birds"); if (P && P.start({ x: st.pos.x - I.X, y: st.pos.y, z: st.pos.z - I.Z, vx: d.x * 49, vy: 0, vz: d.z * 49, speed: 49 }, key)) crowns = 0; }
+            }
         },
         async isle(p, t, { clock = 10, wx = "fair", fov = 62, plane = 0, hold = false, key = "veilcrown", secs = 0 } = {}) {
             const s = window.__sky, st = s.st, E = key === "home" ? { X: 0, Z: 0, C: { ground: () => 0 } } : s.epic.epicIsle(key), C = st.pos.constructor;
@@ -1179,6 +1182,9 @@ const SCENES = [
     { name: "462-birds-skyglass", run: () => SH.isle([1800, 70, 1400], [2200, 45, 820], { key: "skyglass", clock: 11, secs: 4 }) },
     { name: "463-birds-winterhark", run: () => SH.isle([-130, 45, 1500], [-180, 10, 1100], { key: "winterhark", clock: 11, secs: 4 }) },
     // (birds that meet the aircraft: it is flown that long along its way, so that they come to it)
+    { name: "490-birds-two-veilcrown-0", run: () => SH.meet("veilcrown", [-3570, 52, 226], [-3550, 50, 424], 8, 11, 8.5) },
+    { name: "491-birds-two-veilcrown-1", run: () => SH.meet("veilcrown", [-3570, 70, 226], [-3550, 68, 424], 11.5, 11, 8.5) },
+    { name: "492-birds-two-veilcrown-2", run: () => SH.meet("veilcrown", [-3570, 79, 226], [-3550, 77, 424], 13, 11, 8.5) },
     { name: "485-birds-near-home", run: () => SH.meet("home", [-165, 102, 212], [-29, 100, 64], 21.5, 12) },
     { name: "486-birds-near-veilcrown", run: () => SH.meet("veilcrown", [-3570, 46, 226], [-3550, 44, 424], 7, 11) },
     { name: "487-birds-near-winterhark", run: () => SH.meet("winterhark", [-162, 51, 1785], [-158, 49, 1585], 9, 11) },

@@ -52,6 +52,15 @@ export function birdShapes(Shape) {
         crane: bird({ span: 2.3, wing: 0.42, body: [0.8, 0.17], head: 0.065, neck: 0.6, neckC: SLATE, headC: SCARLET, beak: [0.14, 0.022, GREY], c: GREY, inner: GREY, outer: SLATE, tip: INK, tail: [0.24, 0.2, SLATE], legs: INK, legLong: 0.6 }),
         albatross: bird({ span: 3.4, wing: 0.27, body: [1.05, 0.17], head: 0.11, neck: 0.08, beak: [0.2, 0.045, [0.95, 0.65, 0.35]], hook: 0.4, c: WHITE, inner: [0.1, 0.1, 0.11], outer: INK, sweep: 0.8, tail: [0.22, 0.22, GREY] }),
         starling: bird({ span: 0.42, wing: 0.1, body: [0.2, 0.05], head: 0.035, beak: [0.05, 0.012, GOLD], c: INK, inner: INK, outer: INK, sweep: 0.8, tail: [0.07, 0.07, INK] }),
+        hornbill: bird({ span: 1.6, wing: 0.32, body: [0.7, 0.14], head: 0.09, neck: 0.1, beak: [0.34, 0.06, GOLD], hook: 0.4, c: INK, belly: WHITE, inner: INK, outer: WHITE, tip: INK, tail: [0.44, 0.17, WHITE] }),
+        beeeater: bird({ span: 0.48, wing: 0.085, body: [0.22, 0.042], head: 0.03, headC: [0.55, 0.13, 0.02], beak: [0.09, 0.008, INK], c: [0.02, 0.5, 0.12], belly: GOLD, inner: [0.02, 0.5, 0.12], outer: [0.01, 0.36, 0.4], tip: INK, tail: [0.16, 0.045, [0.01, 0.36, 0.4]] }),
+        hoopoe: bird({ span: 0.48, wing: 0.1, body: [0.22, 0.043], head: 0.032, beak: [0.1, 0.007, INK], c: [0.8, 0.36, 0.08], inner: INK, outer: WHITE, tip: INK, tail: [0.1, 0.05, INK] }),
+        falcon: bird({ span: 1.1, wing: 0.22, body: [0.45, 0.088], head: 0.055, headC: INK, beak: [0.05, 0.022, GOLD], hook: 0.6, c: SLATE, belly: [0.6, 0.54, 0.44], inner: SLATE, outer: SLATE, tip: INK, sweep: 1.0, tail: [0.18, 0.09, SLATE] }),
+        swift: bird({ span: 0.46, wing: 0.07, body: [0.17, 0.033], head: 0.026, beak: [0.015, 0.006, INK], c: INK, inner: INK, outer: INK, sweep: 1.3, tail: [0.07, 0.035, INK, true] }),
+        skua: bird({ span: 1.4, wing: 0.24, body: [0.6, 0.12], head: 0.072, beak: [0.09, 0.03, INK], c: BROWN, inner: BROWN, outer: BROWN, tip: WHITE, tail: [0.18, 0.13, INK] }),
+        swan: bird({ span: 2.24, wing: 0.46, body: [0.82, 0.2], head: 0.065, neck: 0.62, beak: [0.13, 0.04, ORANGE], c: WHITE, inner: WHITE, outer: WHITE, tail: [0.2, 0.2, WHITE] }),
+        owl: bird({ span: 1.1, wing: 0.25, body: [0.45, 0.11], head: 0.12, beak: [0.03, 0.02, GREY], c: [0.42, 0.24, 0.085], belly: [0.75, 0.64, 0.42], inner: [0.42, 0.24, 0.085], outer: [0.17, 0.095, 0.035], sweep: 0.2, tail: [0.13, 0.13, BROWN] }),
+        nightjar: bird({ span: 0.6, wing: 0.1, body: [0.25, 0.048], head: 0.042, beak: [0.02, 0.016, INK], c: [0.2, 0.155, 0.1], inner: [0.2, 0.155, 0.1], outer: BROWN, tip: WHITE, tail: [0.14, 0.055, BROWN] }),
         egret: bird({ span: 1.3, wing: 0.3, body: [0.45, 0.1], head: 0.055, neck: 0.3, beak: [0.16, 0.02, GOLD], c: WHITE, inner: WHITE, outer: WHITE, tail: [0.14, 0.14, WHITE], legs: INK, legLong: 0.4 }),
     };
 }
