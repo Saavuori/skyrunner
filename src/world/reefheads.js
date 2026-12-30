@@ -99,6 +99,8 @@ const KINDS = [
     { make: () => tuft(53), colours: null, wide: 1.1, share: 0 },   // (sea grass)
 ];
 const MAX = [2200, 1100, 2200, 1100, 2600];
+// (the shapes, for who else has coral to stand: world/homekey.js)
+export const HEAD_SHAPES = KINDS;
 
 const farU = uniform(200), atU = uniform(new THREE.Vector2());
 let meshes = null;
