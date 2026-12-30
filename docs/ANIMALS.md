@@ -16,8 +16,10 @@ Every animal in the game and every one planned. Keep it true: a row is **live** 
 | Hammerhead sharks | Stillwater | planned | off the reef |
 | Hippos, elephants, giraffes, zebras | Highshade | planned | |
 | Wild boars with their young, bats | Lanternwell | planned | the grass; the cave at sunset |
-| Flamingos, camels | Palesand | planned | the lagoons, the dunes |
-| Flamingos, wild horses | Skyglass | planned | the salt mirror |
+| Flamingos | Palesand | being made | the White Pan, the lagoons' shallows |
+| Camels | Palesand | planned | the dunes |
+| Flamingos | Skyglass | being made | standing in long bands at The Other Leg |
+| Wild horses | Skyglass | planned | the salt mirror |
 | Giant tortoises, sea lions | Emberhorn | planned | |
 | Mountain goats, eagles | Hacklestone | planned | |
 | Seabirds, monkeys | Stone Choir | planned | |

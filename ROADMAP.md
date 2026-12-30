@@ -21,6 +21,13 @@ Much of the "next level" list is already in the game:
 | Physics loop | Fixed 240 Hz steps, with the plane drawn between them, so the result doesn't depend on the frame rate and motion is even at any refresh rate |
 | Landing | Sprung gear with a hard stop, sink-rate grading, wheel brakes, nosewheel steering, PAPI and approach guides |
 
+## Flamingos in their hundreds (30 December 2026)
+
+Version 113.
+
+- **Skyglass and Palesand** have their flamingos: long standing bands on the salt film and out in the lagoons' shallows, some 1,700 in all, pale rose with crimson under the wing. An aircraft near sends a flock up one bird after another into a long winding ribbon, and the salt mirrors it. A new model with wings (`islemodels.js`), `ribbon`, `band` and `wade` on a `life` entry.
+- **To port to the headset game:** the three new fields of a `life` entry and the model.
+
 ## Penguins and orcas at Winterhark (30 December 2026)
 
 Version 112.
