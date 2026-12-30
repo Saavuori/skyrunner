@@ -29,6 +29,29 @@ Version 115.
 - **The rivers** read as sandy tracks with white stripes. Now green-blue pools and broken white riffles in turn, stones along the banks and in the shallows, and foam that goes with the current. Every island's rivers (one material).
 - For the headset game: `fallShape` (`src/world/watershape.js`), the falls' material and the running water's.
 
+## Highshade, a canyon to fly (30 December 2026)
+
+Version 114. The island was one look everywhere: yellow ground, the same umbrella tree evenly spaced, gorges like grey quarry walls.
+
+- **The Long Cut** is deep and winding all the way to a sheer bay at its head with a fall of 265 m: beds of rock of very different thickness
+  with faults, varnish and scree; three more arches' worth of stone to fly under (two new ones); a river that swings from wall to wall, broad
+  pools for hippos, and a braided mouth with reeds.
+- **On top:** groves apart from one another, open plains of gold, red earth and sage, single giants and one enormous tree.
+- Strips, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew.
+- For the headset game: Highshade's data, lakes with a `path`, rivers with `flat`, the woods' `clear`.
+
+## Skyglass, the mirror (30 December 2026)
+
+Version 113. The island promised a mirror and showed white salt: the film of water was only the salt's material made smooth, still half
+as bright as dry salt, so its own white swamped a faint reflection of a blurred sky without clouds or hills.
+
+- **A real mirror** (`src/render/saltmirror.js`): sky, cirrus and cumulus (from the cloud field), the hills (the relief map), and, drawn
+  again where their images are seen, the aeroplane, the salt towers and the flamingos. No second render of the scene. Low has sky and clouds.
+- **Salt towers** in four stands (solid), **brine pools** pink and green along the rim, salt flats' hexagons large enough to see on the dry parts,
+  **spray** off the wheels in the film.
+- Strip, finds, names and saves as they were; the `epic` part of `determinism.json` is recorded anew (the towers are solid).
+- For the headset game: the towers (data), its own mirror. Wild horses have room at [2600, 200] and [-300, 2800] from the island's middle.
+
 ## Beams, blossom and far palms (30 December 2026)
 
 Version 110.

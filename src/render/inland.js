@@ -19,6 +19,7 @@ import { clock } from "../world/daytime.js";
 import { reliefH, reliefUv, tallHaze } from "../world/epicland.js";
 import { dropFire, makeFire } from "./fire.js";
 import { ergRidges } from "../world/epic.js";
+import { dropMirror, makeMirror, mirrorFrame } from "./saltmirror.js";
 
 // ---------- inland water: lakes, rivers, falls and mist ----------
 // docs/ARCHITECTURE.md ("Inland water"). The sea (render/sea.js) is one sheet at height 0; this is the water that stands or
@@ -47,6 +48,27 @@ const ripples = (() => {
 // ---------- the light the water's colours are worked out in, as shown on the screen ----------
 const sunShown = uniform(new THREE.Color(1, 0.95, 0.85)), skyShown = uniform(new THREE.Color(0.55, 0.68, 0.8)), dayK = uniform(1), openK = uniform(1);
 
+// what the reflected ray R from W meets over the colour `mirror`: the mountains on the relief map, where the tier follows it
+export function landMirror(V, W, R, mirror, own = null) {
+    const U = V.U;
+    if (!V.T.mirror) return mirror;
+    const n = V.T.mirror; let hitT = float(-1), prev = float(0), gap = float(-26), tt = 26;
+    for (let i = 0; i < n; i++) {
+        const d = float(tt), p = W.add(R.mul(d)), g1 = U.relief.sample(reliefUv(U, p.xz)).r.sub(p.y).toVar(), in_ = g1.greaterThan(0).and(hitT.lessThan(0));
+        // (where between the two steps it went in, by how far under and over the ground they were: else the far shore comes in slices)
+        hitT = select(in_, mix(prev, d, gap.negate().div(g1.sub(gap).max(0.01)).clamp(0, 1)), hitT).toVar(); prev = d; gap = g1.min(-0.01); tt *= n > 10 ? 1.32 : 1.95;
+    }
+    const p = W.add(R.mul(hitT.max(0))), s = U.relief.sample(reliefUv(U, p.xz)), l = U.light.sample(reliefUv(U, p.xz));
+    const nn = vec3(s.g, sqrt(max(float(1).sub(s.g.mul(s.g)).sub(s.b.mul(s.b)), 0.01)), s.b), ndl = max(dot(nn, U.sun), 0).mul(l.r);
+    // (as the ground itself is drawn: on the desktop tiers its faces are bare and dark, world/epicground.js)
+    // (own: [flat, steep] colours as shown, of hills that are not green)
+    const bare = V.land && draw().air, alb = own ? mix(vec3(...own[1]), vec3(...own[0]), smoothstep(0.6, 0.9, nn.y)) : mix(bare ? mix(vec3(0.27, 0.27, 0.27), vec3(0.23, 0.3, 0.15), smoothstep(0.55, 0.85, nn.y)) : mix(vec3(0.44, 0.42, 0.39), vec3(0.3, 0.42, 0.19), smoothstep(0.5, 0.72, nn.y)), bare ? vec3(0.15, 0.23, 0.1) : vec3(0.19, 0.31, 0.12), s.a);
+    const lit = alb.mul(sunShown.mul(ndl.mul(0.95)).add(skyShown.mul(openK).mul(l.g.mul(0.42).add(0.14))));
+    const hz = smoothstep(0, 9000, hitT);
+    mirror = mix(mirror, paintedLight(mix(lit, skyShown.mul(0.9), hz.mul(0.6))), hitT.greaterThan(0).select(U.has, float(0)));
+    return mirror;
+}
+
 // aWater: x depth (m, negative on the bank), y how broken (0 glass, 1 white), z heat (a hot pool's colour), w speed (m/s);
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
 // (dark: under a roof, how much light there is at a point, world/caveview.js)
@@ -70,21 +92,7 @@ export function waterMaterial(V, dark = null) {
     const fres = pow(max(dot(N, Vw), 0).oneMinus(), 5).mul(0.95).add(0.05);
     // what the reflected ray meets: the mountains on the relief map, else the sky
     let mirror = skyColor(R);
-    if (V.T.mirror) {
-        const n = V.T.mirror; let hitT = float(-1), prev = float(0), gap = float(-26), tt = 26;
-        for (let i = 0; i < n; i++) {
-            const d = float(tt), p = W.add(R.mul(d)), g1 = U.relief.sample(reliefUv(U, p.xz)).r.sub(p.y).toVar(), in_ = g1.greaterThan(0).and(hitT.lessThan(0));
-            // (where between the two steps it went in, by how far under and over the ground they were: else the far shore comes in slices)
-            hitT = select(in_, mix(prev, d, gap.negate().div(g1.sub(gap).max(0.01)).clamp(0, 1)), hitT).toVar(); prev = d; gap = g1.min(-0.01); tt *= n > 10 ? 1.32 : 1.95;
-        }
-        const p = W.add(R.mul(hitT.max(0))), s = U.relief.sample(reliefUv(U, p.xz)), l = U.light.sample(reliefUv(U, p.xz));
-        const nn = vec3(s.g, sqrt(max(float(1).sub(s.g.mul(s.g)).sub(s.b.mul(s.b)), 0.01)), s.b), ndl = max(dot(nn, U.sun), 0).mul(l.r);
-        // (as the ground itself is drawn: on the desktop tiers its faces are bare and dark, world/epicground.js)
-        const bare = V.land && draw().air, alb = mix(bare ? mix(vec3(0.27, 0.27, 0.27), vec3(0.23, 0.3, 0.15), smoothstep(0.55, 0.85, nn.y)) : mix(vec3(0.44, 0.42, 0.39), vec3(0.3, 0.42, 0.19), smoothstep(0.5, 0.72, nn.y)), bare ? vec3(0.15, 0.23, 0.1) : vec3(0.19, 0.31, 0.12), s.a);
-        const lit = alb.mul(sunShown.mul(ndl.mul(0.95)).add(skyShown.mul(openK).mul(l.g.mul(0.42).add(0.14))));
-        const hz = smoothstep(0, 9000, hitT);
-        mirror = mix(mirror, paintedLight(mix(lit, skyShown.mul(0.9), hz.mul(0.6))), hitT.greaterThan(0).select(U.has, float(0)));
-    }
+    mirror = landMirror(V, W, R, mirror);
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     // (an island may have waters of its own colour, src/data/isleview.js)
@@ -290,11 +298,12 @@ export function makeWaters(V, ask) {
     V.wmat = waterMaterial(V); V.fmat = fallMaterial(V);
     const C = V.isle.C, spots = [], W = { meshes: [...C.lakes.map((l, i) => later("lake", l, i)), ...C.rivers.map((r, i) => later("river", r, i))], falls: [], spray: null, mist: mistMesh(V), bank: (VIEW[V.isle.key] || {}).bank ? mistMesh(V, VIEW[V.isle.key].bank) : null };
     W.falls = V.isle.D.falls.map((f, i) => fallMesh(V, f, i, ask, sp => { spots.push(sp); if (spots.length === V.isle.D.falls.length) W.spray = mistMesh(V, null, spots); }));
+    V.mirror = (VIEW[V.isle.key] || {}).mirror ? makeMirror(V, VIEW[V.isle.key].mirror) : null;
     // (on an island on fire some of the lakes and rivers are lava)
     if (V.isle.D.fire) { W.fire = makeFire(V, { sun: sunShown, sky: skyShown }); [...C.lakes, ...C.rivers].forEach((q, i) => { if (q.lava) { W.meshes[i].material = W.fire.lava; W.meshes[i].renderOrder = 0; } }); }
     return W;
 }
-export function dropWaters(V) { for (const m of [V.wmat, V.fmat, V.waters.mist.material, ...(V.waters.spray ? [V.waters.spray.material] : []), ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
+export function dropWaters(V) { dropMirror(V); for (const m of [V.wmat, V.fmat, V.waters.mist.material, ...(V.waters.spray ? [V.waters.spray.material] : []), ...(V.waters.bank ? [V.waters.bank.material] : [])]) m.dispose(); if (V.waters.fire) dropFire(V.waters.fire); hush(); }
 
 // ---------- the sound of it ----------
 // a roar for the falls (low noise) and a rush for the rivers (higher), as loud as the nearest is near
@@ -330,6 +339,7 @@ export function watersFrame(V, cam, t, dt) {
     sunShown.value.setRGB(Math.min(1.1, D.r) * day * k, Math.min(1.1, D.g) * day * k, Math.min(1.1, D.b) * day * k);
     skyShown.value.setRGB(Y.r, Y.g, Y.b).multiplyScalar(night > 0.5 ? 0.12 : 0.6 + 0.4 * day);
     V.waters.meshes.forEach(m => { m.visible = near && !!m.userData.made; });
+    if (V.mirror) mirrorFrame(V, cam);
     mistU.dawn.value = dawnAt(clock); mistU.door.value = doorAt(clock);
     soundT -= dt;
     if (soundT > 0) return;

@@ -361,6 +361,9 @@ longnecks with young, two big herds of callers and one at the nests, two of ring
 dawnrunners, one cinderjaw, nine skysails, three merenecks. A Balanced phone draws 55% of each. Veilcrown has one family of
 longnecks at the Mere from 4:30 to 7:30: something tall in the mist, and no word of what it is.
 
+Highshade's Long Cut has a river (`flat`: it lies in its own flats, no banks built up), winding pools for the animals (`woods.clear` keeps
+trees off their places) and beds of rock drawn by `world/isleskin.js` (`beds` in `data/isleview.js`).
+
 ## The light islands
 
 Three islands with few plants (`src/data/isles/`). 
@@ -374,7 +377,8 @@ Each has six finds.
   plants grow of themselves (a belt on the west shore); `woods.rims` and `woods.oases` put palms and bushes round the water. The browser
   draws the sand in two tones with ripples, gravel, salt and tracks (`world/isleskin.js`) and the sand blowing off the crests
   (`render/inland.js`). A find's place is never moved.
-- **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn: the ground is dry land.
+- **Skyglass** (`skyglass.js`): the relief `flat`, a dead level plain in a ring of low hills. Its film of water is only drawn (`mirror` in `data/isleview.js`, `render/saltmirror.js`):
+  the ground under it is dry land, so one lands on it anywhere. Its salt towers are `solids`.
 - **Hacklestone** (`hacklestone.js`): a `table` with canyons (`cut`, `near: 190`) and some 950 standing rocks (`rocks`, models in the headset game, `world/needles.js` in the browser). Lay it out again with `node art/scripts/epic/needles.mjs`, which writes `hacklestone-rocks.js`; `needlemap.mjs` draws a map of it.
 
 `life` entries that move `still` are fixed things (cactuses, fence posts, heaps of salt); `line` puts each one so far from the last.

@@ -600,6 +600,11 @@ freshLevel`): floats ride it as a calm sea, and wheels wade in it as in the sea 
 `seaRing`) are drawn by the lakes' material too (`stirred` in `render/sea.js`). The generated world's rivers and lakes (`world/drainage.js`) are still
 not drawn; they could use this material once the streamed tiles cut their beds.
 
+A lake may be a winding water instead of a ring (`path`: [x, z, half width]; `world/epic.js lakesOf`, `lakeOut`, and its own mesh in
+`world/watershape.js`); lagoons of one level join. **The mirror of salt** (`render/saltmirror.js`, VIEW `mirror`) is a sheet of its own over
+Skyglass: the sky, the cloud field and the relief map (`landMirror`), and images of the aeroplane, the towers and the flamingos (their own
+meshes, each vertex laid on the water where its image is seen). A sand sea's great dunes are the relief op `erg` (crest lines, `ergRidges`).
+
 ## Wheels in water
 
 A wheeled aeroplane (no floats, no hull) in the sea, a lake or a river. `flight/physics.js` finds the bottom and the

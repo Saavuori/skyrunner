@@ -117,11 +117,12 @@ function placeAll(V, L, seed) {
     if (L.move === "still" && (L.line || L.n === 1)) { for (let i = 0; i < L.n; i++) { const x = L.at[0] + (L.line ? L.line[0] * i : 0), z = L.at[1] + (L.line ? L.line[1] * i : 0); out.push([x + V.isle.X, C.ground(x, z) - 0.05, z + V.isle.Z, L.line ? r() * 0.5 : 0, 1, 0, 1, L.size || 1]); } return out; }
     // (along a winding water's edge, in clumps: rim is the lake's id)
     if (L.rim) {
-        const l = C.lakes.find(q => q.id === L.rim), B = l.P.box, m = l.rmax * 1.4 + 10;
+        const l = C.lakes.find(q => q.id === L.rim) || C.rivers.find(q => q.id === L.rim), B = l.P.box, m = (l.rmax || 40) * 1.4 + 10;
+        const outBy = (x, z) => { if (l.rmax !== undefined) return lakeOut(l, x, z, 40); const q = C.riverAt(l, x, z); return q.d - q.w; };
         for (let tries = 0; out.length < L.n && tries < L.n * 90; tries++) {
-            const x = B[0] - m + r() * (B[2] - B[0] + 2 * m), z = B[1] - m + r() * (B[3] - B[1] + 2 * m), s = lakeOut(l, x, z, 40), g = C.ground(x, z);
-            if (s < -4 || s > 5 || g < l.level - 1.1 || g > l.level + 0.9) continue;
-            for (let k = 0; k < 7 && out.length < L.n; k++) { const a = x + (r() - 0.5) * 9, b = z + (r() - 0.5) * 9, h = C.ground(a, b); if (h > l.level - 1.1 && h < l.level + 0.9) out.push([a + V.isle.X, h - 0.05, b + V.isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.7 + r() * 0.7)]); }
+            const x = B[0] - m + r() * (B[2] - B[0] + 2 * m), z = B[1] - m + r() * (B[3] - B[1] + 2 * m), s = outBy(x, z), g = C.ground(x, z), level = l.rmax !== undefined ? l.level : C.riverAt(l, x, z).level;
+            if (s < -4 || s > 5 || g < level - 1.1 || g > level + 0.9) continue;
+            for (let k = 0; k < 7 && out.length < L.n; k++) { const a = x + (r() - 0.5) * 9, b = z + (r() - 0.5) * 9, h = C.ground(a, b); if (h > level - 1.1 && h < level + 0.9) out.push([a + V.isle.X, h - 0.05, b + V.isle.Z, r() * 6.28, 1, r() * 6.28, 1, (L.size || 1) * (0.7 + r() * 0.7)]); }
         }
         return out;
     }
