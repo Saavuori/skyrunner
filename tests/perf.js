@@ -80,6 +80,9 @@ const SCENES = {
     // the Stone Choir: into the Nave from the Door, and the whole bay from off its open side
     "choir-nave": async () => { const s = __sky; s.clock = 10; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(-420, 70, -390, 130, "choir"); },
     "choir-bay": async () => { const s = __sky; s.clock = 16; s.respawn(); s.setWeather("fair", 5); s.setWind(0); await isleIn(2900, 260, 2700, 310, "choir"); },
+    // Stillwater: low over its lagoon from the strip's side, among the coral and past the rocks; and by one of them
+    "reef-low": async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair", 5); s.setWind(2, 1); await isleIn(1500, 30, 1250, 310, "stillwater"); },
+    "reef-rock": async () => { const s = __sky; s.clock = 12; s.respawn(); s.setWeather("fair", 5); s.setWind(2, 1); await isleIn(-1300, 25, -120, 40, "stillwater"); },
     // a generated settlement (step 5a-5): the mainland's gateway port, its strip, buildings and houses, flown over low
     // from 1.2 km out along its runway
     "gen-field": async () => { const s = __sky, gw = await s.world.fields.gateway(); s.clock = 10.5; Object.assign(s.save, { at: gw.rw.id, dest: null, job: null }); s.respawn(); s.setWeather("fair", 5); s.setWind(0); place(-1200, 90, 75, 0, 0.55); },

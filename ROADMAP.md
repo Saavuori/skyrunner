@@ -72,6 +72,36 @@ Version 108. The island was one even sheet of cream with round pools.
 - The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
 - For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
   [-150, 3200] from the island's middle.
+## A mend: the other islands as they were (30 December 2026)
+
+Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left
+cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water, the floor, the rocks' foam and the calm
+round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
+colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
+
+## Stillwater's reef comes alive (December 2026)
+
+- **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.
+- **Two new things to find**, a schooner on the north flat and the whale shark (save version 15: a game that had all six of Stillwater's finds is not paid their bonus twice).
+- **The arrow** says "Mantas in the lagoon" in free flying until a game has once been near them.
+- **A check** that every animal, prop and relic an island's data names is drawn by something, and that every group of animals is placed somewhere (`tests/names.test.js`); the reef's promise is flown in Node (`tests/reef.test.js`).
+
+## Clear water at Stillwater (29 December 2026)
+
+Version 105.
+
+Over the warm big islands the sea is glass and the floor under it is real: the owner flew round Stillwater and found it
+murky, with nothing to see and rocks the waves went through.
+
+- The floor was painted turquoise and the sea hid it below 3 m. Now one rule by depth says what water does to what lies
+  under it (white sand still white at 1 m, turquoise further down, blue in the hole), with refraction, a net of light and
+  the sky mirrored only at flat angles.
+- The bed: rippled sand, coral gardens and heads in six colours, sea grass, rubble; sand kept where the sea's animals are
+  to be seen. A breaker line round the outer reef; no surf rings round every head in the lagoon.
+- Rocks standing in the sea break the waves: foam round the foot and white water up it, a calmer wake, a dark wet band,
+  a soft shadow on the floor. The waves lose their height within 16 m of one, in the model too, so floats ride what is
+  drawn. The golden flights are unchanged (none go near). **The headset game** has to take over `ROCK` of
+  `data/reef.js` and the damping in `world/waves.js` `localSea` (the rest is drawn only).
 
 ## Skiing only at speed (29 December 2026)
 

@@ -92,6 +92,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `finds.js` | The rules of the hidden things: found by flying through, passing near or landing; what they pay; the atlas's hints. Pure. |
 | | `challenges.js`, `run.js`, `board.js` | The challenges: their rules (pure), flying one, and the scoreboard on this device ("Challenges" below). `ui/challenges.js`, `ui/medals.js` and `render/course.js` show them; their courses are in `data/challenges.js`. |
 | The great animals | `data/creatures.js`, `life/herds.js`, `life/lizards.js`, `life/creatures.js`, `life/nearby.js`, `life/voices.js` | The herds of an authored island: how they behave (no drawing, runs in Node), how they are drawn, and what they and the forest sound like. See "The great animals". |
+| A reef's animals | `data/reeflife.js`, `life/reef.js`, `life/reefshapes.js`, `life/reefview.js`, `life/near.js` | Mantas, rays, turtles, sharks, shoals, seabirds and a whale shark on an island listed in `REEFS` (Stillwater). `reef.js` is the behaviour with no drawing (fixed 1/30 s steps, its own streams of chance, the ground kept on a 6 m grid, the groups made one a frame); `reefshapes.js` makes the models in code; `reefview.js` draws one instanced draw a kind, shadows for the big ones and the stirred sand, and is hung on the island by `world/wildlife.js`. Not solid. `near.js` answers which animals are near (every kind of animal registers there). |
 | The dolphins and the whales | `life/seahomes.js`, `life/pods.js`, `life/opensea.js`, `life/wetskin.js`, `life/seaspray.js`, `life/seavoices.js` | The open sea's animals: where they live, how they behave (no drawing, runs in Node), how they are drawn in and under the water, their spray and their sounds. |
 | What is solid | `data/solids.js`, `flight/hit.js`, `solids.js` | The trees and the great animals as the aircraft meets them. The data: the rules, each aircraft, plant and animal as capsules (the plants' and animals' measured by the headset game's `tools/make-solids.py`). `hit.js`, pure, follows each fixed step in pieces of 15 cm (the core's `Hitter.cs`: keep them alike). `solids.js` lists what is near once a frame, from what is drawn: `floraNear`, `biomeFloraNear`, `creaturesNear`. Stepped and felt in `tick.js`. |
 | | `render/inland.js` | Fresh water: lakes, rivers, falls, spray and mist, and their sound. See "Inland water". |
@@ -383,6 +384,28 @@ lead's area is always within sighting range of its island, so following a lead f
   The hub opens it with `mode: "hub"` (a destination can be picked: `ops.setDest`, and a place's jobs found), the
   pause menu with `mode: "flight"` (read only, with the flight so far). While it is open `main.js` draws no 3D frame.
   `drawPreview` draws the same map into the hub's Map area.
+
+## Clear water, the reef's floor and the rocks in the sea
+
+Over the authored islands that are warm (all but the iced one) the water is glass and the floor is what you see. Drawn
+only, but for the calm round rocks. Numbers: `data/reef.js`.
+
+- **What water does** (`render/clearwater.js` `underWater(colour, worldPos, { caustics })`): light lost by depth and by the
+  way to the eye (red first), the water's own blue added, a net of light down to some 6 m. Whatever is drawn under the
+  sea there uses it as its material's `afterLight`: the island's ground and rocks (`world/epicland.js`), the coral, and
+  the animals of the sea. `sunkLight` lights a floor from all round, so a shadow on it stays soft and turquoise.
+- **The floor** (`floorPaint`, in both ground shaders): rippled sand, coral by depth round noise that `world/reefmask.js`
+  repeats in plain numbers, sea grass, rubble. An island with `reef` in its data (Stillwater) has the coral, and says
+  where to keep sand (`bare`: [x, z, r, how bare], `lane`, `hole`), all from its own middle.
+- **Coral heads** (`world/reefheads.js`): five shapes made in code, instanced round the camera by 40 m squares, on the
+  painted coral, never over 1 m, shrunk to nothing towards the far edge (none on *Low*).
+- **The sea over it** (`render/sea.js`, `glassAt`): the mirrored sky (little of it looking down), glitter and foam only.
+  Breakers in the lagoon are left out; the swell breaks along the reef's edge (`reefEdge`, found from the ground on 128
+  bearings), and foam and a wake of calmer water stand round each rock (`rockAt`, a map of distances from the solids).
+  The painted lagoons off the home and generated coasts take their colours from the same rule (`clearColour`).
+- **Calm round rocks** is in the model too (`world/waves.js` `localSea`, `setRocks`), so the floats ride what is drawn:
+  within 16 m of a waterline the waves fall to a seventh.
+- A ground's shader has no sampler to spare (16): the rocks' map is read by `textureLoad`.
 
 ## The Sleeping Isles (authored islands)
 
