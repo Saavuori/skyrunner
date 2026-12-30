@@ -130,14 +130,11 @@ class CloudsNode extends THREE.Node {
             // (a tall one is one body: its top is heaped less deeply, or it came apart into columns)
             const tall = smoothstep(500, 1400, m.g.mul(TOPS)), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
             // (a tall one's base is flat only roughly: ragged and soft, or seen edge on, over a mist on the heights, it was a sheet)
-            // (and not one level for all: every cloud's base wavers 60 to 100 m from place to place and is torn by the
-            // lobes, or, level with the eye, it cut a mountain across with a ruled line. From noises already read; thin
-            // clouds less, which it would eat)
-            const waver = clamp(tw.sub(0.5).mul(450), -100, 100).add(clamp(lobe.sub(0.45).mul(320), -90, 90)).mul(smoothstep(80, 400, m.g.mul(TOPS)));
-            const h = P.y.sub(base).add(waver).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
+            // (a tall one's base is flat only roughly: ragged and soft, or seen edge on, over a mist on the heights, it was a sheet)
+            const h = P.y.sub(base).add(lobe.sub(0.5).mul(tall.mul(130))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
             // (and narrower as it rises: a heap, not a column)
-            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, mix(float(0.1), mix(float(0.14), float(0.3), smoothstep(150, 500, m.b.mul(LIFT))), tall), h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(2.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
+            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, mix(float(0.03), mix(float(0.14), float(0.3), smoothstep(150, 500, m.b.mul(LIFT))), tall), h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(2.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
             // (thin at first and denser inwards; the cover's ragged rim makes no scraps of its own)
@@ -167,7 +164,7 @@ class CloudsNode extends THREE.Node {
         // where the ray is between the clouds' lowest base and highest top (and short of the scene)
         const span = (p, rd, ro) => {
             const far = halfDepth.sample(p).r;
-            const lo = cfU.uBase.sub(200), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
+            const lo = cfU.uBase.sub(75), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
             const ta = lo.sub(ro.y).div(ry), tb = hi.sub(ro.y).div(ry);
             const inside = ro.y.greaterThan(lo).and(ro.y.lessThan(hi));
             return [inside.select(float(0), max(min(ta, tb), 0)), min(min(max(ta, tb), VC.maxDist), far)];
