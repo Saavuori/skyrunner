@@ -89,7 +89,7 @@ export default {
         h_lower: { at: [1720, 2100], r: 30, do: "wallow" }, h_lower_bank: { at: [1890, 2040], r: 25, do: "rest" }, d_lower: { at: [1670, 2110], r: 20, do: "rest" },
         e_pool: { at: [-800, -800], r: 40, do: "graze" }, e_plain: { at: [-640, -720], r: 40, do: "graze" }, e_gorge: { at: [250, 560], r: 35, do: "graze" }, e_gorge2: { at: [170, 640], r: 35, do: "graze" },
         e_elder: { at: [330, 110], r: 25, do: "rest" },
-        g_table: { at: [210, -750], r: 60, do: "graze" }, g_west: { at: [-1900, 200], r: 70, do: "graze" }, g_far: { at: [-2000, 100], r: 60, do: "graze" },
+        g_table: { at: [515, -860], r: 35, do: "graze" }, g_west: { at: [-2135, 265], r: 35, do: "graze" }, g_far: { at: [-1730, 30], r: 35, do: "graze" },
         z_west: { at: [-1800, 300], r: 90, do: "graze" }, z_shade: { at: [-1100, 660], r: 90, do: "graze" }, z_sands: { at: [-2500, 2440], r: 90, do: "graze" }, z_table: { at: [280, -820], r: 80, do: "graze" },
     }, trails: [["e_pool", "e_plain"], ["e_gorge", "e_gorge2"]],
     herds: [
