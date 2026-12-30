@@ -231,7 +231,7 @@ function build(is) {
         }
     });
     { const [x, z] = strip(is, ...APRON.flag); still.push(part(new THREE.CylinderGeometry(0.07, 0.13, 9, 8), "#cfd2d4", at(x, y(x, z) + 4.5, z))); }
-    mesh(still, material());
+    mesh(still, material(), !low);
     if (low) for (const g of cloth) g.dispose(); else mesh(cloth, material({ flutter: 0.35, side: THREE.DoubleSide }), false);
     // kites: a diamond with its tail, on a string from whoever holds it
     H.kites = (low ? [] : KITES).map(([x, z, high, size], i) => {
@@ -288,7 +288,8 @@ function apron(is, low) {
     for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); lawn(grass, is, x, z, h, wide, long, 4.5, 0.52); }
     for (const [x, z, w, l] of REGROWN) lawn(grass, is, x, z, FIELD.hdg, w, l, 40, 0.7);
     lawn(grass, is, FIELD.at[0], FIELD.at[1], FIELD.hdg, FIELD.wide + 6, FIELD.long + 8, 7, 0.85);
-    lawns(grass);
+    // (not on Low: a phone's strip has no object to spare, and it is fill besides)
+    if (low) for (const g of grass) g.dispose(); else lawns(grass);
     // the flag on its mast, the cloth stirring
     {
         const [x, z] = strip(is, ...APRON.flag), base = y(x, z), M = at(x, base, z, h);
