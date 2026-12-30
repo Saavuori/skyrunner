@@ -128,6 +128,12 @@ export default {
         { id: "night", name: "The Quiet Hour", at: [-652, 735], how: "near", r: 900, agl: 400, night: true, coins: 80, hint: "Fly over the ship when it is dark, and the wind has gone to sleep.", text: "With the lagoons full of stars there is twice as much sky as usual, and she lies in the middle of it. For an hour, she is under way." },
     ],
     complete: { coins: 400, text: "All six. Behind the last fence post, in the tin the nails came in: 'Gone west, to where the ground is a looking glass. I want to see whether I have changed.'" },
+    // camels on the flats south of the White Pan, clear of the dunes
+    haunts: {
+        east: { at: [1550, 3550], r: 220, do: "graze" }, east2: { at: [1350, 3300], r: 140, do: "graze" },
+        west: { at: [-150, 3200], r: 260, do: "graze" }, west2: { at: [250, 3450], r: 200, do: "graze" },
+    },
+    herds: [{ species: "camel", n: 14, haunts: ["east", "east2"] }, { species: "camel", n: 18, haunts: ["west", "west2"] }, { species: "camel", n: 11, haunts: ["west2"] }],
     props: [],
     // for the animals' developer: camels at [1550, 3550] (500 m of flat open sand kept clear of dunes), and at [-150, 3200] (600 m); more
     // flamingos would stand well in the shallows of the lagoons l01 [-150, 280] and l05 [-700, 1850]

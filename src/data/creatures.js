@@ -34,6 +34,8 @@ export const SPECIES = {
     boar_young: { nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.05, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
     // Skyglass's wild horses (art/scripts/creature_def_horse.py); coats: from dark bay to pale dun
     horse: { nerve: "bolt", rest: [30, 90], still: [4, 14], tilt: 0.6, see: 300, feet: 4, neck: [1.0, 1.6], scale: 1.6, step: 0.9, leash: 320, over: 1.0, coats: [[0.55, 0.48, 0.46], [1.75, 1.7, 1.55]], voice: { kind: "horn", hz: 420, secs: 1.4 } },
+    // Palesand's camels (art/scripts/creature_def_camel.py)
+    camel: { nerve: "bolt", rest: [40, 110], still: [5, 18], tilt: 0.6, see: 300, feet: 4, neck: [0.9, 1.2], scale: 1.7, step: 0.85, leash: 220, over: 0.5, voice: { kind: "low", hz: 120, secs: 1.8 } },
     buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },
