@@ -1,7 +1,7 @@
 // Which version of the game this is, shown on the loading screen, the menu, the pause card and (small) in flight, so that anybody
 // can tell whether a change is in what they are playing. Every change that is merged raises BUILD by one, with its date and a few
 // words on what is new; sw.js's CACHE carries the same number. The tests hold both to it.
-export const BUILD = 146, DATE = "30 Dec 2026", NEWS = "nine more kinds of birds; macaws and hornbills burst from the crowns ahead of you; no flock flies among the leaves any more";
+export const BUILD = 150, DATE = "30 Dec 2026", NEWS = "shorter jolts in flight: water, mists, animals and ground cover are made ready before you need them";
 
 const $ = id => document.getElementById(id);
 let asked = -1e9;

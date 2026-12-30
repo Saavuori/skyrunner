@@ -38,8 +38,8 @@ const menuBar = window.__bar($("menuBusy"), 1e9);
 let busyT = 0, idleT = 0;
 
 // a flight is about to start where the aircraft now stands (game.js spawnOn)
-export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; warmed = false; readyAt = 0; rolls = 0; }
-let warmed = false, readyAt = 0, rolls = 0;
+export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; warmed = again = false; readyAt = 0; rolls = 0; }
+let warmed = false, again = false, readyAt = 0, rolls = 0;
 $("veilGo").onclick = () => { forced = true; };
 bar.lower = veil.querySelector("[data-lower]");
 // (the cover's own "Lower graphics" changes the setting in place: no reload, the flight stays)
@@ -151,6 +151,8 @@ export function coverFrame(now) {
         // (under the cover, everything that is built is put together: no island's first look is then in the air)
         if (m.ground && !warmed) { warmed = true; warmStart(); }
         if (warmed) warmStep(12, VIEW_OF);
+        // (once more when all else is there: the flocks, the reef and what the meetings brought are built under the cover too)
+        if (warmed && !again && m.ok && !warmPending()) { again = true; warmStart(); }
         if (!on && !forced && !long && warmPending() && now - (readyAt ||= now) < WARM_MOST) on = true;
         if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
     } else {

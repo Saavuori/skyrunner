@@ -27,7 +27,7 @@ import { KEEP, keeps, listsBack } from "./shadowkeep.js";
 export const MOON = new V3(0, 1, 0);
 export const skyUniforms = { uMoon: uniform(MOON), uNight: uniform(0), uSun: uniform(SUN), uZenith: uniform(SKY.zenith), uHorizon: uniform(SKY.horizon), uGround: uniform(new THREE.Color(0.25, 0.32, 0.4)),
     uSunDisc: uniform(new THREE.Color(1, 0.95, 0.85)), uAureole: uniform(new THREE.Color(0, 0, 0)), uCirrus: uniform(0), uCirrusOff: uniform(new THREE.Vector2()),
-    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)), uSunOpen: uniform(1) };
+    uCirrusLit: uniform(new THREE.Color(1, 1, 1)), uCirrusShade: uniform(new THREE.Color(0.7, 0.75, 0.85)), uFogTint: uniform(new THREE.Vector4(1, 1, 1, 0)), uSunOpen: uniform(1), uInCloud: uniform(0) };
 const U = skyUniforms;
 // the sky view table (render/atmosphere.js SV): half floats, so the gradients don't band; filtered, clamped
 const LUT = { data: new Uint16Array(SV.W * SV.H * 4), back: new Float32Array(SV.W * SV.H * 3), row: SV.H, want: null, have: null };
@@ -119,8 +119,10 @@ export function skyFrame() {
 export const skyBaked = () => LUT.have;
 // the sky's light in direction d (unit vector): the table, by the angle from the sun's azimuth and the
 // height above the horizon, plus the sun's aureole (too sharp for the table)
+// (halo: how much of the sun's sharp glow goes with it; the haze takes less, or a mountain under a low sun wore a
+// bright upright bar)
 const skyWith = Fn(([d, narrow]) => {
-    // (only with a low sun: from 25 degrees up the haze is what it was, to the last bit)
+    // (only with a low sun: from 25 degrees up the haze is what it was)
     const halo = mix(float(1), narrow, smoothstep(0.2, 0.42, U.uSun.y).oneMinus());
     const sl = max(length(U.uSun.xz), 1e-4), dl = max(length(d.xz), 1e-4);
     // (for the haze the glow towards the sun is spread over a wider bearing, and wider yet where the land stands between
@@ -157,7 +159,8 @@ export const cloudShade = Fn(([P]) => {
     const q = P.xz.add(U.uSun.xz.mul(cfU.uMid.sub(P.y).div(max(U.uSun.y, 0.08)))), d = q.sub(cfU.uAt);
     const m = texture(cloudMap, d.div(cfU.uSize).add(0.5));
     const wob = cloudNoise(q.div(70)).mul(0.5).add(cloudNoise(q.div(23).add(9)).mul(0.25)).add(0.25);
-    const c = smoothstep(0.03, 0.68, m.r.mul(wob.mul(0.7).add(0.55))).mul(smoothstep(0.01, 0.04, m.g));
+    // (soft and never quite black: the great clouds would put a whole island out at once)
+    const c = smoothstep(0.03, 1.05, m.r.mul(wob.mul(0.7).add(0.55))).mul(0.8).mul(smoothstep(0.01, 0.04, m.g));
     return c.mul(smoothstep(-30, 0, P.y)).mul(smoothstep(0.03, 0.09, U.uSun.y)).mul(smoothstep(cfU.uSize.mul(0.487), cfU.uSize.mul(0.425), max(abs(d.x), abs(d.y))));
 });
 // ---------- the output stage ----------

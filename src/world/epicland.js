@@ -6,6 +6,7 @@ import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky
 import { noiseTex, floor, SHORE, seaShoal } from "../render/sea.js";
 import { floorPaint, underWater, sunkLight, washUp, swash, seaGlass, seaRocks, seaReef } from "../render/clearwater.js";
 import { reefFrame, reefInfo } from "./reefheads.js";
+import { lagoonFrame } from "./lagoonview.js";
 import { EXPOSURE } from "../render/tone.js";
 import { GROUND_STATE } from "./ground.js";
 import { FL, KEPT, farShadows, floraAdd, floraDrop, impostorGeometry, impostorMaterial, impostorShadowMaterial, impostorShadowMesh, plantColour, reachKind } from "./flora.js";
@@ -653,7 +654,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     farSmall();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
-    if (!atHome() || LEFT_OUT()) { seaShoal(null, 0); seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); return; }
+    if (!atHome() || LEFT_OUT()) { seaShoal(null, 0); seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); lagoonFrame(null, cam); return; }
     // (added up over the islands in range: more than one can be)
     tick++; EL.stats.tiles = EL.stats.chunks = EL.stats.impostors = 0;
     if (EL.tier !== tierKey()) { for (const V of [...EL.views.values()]) dropView(V); EL.tier = tierKey(); }
@@ -696,6 +697,8 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     seaShoal(by && by.isle.D.water, by ? Math.min(1, Math.max(0, (4500 - by.near) / 2000)) : 0);
     seaGlass(wet); seaRocks(wet.length && wet[0].near < 3000 ? wet[0].isle : null); seaReef(wet.length ? wet[0].isle : null);
     reefFrame(wet.length && wet[0].near < 500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
+    // (the lagoon's life is for looking down on: from further off than the coral heads)
+    lagoonFrame(wet.length && wet[0].near < 2500 && wet[0].isle.D.reef ? wet[0].isle : null, cam);
     if (idle && EL.views.size < BUILD.ahead && ![...EL.views.values()].some(V => V.wait || !V.far)) { const next = rest.find(i => !EL.views.has(i.key)); if (next) makeView(next); }
     if (quiet) warm();
     pumpHere(); pump();
