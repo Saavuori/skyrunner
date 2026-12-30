@@ -104,6 +104,9 @@ const heading = (S, age) => S.h.add(S.turn.mul(smoothstep(S.race, S.race.add(1.2
 // the last leap before they turn off is a high one
 const higher = (S, age) => smoothstep(S.race.sub(2.2), S.race.sub(1.8), age).mul(smoothstep(S.race.add(0.8), S.race.add(0.4), age)).mul(0.6).add(1);
 
+const lit = (colour, pos, normal) => { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0, side: THREE.DoubleSide }); m.positionNode = pos; m.normalNode = varying(viewDir(normal)); m.colorNode = vec4(colour, float(1)); m.emissiveNode = colour.mul(0.06); return m; };
+const COL = () => varying(attribute("aCol", "vec3"));
+
 // leaping, again and again. aA: place (across, along), delay, period (s); aB: how far a leap goes (along), how high, size,
 // how it lies to the stage's way (rad). air: how long one is out; bank: the most it leans over (rad); steep: the most its
 // nose points up or down; bend: how the back arches; grow: larger when far off (at most 1.6 times at 120 m)
