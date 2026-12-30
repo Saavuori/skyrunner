@@ -64,7 +64,7 @@ export function waterMaterial(V, dark = null) {
     const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15)).add(by.xy);
     // tar heaves: here and there a slow dome swells, stands and falls in
     let heave = vec2(0);
-    if (!cave) {
+    {
         const cell = floor(f.div(6.5)), h = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), turn = fract(t.mul(h.mul(0.05).add(0.05)).add(h.mul(7.3))), grow = smoothstep(0, 0.75, turn).mul(smoothstep(0.86, 0.78, turn));
         const off = fract(f.div(6.5)).sub(vec2(fract(h.mul(17.3)).mul(0.5).add(0.25), fract(h.mul(41.9)).mul(0.5).add(0.25))).mul(6.5), d = length(off), R = grow.mul(h.mul(1.7).add(0.3)).add(0.001);
         heave = off.div(R).mul(smoothstep(R, R.mul(0.7), d)).mul(1.1).add(off.div(d.max(0.05)).mul(smoothstep(0.5, 0, d.sub(turn.sub(0.8).mul(14)).abs())).mul(smoothstep(0.8, 0.86, turn)).mul(smoothstep(1, 0.9, turn)).mul(0.25)).mul(tar).mul(smoothstep(900, 100, dist));
