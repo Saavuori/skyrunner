@@ -1184,6 +1184,8 @@ const SCENES = [
         const V = s.st.pos.constructor, at = s.st.pos.clone().add(new V(0, 0.6, 0)), from = new V(-7.5, 1.8, -9).multiplyScalar(plane === "haul" ? 1.9 : 1).applyQuaternion(s.st.q).add(s.st.pos);
         s.freeCam = { pos: from, at, fov: 36 }; SH.frames(20);
     } })),
+    // Veilcrown's river from the gorge in the evening, the stags at the water: the title screen's first picture
+    ...[[1.2, 200, 45, 17.4], [1.2, 320, 90, 17.6], [2.6, 240, 60, 17.4], [0.2, 240, 60, 17.5]].map(([from, far, up, clock], i) => ({ name: `cover-veil-river-${i + 1}`, area: true, run: async () => { document.body.classList.add("noui"); await SH.herd("stag", -2640, 802, far, up, { clock, from, secs: 3 }); } })),
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },

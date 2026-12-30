@@ -618,7 +618,7 @@ body.free #titleBg{display:block;position:fixed;inset:0;z-index:0;pointer-events
 #titleBg .slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.6s;animation:drift 26s linear both;will-change:transform,opacity}
 #titleBg .slide.on{opacity:1}
 @keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
-#titleBg .tsh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,16,30,.82),rgba(4,16,30,.3) 34%,rgba(4,16,30,0) 58%),linear-gradient(0deg,rgba(4,16,30,.6),rgba(4,16,30,0) 32%)}
+#titleBg .tsh{position:absolute;inset:0;background:linear-gradient(rgba(4,16,30,.55),rgba(4,16,30,0) 24%),linear-gradient(90deg,rgba(4,16,30,.82),rgba(4,16,30,.3) 34%,rgba(4,16,30,0) 58%),linear-gradient(0deg,rgba(4,16,30,.6),rgba(4,16,30,0) 32%)}
 #titleBg .tcap{position:absolute;left:50%;top:2.6vh;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #000}
 #titleBg .tdots{display:flex;gap:8px;justify-content:center}#titleBg .tdots s{width:9px;height:9px;border-radius:9px;background:rgba(255,255,255,.4)}#titleBg .tdots s.on{background:var(--gold)}
 #titleBg .tname{display:block;margin-top:6px;font:700 clamp(12px,1.6vh,20px) Barlow,sans-serif;letter-spacing:.06em}
@@ -631,14 +631,14 @@ body.free #pMenu #bPlay{background:var(--red);color:#fff;border:0;font-size:clam
 body.free #pMenu #bPlay::after{content:attr(data-to);display:block;font:500 clamp(13px,1.7vh,22px) Barlow,sans-serif;color:rgba(255,255,255,.9)}
 /* (the map is one of the large choices here: its small button beside the place is not shown) */
 body.free #pMenu .from{flex-direction:column}body.free #pMenu .from [data-map]{display:none}
-body.free #pMenu .picker .craftbtn{position:relative;flex-wrap:wrap;background:rgba(9,27,44,.86)}
+body.free #pMenu .picker .craftbtn{position:relative;flex-wrap:wrap;background:rgba(9,27,44,.86);padding:8px 10px}
 body.free #pMenu .picker .craftbtn::before{content:"";flex:0 0 100%;aspect-ratio:16/7;border-radius:8px;margin:2px 0 4px;background:var(--plane-pic,none) center/cover;display:var(--plane-show,none)}
 body.free #pMenu #bMapMenu{display:block}
 body.free #pMenu button:focus-visible,body.free #pMenu button:hover{border-color:var(--gold);outline:3px solid var(--gold);outline-offset:2px}
 body.free #pMenu #bFull{position:fixed;right:max(12px,1vw);top:max(12px,1vh);font:600 13px Barlow,sans-serif;text-align:center;min-height:36px}
 body.free #goals{display:block;font:500 clamp(13px,1.7vh,22px) Barlow,sans-serif;text-shadow:0 1px 4px #000}
 body.free #goals p{margin:.4em 0;display:flex;gap:.8em}body.free #goals i{font-style:normal;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;font-size:.82em;min-width:7em}
-body.free #pMenu .picker .startbtn{position:relative;flex-wrap:wrap;background:rgba(9,27,44,.86)}
+body.free #pMenu .picker .startbtn{position:relative;flex-wrap:wrap;background:rgba(9,27,44,.86);padding:8px 10px}
 body.free #pMenu .picker .startbtn[data-unfold]::before{content:"";flex:0 0 100%;aspect-ratio:16/7;border-radius:8px;margin:2px 0 4px;background:var(--isle-pic,none) center/cover}
 body.free #pMenu .picker .startbtn b{font:clamp(17px,2.3vh,30px) "Russo One",sans-serif}
 body.free #pMenu .picker .startbtn i{font-size:clamp(12px,1.3vh,24px);text-transform:uppercase;letter-spacing:.1em;color:var(--gold)}
@@ -668,14 +668,24 @@ body.free #progress{grid-area:4/1;align-self:end}
 body.free #pMenu details.saved{grid-area:5/1}body.free #saveNote{grid-area:6/1}body.free #pMenu details.how:not(.saved){grid-area:7/1}body.free #pMenu .ver{grid-area:8/1}
 body.free #pMenu details.how[open]{position:fixed;left:max(16px,4vw);bottom:5vh;width:min(720px,60vw);z-index:5}}
 @media not all and (orientation:landscape) and (min-width:900px){
-body.free #pMenu h1{margin-top:6vh;font-size:clamp(46px,13vw,110px)}
-body.free #titleBg .tsh{background:linear-gradient(rgba(4,16,30,.3),rgba(4,16,30,0) 20%,rgba(4,16,30,.55) 46%,#0b2236 86%)}
+body.free #pMenu h1{margin-top:clamp(36px,6vh,60px);font-size:clamp(40px,11.5vw,100px)}
+body.free #titleBg .tsh{background:linear-gradient(rgba(4,16,30,.82),rgba(4,16,30,.55) 16%,rgba(4,16,30,0) 26%,rgba(4,16,30,.55) 46%,#0b2236 86%)}
+body.free #titleBg .tcap{left:14px;right:auto;top:max(12px,env(safe-area-inset-top));transform:none;text-align:left}
+body.free #titleBg .tdots{justify-content:flex-start}
 body.free #pMenu .card{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:9px}
 body.free #pMenu .card>*{flex:0 0 100%;order:6}
 body.free #pMenu .card>h1{order:1}body.free #pMenu .row{display:contents}
 body.free #pMenu #bPlay{order:2;flex:0 0 100%}body.free #pMenu .card>.picker{order:3}
 body.free #pMenu #bMapMenu,body.free #pMenu #bChalMenu,body.free #pMenu #bSet1{order:5;flex:1 1 28%;text-align:center;font-size:15px;padding:8px 4px}
-body.free #pMenu .picker .startbtn[data-unfold]::before{aspect-ratio:16/8}
+/* (two flat cards, the picture at the left, so that Fly, both, the three choices and the next goal are in one screen) */
+body.free #pMenu .card{gap:8px}body.free #pMenu #bPlay{padding:10px 14px;font-size:30px}
+body.free #pMenu .picker{margin:0}body.free #pMenu .picker .from{margin-top:0;gap:0}
+body.free #pMenu .picker .startbtn{display:grid;grid-template-columns:33% 1fr;grid-template-rows:1fr auto;column-gap:10px;padding:8px;margin-top:6px;min-height:140px;max-height:170px;align-content:stretch}
+body.free #pMenu .picker .startbtn[data-unfold]::before,body.free #pMenu .picker .craftbtn::before{grid-area:1/1/3/2;aspect-ratio:auto;margin:0;height:100%;width:100%;display:block}
+body.free #pMenu .picker .craftbtn::before{display:var(--plane-show,none)}
+body.free #pMenu .picker .startbtn>span{grid-area:1/2;align-self:start;min-width:0}
+body.free #pMenu .picker .startbtn[data-unfold]::after,body.free #pMenu .picker .craftbtn::after{position:static;grid-area:2/2;justify-self:end;font-size:13px}
+body.free #pMenu .picker .startbtn b{font-size:17px}body.free #pMenu .picker .startbtn>span::after{font-size:12.5px;line-height:1.3}
 body.free #pMenu .card>#goals{order:5}
 body.free #pMenu{overflow:auto}}
 @media (prefers-reduced-motion:reduce){#titleBg .slide{animation:none}}
