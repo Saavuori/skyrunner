@@ -18,7 +18,7 @@ const lean = (r, u) => r === B + 1 ? -(LANES[B][0] - 44.9) * Math.exp(-(((u - U0
 const away = (u, at, w) => 1 - Math.exp(-(((u - at) / w) ** 2));
 const wind = (r, u) => r <= 1 ? 52 * Math.sin(u / 150 + 0.6) * away(u, -300, 130) * away(u, 250, 130) * away(u, 700, 130)
     : r === 4 || r === 5 ? 55 * Math.sin(u / 175 + 2.2) * sm(260, 440, Math.abs(u)) * away(u, -1000, 170)
-    : (r === 9 || r === 10) && u > 840 ? 68 * Math.sin((u - 840) / 105) * sm(840, 960, u)
+    : (r === 9 || r === 10) && u > 840 ? 30 * Math.sin((u - 1060) / 130) * sm(1060, 1160, u)
     : r >= 10 ? 62 * Math.sin(u / 140 + 1.1) * (1 - sm(700, 840, u)) : 0;
 const vOf = (r, u) => RANK[r] + bend(u) + sm(240, 500, Math.abs(u)) * 9 * gnoise(u / 210, r * 3.1, SEED) + lean(r, u) + wind(r, u);
 const mid = (i, u) => (vOf(i, u) + vOf(i + 1, u)) / 2;
@@ -38,22 +38,22 @@ const wide = (i, u) => { const k = LANES[i][1], w = Math.max(MARKED.includes(k) 
 const CUTS = LANES.map((l, i) => { const p = []; for (let u = -END - 220; u <= (l[1] === "east" ? 2300 : END + 220); u += 70) p.push([u, mid(i, u), level(i, u), wide(i, u)].map(R1)); return { op: "cut", near: 190, wall: l[3], path: p }; });
 // ---------- places to come upon ----------
 // a round court hidden in the middle of lane 4, a garden sunk deep at its west end with a pool in it, and a slot from lane 2 down to the sea
-const COURT = [430, -190, 195, 102], GARDEN = [-620, R1(mid(4, -620)), 95, 52];
+const COURT = [442, -130, 252, 100], TOOTH = [440, -80], GARDEN = [-620, R1(mid(4, -620)), 95, 52];
 const SLOT = [[-620, mid(2, -620), level(2, -620), 22], [-850, mid(2, -850), 96, 20], [-1050, mid(2, -1050) - 26, 44, 19], [-1230, mid(2, -1230) + 22, 8, 21], [-1420, mid(2, -1420) - 8, -8, 30], [-1650, mid(2, -1650), -14, 40]].map(p => p.map(R1));
 // two gorges right across the ranks: the comb's great gaps, seen from north and south
 const CROSS = [[-700, 84, 44, 9], [790, 80, 40, -9]]; for (const [u, f, w, sway] of CROSS) { const p = []; for (let v = -980; v <= 900; v += 94) p.push([u + sway * Math.sin(v / 210), v, mix(f, 30, sm(460, 760, Math.abs(v + 20))), w * (1 + 0.2 * gnoise(v / 130, u, SEED + 9))].map(R1)); CUTS.push({ op: "cut", near: 190, wall: 2.8, path: p }); }
 CUTS.push({ op: "cut", near: 190, wall: 4.6, path: SLOT });
 for (const [x, z, r, floor] of [COURT, GARDEN]) CUTS.push({ op: "hollow", x, z, r, floor, wall: 3.6 });
 // the way out of the court by its south-east, down into the great gorge; and room to turn at either end of the stretch along it
-const OUT = [[545, -75, 104, 26], [640, -8, 96, 25], [720, 50, 86, 30], [792, 95, 80, 34]];
-CUTS.push({ op: "cut", near: 190, wall: 3, path: OUT }, { op: "hollow", x: 765, z: 70, r: 85, floor: 80, wall: 3.4 }, { op: "hollow", x: 815, z: R1(mid(9, 815)), r: 115, floor: 34, wall: 3.4 });
+const OUT = [[545, -150, 104, 60], [610, -10, 96, 82], [680, 110, 88, 80], [755, 240, 82, 70]].map(p => p);
+CUTS.push({ op: "cut", near: 190, wall: 3, path: OUT }, { op: "hollow", x: 885, z: 392, r: 165, floor: 40, wall: 3.4 }, { op: "hollow", x: 795, z: 140, r: 95, floor: 80, wall: 3.4 });
 // a slant cut across four lanes in the west, and three stretches where two lanes run into one: from above it is no ploughed field
 const SLANT = [[-1420, 40, 30, 20], [-1160, 150, 92, 19], [-960, 330, 104, 22], [-800, 520, 108, 19], [-700, 640, 100, 19]];
 CUTS.push({ op: "cut", near: 190, wall: 2.8, path: SLANT });
 const MERGED = [[10, -960, -380], [3, -260, 210], [8, -580, -420], [2, 880, 1180]];
 for (const [r, a, b] of MERGED) { const p = []; for (let u = a; u <= b + 1; u += (b - a) / 6) p.push([u, vOf(r, u), Math.min(level(r - 1, u), level(r, u)) + 2, 30 + 14 * Math.sin(Math.PI * (u - a) / (b - a))].map(R1)); CUTS.push({ op: "cut", near: 190, wall: 2.6, path: p }); }
 // the gate run's line (src/data/challenges.js): kept free of blades
-const RUN = [[-540, mid(4, -540)], [-370, mid(4, -370)], [-230, mid(4, -230)], [-100, mid(4, -100)], [20, mid(4, 20)], [110, mid(4, 110)], [185, mid(4, 185)], [252, -142], [290, -220], [340, -285], [450, -315], [545, -255], [578, -165], [572, -74], [640, -8], [720, 50], [790, 140], [792, 260], [795, 370], [815, 455], [905, mid(9, 905)], [985, mid(9, 985)], [1070, mid(9, 1070)], [1160, mid(9, 1160)], [1250, mid(9, 1250)], [1420, mid(9, 1420)], [1640, mid(9, 1640)]].map(p => p.map(R1));
+const RUN = [[-540, mid(4, -540)], [-370, mid(4, -370)], [-230, mid(4, -230)], [-100, mid(4, -100)], [20, mid(4, 20)], [110, mid(4, 110)], [170, -133], [262, -150], [330, -188], [415, -208], [508, -186], [577, -130], [634, -42], [697, 68], [754, 168], [795, 262], [818, 345], [878, 405], [965, mid(9, 965)], [1070, mid(9, 1070)], [1160, mid(9, 1160)], [1250, mid(9, 1250)], [1420, mid(9, 1420)], [1640, mid(9, 1640)]].map(p => p.map(R1));
 // (a stream that wanders over its floor, now wide and now narrow: no straight bank)
 const STREAM = []; for (let u = -560; u <= 1130; u += 26) STREAM.push([u, mid(1, u) + 7 * Math.sin(u / 47) + 4 * gnoise(u / 31, 5.3, SEED + 11), Math.max(0.35, level(1, u) + 0.4), (u > 900 ? 6 : 4) * (1 + 0.45 * gnoise(u / 38, 9.1, SEED + 12))].map(R1));
 for (let i = 1; i < STREAM.length; i++) STREAM[i][2] = Math.min(STREAM[i][2], STREAM[i - 1][2]);
@@ -118,18 +118,18 @@ for (const [s, k] of [[-1, 0], [1, 1]]) { const u = POOL_U + s * 62, v = mid(7, 
 put("wall_long", U0, vB, 0, 1, T); put("spire", U0 + 1.7, vB + 44.9, 180, 1, T); put("rope_bridge", U0 + 2.2, vB + 20.5, 90, 1, T + 34); put("camp", U0 + 8.9, vB + 7, 0, 1, T + 34); put("rope_bridge", U0 + 24.4, vB + 8.2, -7, 1, T + 34);
 // the places kept open: nothing stands in the court, the garden or the slot
 const slotNear = (x, z) => SLOT.some((p, i) => { if (!i) return false; const a = SLOT[i - 1], dx = p[0] - a[0], dz = p[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < p[3] + 22; });
-const open = (x, z, r) => slotNear(x, z) || [COURT, GARDEN].some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + r);
+const open = (x, z, r) => slotNear(x, z) || Math.hypot(x - 885, z - 392) < 165 + r || Math.hypot(x - 795, z - 140) < 95 + r || [COURT, GARDEN].some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + r);
 const clearAt = (x, z, r) => { for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (o.y === null && Math.hypot(o.x - x, o.z - z) < r) rocks.splice(k, 1); } };
 for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (HIGH[o.kind] && o.y === null && open(o.x, o.z, (HALF[o.kind] || 10) * o.s * 0.8)) rocks.splice(k, 1); }
 const along = (P, x, z) => P.reduce((m, p, i) => { if (!i) return m; const a = P[i - 1], dx = p[0] - a[0], dz = p[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); }, 1e9);
 for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (HIGH[o.kind] && o.y === null && (along(SLANT, o.x, o.z) < 26 + HALF[o.kind] * o.s * 0.5 || MERGED.some(([r, a, b]) => o.x > a && o.x < b && Math.abs(o.z - vOf(r, o.x)) < 24))) rocks.splice(k, 1); }
 // a ring of tall slender blades round the court and the garden, open where the ways in and out are
-for (const [x, z, r] of [COURT, GARDEN]) for (let k = 0, n = Math.round(r / 5.4); k < n; k++) { const a = k / n * 360, px = x + Math.cos(a * RAD) * (r + 16), pz = z + Math.sin(a * RAD) * (r + 16); if (along(RUN, px, pz) < 42 || (r < 150 && Math.abs(Math.cos(a * RAD)) > 0.86)) continue; put("spire", px, pz, 360 * rnd(960, k, 0), 0.85 + 0.55 * rnd(960, k, 1)); }
+for (const [x, z, r] of [COURT, GARDEN]) for (let k = 0, n = Math.round(r / 5.4); k < n; k++) { const a = k / n * 360, px = x + Math.cos(a * RAD) * (r + 16), pz = z + Math.sin(a * RAD) * (r + 16); if (along(RUN, px, pz) < 42 || (r > 150 && a > 8 && a < 100) || (r > 150 && px < x && Math.abs(pz - mid(5, px)) < 75) || (r < 150 && Math.abs(Math.cos(a * RAD)) > 0.86)) continue; put("spire", px, pz, 360 * rnd(960, k, 0), 0.85 + 0.55 * rnd(960, k, 1)); }
 for (let k = rocks.length - 1; k >= 0; k--) { const o = rocks[k]; if (HIGH[o.kind] && o.y === null && along(RUN, o.x, o.z) < 20 + HALF[o.kind] * o.s * 0.7) rocks.splice(k, 1); }
 // needles' eyes across the wide lanes: two blades that lean together over one's head
-for (const [i, u, s] of [[9, -380, 1.25], [5, -600, 1.3], [4, 185, 1.5]]) { const z = mid(i, u); clearAt(u, z, 30 * s); put("eye", u, z, 90 - slope(i, u), s); }
+for (const [i, u, s] of [[9, -380, 1.25], [5, -600, 1.3], [4, 170, 1.5]]) { const z = mid(i, u); clearAt(u, z, 30 * s); put("eye", u, z, 90 - slope(i, u), s); }
 // and the one tooth the comb is known by, three times the others' height
-put("spire", COURT[0], COURT[1], 40, 3.3);
+put("spire", TOOTH[0], TOOTH[1], 40, 3.3);
 
 // fallen blades across lanes, gates to fly under: the foot by one rank, the head against the next
 for (const [i, u, dir] of [[0, -420, 1], [2, 520, -1], [4, -470, 1], [6, 640, 1], [8, -330, -1], [10, -430, 1]]) { const w = LANES[i][0], c = mid(i, u), foot = G(u, c - dir * w / 2), tilt = 24; put("fallen", u, c, -90 * dir + 7 * (rnd(950, i, 0) - 0.5) * 2, Math.max(1, w / 82), foot + 4 + (w / 2) * Math.tan(tilt * RAD), tilt);
