@@ -64,7 +64,9 @@ export function record(s, isle, f) {
     if (has(s, isle, f)) return null;
     if (!Array.isArray(s.finds)) s.finds = [];
     s.finds.push(findId(isle, f));
-    const all = complete(s, isle), coins = f.coins + (all ? isle.D.complete.coins : 0);
+    // (the bonus for all of an island's finds is paid once, also when more are added to it later)
+    const all = complete(s, isle), pays = all && !(Array.isArray(s.paid) && s.paid.includes(isle.key)), coins = f.coins + (pays ? isle.D.complete.coins : 0);
+    if (pays) (Array.isArray(s.paid) ? s.paid : (s.paid = [])).push(isle.key);
     s.coins += coins;
     return { f, isle, coins, all };
 }
