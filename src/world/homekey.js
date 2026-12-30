@@ -16,6 +16,7 @@ import { canvas, canvasTex, scene } from "../render/graphics.js";
 import { tierOf } from "../render/tier.js";
 import { noiseTex } from "../render/sea.js";
 import { parkedCopy, whenModel } from "../plane/aircraft.js";
+import { bake } from "../render/batch.js";
 import { st } from "../flight/physics.js";
 
 const TAU = Math.PI * 2;
@@ -140,24 +141,29 @@ function part(g, colour, m, flex = null) {
 const at = (x, y, z, yaw = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromAxisAngle(Y, yaw), _s.set(sx, sy, sz)).clone();
 // a box w × h × d standing at (x, y, z) of a frame M
 const box = (out, M, w, h, d, x, y, z, colour, yaw = 0) => out.push(part(new THREE.BoxGeometry(w, h, d), colour, M.clone().multiply(at(x, y + h / 2, z, yaw))));
-// mown ground laid over the land's own grass, which shows through it: stripes along it, edges frayed by noise
-function lawn(is, x, z, hdg, w, l, stripe, strength) {
-    const nx = Math.ceil(w / 4), nz = Math.ceil(l / 4), c = Math.cos(hdg), s = Math.sin(hdg), pos = [], uv = [], idx = [];
+// mown ground laid over the land's own grass, which shows through it: stripes along each piece, edges frayed by noise.
+// The pieces are gathered and drawn as one (lawns)
+function lawn(out, is, x, z, hdg, w, l, stripe, strength) {
+    const nx = Math.ceil(w / 4), nz = Math.ceil(l / 4), c = Math.cos(hdg), s = Math.sin(hdg), pos = [], uv = [], of = [], idx = [];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
         const px = -w / 2 + i * w / nx, pz = -l / 2 + j * l / nz, qx = x + px * c + pz * s, qz = z - px * s + pz * c;
-        pos.push(qx, groundY(is, qx, qz) + 0.07, qz); uv.push(px, pz);
+        pos.push(qx, groundY(is, qx, qz) + 0.07, qz); uv.push(px, pz); of.push(w / 2, l / 2, stripe, strength);
         if (i < nx && j < nz) { const k = j * (nx + 1) + i; idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aAt", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aAt", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("aOf", new THREE.Float32BufferAttribute(of, 4));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx);
+    out.push(g);
+}
+function lawns(list) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const at = attribute("aAt", "vec2"), fine = texture(noiseTex, positionWorld.xz.div(1.3)).r, broad = texture(noiseTex, positionWorld.xz.div(11)).g;
-    const band = sin(at.x.mul(Math.PI / stripe)).mul(0.5).add(0.5), col = v => { _c.set(v).convertSRGBToLinear(); return vec3(_c.r, _c.g, _c.b); };
-    m.colorNode = col("#4b6f2c").mul(band.mul(0.22).add(0.89)).mul(fine.mul(0.7).add(0.65)).mul(broad.mul(0.3).add(0.85));
-    const edge = float(w / 2).sub(at.x.abs()).min(float(l / 2).sub(at.y.abs()));
-    m.opacityNode = smoothstep(0, 2.5, edge.add(fine.sub(0.5).mul(4)).add(broad.sub(0.5).mul(5))).mul(strength);
-    const me = new THREE.Mesh(g, m); me.receiveShadow = true; H.group.add(me);
+    const at = attribute("aAt", "vec2"), of = attribute("aOf", "vec4"), fine = texture(noiseTex, positionWorld.xz.div(1.3)).r, broad = texture(noiseTex, positionWorld.xz.div(11)).g;
+    const band = sin(at.x.mul(Math.PI).div(of.z)).mul(0.5).add(0.5);
+    _c.set("#4b6f2c").convertSRGBToLinear();
+    m.colorNode = vec3(_c.r, _c.g, _c.b).mul(band.mul(0.22).add(0.89)).mul(fine.mul(0.7).add(0.65)).mul(broad.mul(0.3).add(0.85));
+    const edge = of.x.sub(at.x.abs()).min(of.y.sub(at.y.abs()));
+    m.opacityNode = smoothstep(0, 2.5, edge.add(fine.sub(0.5).mul(4)).add(broad.sub(0.5).mul(5))).mul(of.w);
+    mesh(list, m, false);
 }
 // the home flag, ours: a white wing over a yellow sun on sea blue
 function flagTexture() {
@@ -223,10 +229,11 @@ function build(is) {
             cloth.push(part(g, WASH[(i + k) % WASH.length], M.clone().multiply(at(-3.3 + i * 1.32, 2.55 - tall / 2, 0)), (px, py) => (tall / 2 - py) / tall));
         }
     });
+    { const [x, z] = strip(is, ...APRON.flag); still.push(part(new THREE.CylinderGeometry(0.07, 0.13, 9, 8), "#cfd2d4", at(x, y(x, z) + 4.5, z))); }
     mesh(still, material());
-    mesh(cloth, material({ flutter: 0.35, side: THREE.DoubleSide }), false);
+    if (low) for (const g of cloth) g.dispose(); else mesh(cloth, material({ flutter: 0.35, side: THREE.DoubleSide }), false);
     // kites: a diamond with its tail, on a string from whoever holds it
-    H.kites = KITES.map(([x, z, high, size], i) => {
+    H.kites = (low ? [] : KITES).map(([x, z, high, size], i) => {
         const g = [], M = new THREE.Matrix4(), col = ["#ff4d3d", "#ffd23b", "#35b8ff", "#ff6fd0", "#57d26a"][i % 5];
         const tri = (a, b, c, colour) => { const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); t.computeVertexNormals(); g.push(part(t, colour, M)); };
         tri([0, 0.62, 0], [-0.5, 0.1, 0.06], [0, 0.1, 0.1], col); tri([0, 0.62, 0], [0, 0.1, 0.1], [0.5, 0.1, 0.06], "#ffffff");
@@ -246,12 +253,12 @@ function build(is) {
         const n = low ? TRAWLER.gullsLow : TRAWLER.gulls, me = new THREE.InstancedMesh(mergeGeometries(g), material({ gulls: true, side: THREE.DoubleSide }), n);
         for (const q of g) q.dispose();
         me.frustumCulled = false; H.group.add(me);
-        H.gulls = { me, list: Array.from({ length: n }, () => ({ back: 4 + r() * r() * 55, off: (r() - 0.5) * 18, high: 3 + r() * 13, ph: r() * TAU, w: 0.5 + r() * 0.9, s: 1.3 + r() * 0.7 })) };
+        H.gulls = { me, near: low ? 250 : 900, list: Array.from({ length: n }, () => ({ back: 4 + r() * r() * 55, off: (r() - 0.5) * 18, high: 3 + r() * 13, ph: r() * TAU, w: 0.5 + r() * 0.9, s: 1.3 + r() * 0.7 })) };
     }
-    apron(is);
-    lanterns(is);
+    apron(is, low);
+    if (!low) lanterns(is);
     // wakes: a widening trail of foam behind the two under way
-    H.wakes = [TRAWLER, SLOOP].map(W => {
+    H.wakes = (low ? [] : [TRAWLER, SLOOP]).map(W => {
         const N = 40, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 8), idx = [];
         for (let i = 0; i < N; i++) { const a = 0.75 * (1 - i / (N - 1)) * Math.min(1, i / 3 + 0.3); for (let s = 0; s < 2; s++) col.set([0.85, 0.92, 0.95, a], (i * 2 + s) * 4); if (i) idx.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1); }
         g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 4)); g.setIndex(idx);
@@ -263,25 +270,27 @@ function build(is) {
     {
         const beam = new THREE.ConeGeometry(3.2, 70, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 35), both = mergeGeometries([beam, beam.clone().rotateY(Math.PI)]);
         const [, x, z] = SHORE_THINGS.find(s => s[0] === "lighthouse");
+        if (low) { H.beam = H.blink = null; beam.dispose(); both.dispose(); }
+        else {
         H.beam = new THREE.Mesh(both, new THREE.MeshBasicMaterial({ color: "#fff1c0", transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
         H.beam.position.set(x, y(x, z) + 17.2, z); H.group.add(H.beam);
         const rw = is.rw, tx = rw.x + rw.dx * 16 + rw.dz * 66, tz = rw.z + rw.dz * 16 - rw.dx * 66;
         H.blink = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), new THREE.MeshBasicMaterial({ color: "#ff3b28", toneMapped: false }));
         H.blink.position.set(tx, y(tx, tz) + 18.2, tz); H.group.add(H.blink);
+        }
     }
 }
 // the strip's edges: what one sees from where one starts (the buildings are placed with the island: homeDress)
-function apron(is) {
-    const y = (x, z) => groundY(is, x, z), r = rng(0xa9a), h = yawTo(is.rw.dx, is.rw.dz);
+function apron(is, low) {
+    const y = (x, z) => groundY(is, x, z), r = rng(0xa9a), h = yawTo(is.rw.dx, is.rw.dz), grass = [];
     const L = APRON.lawn, mid = (L.along[0] + L.along[1]) / 2, long = L.along[1] - L.along[0], wide = L.across[1] - L.across[0];
-    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); lawn(is, x, z, h, wide, long, 4.5, 0.52); }
-    for (const [x, z, w, l] of REGROWN) lawn(is, x, z, FIELD.hdg, w, l, 40, 0.7);
-    lawn(is, FIELD.at[0], FIELD.at[1], FIELD.hdg, FIELD.wide + 6, FIELD.long + 8, 7, 0.85);
+    for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); lawn(grass, is, x, z, h, wide, long, 4.5, 0.52); }
+    for (const [x, z, w, l] of REGROWN) lawn(grass, is, x, z, FIELD.hdg, w, l, 40, 0.7);
+    lawn(grass, is, FIELD.at[0], FIELD.at[1], FIELD.hdg, FIELD.wide + 6, FIELD.long + 8, 7, 0.85);
+    lawns(grass);
     // the flag on its mast, the cloth stirring
     {
         const [x, z] = strip(is, ...APRON.flag), base = y(x, z), M = at(x, base, z, h);
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, 9, 8).translate(0, 4.5, 0), new THREE.MeshStandardMaterial({ color: "#cfd2d4", roughness: 0.45, metalness: 0.6 }));
-        mast.position.set(x, base, z); mast.castShadow = true; H.group.add(mast);
         const g = new THREE.PlaneGeometry(3.3, 2.2, 18, 6), P = g.attributes.position;
         g.setAttribute("aFlex", new THREE.Float32BufferAttribute(Array.from({ length: P.count }, (_, i) => (P.getX(i) + 1.65) / 3.3 * 1.3), 1));
         g.translate(1.65, 0, 0); g.rotateY(-Math.PI / 2);
@@ -292,11 +301,13 @@ function apron(is) {
     }
     // two aircraft parked, once their far model is in
     const group = H.group;
-    whenModel("runner", 1).then(() => {
+    if (!low) whenModel("runner", 1).then(() => {
         if (H.group !== group) return;
         for (const [a, c, turn] of APRON.parked) {
-            const p = parkedCopy("runner");
-            if (!p) continue;
+            const c0 = parkedCopy("runner");
+            if (!c0) continue;
+            bake(c0);
+            const p = c0;
             const [x, z] = strip(is, a, c);
             p.userData.borrowed = true; p.position.set(x, y(x, z) + 1.05, z); p.rotation.y = h + Math.PI + turn; group.add(p);
         }
@@ -340,6 +351,7 @@ function moving(t) {
         F.me.setMatrixAt(i, _m);
     });
     F.me.instanceMatrix.needsUpdate = true;
+    F.me.visible = F.at !== null;
 }
 
 // (building again, when the island's scenery is placed anew: the trawler just asked for stays)
@@ -375,6 +387,7 @@ export function homeFrame(cam, t) {
         H.gulls.me.setMatrixAt(i, _m);
     });
     H.gulls.me.instanceMatrix.needsUpdate = true;
+    H.gulls.me.visible = hypot(cam.x - T.x, cam.z - T.z) < (H.gulls.near);
     for (const k of H.kites) {
         const x = k.x + Math.sin(t * 0.43 + k.ph) * 5 + 7, z = k.z + Math.sin(t * 0.31 + k.ph * 2) * 5, h = k.y + k.high + Math.sin(t * 0.9 + k.ph) * 1.8;
         k.me.position.set(x, h, z); k.me.rotation.set(-0.3, 1.1 + Math.sin(t * 0.7 + k.ph) * 0.3, Math.sin(t * 1.1 + k.ph) * 0.22);
@@ -382,6 +395,5 @@ export function homeFrame(cam, t) {
         k.line.position.set(k.x, k.y + 1.3, k.z); k.line.scale.set(1, _p.length(), 1); k.line.quaternion.setFromUnitVectors(Y, _p.normalize());
     }
     moving(t);
-    H.beam.rotation.y = t * 0.9;
-    H.blink.visible = t % 1.6 < 0.35;
+    if (H.beam) { H.beam.rotation.y = t * 0.9; H.blink.visible = t % 1.6 < 0.35; }
 }
