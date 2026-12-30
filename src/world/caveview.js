@@ -57,6 +57,10 @@ function floorMaterial(V) {
     const stone = n(1.9).mul(0.5).add(n(0.62, "g").mul(0.5)), gravel = mix(vec3(0.035, 0.028, 0.02), vec3(0.17, 0.14, 0.1), stone.mul(stone).mul(1.4)).mul(n(31, "g").mul(0.5).add(0.72)), moss = mix(vec3(0.03, 0.055, 0.018), vec3(0.085, 0.13, 0.036), n(4.3).mul(0.6).add(n(1.1, "g").mul(0.4)));
     const green = smoothstep(0.24, 0.5, lit.add(n(17, "g").sub(0.5).mul(0.35))).mul(smoothstep(0.6, 0.85, up)).mul(wet.oneMinus());
     const own = mix(mix(gravel, vec3(0.012, 0.012, 0.01), wet), moss, green); m.colorNode = vec4(own.mul(clamp(lit.div(uEye), 0, 1.5).mul(sunny(V))), 1); bounce(m, own, lit, sunThrough(V, V.U, positionWorld), V.U.sun.y.max(0)); m.roughnessNode = float(0.96);
+    // puddles stand in the hollows of it, dark but for what they mirror of the pale roof, and the ground round each is soaked
+    const puddle = n(23, "r", 0.31).mul(0.65).add(n(7.1, "g", 0.55).mul(0.35)), soaked = smoothstep(0.5, 0.57, puddle).mul(smoothstep(0.9, 0.98, up)).mul(wet.oneMinus()), stands = smoothstep(0.565, 0.59, puddle).mul(smoothstep(0.93, 0.99, up)).mul(wet.oneMinus());
+    m.colorNode = vec4(m.colorNode.rgb.mul(soaked.mul(0.55).oneMinus()), 1);
+    m.emissiveNode = mix(m.emissiveNode, vec3(0.012, 0.025, 0.03).add(vec3(0.1, 0.13, 0.13).mul(smoothstep(0.45, 0.75, n(61, "g", 0.1)))).mul(lit.mul(1.6).add(0.35)).mul(uDay.mul(0.8).add(0.12)), stands);
     m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normalWorldGeometry.add(vec3(stone.sub(0.5), 0, n(0.8).sub(0.5)).mul(0.6))), 0)).xyz);
     return m;
 }

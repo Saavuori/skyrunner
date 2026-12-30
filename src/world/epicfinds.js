@@ -75,6 +75,15 @@ function relicMesh(V) {
             for (const side of [-1, 1]) put(egg, at(0.2 * s + side * 0.19 * s, 0.34 * s, z - 0.3 * s, E(0, 0.3, 0), s * 0.08, s * 0.08, s * 0.1), [0.06, 0.045, 0.03]);
             for (const [px, pz, a, b] of [[1.2, -0.6, 1.2, 0.5], [-1.1, 1.4, -0.4, -0.9]]) { put(box, at(px * s, 0.08 * s, pz * s, E(0.12, a, b * 0.15), s * 0.11, s * 0.11, s * 1.1), bone()); for (const e of [-1, 1]) put(egg, at(px * s + Math.sin(a) * e * s * 0.55, 0.08 * s, pz * s + Math.cos(a) * e * s * 0.55, E(0, 0, 0), s * 0.14, s * 0.11, s * 0.14), bone()); }
         }
+        // round a tar pool the ground is no one colour: black splashes near it, plates of old tar gone brown, pale stones, dead grass
+        if (R.what === "seep") for (let i = 0; i < R.n; i++) {
+            const a = r() * 6.2832, k = r(), d = R.r * (1.02 + k * k * 1.5), x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, kind = r(), y = C.ground(x, z), q = lie(x, z, 0).multiply(new THREE.Quaternion().setFromAxisAngle(UP, r() * 6.2832));
+            const flat = (sx, sy, sz, dy = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y + dy, z), q, new THREE.Vector3(sx, sy, sz)), t = 0.7 + r() * 0.6;
+            if (kind < 0.38 - k * 0.3) put(floor, flat(0.4 + r() * r() * 3, 1, 0.3 + r() * r() * 2.4, 0.06 + r() * 0.02), [0.012 * t, 0.01 * t, 0.008 * t]);
+            else if (kind < 0.62) put(floor, flat(0.5 + r() * 2.2, 1, 0.4 + r() * 1.6, 0.04 + r() * 0.02), [0.1 * t, 0.062 * t, 0.03 * t]);
+            else if (kind < 0.8) { const s = 0.12 + r() * r() * 0.8; put(egg, flat(s, s * 0.6, s * (0.7 + r() * 0.6), s * 0.2), [0.24 * t, 0.2 * t, 0.14 * t]); }
+            else for (let j = 0; j < 4; j++) put(box, new THREE.Matrix4().compose(new THREE.Vector3(x + r() - 0.5, y + 0.25, z + r() - 0.5), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.1, r() * 3, (r() - 0.5) * 1.1)), new THREE.Vector3(0.05, 0.5 + r() * 0.4, 0.05)), [0.34 * t, 0.25 * t, 0.09 * t]);
+        }
         if (R.what === "nests") for (let i = 0, k = 0; i < R.n && k < 600; k++) {
             const a = i * 2.4 + r() * 0.5, d = Math.sqrt((i + 0.6) / R.n) * R.r, x = R.at[0] + Math.cos(a) * d, z = R.at[1] + Math.sin(a) * d, s = 1.7 + r() * 0.5, y = C.ground(x, z), q = lie(x, z, r() * 6); i++;
             const at = (dx, dy, dz, sx, sy, sz, h = 0) => new THREE.Matrix4().compose(new THREE.Vector3(dx, dy, dz).applyQuaternion(q).add(new THREE.Vector3(x, y, z)), q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(h, h * 2, 0))), new THREE.Vector3(sx, sy, sz));

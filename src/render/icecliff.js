@@ -25,7 +25,7 @@ function shape(x, u, seed) {
     // where the meltwater comes out: dark mouths in its foot
     let mouth = 0;
     for (const [cx, hw, hh] of [[-182, 17, 0.3], [236, 11, 0.22], [-455, 9, 0.18]]) { const a = (x - cx) / hw, b = u / hh; const q = a * a + b * b; if (q < 1) mouth = Math.max(mouth, Math.min(1, (1 - q) * 2.5)); }
-    return { d: d - mouth * 17, deep: Math.min(1, Math.max(0, cleft * 0.9 + gone * 0.7 + mouth)), mouth };
+    return { d: d - mouth * 11, deep: Math.min(1, Math.max(0, cleft * 0.9 + gone * 0.7 + mouth)), mouth };
 }
 
 function face(V, o, x0, x1) {
@@ -33,14 +33,17 @@ function face(V, o, x0, x1) {
     for (let i = 0; i <= nx; i++) {
         const x = x0 + i * STEP, z = iceFace(o.front, seed, x), col = Math.floor((x + 3 * gnoise(x / 23, 0.2, seed + 7)) / 9.5);
         // (the height of the ice just behind, and the teeth it has broken into along the edge)
-        const h = Math.max(8, C.ground(x, z - 6)), tooth = u01(hash2(col, 29, seed)), H = h + 1 + tooth * tooth * 13 - 3 * u01(hash2(i, 31, seed));
+        const h = Math.max(8, C.ground(x, z - 6)), tooth = u01(hash2(col, 29, seed));
+        // (and here and there a tower of it still stands over the rest, leaning, waiting to go)
+        const k = Math.floor(x / 87), there = u01(hash2(k, 41, seed)) > 0.45 ? 1 : 0, mid = (k + 0.25 + 0.5 * u01(hash2(k, 43, seed))) * 87, stands = there * Math.max(0, 1 - Math.pow((x - mid) / (7 + 6 * u01(hash2(k, 47, seed))), 2)), rise = stands * (11 + 17 * u01(hash2(k, 53, seed))), lean = (u01(hash2(k, 59, seed)) - 0.5) * 0.9;
+        const H = h + 1 + tooth * tooth * 13 - 3 * u01(hash2(i, 31, seed)) + rise;
         const column = [];
         for (let j = 0; j <= ROWS; j++) {
             const u = j / ROWS, y = -5 + u * (H + 5), s = shape(x, Math.max(0, y / H), seed);
-            column.push([x + 1.2 * gnoise(x / 5, y / 6, seed + 8), y, z + s.d, s.deep, s.mouth, Math.max(0, y / H)]);
+            column.push([x + 1.2 * gnoise(x / 5, y / 6, seed + 8) + lean * stands * Math.max(0, y - h * 0.6), y, z + s.d, s.deep, s.mouth, Math.max(0, y / H)]);
         }
         // the lip and the back of the teeth, down into the ice behind
-        const e = column[ROWS]; column.push([x, H - 1.5, z - 9, 0, 0, 1], [x, C.ground(x, z - 26) - 3, z - 26, 0.2, 0, 0.9]);
+        const e = column[ROWS], over = lean * stands * Math.max(0, H - h * 0.6); column.push([x + over, H - 1.5, z - 9, 0, 0, 1], [x, C.ground(x, z - 26) - 3, z - 26, 0.2, 0, 0.9]);
         grid.push(column); top.push(e);
     }
     const put = q => { pos.push(q[0], q[1], q[2]); aI.push(q[3], q[4], q[5]); };
@@ -64,10 +67,11 @@ function cliffMaterial(V) {
     // grit frozen into it in dark seams, a wet dark foot
     c = mix(c, vec3(0.23, 0.24, 0.24), smoothstep(0.045, 0.012, bands.sub(0.62).abs()).mul(0.55));
     c = mix(c, vec3(0.015, 0.1, 0.17), smoothstep(2.6, -0.3, W.y.add(grain.mul(1.4))));
-    c = mix(c, vec3(0.004, 0.02, 0.05), smoothstep(0.35, 0.95, mouth));
+    // (in the meltwater's mouths the ice is at its deepest blue; never black)
+    c = mix(c, vec3(0.006, 0.09, 0.24), smoothstep(0.25, 0.9, mouth));
     m.colorNode = vec4(c.mul(l), 1); m.roughnessNode = mix(float(0.62), float(0.22), deep.max(smoothstep(4, 0, W.y)));
     // (light goes into ice and comes out again, blue)
-    m.emissiveNode = vec3(0.03, 0.2, 0.34).mul(deep.max(cracks).mul(0.75).add(0.08)).mul(mouth.oneMinus()).mul(l).mul(V.U.night.oneMinus().mul(0.55)); m.hazeNode = tallHaze;
+    m.emissiveNode = vec3(0.03, 0.2, 0.34).mul(deep.max(cracks).mul(0.75).add(0.08)).mul(l).add(vec3(0.01, 0.12, 0.28).mul(mouth)).mul(V.U.night.oneMinus().mul(0.55)); m.hazeNode = tallHaze;
     return m;
 }
 
@@ -106,19 +110,18 @@ function calving(V, o, x0, x1) {
         m.opacityNode = clamp(soft.mul(smoothstep(4.6, 1.2, vd)).mul(smoothstep(0, 0.15, vd)).mul(0.85), 0, 1); m.hazeNode = tallHaze;
         add(g, m, "splash", 4);
     }
-    // the rings on the water
+    // the foam where it fell: it spreads out over the water, ragged at its front, and comes apart into lace
     {
-        const N = 64, pos = [], u = [], idx = [];
-        for (let i = 0; i <= N; i++) for (let j = 0; j < 2; j++) { const w = 1 + 0.09 * Math.sin(i / N * 6.2832 * 3 + 1.7) + 0.06 * Math.sin(i / N * 6.2832 * 7); pos.push(Math.cos(i / N * 6.2832) * w, 0, Math.sin(i / N * 6.2832) * w); u.push(i / N, j); }
-        for (let i = 0; i < N; i++) { const p = i * 2; idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); }
-        const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); g.setAttribute("aS", new THREE.InstancedBufferAttribute(Float32Array.from([0, 1, 2]), 1)); g.setIndex(idx); g.instanceCount = 3;
-        const k = attribute("aS", "float"), dt = age.sub(2).sub(k.mul(1.7)).max(0), r = dt.mul(11).add(8), wide = dt.mul(0.9).add(2.5);
+        const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 1;
+        const dt = age.sub(2).max(0), R = float(1).sub(dt.mul(-0.16).exp()).mul(96).add(12);
         const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-        m.positionNode = at.add(vec3(0, 0.55, 6)).add(positionLocal.mul(r.add(uv().y.sub(0.5).mul(wide))));
-        const torn = texture(noiseTex, vec2(uv().x.mul(9), k.mul(0.31).add(varying(dt).mul(0.03)))).r;
-        m.colorNode = vec3(0.86, 0.93, 0.95).mul(V.U.night.oneMinus().mul(0.7).add(0.06));
-        m.opacityNode = clamp(float(1).sub(uv().y.sub(0.5).abs().mul(2)).mul(smoothstep(0.42, 0.68, torn)).mul(smoothstep(11, 2, varying(dt))).mul(smoothstep(0, 0.4, varying(dt))).mul(0.34), 0, 1); m.hazeNode = tallHaze;
-        add(g, m, "rings", 3);
+        m.positionNode = at.add(vec3(0, 0.6, 6)).add(positionLocal.mul(R.mul(1.25)));
+        const p = varying(positionLocal.xz.mul(R.mul(1.25))), r = varying(R), a = varying(dt), n = (k, ch, o) => texture(noiseTex, p.div(k).add(o))[ch];
+        const d = length(p).add(n(57, "g", 0.2).sub(0.5).mul(r.mul(0.75))).add(n(17, "r", 0.6).sub(0.5).mul(r.mul(0.22))), body = smoothstep(r, r.mul(0.82), d), front = smoothstep(r.mul(0.6), r.mul(0.86), d);
+        const lace = n(9.5, "r", a.mul(0.006)).mul(0.6).add(n(3.7, "g", a.mul(-0.01)).mul(0.4)), thin = smoothstep(a.mul(0.022).add(0.34), a.mul(0.022).add(0.54), lace);
+        m.colorNode = vec3(0.87, 0.94, 0.96).mul(V.U.night.oneMinus().mul(0.72).add(0.06));
+        m.opacityNode = clamp(body.mul(mix(thin, float(1), smoothstep(3.5, 0.3, a).mul(0.7))).mul(front.mul(0.55).add(0.45)).mul(smoothstep(17, 3, a)).mul(smoothstep(0, 0.3, a)).mul(0.8), 0, 1); m.hazeNode = tallHaze;
+        add(g, m, "foam", 3);
     }
     return out;
 }

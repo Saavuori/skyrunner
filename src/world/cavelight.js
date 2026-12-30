@@ -146,9 +146,29 @@ function inlet(V, water, lightAtPoint) {
     const me = new THREE.Mesh(g, water); me.position.set(V.isle.X, 0, V.isle.Z); me.renderOrder = 2; me.name = "inlet"; return me;
 }
 
+// ----- stones that have come down, lying about on the dry floor: small ones, dark and wet
+function stones(V, lightAtPoint) {
+    const C = V.isle.under.C, r = (i, k) => u01(hash2(i, k, 6131)), list = [];
+    for (let i = 0; i < 2600; i++) {
+        // (most of them toward the sea gate, where one flies low over the floor)
+        const x = i < 1400 ? 850 + r(i, 1) * 560 : -900 + r(i, 1) * 2300, z = -460 + r(i, 2) * 680;
+        const y = C.ground(x, z); if (V.isle.C.cave.hollow(x, y + 4, z) > -3 || y < 0.2) continue;
+        const w = C.water(x, z); if (w !== null && w > y - 0.2) continue;
+        const s = 0.25 + r(i, 3) ** 3 * 2.1;
+        list.push([x, y + s * 0.15, z, r(i, 4) * TAU, s, s * (0.45 + r(i, 5) * 0.5), s * (0.7 + r(i, 6) * 0.6), lightAtPoint(x, y, z)]);
+    }
+    const geo = new THREE.IcosahedronGeometry(1, 0), m = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 0.55, flatShading: true });
+    const me = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+    list.forEach(([x, y, z, turn, a, b, c, l], i) => {
+        me.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(turn * 0.3, turn, turn * 0.2)), new THREE.Vector3(a, b, c)));
+        const k = (0.6 + r(i, 9) * 0.7) * (0.25 + l); me.setColorAt(i, col.setRGB(0.1 * k, 0.085 * k, 0.062 * k));
+    });
+    me.position.set(V.isle.X, 0, V.isle.Z); me.name = "stones"; me.computeBoundingSphere(); return me;
+}
+
 // all of it for one cave, to be added to the view and hidden with it (water: the cave's own, and how much daylight a point has)
 export function makeCaveLight(V, water, lightAtPoint) {
-    const wells = wellsOf(V), meshes = [vineMesh(V, V.U, wells), inlet(V, water, lightAtPoint)];
+    const wells = wellsOf(V), meshes = [vineMesh(V, V.U, wells), inlet(V, water, lightAtPoint), stones(V, lightAtPoint)];
     for (const w of wells) {
         const floor = V.isle.under.C.ground(w.x - V.isle.X, w.z - V.isle.Z);
         meshes.push(shaftMesh(V, w, floor, false), shaftMesh(V, w, floor, true), moteMesh(V, w, floor));

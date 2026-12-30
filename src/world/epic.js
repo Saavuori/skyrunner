@@ -79,6 +79,13 @@ function crag(o, isl) {
 // where the glacier's cliff stands across the fjord at x: in bays and buttresses, never a ruled line (the ground, what one hits, and
 // render/icecliff.js, which draws it, all from here)
 export const iceFace = (front, seed, x) => front + 16 * gnoise(x / 140, 0.37, seed + 1461) + 7 * gnoise(x / 43, 3.71, seed + 1462);
+// how much of the cliff's top has broken away at x (m): here and there a great ragged notch, so that its edge is no ruled line
+export function iceNotch(seed, x) {
+    const i = Math.floor(x / 118), h = u01(hash2(i, 3, seed + 1463));
+    if (h < 0.4) return 0;
+    const mid = (i + 0.3 + 0.4 * u01(hash2(i, 5, seed + 1463))) * 118, half = 12 + 22 * u01(hash2(i, 7, seed + 1463)), q = Math.abs(x + 5 * gnoise(x / 17, 0.71, seed + 1464) - mid) / half;
+    return q >= 1 ? 0 : (13 + 19 * u01(hash2(i, 9, seed + 1463))) * Math.min(1, (1 - q) * 2.2);
+}
 // how high a glacier's ice stands at (x, z), far under the ground where it has none
 function iceTop(o, isl) {
     const P = smoothPath(o.path), pt = {}, S = isl.seed + 1459; let W = 0; for (const p of o.path) W = Math.max(W, p[3]); const m = W * 1.5;
@@ -88,7 +95,8 @@ function iceTop(o, isl) {
         // (crevasses across the way it goes, bent by its sides holding it back; most of them where it falls steeply, and towards the front)
         const n = gnoise(x / 310, z / 310, S), t = (pt.t + 0.25 * pt.d * q) / 62 + 1.7 * n, a = abs(gnoise(t, pt.d / 260 + 3.7, S + 1)), k = smooth(60, 260, back);
         const y = pt.level + o.bulge * (1 - q * q) + k * (5 * n - o.deep * smooth(0.13, 0.02, a) * smooth(-0.25, 0.25, gnoise(x / 420, z / 420, S + 2)) * smooth(1, 0.8, q));
-        return q > 1 ? y - (pt.d - pt.w) * 0.7 : y;
+        const broken = back < 55 ? iceNotch(isl.seed, x) * smooth(55, 8, back) : 0;
+        return (q > 1 ? y - (pt.d - pt.w) * 0.7 : y) - broken;
     };
 }
 // ---------- the ground's building blocks ----------
