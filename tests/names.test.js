@@ -64,7 +64,7 @@ async function namesTest(check) {
         }
     }
     // known to be nowhere since before this check (their ground rule finds no room): take each off the list when it is mended
-    const KNOWN = ["veilcrown heron at 190,-80", "veilcrown heron at 2350,-2780", "highshade crab at -1700,3900"];
+    const KNOWN = ["highshade crab at -1700,3900"];
     const fresh = none.filter(q => !KNOWN.includes(q)), mended = KNOWN.filter(q => !none.includes(q));
     check("every island's animals are placed somewhere (none asks for ground it has not got)", !fresh.length && !mended.length, `${rows.length} groups; known to be empty: ${KNOWN.join("; ")}${fresh.length ? "; NEWLY empty: " + fresh.join("; ") : ""}${mended.length ? "; no longer empty, take off the list: " + mended.join("; ") : ""}`);
     if (process.argv.includes("--list")) console.log(rows.join("\n"));
