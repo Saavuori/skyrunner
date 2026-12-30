@@ -170,6 +170,15 @@ export const HERD_DUST = {
 // what share of the art's distance; lod: the art's distances are multiplied by this; far: nothing beyond (m); shadows:
 // real ones within the near cascades (else a soft patch under each, which every tier has); wake: how near an island must be
 // before anything is downloaded; pictures: the size of the animals' pictures, × the files' own
+// Seen from the air (src/life/creatures.js): from near[0] to near[1] m an animal's tone moves away from its ground's (ground: × its own
+// brightness there, by island; under 1 on light ground, over 1 on dark), its hue gets stronger and it has less of the haze; far ones
+// are drawn a little larger (grow: at most so much, from grow.from to grow.to m); the soft shadow under each reaches shade m and lengthens.
+// Near by nothing changes.
+export const SEEN = {
+    near: [100, 400], ground: { emberhorn: 1.9, lanternwell: 1.9, veilcrown: 1.9 }, other: 0.35, hue: 0.4, haze: 0.67, hazeTo: [1500, 2500],
+    grow: { most: 1.35, from: 150, to: 500 }, shade: 1500,
+};
+
 export const TIERS = {
     high: { share: 1, skinned: 3, lod: 1, far: 3200, shadows: true, wake: 2500, pictures: 1 },
     balanced: { share: 0.55, skinned: 1, lod: 0.6, far: 2000, shadows: false, wake: 1500, pictures: 0.5 },
