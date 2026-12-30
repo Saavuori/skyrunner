@@ -24,6 +24,7 @@ import { CL, LIFT, SHEAR, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.j
 // as sharp as the whole, for a quarter of the rays)
 export const VC = { steps: 180, light: 3, div: 2, subAbove: 1500, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
 const SLOTS = [[0, 0], [1, 1], [1, 0], [0, 1]];
+const DBG = window.__dbg = { eve: uniform(0), key: uniform(1.6), soft: uniform(0.3), amb: uniform(1), haze: uniform(1) };
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -234,11 +235,17 @@ class CloudsNode extends THREE.Node {
                             // rims take its colour from the side
                             const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus()).mul(CL.uNew);
                             const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.45).add(1)).add(topC.mul(0.06).mul(h));
-                            const Lc = sunL.add(amb);
+                            // the evening (below 34 degrees of sun): the low sun's light goes softly round and into a cloud, so that the
+                            // side towards it is warm, the body turns by degrees into a blue shade, and the rim is only a
+                            // little brighter (the sharp first octave on three samples drew thin pale outlines)
+                            const low = smoothstep(0.25, 0.56, L.y).oneMinus().mul(DBG.eve);
+                            const reach = exp(od.mul(DBG.soft).negate()), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
+                            const warmL = sunC.mul(reach.mul(0.9).add(0.08).add(rim)).mul(DBG.key);
+                            const Lc = mix(sunL.add(amb), warmL.add(amb.mul(vec3(0.8, 0.92, 1.22)).mul(DBG.amb)), low);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
-                            const shown = mix(Lc.mul(VC.gain), haze, f);
+                            const shown = mix(Lc.mul(VC.gain), haze, f.mul(mix(float(1), DBG.haze, smoothstep(0.25, 0.56, L.y).oneMinus().mul(DBG.eve))));
                             // (inside a cloud the veil is laid on afterwards, evenly: what is near is thinned out here)
                             const a = exp(sig.mul(dt).mul(skyUniforms.uInCloud.mul(smoothstep(600, 200, t)).mul(-0.9).add(1)).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));
