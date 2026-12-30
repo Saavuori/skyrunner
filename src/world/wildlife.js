@@ -205,14 +205,18 @@ function meetFrame(V, g, dt) {
         // (not for one who only comes by, nor a second time)
         if (st.parked || st.wheels !== 0 || g.done === flight || !(g.flown >= L.when) || g.flown > L.when + 2 || Math.hypot(st.pos.x - g.x, st.pos.z - g.z) > 4000 || st.pos.y > 400) return;
         const v = st.vel, h = Math.hypot(v.x, v.z); if (h < 15) return;
-        g.s = 0; g.done = flight; g.from = [st.pos.x, st.pos.y, st.pos.z, v.x, v.z];
+        g.s = 0; g.done = flight; g.base = { x: st.pos.x, y: st.pos.y, z: st.pos.z, px: st.pos.x, pz: st.pos.z, fx: v.x / h, fz: v.z / h };
     }
     g.s += dt; if (g.s > M.lasts + 5) { g.s = -1; return; }
-    const [px, py, pz, vx, vz] = g.from, h = Math.hypot(vx, vz), fx = vx / h, fz = vz / h, I = V.isle;
-    const gy = Math.max(0, I.C.ground(px + vx * g.s - I.X, pz + vz * g.s - I.Z)), low = Math.min(0, gy + 1 - py);
+    // (it goes on at the aircraft's own pace, however that changes, along the way the aircraft was going)
+    const B = g.base, fx = B.fx, fz = B.fz, I = V.isle, went = (st.pos.x - B.px) * fx + (st.pos.z - B.pz) * fz;
+    B.px = st.pos.x; B.pz = st.pos.z; B.x += fx * went; B.z += fz * went; B.y += (st.pos.y - B.y) * Math.min(1, dt * 0.8);
+    const py = B.y, low = Math.min(0, Math.max(0, I.C.ground(B.x - I.X, B.z - I.Z)) + 1 - py);
     const a = meetAt(M, g.s, L.side, low), b = meetAt(M, g.s + 0.2, L.side, low);
-    const where = (q, s) => [px + vx * s + fx * q[0] - fz * q[1], pz + vz * s + fz * q[0] + fx * q[1]];
-    const [x, z] = where(a, g.s), [x2, z2] = where(b, g.s + 0.2), y = Math.max(py + a[2], Math.max(0, I.C.ground(x - I.X, z - I.Z)) + 2);
+    const where = q => [B.x + fx * q[0] - fz * q[1], B.z + fz * q[0] + fx * q[1]];
+    // (it heads the way it goes over the ground: its own offsets' change, and the pace it keeps)
+    const pace = Math.max(20, Math.hypot(st.vel.x, st.vel.z)) * 0.2, [x, z] = where(a), y = Math.max(py + a[2], Math.max(0, I.C.ground(x - I.X, z - I.Z)) + 2);
+    const [x2, z2] = where([b[0] + pace, b[1], b[2]]);
     g.me.visible = true; g.U.mid.value.set(x, y, z); g.U.head.value = Math.atan2(x2 - x, z2 - z);
     g.U.show.value = ramp(g.s / 0.8) * ramp((M.lasts + 5 - g.s) / 1.5);
 }
