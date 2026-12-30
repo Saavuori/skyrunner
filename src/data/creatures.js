@@ -102,8 +102,8 @@ export const HERD_DUST = {
     land: { colour: [0.42, 0.33, 0.2], thick: 0.42, up: 1.3, fall: 0.2, size: [0.9, 3.6], life: 2.6 },
     water: { colour: [0.72, 0.77, 0.8], thick: 0.34, up: 4.2, fall: 3.6, size: [0.5, 2.6], life: 1.3 },
     // a wader's: flat drops to both sides, and the brown-green trail it churns up; both gone within 2 s
-    wade: { colour: [0.7, 0.76, 0.72], thick: 0.3, up: 0.9, fall: 3.6, size: [0.12, 0.6], life: 0.9 },
-    foam: { colour: [0.38, 0.37, 0.22], thick: 0.45, up: 0, fall: 0, size: [0.5, 1.5], life: 1.4 },
+    wade: { colour: [0.62, 0.68, 0.62], thick: 0.55, up: 1.1, fall: 4.5, size: [0.06, 0.16], life: 0.7 },
+    foam: { colour: [0.17, 0.16, 0.08], thick: 0.3, up: 0, fall: 0, size: [0.3, 0.7], life: 1.4 },
     rate: 22, near: 1200,
 };
 
