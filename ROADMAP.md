@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Fewer jolts in flight (30 December 2026, version 143)
+
+- Shaders of the islands, their animals and the ground cover are put together under the cover before a flight (`src/render/warm.js`; what can be met later registers in `warmList`), not at their first look in the air. Foam, splashes, fountains and cave spray of islands past 6 km are no longer worked out. The record line no longer re-reads the stored records five times a second, and the browser's number formats are loaded at the start.
+
 ## Two edges one saw (30 December 2026)
 
 - **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).

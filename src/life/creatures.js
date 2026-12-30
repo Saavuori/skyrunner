@@ -225,6 +225,12 @@ async function wake(V, L) {
     L.W = W; L.state = "on";
 }
 export function dropCreatures(V) { const L = V.creatures; for (const k of L.kinds.values()) for (const s of k.sets) if (s) { s.me.material.dispose(); if (s.under) s.under.me.material.dispose(); } if (L.shade) L.shade.me.material.dispose(); L.state = "none"; hushVoices(); }
+// every kind here at every level drawn from afar, for their shaders (render/warm.js)
+export function creatureMeshes(V) {
+    const out = [];
+    if (V.creatures && V.creatures.state === "on") for (const k of V.creatures.kinds.values()) if (k.kit) for (const lod of [1, 2, 3]) out.push(setOf(V, k, lod).me);
+    return out;
+}
 function setOf(V, k, lod) {
     if (!k.sets[lod]) { const cap = lod === 0 ? (WET(k.c.id) ? 3 : 4) : k.n; k.sets[lod] = instanced(V, k.kit.lods[lod], cap, creatureMaterial(V, k.kit, lod), `creature ${k.c.id} ${lod}`); k.sets[lod].cap = cap; k.sets[lod].tris = k.kit.lods[lod].index.count / 3;
         // what is under the water is drawn right after the sea, by a draw of its own: only one that breaks the surface is in both

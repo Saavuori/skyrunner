@@ -20,7 +20,8 @@ import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
 import { lifeFrame, makeLife, dropLife } from "./wildlife.js";
 import { finderFrame, makeFinds, dropFinds } from "./epicfinds.js";
 import { atHome } from "./origin.js";
-import { creaturesFrame, dropCreatures, makeCreatures } from "../life/creatures.js";
+import { creaturesFrame, dropCreatures, makeCreatures, creatureMeshes } from "../life/creatures.js";
+import { warmList } from "../render/warm.js";
 import { dropIceLife, iceLifeFrame, makeIceLife } from "../life/iceview.js";
 import { choirFrame, forestFrame } from "../life/voices.js";
 import { LIGHT } from "./daytime.js";
@@ -629,8 +630,20 @@ function choose(cam, heading) {
     }
     return [must, rest.sort((a, b) => a[0] - b[0]).map(r => r[1])];
 }
+// everything an island that is built is drawn with, its animals too
+warmList.add(() => { const out = []; for (const V of EL.views.values()) { if (V.wait) continue; V.group.traverse(o => { if (o.isMesh) out.push(o); }); out.push(...creatureMeshes(V)); } return out; });
+// Foam, splashes, a fire's fountain and a cave's spray of an island far off are too small to see, yet each had its values sent
+// every frame: past SMALL m from its shore they are not looked at at all (their layer, so that their own showing is left alone)
+const SMALL = 6000, FINE = /^(foam|splash|fountain|cave spray)$/;
+let looked = 0;
+function farSmall() {
+    if (++looked % 20) return;
+    for (const V of EL.views.values()) { const layer = V.near > SMALL ? 31 : 0; V.group.traverse(o => { if (FINE.test(o.name)) o.layers.set(layer); }); }
+}
+
 export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     unshow();
+    farSmall();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
     // (?noenv, the tests' pages for other things, leaves them out as it does the other islands' scenery; ?noepic only them)
     if (!atHome() || LEFT_OUT()) { seaGlass([]); seaRocks(null); seaReef(null); reefFrame(null, cam); return; }

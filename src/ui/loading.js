@@ -14,7 +14,9 @@ import { atHome } from "../world/origin.js";
 import { EL, epicDrawn, epicWooded } from "../world/epicland.js";
 import { sceneryState } from "../world/scenery.js";
 import { PIPES } from "../render/engine.js";
-import { renderer } from "../render/graphics.js";
+import { warmPending, warmStart, warmStep } from "../render/warm.js";
+import { POST } from "../render/post.js";
+import { camera, renderer, scene } from "../render/graphics.js";
 import { assetUrl, loading } from "../assets.js";
 import { st } from "../flight/physics.js";
 import { active, run as run_ } from "../run.js";
@@ -24,6 +26,8 @@ import { openName, signSvg } from "./startlist.js";
 
 const LIMIT = 45000, AFTER_GROUND = 8000, SMALL = 6000;   // ms: the longest a cover stands (an island; an island once its ground is there; elsewhere)
 const IDLE = 8000;   // ms: nothing at all on the way and still not there (a file failed for good): no use waiting
+const VIEW_OF = { renderer, camera, scene, post: POST };
+const WARM_MOST = 500;                                      // ms: the longest the cover stays for shaders alone (render/warm.js)
 const SHOW_AFTER = 150;                                     // ms: a wait shorter than this needs no cover
 
 const veil = $("veil"), bar = window.__bar(veil, 15000);
@@ -34,7 +38,8 @@ const menuBar = window.__bar($("menuBusy"), 1e9);
 let busyT = 0, idleT = 0;
 
 // a flight is about to start where the aircraft now stands (game.js spawnOn)
-export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; }
+export function arm() { COVER.armed = true; since = groundAt_ = idleAt = quiet = 0; forced = false; most = {}; COVER.log = {}; warmed = false; readyAt = 0; rolls = 0; }
+let warmed = false, readyAt = 0, rolls = 0;
 $("veilGo").onclick = () => { forced = true; };
 bar.lower = veil.querySelector("[data-lower]");
 // (the cover's own "Lower graphics" changes the setting in place: no reload, the flight stays)
@@ -143,8 +148,16 @@ export function coverFrame(now) {
         if (m.ok || !m.idle) idleAt = 0; else idleAt ||= now;
         const long = !course && idleAt && now - idleAt > IDLE || (!isle ? now - since > SMALL : now - since > LIMIT && !(groundAt_ && now - groundAt_ < AFTER_GROUND));
         on = !forced && !long && (quiet < need || course && run_.brief && now - (heldT ||= now) < 3500);
+        // (under the cover, everything that is built is put together: no island's first look is then in the air)
+        if (m.ground && !warmed) { warmed = true; warmStart(); }
+        if (warmed) warmStep(12, VIEW_OF);
+        if (!on && !forced && !long && warmPending() && now - (readyAt ||= now) < WARM_MOST) on = true;
         if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
-    } else { quiet = heldT = since = groundAt_ = idleAt = 0; }
+    } else {
+        quiet = heldT = since = groundAt_ = idleAt = 0;
+        // (what the cover had no time for: one now and then while the aircraft still rolls)
+        if (state === "fly" && st.wheels > 0 && warmPending() && ++rolls % 20 === 0) warmStep(0, VIEW_OF);
+    }
     EL.first = on && isle ? isle.key : null;
     // (a cover only for a wait worth one)
     // (behind the menu at once: a place just picked would else be seen as open sea until it is made)
