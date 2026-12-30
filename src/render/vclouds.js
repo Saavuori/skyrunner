@@ -219,7 +219,12 @@ class CloudsNode extends THREE.Node {
                             // three octaves of multiple scattering (each lets light further in, less sharply forwards)
                             // (the deeper octaves' light has wandered far through the cloud: less of the low sun's colour
                             // is left in it, so a golden-hour cloud's shade is a cool grey, not brown)
-                            const ms1 = exp(od.negate()).mul(ph1), ms2 = exp(od.mul(-0.4)).mul(ph2).mul(0.4).add(exp(od.mul(-0.15)).mul(ph3).mul(0.15));
+                            // (a low sun: the three samples miss much of the cloud along their near-level way, and what the sharpest of
+                            // the forward light then found came out as thin bright outlines. So the peak is held down, and a sample
+                            // counts its own thickness: dark in the body, bright softly at the rim)
+                            const low = smoothstep(0.08, 0.35, L.y).oneMinus();
+                            od.addAssign(sig.mul(35).mul(low));
+                            const ms1 = exp(od.negate()).mul(mix(ph1, min(ph1, 0.45), low)), ms2 = exp(od.mul(-0.4)).mul(ph2).mul(0.4).add(exp(od.mul(-0.15)).mul(ph3).mul(0.15));
                             // the powder: the sunlit side's crevices and thin edges are darker (fewer paths scatter out)
                             // (seen from the sunny side; looking towards the sun the thin edges are the silver lining instead)
                             const powder = mix(float(1), float(1).sub(exp(sig.mul(-90).sub(od.mul(1.5)))).mul(0.6).add(0.4), clamp(cosT.oneMinus().mul(0.6), 0, 1));

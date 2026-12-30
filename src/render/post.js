@@ -217,7 +217,7 @@ export function drawFrame(scn, cam = camera) {
         // the sun on screen (the hangar has none)
         _v.copy(SUN).multiplyScalar(10000).add(cam.position).project(cam);
         const ahead = _v.z < 1 && !hangar && SUN.y > -0.02;
-        uRays.value = ahead ? smoothstep01(0.32, 0.1, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.1, 1.9, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) * 2.2 : 0; uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); if (rays) rays.autoUpdate = uRays.value > 0;   // (no pass of its own by day)
+        uRays.value = ahead ? smoothstep01(0.32, 0.1, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.1, 1.9, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) * 1.2 : 0; uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); if (rays) rays.autoUpdate = uRays.value > 0;   // (no pass of its own by day)
         uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
         uTurn.value = (POST.frames % 32) * 0.618034;
         POST[which].pp.render();
