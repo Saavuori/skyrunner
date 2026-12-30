@@ -2511,8 +2511,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 17,
-      "size": 188726
+      "version": 18,
+      "size": 188719
     },
     {
       "id": "creature.duckbill",
@@ -5015,8 +5015,8 @@
       "path": "creatures/plain_color.webp",
       "kind": "texture",
       "lazy": true,
-      "version": 2,
-      "size": 158418
+      "version": 3,
+      "size": 160320
     },
     {
       "id": "creature.tex.plain_normal",
@@ -5024,8 +5024,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 237904
+      "version": 3,
+      "size": 237486
     },
     {
       "id": "creature.tex.plain_orm",
@@ -5033,8 +5033,8 @@
       "kind": "texture",
       "lazy": true,
       "color": false,
-      "version": 2,
-      "size": 23378
+      "version": 3,
+      "size": 23628
     },
     {
       "id": "creature.tortoise",
@@ -5209,8 +5209,8 @@
       "path": "creatures/giraffe.glb",
       "kind": "gltf",
       "lazy": true,
-      "version": 2,
-      "size": 296912
+      "version": 3,
+      "size": 296908
     },
     {
       "id": "creature.giraffe.herd",

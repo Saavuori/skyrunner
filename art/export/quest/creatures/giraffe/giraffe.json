@@ -166,7 +166,7 @@
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": -0.034
+    "lowest": 0.0
    }
   },
   {
@@ -183,7 +183,7 @@
    "foot_slide_mps": {
     "worst": 0.0,
     "mean": 0.0,
-    "lowest": -0.034
+    "lowest": 0.0
    },
    "note": "the slow-looking gallop"
   },
@@ -221,7 +221,7 @@
  "bounds_gltf": {
   "min": [
    -0.698,
-   -0.046,
+   0.026,
    -1.908
   ],
   "max": [

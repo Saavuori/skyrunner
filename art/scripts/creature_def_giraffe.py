@@ -37,7 +37,7 @@ def hard(lod):
     if lod < 2: v, f, t = ball(EYE['c'], EYE['r'], *[(10, 6), (5, 3)][lod]); out.append(('eye', 'eye', 'head', v, f, t))
     if lod < 2:
         for nm, bn, x, fr in (('hoof', 'toes.L', .44, -.98), ('paw', 'fingers.L', .44, 1.11)):
-            v, f, t = horn([(x, fr - .06, .17), (x, fr + .04, .09), (x, fr + .11, .022)], [.14, .135, .09], [6, 4][lod], [2, 1][lod], tip=False); out.append((f'{nm}0', 'claw', bn, v, orient(v, f), t))
+            v, f, t = horn([(x, fr - .06, .17), (x, fr + .04, .12), (x, fr + .11, .10)], [.13, .12, .08], [6, 4][lod], [2, 1][lod], tip=False); out.append((f'{nm}0', 'claw', bn, v, orient(v, f), t))
     seg = [6, 5, 4, 3][lod]; v, f, t = horn([(.09, 2.76, 8.58), (.12, 2.68, 8.88), (.13, 2.62, 9.12)], [.07, .06, .05 if lod < 3 else .07], seg, [4, 3, 2, 1][lod], tip=False); out.append(('horn', 'claw', 'head', v, orient(v, f), t))
     return out
 
