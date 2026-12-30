@@ -54,7 +54,7 @@ export const SPRAY = {
     // widening (m, m/s), the ripples' width and how fast they run out (m, m/s)
     wake: { step: 1.2, life: 6, wide: 0.45, grow: 0.55, ripple: 0.3, spread: 1.6 },
     // the mist that hangs behind: a second, half widths (m), life (s), how much the air bears it up (m/s²)
-    mist: { rate: 16, size: [0.4, 1.7], life: [0.6, 1], thick: 0.045, bear: 9.3 },
+    mist: { rate: 0, size: [0.4, 1.7], life: [0.6, 1], thick: 0.045, bear: 9.3 },
     // drops on the windscreen, from the seat: a second at full spray, the most at once
     glass: { rate: 90, most: 150 },
 };

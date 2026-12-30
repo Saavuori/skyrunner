@@ -183,7 +183,8 @@ function wadeDraw(dt, state, level) {
     let lv = null, deep = 0;
     for (const W of WETS) if (W.h > 0) { lv = W.y; deep = Math.max(deep, W.h); }
     if (BODY.s > 0) { lv = BODY.y; deep = Math.max(deep, BODY.s + 0.6); }
-    if (!on || lv === null) { for (let i = 0; i < 5; i++) wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); wadeRound(0, 0, 0, 0, wadeT); return; }
+    // (the water's own picture of her, the tinted patch and the shadow, is a wader's: a skiing one has its spray and wake)
+    if (!on || lv === null || WETS[0].skim > 0.5 && WETS[0].h > 0 || WETS[1].skim > 0.5 && WETS[1].h > 0) { for (let i = 0; i < 5; i++) wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); wadeRound(0, 0, 0, 0, wadeT); return; }
     wadeD += (Math.min(0.9, deep) - wadeD) * Math.min(1, dt * 4);
     const V = Math.hypot(st.vel.x, st.vel.z);
     _b.set(0, 0, -1).applyQuaternion(st.q); const l = Math.hypot(_b.x, _b.z) || 1, fx = _b.x / l, fz = _b.z / l;
