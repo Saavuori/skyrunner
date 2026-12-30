@@ -151,7 +151,10 @@ def bonetexture(rig, clips, path):
     scale: p' = scale * rotate(q, p) + move, in the glTF frame and from the rest pose. Loops repeat their first row at the end."""
     rows, at, y = [], {}, 0
     for c in clips:
-        q = quat(C @ c.R @ C.T); s = c.s; t = c.T_ - np.einsum('fjab,jb->fja', c.R, rig.rest) * s[..., None]; t = t @ C.T
+        q = quat(C @ c.R @ C.T); s = c.s
+        # (no jump of sign from one frame to the next: the shader mixes neighbouring rows)
+        for k in range(1, c.n): q[k] *= np.where((q[k] * q[k - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+        t = c.T_ - np.einsum('fjab,jb->fja', c.R, rig.rest) * s[..., None]; t = t @ C.T
         r = np.stack([q, np.concatenate([t, s[..., None]], -1)], 2).reshape(c.n, -1, 4)
         if c.loop:
             e = r[:1].copy(); sg = np.sign((r[-1, ::2] * e[0, ::2]).sum(-1, keepdims=True)); e[0, ::2] *= np.where(sg == 0, 1, sg); r = np.concatenate([r, e])

@@ -191,7 +191,7 @@ const felt = { leaves: 0, by: null }; let rustleT = 0, thumpT = 0;
 function intoSolids(h, x, y, z) {
     if (!hitter.step(h, x, y, z, st.pos, st.vel, st.q, st.w, st.t)) {
         const what = solidName(hitter.what), how = st.wheels > 0 || st.afloat ? "Ran into " : "Flew into ";
-        return crash(how + what, hitter.what.k3 ? "It is on its feet and in a very bad temper. The aircraft came off worse: give the animals room, and pass over their backs, not between them." : "Leaves only brush the wings, but a trunk or a thick branch stops an aircraft dead. Stay above the tops, or leave more room beside them.");
+        return crash(how + what, hitter.what.said ? "Keep to the strip, and give what stands beside it room." : hitter.what.k3 ? "It is on its feet and in a very bad temper. The aircraft came off worse: give the animals room, and pass over their backs, not between them." : "Leaves only brush the wings, but a trunk or a thick branch stops an aircraft dead. Stay above the tops, or leave more room beside them.");
     }
     felt.leaves = Math.max(felt.leaves, hitter.leaves); felt.by = hitter.touched || felt.by;
 }

@@ -1241,6 +1241,8 @@ const SCENES = [
         const s = __sky, V = s.st.pos.constructor; s.clock = 9.5; s.respawn(); s.setWeather("fair"); document.body.classList.add("noui"); s.freeCam = { pos: new V(...p), at: new V(...at), fov: 55 };
         SH.frames(40); if (s.sceneryReady) await s.sceneryReady(60000); SH.frames(60);
     } })),
+    // Highshade: the giraffes on the canyon's brink, the fall from the crest behind, the sun low
+    { name: "cover-highshade", area: true, run: () => SH.herd("giraffe", 55, -310, 150, 40, { key: "highshade", from: 0.7, clock: 17.4 }) },
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },

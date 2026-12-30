@@ -204,7 +204,7 @@ export const SEA_LIFE = {
     level: 10,
     kinds: {
         dolphin: { chance: 0.6, n: [5, 12], calf: 0.5, deep: [6, 420], shore: [420, 2600], roam: 650, wake: 3000, floor: 3.4, see: 130, reach: 0.45, body: [0.4, 0.085], call: { kind: "whistle", every: [5, 14] }, plume: [1.1, 0.9],
-            breath: [16, 38], leap: { every: [35, 90], n: [1, 4] }, visit: { near: 900, boat: 420, low: 45, slow: 48, stay: [70, 160], rest: [50, 100], ride: 9.5 } },
+            breath: [16, 38], leap: { every: [35, 90], n: [2, 3] }, visit: { near: 900, boat: 420, low: 45, slow: 48, stay: [70, 160], rest: [50, 100], ride: 9.5 } },
         // the orcas of the ice fjord (SEA_LIFE.always; no tile draws them): an old male and his pod on patrol between the bergs, shallow
         // enough that their white shows through the water. scale: × the art's size; cruise: how deep they swim (m, before the scale);
         // show: within `near` m of the aircraft they come up and one leaps every `every` s; turn: radians a second

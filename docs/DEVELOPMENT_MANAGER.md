@@ -64,7 +64,7 @@ Build       the approach and why this one; which modules; which numbers go in sr
 Leave alone what must look, fly and measure the same; what another helper is changing now
 Limits      frame time and draw calls it may cost, on which settings; all four settings, or why not; phones; offline; old saves
 Done when   checks somebody else could make, with numbers: "no crown's cover changes by more than 10 % from 30 to 3,500 m"
-Show me     the test to add (it must fail without the change), the scenes or measurements, before and after
+Show me     a few pictures of the finished change; a test only if this broke for players (it must fail without the change)
 Headset     does skyrunnerVR have to follow (world, flight model, src/data/, tests/fixtures)?
 Branch      claude/<topic> from the newest origin/main, in a worktree of its own; the version number, given by the manager
 Ask first   whenever unsure, before acting: what you want to do, the choices, which you would take and why
@@ -74,7 +74,7 @@ Report      what changed and why, what was measured, what was not tested, what l
 - *Done when* is the most important line. "Looks better" cannot be checked: give a number, a picture to match, or a thing that must not happen.
 - Ask for the cause, not the symptom: "the same fault everywhere it occurs", not "this tree".
 - Name the rules that this work is likely to break (anything drawn: `docs/SPEED_AND_QUALITY.md`; the world: deterministic maths; a new
-  module: `sw.js`; a new check: `tests/checks.txt`, a new section: `tests/parts.js`). Not all of them, every time.
+  module: `sw.js`; how little to test: `CLAUDE.md`). Not all of them, every time.
 
 ## Handing it out
 
@@ -97,20 +97,15 @@ Report      what changed and why, what was measured, what was not tested, what l
 4. Hold it against every line of *Done when* and *Leave alone*.
 5. Play it as the owner will: from the menu, on their setting and screen size, to the place they spoke of.
 
-How much to test: the change's own checks while working, the whole suite once before the merge (`AGENTS.md`). No second runs to be sure, no
-suites between steps that only change the look. **A part that has passed is not run again until a file it depends on has changed:** after a
-change run only the sections it touches, and the whole suite once, on the final head before the merge.
+How much to test (the owner's rule, 30 December 2026: tests cut by 90 %): the short check once on the final head before the merge, and
+nothing else unless a decision hangs on it. A new check only when something really broke for players. Where one agent plans and approves
+all testing, every test, picture job and measurement goes through it, within its budget of the day.
 
 ## The review of the tests
 
-Weekly, or when testing feels slow; a helper can do it from these lines alone. Change nothing until the manager says yes.
-1. Time each check from the last full pass (the gaps between PASS lines in GitHub's log).
-2. Look at the 20 dearest and the checks added since last time: what fault that a player notices, or that costs a day, does each alone catch?
-3. Propose removing what is *covered* (another check fails too), *frozen* (`git log -S`: only ever edited along with the feature) or *dead* (no player can get it, or the code is gone), with a line of proof each.
-4. Slow but useful: draw fewer frames (`tests/frames.js`), calculate instead of drawing, or run it only when its files change.
-5. Never: old saves and migrations, the same flight at any frame rate, determinism and `tests/fixtures/`, offline start, crashes and page errors, anything that caught a real fault in three months.
-6. Never remove a check because it fails now. When unsure, ask.
-7. Report a table, dearest first (check, seconds, what it guards, verdict, proof), the seconds and number of checks before and after, and what was not measured.
+Weekly, from the record of what each run found. Propose deleting the checks that never find anything, with a line of proof each; change
+nothing until the manager says yes. Never: old saves, the same flight at any frame rate, `tests/fixtures/`, page errors, anything that
+caught a real fault.
 
 ## Telling the owner
 

@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, "..");
 const COVERS = {
     home: ["cover-home-harbour"], blank: ["234-blank-longnecks"], emberhorn: ["422-ember-road-low-dusk"], lanternwell: ["402-lanternwell-well"],
     winterhark: ["405-winterhark-fjord"], hacklestone: ["408-hacklestone-lane"], veilcrown: ["cover-veil-river-2"], choir: ["263-choir-nave"],
-    skyglass: ["410-skyglass-mirror"], palesand: ["cover-palesand"], highshade: ["412-highshade-top"], stillwater: ["413-stillwater-eye"],
+    skyglass: ["410-skyglass-mirror"], palesand: ["cover-palesand"], highshade: ["cover-highshade"], stillwater: ["413-stillwater-eye"],
     first: ["cover-veil-river-2", null, 55, 1280],
     ...Object.fromEntries(["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => [`ac-${id}`, [`cover-ac-${id}`, null, 35, 720]])),
 };

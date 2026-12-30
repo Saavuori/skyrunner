@@ -4,9 +4,9 @@ Sky Runner is a bush-flying game in the browser: three.js r188 (`vendor/`), draw
 
 ## Rules
 
-- Keep the game playable at every step, and keep old saves working (migrate them, never drop them). A change to the save's fields bumps `VERSION` in `src/save.js` and adds a step to `MIGRATE`, with a test.
+- Keep the game playable at every step, and keep old saves working (migrate them, never drop them). A change to the save's fields bumps `VERSION` in `src/save.js` and adds a step to `MIGRATE`, with that version's old save in `tests/fixtures/` (the short check loads them all).
 - Content (aircraft, upgrades, missions, islands, weather) is plain data in `src/data/`, each module with a `VERSION`. Change numbers there, not in the code, and keep `src/data/validate.js` checking whatever you add.
-- Physics gives the same result at any frame rate. Every change to the flight model comes with a flight test.
+- Physics gives the same result at any frame rate. Whoever changes the flight model records `tests/fixtures/golden-flights.json` anew in the same change (the headset repository's `tools/record-flights.js`), so that the headset game sees it.
 - Shaders are written in TSL (three.js's node language), for WebGPU. There is no WebGL fallback.
 - No runtime dependencies on other sites (the fonts are the one exception). A future backend is opt-in: the game must work fully offline without it.
 - World generation is deterministic across browsers: anything that affects geography, IDs, placement or physics uses integer hashing and the project's own maths, not `Math.sin`/`exp`/`pow`, and never GPU-computed heights. Libraries are vendored from npm into `vendor/` (three.js add-ons in `vendor/addons/`, imported as `three/addons/…`; see `vendor/addons/README.md`). Assets live in `assets/` and are made here (Blender, scripts), not downloaded (the one exception, agreed with the owner: CC0 surface scans from Poly Haven, with source and licence recorded); list each in `assets/manifest.json` with a version, and keep the procedural model as the fallback when it fails to load.
@@ -23,27 +23,18 @@ Playwright is not in the repo. Point Node at an installed copy whose browsers ar
 
 ```
 export NODE_PATH="C:/Users/samps/AppData/Local/skyrunner-tools/node_modules"   # Playwright 1.66 (browsers: npx playwright install chromium chromium-headless-shell)
-node tests/flight.test.js            # the flight model, game logic, saves, assets, add-ons, headless, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
-node tests/flight.test.js --part 2/7 --out <dir>/part-2.json   # one of its seven parts (tests/parts.js says what is in each): before a merge run all seven, two at a time, then
-node tests/parts.js <dir>            # checks that together they were the whole suite and passed
-node tests/flight.test.js --only cover,webgpu   # some sections alone (the names are in tests/parts.js), while working
-node tests/solids.test.js --gpu      # while working, the small suites by themselves: also free, sights, sealife (no --gpu)
+node tests/flight.test.js            # the short check, a few minutes at most, on WebGPU (tests/browser.js: the installed Chrome on the real GPU here, SwiftShader's Vulkan driver on GitHub); all must pass
 node tests/shots.js <outDir>         # screenshots of fixed scenes on the real GPU (installed Chrome, WebGPU)
 node tests/shots.js <outDir> --gfx=low --only=232-blank-valley,06-low-sea   # on another tier (low, medium, high, ultra), and only these scenes (whole names: SCENES in the file)
 node tests/steady.js                 # each tree's size and brightness with distance, model and picture (docs/SPEED_AND_QUALITY.md)
 node tests/perf.js                   # real-time frame and GPU times, draw calls and triangles on the real GPU (docs/PERFORMANCE.md)
 ```
 
-**Which tests a change needs.** While working, only the sections of what you change; what has passed is not run again until something it tests changes. The full suite once before a merge, on what will be merged, and not again after it.
-- Documents alone: none.
-- Pictures and looks (`src/render/`, shaders, assets, style): `scenery,cover,balanced,webgpu,cameras`, and shots of the scenes that changed (`steady.js` for trees, `perf.js` for speed).
-- Flight (flight model, aircraft, upgrades, weather): `flight,islands,controls,sea,solids,challenges,records,free`.
-- World (`src/world/`, island and geography data): `content,world,planet,stream,settlements,epic,sights,solids`.
-- Menus, saves, the full game: `saves,menu,hub,deliveries,bases,map,phone,free`.
-- The aircraft models or `src/plane/`: `aircraft,nomodels`.
-- `game.js`, `main.js`, `tick.js`, `vendor/`, or in doubt: all of it.
-
-`tests/flight.test.js` does not run again what has already passed on exactly the same files (documents aside), browser and Playwright: it says so in one line and writes its `--out` file as before. `--again` runs it anyway; on GitHub it always runs.
+**How much to test** (the owner's rule: nothing that is not really needed and shown to catch real faults).
+- One run of the short check on what will be merged, and none again on unchanged files. Documents alone need none.
+- While working, nothing of your own, unless the change touches flying, crashing or saves.
+- A new check only when something really broke for players, and then one, in `tests/flight.test.js`. None "to be safe", none for new content, no limits of our own (budgets, seconds) as checks. A check with no real fault behind it goes out, but for these: the game starts without errors, old saves load, the world's maths is the headset game's.
+- Pictures are to judge looks, not to prove: one job of a few, when you believe it is finished. Speed is measured when asked.
 
 The glTF test fixtures are made by `tests/fixtures/make-fixtures.js`, whose header lists the npm tools it needs (install them outside the repo).
 

@@ -1035,14 +1035,15 @@ export function validateContent(C = CONTENT) {
         const G = C.reeflife;
         for (const [k, K] of Object.entries(G.KINDS)) { const w = `reeflife.${k}`; str(`${w}.name`, K.name); num(`${w}.long`, K.long, 0.5, 3); num(`${w}.speed`, K.speed, 0.05, 30); num(`${w}.turn`, K.turn, 0.05, 6); num(`${w}.need`, K.need, 0, 10); num(`${w}.see`, K.see, 50, 2000); num(`${w}.far`, K.far, K.see, 6000); if (!(K.size[0] > 0 && K.size[1] >= K.size[0])) bad(`${w}.size`, "must rise from above 0"); }
         for (const [key, R] of Object.entries(G.REEFS)) {
-            const I = C.epic.ISLES.find(e => e.key === key), w = `reeflife.${key}`; if (!I) { bad(w, "is not an island"); continue; }
+            // ("home": the little reef off Home Key, data/homekey.js)
+            const I = key === "home" ? { R: 600 } : C.epic.ISLES.find(e => e.key === key), w = `reeflife.${key}`; if (!I) { bad(w, "is not an island"); continue; }
             const at = (q, v) => { if (!(Array.isArray(v) && v.length === 2 && Math.hypot(v[0], v[1]) < I.R)) bad(q, "must be a place on the island, [x, z]"); };
             const counts = (q, n) => { if (!(Array.isArray(n) && n.length === 2 && n.every(Number.isInteger) && n[0] >= 1 && n[1] >= 0 && n[1] <= n[0] && n[0] <= 400)) bad(`${q}.n`, "two whole numbers, the lower tier's no more"); };
             for (const kind of ["manta", "ray", "turtle", "fish", "whaleshark", "hauled", "hammerhead"]) (R[kind] || []).forEach((g, i) => { const q = `${w}.${kind}[${i}]`; at(q, g.at); num(`${q}.r`, g.r, 10, 600); counts(q, g.n); });
             (R.shark || []).forEach((g, i) => { const q = `${w}.shark[${i}]`; counts(q, g.n); num(`${q}.r`, g.r, 1500, I.R); if (!(g.to > g.from)) bad(q, "an arc from one bearing to a greater"); });
             (R.booby || []).forEach((g, i) => { const q = `${w}.booby[${i}]`; counts(q, g.n); if (!(g.manta !== undefined ? R.manta[g.manta] : g.hammer !== undefined ? (R.hammerhead || [])[g.hammer] : R.fish[g.shoal])) bad(q, "flies over a school, a train or a shoal of the island's"); });
             const T = R.tracks; if (T) { at(`${w}.tracks`, T.at); num(`${w}.tracks.r`, T.r, 10, 300); int(`${w}.tracks.n`, T.n, 1, 20); }
-            str(`${w}.lead.name`, R.lead.name); str(`${w}.lead.say`, R.lead.say); num(`${w}.lead.near`, R.lead.near, 50, 600);
+            if (R.lead || key !== "home") { str(`${w}.lead.name`, R.lead && R.lead.name); str(`${w}.lead.say`, R.lead && R.lead.say); num(`${w}.lead.near`, R.lead && R.lead.near, 50, 600); }
         }
     }
 
@@ -1211,6 +1212,8 @@ export function validateContent(C = CONTENT) {
         const o = M.hosts; if (o) { str(`${w}.hosts.say`, o.say); if (!C.creatures.SPECIES[o.herd.species] || !(o.herd.n > 0) || o.haunt.at.length !== 2 || !(o.haunt.r >= 20)) bad(`${w}.hosts`, "needs a kind, a number and a place"); }
     }
     for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_WORDS.${id}`, C.mode.FLY_WORDS[id]);
+    for (const id of Object.keys(AIRCRAFT)) str(`mode.FLY_GOOD.${id}`, C.mode.FLY_GOOD[id]);
+    for (const k of ["home", ...Object.keys(C.mode.OPEN_ISLES)]) str(`mode.PLACE_WORDS.${k}`, C.mode.PLACE_WORDS[k]);
     for (const id of Object.keys(C.mode.FLY_WORDS)) if (!AIRCRAFT[id]) bad(`mode.FLY_WORDS.${id}`, "is not an aircraft");
 
     // the challenges (src/challenges.js), the records and the computer pilots on their tables (src/board.js)
