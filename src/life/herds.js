@@ -158,7 +158,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         if (r < (rest ? 0.12 : 0.56)) setClip(a, "graze");
         else if (r < 0.8) setClip(a, "idle");
         else if (r < 0.86) setClip(a, "look");
-        else if (r < 0.88 && a.id !== "sauropod_young") say(a);
+        else if (r < 0.88 && !a.mother) say(a);
         else if (!H.stay) { const s = spot(H, a); a.goal = { x: s.x, z: s.z, hd: s.hd }; }
         else setClip(a, "idle");
     }
@@ -198,7 +198,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = D.herds || [
         const n = Math.max(q.least || 1, Math.round(q.n * share)), H = { q, id: q.species, all: [], at: q.haunts[0], here: place(q.haunts[0]), state: "rest", t: 0, rest: lerp(SPECIES[q.species].rest, R()), route: null, x: 0, z: 0, v: 0, hd: 0, stay: !!q.stay, alarm: 0, looked: -99 };
         H.x = H.here.x; H.z = H.here.z;
         for (let i = 0; i < n; i++) { const a = animal(q.species, H, H.x, H.z), s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = { x: s.x, z: s.z }; if (s.hd !== null) a.hd = s.hd; a.goal = null; a.lead = i === 0; footing(a, true); a.y = a.foot.h; stand(a, 1); setClip(a, R() < 0.6 ? "graze" : "idle"); a.fade = 1; a.last = null; }
-        for (let i = 0; i < Math.round((q.young || 0) * (share < 1 ? 0.7 : 1)); i++) { const m = H.all[i % n], a = animal("sauropod_young", H, m.x, m.z), s = nearest(H, a, m.x, m.z, 5, 90); if (s) { a.x = s.x; a.z = s.z; } a.mother = m; a.side = i % 2 ? 1 : -1; footing(a, true); a.y = a.foot.h; a.fade = 1; }
+        for (let i = 0; i < Math.round((q.young || 0) * (share < 1 ? 0.7 : 1)); i++) { const m = H.all[i % n], a = animal(kinds.has(q.species + "_young") ? q.species + "_young" : "sauropod_young", H, m.x, m.z), s = nearest(H, a, m.x, m.z, 5, 90); if (s) { a.x = s.x; a.z = s.z; } a.mother = m; a.side = i % 2 ? 1 : -1; footing(a, true); a.y = a.foot.h; a.fade = 1; }
         // each one's place in the walking herd: along and across the way it goes
         const rows = H.all.filter(a => !a.mother); rows.forEach((a, i) => { const gap = Math.max(a.k.herd.spacing_m * 0.85, a.k.length_m * 0.8) * (a.k.ways.scale || 1); a.slot = { row: Math.floor(i / 3), x: ((i % 3) - 1) * gap * 0.9 + (R() - 0.5) * gap * 0.3, z: -Math.floor(i / 3) * gap + (R() - 0.5) * gap * 0.4 }; });
         W.herds.push(H);

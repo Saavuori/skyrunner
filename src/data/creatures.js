@@ -29,6 +29,9 @@ export const SPECIES = {
     horned: { nerve: "stand", rest: [120, 280], still: [6, 18], tilt: 1, see: 280, feet: 4, neck: [0.55, 0.9], voice: { kind: "grunt", hz: 74, secs: 1.6 } },
     // the hoofed ones of Veilcrown (art/scripts/creature_def_stag.py, creature_def_buffalo.py)
     stag: { nerve: "bolt", rest: [40, 110], still: [5, 16], tilt: 0.7, see: 260, feet: 4, neck: [1.0, 1.7], scale: 1.5, step: 0.82, pale: [0.66, 0.6, 0.44], leash: 150, over: 1.5, voice: { kind: "horn", hz: 190, secs: 1.6 } },
+    // Lanternwell's wild boar and her striped young (art/scripts/creature_def_boar.py, creature_def_boar_young.py)
+    boar: { nerve: "bolt", rest: [35, 90], still: [3, 11], tilt: 0.9, see: 240, feet: 4, neck: [0.6, 1.8], scale: 1.9, step: 0.95, leash: 130, over: 0.5, voice: { kind: "grunt", hz: 130, secs: 0.8 } },
+    boar_young: { nerve: "bolt", rest: [35, 90], still: [2, 7], tilt: 0.9, see: 180, feet: 4, neck: [0.6, 2], scale: 1.05, step: 1.25, leash: 130, over: 0.4, voice: { kind: "bark", hz: 520, secs: 0.5 } },
     buffalo: { nerve: "stand", rest: [70, 160], still: [7, 22], tilt: 0.8, see: 280, feet: 4, neck: [0.6, 0.9], scale: 1.5, step: 0.82, leash: 110, over: 1.5, voice: { kind: "low", hz: 82, secs: 2.2 } },
     armoured: { nerve: "hunker", rest: [240, 500], still: [10, 30], tilt: 1, see: 220, feet: 4, neck: [0.4, 0.7], voice: { kind: "grunt", hz: 105, secs: 1.1 } },
     duckbill: { nerve: "bolt", rest: [90, 220], still: [5, 15], tilt: 0.7, see: 330, feet: 2, neck: [1.0, 1.3], voice: { kind: "horn", hz: 150, secs: 1.9 } },

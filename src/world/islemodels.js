@@ -61,6 +61,19 @@ const MAKE = {
         s.hinge = [0, 0, 0, 0];
         return s.done();
     },
+    // a fruit bat: a small body and two scalloped wings (drawn far larger than life: thousands of them must read as smoke)
+    bat() {
+        const s = new Shape(), ink = [0.022, 0.016, 0.022];
+        s.put(new THREE.SphereGeometry(1, 5, 3), ink, s.at(0, 0, 0, 0.055, 0.05, 0.13));
+        for (const x of [-1, 1]) {
+            s.hinge = [x * 0.04, 0, 0, x > 0 ? 1 : 2];
+            const P = [[0.04, 0.07], [0.22, 0.13], [0.46, 0.05], [0.33, -0.02], [0.3, -0.12], [0.17, -0.06], [0.04, -0.1]], g = new THREE.BufferGeometry(), v = P.flatMap(([a, b]) => [x * a, 0, b]), idx = [];
+            for (let k = 1; k < P.length - 1; k++) idx.push(0, k, k + 1);
+            g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.setAttribute("normal", new THREE.Float32BufferAttribute(P.flatMap(() => [0, 1, 0]), 3)); s.put(g, ink);
+            s.hinge = [0, 0, 0, 0];
+        }
+        return s.done();
+    },
     ray() {
         const s = new Shape(), dark = [0.05, 0.055, 0.065], wing = side => {
             const g = new THREE.BufferGeometry(), x = side; s.hinge = [x * 0.12, 0, 0, side < 0 ? 1 : 2];

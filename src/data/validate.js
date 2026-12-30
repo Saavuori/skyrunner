@@ -939,7 +939,7 @@ export function validateContent(C = CONTENT) {
             for (const [i, t] of (I.trails || []).entries()) { if (typeof t[0] !== "string" || typeof t[t.length - 1] !== "string") bad(`${w}.trails[${i}]`, "runs from a haunt to a haunt"); t.forEach((p, j) => { if (typeof p === "string") { if (!haunts[p]) bad(`${w}.trails[${i}][${j}]`, `${p} is not a haunt`); } else pt(`${w}.trails[${i}][${j}]`, p); }); }
             for (const [i, h] of (I.herds || []).entries()) {
                 const k = `${w}.herds[${i}]`, S = K.SPECIES[h.species]; if (!S) { bad(k, `${h.species} is not a species`); continue; } if (h.least !== undefined) int(`${k}.least`, h.least, 1, h.n);
-                int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 10);
+                int(`${k}.n`, h.n, 1, 80); int(`${k}.young`, h.young || 0, 0, 30);
                 if (h.haunts) { if (!h.haunts.length) bad(k, "needs a haunt"); for (const q of h.haunts) if (!haunts[q]) bad(k, `${q} is not a haunt`); } else { pt(`${k}.at`, h.at); if (h.rings) h.rings.forEach((q, j) => { pt(`${k}.rings[${j}]`, q); num(`${k}.rings[${j}].r`, q[3], 60, 1500); }); else num(`${k}.r`, h.r, 50, 3000); }
             }
             for (const [i, q] of (I.relics || []).entries()) if (!["nests", "prints", "amber", "bridge", "stair", "garden", "shrine", "junk"].includes(q.what)) bad(`${w}.relics[${i}]`, `${q.what} is not made`); else if (q.what === "bridge") { pt(`${w}.relics[${i}].from`, q.from, 3); pt(`${w}.relics[${i}].to`, q.to, 3); num(`${w}.relics[${i}].sag`, q.sag, 0, 40); num(`${w}.relics[${i}].wide`, q.wide, 0.5, 6); } else if (q.what === "stair") { q.path.forEach((p, j) => pt(`${w}.relics[${i}].path[${j}]`, p, 3)); num(`${w}.relics[${i}].wide`, q.wide, 0.5, 8); }
