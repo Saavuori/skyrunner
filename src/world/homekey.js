@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, uniform, vec3 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { APRON, BAR, BEACHED, FIELD, FLEET, GARDENS, GROVES, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
+import { APRON, BAR, BEACHED, FIELD, FLEET, GARDENS, GROVES, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
 import { PLANT_NAMES, PLANT_TOPS, inApproach } from "./scatter.js";
@@ -275,6 +275,7 @@ function apron(is) {
     const y = (x, z) => groundY(is, x, z), r = rng(0xa9a), h = yawTo(is.rw.dx, is.rw.dz);
     const L = APRON.lawn, mid = (L.along[0] + L.along[1]) / 2, long = L.along[1] - L.along[0], wide = L.across[1] - L.across[0];
     for (const side of [-1, 1]) { const [x, z] = strip(is, mid, side * (L.across[0] + L.across[1]) / 2); lawn(is, x, z, h, wide, long, 4.5, 0.52); }
+    for (const [x, z, w, l] of REGROWN) lawn(is, x, z, FIELD.hdg, w, l, 40, 0.7);
     lawn(is, FIELD.at[0], FIELD.at[1], FIELD.hdg, FIELD.wide + 6, FIELD.long + 8, 7, 0.85);
     // the flag on its mast, the cloth stirring
     {
