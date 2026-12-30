@@ -9,12 +9,15 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The evening sky (30 December 2026)
+## The evening sky (version 158, 30 December 2026)
 
 - The great cumulus stay as the sun goes down (the change-over to the small ones is gone): from 34 degrees of sun cream on the crests, gold at 10, peach and rose at 5, folds blue-violet, no thin pale outlines.
 - Shafts of light are still to come.
 - For the headset game: nothing to port (only drawn).
 
+## No furrows on the open sea (30 December 2026)
+
+- Far off, the sea showed straight dark lines running to the horizon like a ploughed field: the picture of the longest ripples repeats every few hundred metres. The ripple pictures are now bent a little over some hundred metres so that no row stays straight, far off the longest ripples partly go over into a plain sheen, and cat's paws, drifting patches of rougher, darker water some hundred metres across, break up the rest (`src/render/sea.js`). The waves, and what wheels and floats meet, are unchanged.
 ## Dolphins beside you (30 December 2026, version 153)
 
 Over Stillwater's lagoon the dolphins now go with the aircraft, ahead and to the side, leaping as dolphins do with a wake behind each, cross in front once, and turn off with a high last leap; their spray stays where it was struck. A meeting at the surface is looked for in many places before it is given up, so that mantas breach and fish burst out also beside a sandbank or the strip. On Low each shoal has more fish.
@@ -67,6 +70,12 @@ The owner: "where are the animals?". Herds at fixed places are missed: players t
 - Over the woods of Veilcrown, Lanternwell and The Blank macaws and hornbills burst from the crowns ahead of the aircraft, when the director of meetings gives the birds a turn (`src/world/birdflocks.js`). Lanternwell and The Blank run a director for this alone.
 - Flocks over woods flew 14 m over the ground, inside the trees. Each now flies as high as its whole way round asks.
 - White birds keep their light on their shaded side.
+
+## Fly together, step 1: see each other (30 December 2026, version 154)
+
+- Up to 100 players in one sky through a small server of our own (`server/`, `docs/MULTIPLAYER.md`): aircraft, names, distances, dots on the maps, *Start beside*. No collisions, chat or accounts. Off until joined; without it the game plays as before, offline too.
+- For the headset game: nothing now; `src/data/net.js` and the message format if it should join later.
+
 
 ## Coasts (30 December 2026)
 

@@ -27,6 +27,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | Area | Module | What it does |
 | --- | --- | --- |
 | Start-up | `main.js` (181) | The render loop (`frame`), which camera runs when, per-frame scenery updates (sky, sea, shadows, clouds, beams, PAPI), the loading screen's steps and `window.__sky`, the hook the tests drive the game through. Imported first; imports everything. |
+| Flying together | `net/` (`protocol`, `peers`, `client`, `view`, `ui`) | Players see each other through the server in `server/`: `docs/MULTIPLAYER.md`. `main.js` calls `netFrame` once a frame; without a server address, or before joining, it does nothing. |
 | | `version.js` | The version on screen: `BUILD`, `DATE`, `NEWS`; `askNewer()` reads the number in the site's `sw.js` and offers a reload. |
 | | `util.js` (7) | `$`, vector aliases; re-exports `clamp`, `smooth`, `noise`, `fbm` and `rng` from `world/dmath.js`. |
 | Game flow | `game.js` (319) | The state machine (below), spawning on a strip (`spawnOn`, and `prepareLeg` for everything but the plane's place), arrival and pay, opening and leaving the ground operations hub (`openHub`, `departHub`, `parkFromHub`, `parkedOn`), crashes, the menu (settings, save slots, export and import), the service-worker registration. |
