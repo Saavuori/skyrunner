@@ -1252,6 +1252,14 @@ cloud. Three things read it: the clouds' shadows (`cloudShade` in the output sta
 meets the clouds' lower part, its edge broken up by a noise), `inCloud` (the map on the CPU, `fieldAt`), and the
 volumetric clouds.
 
+**The sky between them** (only with volumetric clouds; `smallClouds` in `render/cloudfield.js`, drawn and shading,
+no rising air under them): small and middling cumulus from a hash of their place in the air; tall ones (the weather's
+`tall`, more over land) and great towers (`towers`, sinking away near an island) built by `heap` of a few round puffs
+whose base is noted a little beyond them (else the rim of a lifted cloud hung down in threads); and a group over each
+big island that goes slowly round it. Inside one, `CloudsNode.over` lays one veil over everything beyond the aircraft
+(`uInCloud`, wisps from the noise, brighter towards the sun), so that sea and sky meet in no line. Below 34 degrees of sun
+these make way for the small flat cumulus of before (`CF.fresh`, gone at 24).
+
 *High, with WebGPU: volumetric clouds* (`render/vclouds.js`, the post chain's `clouds` effect). A raymarch at half
 the screen's resolution, after TRAA, each frame's rays sent through a different point of their pixel (a
 low-discrepancy sequence, so the temporal pass smooths the edges): between the layer's lowest base and highest top, up

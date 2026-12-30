@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uv, vec2, vec3, vec4 } from "three/tsl";
+import { Break, Fn, If, Loop, clamp, dot, exp, float, getScreenPosition, getViewPosition, interleavedGradientNoise, length, max, min, mix, normalize, passTexture, pow, screenCoordinate, smoothstep, sqrt, texture, texture3D, uv, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { draw } from "./tier.js";
-import { hazeColor, hazeOf } from "./sky.js";
-import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
+import { hazeColor, hazeOf, skyUniforms } from "./sky.js";
+import { CL, LIFT, SHEAR, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 
 // ---------- volumetric clouds: the cumulus raymarched through their cover map and a 3D noise ----------
 // From Medium up the cumulus are not puff sprites but a volume, raymarched at half the screen's resolution each
@@ -19,7 +19,11 @@ import { CL, LIFT, TOPS, cfU, cloudMap, cloudNoise } from "./cloudfield.js";
 // blends each frame into the last ones, reprojected (so the noise settles into smooth clouds); the post chain
 // (render/post.js) composites the result over the scene, so the ground, the hills and the aircraft hide what is behind
 // them. Its cost: VC (steps) and the half resolution; docs/PERFORMANCE.md has what it measured.
-export const VC = { steps: 180, light: 6, div: 2, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
+// (div: the clouds' picture is a `div`th of the screen's each way. On a screen wider than `subAbove` the march draws
+// only every other pixel of it each way, another one in each of four frames, and the temporal pass puts them together:
+// as sharp as the whole, for a quarter of the rays)
+export const VC = { steps: 180, light: 3, div: 2, subAbove: 1500, eat: 0.5, sigma: 0.062, scale: 950, detail: 110, blend: 0.85, maxDist: 24000, air: 0.55, gain: 1.05 };
+const SLOTS = [[0, 0], [1, 1], [1, 0], [0, 1]];
 const _quad = new THREE.QuadMesh(), _size = new THREE.Vector2(), _cam = new THREE.PerspectiveCamera();
 let _state;
 // (the noise is made while the game loads when it will be wanted: a fifth of a second on a desktop)
@@ -36,7 +40,7 @@ class CloudsNode extends THREE.Node {
         this._depth.texture.minFilter = this._depth.texture.magFilter = this._front.texture.minFilter = this._front.texture.magFilter = THREE.NearestFilter;
         this._march.texture.name = "clouds.march"; this._resolve.texture.name = "clouds.resolve"; this._history.texture.name = "clouds.history";
         this.U = { invProj: uniform(new THREE.Matrix4()), camWorld: uniform(new THREE.Matrix4()), camPos: uniform(new THREE.Vector3()), prevView: uniform(new THREE.Matrix4()), prevProj: uniform(new THREE.Matrix4()),
-            frame: uniform(0), jit: uniform(new THREE.Vector2()), pix: uniform(0.003), res: uniform(new THREE.Vector2(1, 1)), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
+            frame: uniform(0), jit: uniform(new THREE.Vector2()), pix: uniform(0.003), res: uniform(new THREE.Vector2(1, 1)), mres: uniform(new THREE.Vector2(1, 1)), sub: uniform(1), slot: uniform(new THREE.Vector2()), full: uniform(new THREE.Vector2(1, 1)), fresh: uniform(1) };
         this._depthMat = new THREE.NodeMaterial(); this._depthMat.name = "clouds.depth";
         // how far the scene is (m) at a full-resolution position (the sky is far), and the half-resolution depth
         const U = this.U;
@@ -50,10 +54,13 @@ class CloudsNode extends THREE.Node {
     }
     getTextureNode() { return this._textureNode; }
     setSize(w, h) {
+        const sub = w > VC.subAbove ? 2 : 1;
         w = Math.max(1, Math.round(w / VC.div)); h = Math.max(1, Math.round(h / VC.div));
-        if (this._march.width === w && this._march.height === h) return false;
-        this._march.setSize(w, h); this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h); this._front.setSize(w, h);
-        this.U.res.value.set(w, h);
+        if (this._resolve.width === w && this._resolve.height === h && this.U.sub.value === sub) return false;
+        const mw = Math.ceil(w / sub), mh = Math.ceil(h / sub);
+        this._march.setSize(mw, mh); this._front.setSize(mw, mh);
+        this._resolve.setSize(w, h); this._history.setSize(w, h); this._depth.setSize(w, h);
+        this.U.res.value.set(w, h); this.U.mres.value.set(mw, mh); this.U.sub.value = sub;
         return true;
     }
     updateBefore({ renderer }) {
@@ -73,6 +80,9 @@ class CloudsNode extends THREE.Node {
         const size = renderer.getDrawingBufferSize(_size);
         if (this.setSize(size.width, size.height)) U.fresh.value = 1;
         U.full.value.set(size.width, size.height);
+        // which of each four pixels the march draws this frame (where it draws them all: the one)
+        const slot = U.sub.value > 1 ? SLOTS[this._frame % 4] : SLOTS[0];
+        U.slot.value.set(slot[0], slot[1]);
         // the angle one half-resolution pixel spans (rad): how much of a cloud it covers at a distance
         U.pix.value = 2 * Math.tan(THREE.MathUtils.degToRad(_cam.fov) / 2) / U.res.value.y;
         renderer.setClearColor(0x000000, 1);
@@ -93,32 +103,39 @@ class CloudsNode extends THREE.Node {
         // the half-resolution depth: the nearest of the four pixels each texel covers (so the clouds stop at the aircraft
         // and the hills rather than run over their edges), which the march and the upsampling both use
         const depthDown = Fn(() => {
-            const p = uv(), e = vec2(0.5).div(U.full);
+            const p = uv(), e = vec2(0.25).div(U.res);
             const a = min(sceneAt(p.add(e.mul(vec2(-1, -1)))), sceneAt(p.add(e.mul(vec2(1, -1))))), b = min(sceneAt(p.add(e.mul(vec2(-1, 1)))), sceneAt(p.add(e)));
             return vec4(min(a, b), 0, 0, 1);
         });
         const halfDepth = this._halfDepth;
+        const shear = y => vec2(SHEAR[0], SHEAR[1]).mul(max(y.sub(cfU.uBase), 0));
         // the cloud's density at P (per metre); cheap: without the fine erosion (the light march's far samples)
         // t: how far P is along the ray, for how fine the erosion may be (a pixel there must not hold several of its
         // cells, or the edges turn to grain: the fine noise fades into a coarser one, then into none, with distance)
         const density = (P, cheap, t = null) => {
-            const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5)), q = P.sub(cfU.uWind);
-            // the cloud's top here: the cover map's dome, raised into towers and lowered between them by a slow noise
-            // (so the tops are heaped, never a plateau)
-            const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
-            const top = m.g.mul(TOPS).mul(tw.mul(1.4).add(0.35)), base = cfU.uBase.add(m.b.mul(LIFT));
+            const q = P.sub(cfU.uWind);
             // the lobes: a Worley noise of cells about a hundred metres across, which swells the heap where a cell is
             // and pinches it between them, up its sides and over its top (else the cover map's smooth domes show)
             const qd = q.mul(vec3(1, 1.4, 1)), fb = e => e.g.mul(0.625).add(e.b.mul(0.25)).add(e.a.mul(0.125));
-            const lobe = fb(texture3D(noise, qd.div(VC.detail * 4)));
-            const h = P.y.sub(base).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
+            const wl = texture3D(noise, qd.div(VC.detail * 4)), lobe = fb(wl);
+            // (the map is one picture seen from above: read straight down, everything in it stood upright, and its walls
+            // showed against the sun as thin upright scratches. So a column leans with the wind's shear, and is read a
+            // little aside by a noise that changes with the height)
+            const m = texture(cloudMap, P.xz.add(shear(P.y)).add(wl.gb.sub(0.35).mul(160)).sub(cfU.uAt).div(cfU.uSize).add(0.5));
+            // the cloud's top here: the cover map's dome, raised into towers and lowered between them by a slow noise
+            // (so the tops are heaped, never a plateau)
+            const tw = texture3D(noise, vec3(q.x, 0, q.z).div(VC.scale * 0.55)).r;
+            // (a tall one is one body: its top is heaped less deeply, or it came apart into columns)
+            const tall = smoothstep(500, 1400, m.g.mul(TOPS)).mul(CL.uNew), top = m.g.mul(TOPS).mul(mix(tw.mul(1.4).add(0.35), tw.mul(0.55).add(0.75), tall)), base = cfU.uBase.add(m.b.mul(LIFT));
+            // (a tall one's base is flat only roughly: ragged and soft, or seen edge on, over a mist on the heights, it was a sheet)
+            const h = P.y.sub(base).add(lobe.sub(0.5).mul(tall.mul(130))).div(max(top, 1)), hl = h.mul(lobe.mul(-0.6).add(1.3));
             // flat underneath (a sharp base at the condensation level), rounding off towards the top
             // (and narrower as it rises: a heap, not a column)
-            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, 0.03, h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), 1.5)), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
+            const shape = m.r.mul(lobe.mul(0.8).add(0.55)).mul(smoothstep(0, mix(float(0.03), mix(float(0.14), float(0.3), smoothstep(150, 500, m.b.mul(LIFT))), tall), h)).mul(clamp(float(1).sub(pow(clamp(hl, 0, 1), mix(float(1.5), float(2.2), tall))), 0, 1)).mul(smoothstep(0.02, 0.12, m.g.mul(TOPS / 100)));
             const n = texture3D(noise, q.div(VC.scale)).r;
             // the heap: where the noise stands above what the cover leaves, cloud, quickly dense within
             // (thin at first and denser inwards; the cover's ragged rim makes no scraps of its own)
-            let d = clamp(n.sub(shape.oneMinus()).div(max(shape, 0.05)), 0, 1).mul(smoothstep(0.08, 0.5, shape)).mul(1.35).min(1);
+            let d = clamp(n.sub(shape.oneMinus()).div(max(shape, 0.05)), 0, 1).mul(smoothstep(mix(float(0.08), float(0.2), tall), mix(float(0.5), float(0.62), tall), shape)).mul(1.35).min(1);
             if (!cheap) {
                 const fine = fb(texture3D(noise, qd.div(VC.detail)));
                 // (a cell of the fine noise is detail / 64 m: it shows while a pixel spans less than two of them)
@@ -129,10 +146,11 @@ class CloudsNode extends THREE.Node {
                 // (close to, a third size: the small curls on the lobes)
                 const tiny = fb(texture3D(noise, qd.div(VC.detail / 4.3).add(0.37))), near = smoothstep(cell * 0.7, cell * 0.2, foot);
                 const curl = mix(fbm, fbm.mul(0.72).add(tiny.mul(0.28)), near);
-                const er = mix(curl, curl.oneMinus(), clamp(h.mul(4), 0, 1)).mul(strength.mul(0.5).add(0.5)).mul(VC.eat);
+                const er = mix(curl, curl.oneMinus(), clamp(h.mul(4), 0, 1)).mul(strength.mul(0.5).add(0.5)).mul(VC.eat).mul(tall.mul(-0.3).add(1));
                 d = clamp(d.sub(er).div(er.oneMinus()), 0, 1);
                 // the base is thinner than the heads, which are packed with the most water
-                d = pow(d, 0.75).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
+                // (thin at the very rim, so that an edge is soft and not cut out)
+                d = pow(d, 0.75).mul(mix(float(1), smoothstep(0, 0.22, d), CL.uNew)).mul(mix(float(0.55), float(1.25), clamp(h.mul(1.6), 0, 1)));
             }
             // the shower clouds are denser
             return d.mul(VC.sigma).mul(m.a.mul(0.8).add(1));
@@ -143,7 +161,7 @@ class CloudsNode extends THREE.Node {
         // where the ray is between the clouds' lowest base and highest top (and short of the scene)
         const span = (p, rd, ro) => {
             const far = halfDepth.sample(p).r;
-            const lo = cfU.uBase.sub(5), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
+            const lo = cfU.uBase.sub(75), hi = cfU.uTop.add(5), ry = rd.y.abs().lessThan(1e-4).select(float(1e-4), rd.y);
             const ta = lo.sub(ro.y).div(ry), tb = hi.sub(ro.y).div(ry);
             const inside = ro.y.greaterThan(lo).and(ro.y.lessThan(hi));
             return [inside.select(float(0), max(min(ta, tb), 0)), min(min(max(ta, tb), VC.maxDist), far)];
@@ -166,26 +184,26 @@ class CloudsNode extends THREE.Node {
             return vec4(d, 0, 0, 1);
         });
         const march = Fn(() => {
-            const p = uv().add(U.jit.div(U.res)), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
+            const p = uv().mul(U.mres).floor().mul(U.sub).add(U.slot).add(0.5).add(U.jit.mul(U.sub.sub(1).mul(-0.5).add(1))).div(U.res), rd = rayDir(p).toVar(), ro = U.camPos, [t0, t1] = span(p, rd, ro);
             const T = float(1).toVar(), S = vec3(0).toVar();
             If(t1.greaterThan(t0), () => {
                 const L = normalize(CL.uL), cosT = dot(rd, L);
                 const sunC = lin(CL.uSunC), ambC = lin(CL.uAmbC), topC = lin(CL.uTop), sunGrey = mix(sunC, vec3(dot(sunC, vec3(0.2126, 0.7152, 0.0722))), 0.6);
                 // the phase: forward (the silver lining) and a little back-scatter
                 const ph1 = mix(hg(cosT, 0.8), hg(cosT, -0.2), 0.35), ph2 = mix(hg(cosT, 0.4), hg(cosT, -0.1), 0.35), ph3 = mix(hg(cosT, 0.2), hg(cosT, -0.05), 0.35);
-                const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.mul(vec2(5.588, 7.931))));
+                const jit = interleavedGradientNoise(screenCoordinate.xy.add(U.frame.div(U.sub.mul(U.sub)).floor().mul(vec2(5.588, 7.931))));
                 const t = t0.toVar(), fine = float(0).toVar(), miss = float(0).toVar();
                 const haze = hazeColor(rd);
                 Loop(VC.steps, ({ i }) => {
-                    If(t.greaterThanEqual(t1).or(T.lessThan(0.01)), () => { Break(); });
+                    If(t.greaterThanEqual(t1).or(T.lessThan(0.03)), () => { Break(); });
                     // (the short steps never so short that the steps left can't reach the march's end: from inside a
                     // cloud they would run out a few hundred metres in, and the sky show through)
                     const least = t1.sub(t).div(float(VC.steps).sub(i.toFloat()).max(1)).min(40);
                     // two paces: long strides through clear air (longer still where the map has no cloud), and where
                     // they meet cloud, a step back to march it in short steps (a few metres: else where a ray first
                     // finds the cloud would vary by a whole stride from pixel to pixel, and the edges turn to grain)
-                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0025), 3, 45), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
-                    const m = texture(cloudMap, P.xz.sub(cfU.uAt).div(cfU.uSize).add(0.5));
+                    const dt = fine.greaterThan(0.5).select(max(clamp(t.mul(0.0032), 3.5, 60), least), max(t.mul(0.011), 22)).toVar(), P = ro.add(rd.mul(t.add(dt.mul(jit)))).toVar();
+                    const m = texture(cloudMap, P.xz.add(shear(P.y)).sub(cfU.uAt).div(cfU.uSize).add(0.5));
                     If(m.r.lessThan(0.004), () => { dt.mulAssign(fine.greaterThan(0.5).select(float(1), float(3))); fine.assign(0); });
                     If(m.r.greaterThanEqual(0.004).and(fine.lessThan(0.5)), () => {
                         If(density(P, true).greaterThan(0.00005), () => { fine.assign(1); miss.assign(0); dt.assign(0); });
@@ -194,11 +212,12 @@ class CloudsNode extends THREE.Node {
                         If(sig.lessThan(0.0002), () => { miss.addAssign(1); If(miss.greaterThan(8), () => { fine.assign(0); }); });
                         If(sig.greaterThanEqual(0.0002), () => {
                             miss.assign(0);
-                            // light towards the sun: six samples, further apart as they go
+                            // light towards the sun: three samples, much further apart as they go, of the density without its
+                            // fine erosion (six with it in the nearer ones cost more than all the rest of the march)
                             const od = float(0).toVar(), s0 = float(0).toVar();
                             for (let k = 0; k < VC.light; k++) {
-                                const s1 = 14 * Math.pow(1.9, k);
-                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), k > 2, t).mul(s1 - (k ? 14 * Math.pow(1.9, k - 1) : 0)));
+                                const s1 = 16 * Math.pow(3.6, k);
+                                od.addAssign(density(P.add(L.mul((s0.add(s1)).mul(0.5))), true).mul(s1 - (k ? 16 * Math.pow(3.6, k - 1) : 0)));
                                 s0.assign(s1);
                             }
                             const base = cfU.uBase.add(m.b.mul(LIFT)), h = clamp(P.y.sub(base).div(max(m.g.mul(TOPS), 1)), 0, 1);
@@ -211,13 +230,17 @@ class CloudsNode extends THREE.Node {
                             const powder = mix(float(1), float(1).sub(exp(sig.mul(-90).sub(od.mul(1.5)))).mul(0.6).add(0.4), clamp(cosT.oneMinus().mul(0.6), 0, 1));
                             const sunL = sunC.mul(ms1).add(sunGrey.mul(ms2)).mul(powder).mul(4 * Math.PI * 0.95);
                             // the sky's light from above, dimmer towards the base; under a shower cloud darker still
-                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).add(topC.mul(0.06).mul(h));
+                            // a tall cloud's belly is grey: much water stands over it. With the sun low the bellies and
+                            // rims take its colour from the side
+                            const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus()).mul(CL.uNew);
+                            const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.45).add(1)).add(topC.mul(0.06).mul(h));
                             const Lc = sunL.add(amb);
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
                             const shown = mix(Lc.mul(VC.gain), haze, f);
-                            const a = exp(sig.mul(dt).negate());
+                            // (inside a cloud the veil is laid on afterwards, evenly: what is near is thinned out here)
+                            const a = exp(sig.mul(dt).mul(skyUniforms.uInCloud.mul(smoothstep(600, 200, t)).mul(-0.9).add(1)).negate());
                             S.addAssign(shown.mul(T).mul(a.oneMinus()));
                             T.mulAssign(a);
                         });
@@ -232,17 +255,27 @@ class CloudsNode extends THREE.Node {
         // nothing smears; a first frame (or a new size) starts afresh
         const marchTex = texture(this._march.texture), histTex = texture(this._history.texture), frontTex = texture(this._front.texture);
         const resolve = Fn(() => {
-            const p = uv(), cur = marchTex.sample(p).toVar(), d = vec2(1).div(U.res);
+            const p = uv(), r = p.mul(U.res).floor(), off = r.sub(U.slot);
+            // (where the march's texel for this pixel lies; `mine`: the march drew this very pixel this frame)
+            const at = off.div(U.sub).add(0.5).div(U.mres), m = off.mod(U.sub).abs(), mine = m.x.add(m.y).lessThan(0.5);
+            const cur = marchTex.sample(at).toVar(), d = vec2(1).div(U.mres);
             const lo = cur.toVar(), hi = cur.toVar();
             for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-                const s = marchTex.sample(p.add(d.mul(vec2(x, y))));
+                const s = marchTex.sample(at.add(d.mul(vec2(x, y))));
                 lo.assign(min(lo, s)); hi.assign(max(hi, s));
             }
-            const W = U.camPos.add(rayDir(p).mul(frontTex.sample(p).r));
+            const W = U.camPos.add(rayDir(p).mul(frontTex.sample(at).r));
             const q = getScreenPosition(U.prevView.mul(vec4(W, 1)).xyz, U.prevProj);
             const ok = q.x.greaterThan(0).and(q.x.lessThan(1)).and(q.y.greaterThan(0)).and(q.y.lessThan(1)).and(U.fresh.lessThan(0.5));
-            const h = clamp(histTex.sample(q), lo, hi);
-            return mix(cur, h, ok.select(float(VC.blend), float(0)));
+            // (the history may stand a little outside this frame's neighbours, which see only one pixel in four)
+            const slack = hi.sub(lo).mul(U.sub.sub(1).mul(0.5)), h = clamp(histTex.sample(q), lo.sub(slack), hi.add(slack));
+            // (moving, the history is found only nearly and the four pixels drifted apart, a comb along edges: the faster
+            // the picture moves here, the more of this frame's picture goes into the pixels the march didn't draw, and the
+            // tighter the history is held)
+            const moved = clamp(length(q.sub(p).mul(U.res)).mul(0.25), 0, 1).mul(U.sub.sub(1));
+            const held = mix(h, clamp(h, lo, hi), moved);
+            const keep = mine.select(U.sub.greaterThan(1.5).select(float(0.5), float(VC.blend)), mix(float(1), float(0.45), moved));
+            return mix(cur, held, ok.select(keep, float(0)));
         });
         this._depthMat.fragmentNode = depthDown();
         this._marchMat.fragmentNode = march();
@@ -256,7 +289,7 @@ class CloudsNode extends THREE.Node {
     // the aircraft or a hill), then what shows through times the scene plus the clouds' own light (their texture holds
     // it, times their cover)
     over(c) {
-        const U = this.U, tex = this._textureNode, hd = this._halfDepth;
+        const noise = cloudNoise(), U = this.U, tex = this._textureNode, hd = this._halfDepth;
         return Fn(() => {
             const p = uv(), D = this._sceneAt(p), f = p.mul(U.res).sub(0.5), i = f.floor(), w = f.fract();
             const acc = vec4(0).toVar(), sw = float(0).toVar();
@@ -265,8 +298,16 @@ class CloudsNode extends THREE.Node {
                 const k = bw.div(hd.sample(q).r.sub(D).abs().div(max(D, 1)).add(0.03));
                 acc.addAssign(tex.sample(q).mul(k)); sw.addAssign(k);
             }
-            const s = acc.div(sw);
-            return vec4(c.rgb.mul(s.a).add(s.rgb), 1);
+            const s = acc.div(sw), through = c.rgb.mul(s.a).add(s.rgb);
+            // Inside a cloud: one white over sea, sky and far cloud alike (by parts they met in a line at the horizon), with
+            // wisps drifting past (a noise fixed in the air a little way ahead), bright towards the sun, and now and then
+            // thin enough for a glimpse. Not over the aircraft
+            const rd = normalize(U.camWorld.mul(vec4(getViewPosition(p, float(0.5), U.invProj), 0)).xyz);
+            const n1 = texture3D(noise, U.camPos.add(rd.mul(90)).div(330)).r, n2 = texture3D(noise, U.camPos.add(rd.mul(35)).div(120)).r;
+            const thick = clamp(float(0.84).add(n1.sub(0.5).mul(1.1)).add(n2.sub(0.5).mul(0.6)), 0.35, 0.97);
+            const veil = skyUniforms.uInCloud.mul(thick).mul(smoothstep(15, 120, D));
+            const bright = pow(max(dot(rd, normalize(CL.uL)), 0), 5).mul(0.45).add(n1.sub(0.5).mul(0.3)).add(rd.y.mul(0.1)).add(1);
+            return vec4(mix(through, skyUniforms.uFogTint.xyz.mul(bright), veil), 1);
         })();
     }
     dispose() { this._march.dispose(); this._resolve.dispose(); this._history.dispose(); this._depth.dispose(); this._front.dispose(); this._frontMat.dispose(); this._marchMat.dispose(); this._resolveMat.dispose(); this._depthMat.dispose(); }

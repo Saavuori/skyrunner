@@ -17,6 +17,13 @@ Rules for every step:
 
 - A pale island some 10 km off was a flat white band on the horizon: the haze, mixed into light sand. In clear weather the haze on an island is now thinner in the middle distance (`thin` and `band` of `FAR` in `src/data/isleview.js`: from 4 to 15 km dark ground keeps about two thirds to five sixths of it (more at its foot, so an island sits in the air), pale sand and snow half, and sand is warmed a little; the cloud banks and mists keep all of theirs), and is what it was by 25 km, so nothing appears differently at the horizon. The sea and the sky are unchanged.
 - For the headset game: the same two numbers, if it draws its far islands with this haze.
+## The sky (version 149, 30 December 2026)
+
+- **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
+- **Low sun**: between 34 and 24 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
+- Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
+- For the headset game: nothing to port (only drawn).
+
 ## Animals come your way on more islands (30 December 2026, version 148)
 
 The director of meetings now also brings herds on Lanternwell (boar), The Blank (long-necks and horned ones), Skyglass (wild horses, pale or black) and Palesand (camels), with The Blank's dinosaur herds and the open valleys made for them. Boar, goats, tortoises, horses and camels are drawn up to 1.6 times their size far off (true size within 60 m), so that they can be made out from the air. Hacklestone and the other wooded places are left to the birds; Winterhark, Stillwater and the Choir have no herd animal of their own. The headset game must take over the changed island data (`tests/fixtures/determinism.json`) and may want the same far size (`SEEN.small`).

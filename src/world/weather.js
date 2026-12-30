@@ -8,11 +8,13 @@ import { paintedLight } from "../render/tone.js";
 import { abs, attribute, cameraPosition, float, max, min, sqrt, cameraProjectionMatrix, cameraWorldMatrix, cos, dot, exp, floor, length, mix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { noiseTex } from "../render/sea.js";
-import { CF, CL, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
+import { CF, CL, SHEAR, cloudFieldFrame, fieldAt } from "../render/cloudfield.js";
 import { solidCloudFrame } from "../render/solidclouds.js";
 import { applySky } from "./daytime.js";
 import { st } from "../flight/physics.js";
 import { CUMULUS, FORECAST, WEATHER } from "../data/weather.js";
+import { epicIsles } from "./epic.js";
+import { VIEW } from "../data/isleview.js";
 export { WEATHER };
 
 // ---------- clouds: cumulus built from camera-facing puffs, shaded as rounded volumes ----------
@@ -171,6 +173,10 @@ export function placeCloud(c, px, pz, far) {
 // (data/weather.js CUMULUS), so their bases never sit in a hillside
 let cloudGround = null;
 export function setCloudGround(f) { cloudGround = f; CF.ground = f; }
+// the big islands, for the clouds that stand over them (render/cloudfield.js): where each is now, how big, and whether it
+// is one of the low ones
+const OVER = new Map();
+CF.isles = () => epicIsles.map(e => { let q = OVER.get(e.key); if (!q) OVER.set(e.key, q = { n: e.D.seed, low: !!(VIEW[e.key] || {}).bank }); q.X = e.X; q.Z = e.Z; q.R = e.D.R; return q; });
 const LIFT = { next: 0 };
 // how far a cloud must rise (m) to clear the highest ground under its middle and its edges
 function liftFor(c, y0) {
@@ -199,10 +205,13 @@ function liftClouds(dt) {
 const DK = { uCover: uniform(0), uH: uniform(1800), uOff: uniform(new THREE.Vector2()) };
 export const deck = (() => {
     const P = positionWorld, uvA = P.xz.div(9000).add(DK.uOff), uvB = P.xz.div(2300).add(DK.uOff.mul(1.7)).add(0.31);
-    const n = texture(cloudNoiseTex, uvA).r.mul(0.65).add(texture(cloudNoiseTex, uvB).r.mul(0.35));
-    const dens = smoothstep(float(0.9).sub(DK.uCover.mul(0.75)), float(1.05).sub(DK.uCover.mul(0.6)), n);
+    // (lumps of three sizes, bent about by the largest, so the sheet is heaps and gaps and not stripes seen aslant)
+    const bend = texture(cloudNoiseTex, uvA.mul(1.7)).r.sub(0.5).mul(0.35), lump = texture(cloudNoiseTex, uvB.mul(1.5).add(bend)).r, fine = texture(cloudNoiseTex, uvB.mul(3.7).sub(bend)).r;
+    const n = texture(cloudNoiseTex, uvA).r.mul(0.42).add(texture(cloudNoiseTex, uvB.add(bend)).r.mul(0.28)).add(lump.mul(0.22)).add(fine.mul(0.08));
+    const dens = smoothstep(float(0.82).sub(DK.uCover.mul(0.68)), float(1.07).sub(DK.uCover.mul(0.56)), n);
     const V = normalize(P.sub(cameraPosition)), below = cameraPosition.y.lessThan(DK.uH);
-    const under = CL.uAmbC.mul(mix(1.0, 0.55, dens)).mul(0.9), over = CL.uTop.mul(0.8).add(CL.uAmbC.mul(0.3)).mul(mix(0.82, 1, dens));
+    // (underneath, greyer bellies and paler thin places, neither far from the other)
+    const grey = vec3(dot(CL.uAmbC, vec3(0.3, 0.6, 0.1))), under = mix(CL.uAmbC, grey, 0.6).mul(mix(1.0, 0.78, dens)).mul(0.92).mul(mix(float(1.08), float(0.9), smoothstep(0.3, 0.72, lump.mul(0.7).add(fine.mul(0.3))))), over = CL.uTop.mul(0.8).add(CL.uAmbC.mul(0.3)).mul(mix(0.82, 1, dens));
     const fwd = pow(max(dot(V, CL.uL), 0), 6).mul(dens.oneMinus()).mul(0.5);
     // (the haze over the sheet is thinner from above it: the air between is the thin air up high)
     const dist = length(P.xz.sub(cameraPosition.xz)), fog = hazeOf(dist.mul(below.select(float(0.71), float(0.35))));
@@ -219,7 +228,7 @@ export const deck = (() => {
 const _fa = { cov: 0, top: 0, base: 0 };
 export function inCloud(p) {
     let k = 0;
-    const f = fieldAt(p.x, p.z, _fa);
+    const lean = Math.max(0, p.y - CF.base), f = fieldAt(p.x + SHEAR[0] * lean, p.z + SHEAR[1] * lean, _fa);
     if (f.cov > 0.05 && f.top > 10) {
         // within the cloud's column, between its flat base and its domed top (lower towards the cloud's edge)
         const top = f.base + f.top * Math.min(1, f.cov * 1.2), e = Math.min(p.y - f.base, top - p.y);
@@ -261,8 +270,12 @@ export function cloudFrame(dt, tt, wvx, wvz) {
     skyUniforms.uSunOpen.value = CK.sun;
     const k = inCloud(camera.position);
     CK.k += (k - CK.k) * Math.min(1, dt * 4 || 1);
-    _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.45);
-    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * 0.92);
+    // (white and bright, brightest where it is thin near the rim, and its thickness comes and goes as one flies through;
+    // only what is seen, so plain sines serve)
+    const c = camera.position, lumps = 0.5 + 0.5 * Math.sin(c.x / 47 + Math.sin(c.z / 71) * 2) * Math.sin(c.z / 59 + Math.sin(c.y / 43) * 1.6);
+    _tint.copy(CL.uAmbC.value).lerp(CL.uSunC.value, 0.7).multiplyScalar(1.12 + 0.14 * (1 - CK.k) + 0.1 * (1 - lumps));
+    skyUniforms.uFogTint.value.set(_tint.r ** 2.2, _tint.g ** 2.2, _tint.b ** 2.2, CK.k * (0.35 + 0.55 * lumps));
+    skyUniforms.uInCloud.value = CK.k;
     return CK.k;
 }
 // ---------- weather: a forecast for each flight ----------
@@ -333,6 +346,7 @@ export const visKm = d => 1.73 / d / 1000;
 export function setWeather(kind, seed = 1, a = st.pos, b = a) {
     const W = WEATHER[kind];
     Object.assign(wx, W, { kind, seed, cells: [] });
+    CF.tall = W.tall; CF.towers = W.towers;
     placeR = rng(seed * 7 + 3);
     deck.visible = W.deck > 0; DK.uCover.value = W.deck; DK.uH.value = W.deckH;
     applySky(true);
