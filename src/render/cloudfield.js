@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { uniform } from "./uniforms.js";
+import { SUN } from "./graphics.js";
 import { draw } from "./tier.js";
 
 // (the clouds lean with the wind's shear: m of the map's x, z for each m above the layer's base, render/vclouds.js)
