@@ -1152,6 +1152,9 @@ const SCENES = [
         ["433-flamingos-evening", "skyglass", [-1650, 35, 1870], [-1420, 12, 2120], -14, 7, 17.9], ["434-flamingos-lagoon", "palesand", [-300, 60, 330], [-20, 8, 490], -14, 6, 11]].map(([name, key, p, t, plane, secs, clock]) => ({ name, arg: [key, p, t, plane, secs, clock], run: a => SH.isle(a[1], a[2], { key: a[0], clock: a[5], plane: a[3], secs: a[4] }) })),
     // Lanternwell's bats at dusk (--only=44x): from off the island, and from near the well
     ...[["440-bats-far", [-1900, 420, 300], [-1100, 300, -700]], ["441-bats-near", [-1050, 330, -250], [-760, 290, -470]]].map(([name, p, t]) => ({ name, arg: [p, t], run: a => SH.isle(a[0], a[1], { key: "lanternwell", clock: 18.1, secs: 3 }) })),
+    // the herds of 125 from the air (--only=45x), each by where the island's data puts them; the aircraft hidden, so they are calm
+    ...[["450-boars", "lanternwell", [-1070, -2150, 45], [-1000, -2200], 10], ["451-horses", "skyglass", [2500, 130, 40], [2600, 200], 10], ["452-camels", "palesand", [1450, 3480, 40], [1546, 3550], 10], ["453-camel-file", "palesand", [-1420, -3200, 55], [-1315, -3270], 40],
+        ["454-horses-flee", "skyglass", [2450, 100, 30], [2600, 200], 8, -18]].map(([name, key, eye, at, secs, plane = 0]) => ({ name, arg: [key, eye, at, secs, plane], run: a => { const C = window.__sky.epic.epicIsle(a[0]).C, g = Math.max(0, C.ground(a[1][0], a[1][1])); return SH.isle([a[1][0], g + a[1][2], a[1][1]], [a[2][0], Math.max(0, C.ground(a[2][0], a[2][1])), a[2][1]], { key: a[0], clock: 10, secs: a[3], plane: a[4] }); } })),
     { name: "408-hacklestone-lane", run: () => SH.isle([-640, 188, 302], [-330, 182, 300], { key: "hacklestone", clock: 13 }) },
     { name: "409-hacklestone-west", run: () => SH.isle([-1500, 40, -330], [-900, 60, -240], { key: "hacklestone", clock: 17 }) },
     { name: "410-skyglass-mirror", run: () => SH.isle([600, 16, 300], [-820, 34, 540], { key: "skyglass", clock: 17.2 }) },
