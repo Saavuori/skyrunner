@@ -44,8 +44,9 @@ export default {
     relics: [{ what: "stair", path: STAIR, wide: 2.6 }],
     // for the animals' developer: eagles round the great tooth in the court [430, -190] (its top about 360 m) and over the sea stacks; mountain goats on
     // the ledges of the court's wall (r 195 m round it) and of the sunken garden [-620, -130] (r 95 m, floor 52 m)
-    haunts: { east: { at: [1690, 990], r: 90, do: "graze" }, east2: { at: [1700, 760], r: 80, do: "graze" }, west: { at: [1340, 800], r: 90, do: "graze" } },
-    herds: [{ species: "goat", n: 14, haunts: ["east", "east2"] }, { species: "goat", n: 12, haunts: ["west"] }],
+    // (goats in the open: on the floor of the round court and on the bare ground east)
+    haunts: { court: { at: [470, -210], r: 70, do: "graze" }, court2: { at: [560, -90], r: 60, do: "graze" }, east: { at: [1500, 940], r: 70, do: "graze" } },
+    herds: [{ species: "goat", n: 16, haunts: ["court", "court2"] }, { species: "goat", n: 14, haunts: ["east"] }],
     props: [], life: [
         // eagles that ride the wind over the blades, large enough to be seen from the lanes
         { model: "eagle_soaring", n: 7, at: [1100, 500], r: 350, y: [120, 240], abs: true, move: "circle", ring: [60, 170], speed: 14, stir: 260, size: 5 }, { model: "eagle_soaring", n: 9, at: [440, -80], r: 60, y: [190, 370], abs: true, move: "circle", ring: [60, 150], speed: 14, stir: 280, size: 5 }, { model: "eagle_soaring", n: 6, at: [-1000, -250], r: 350, y: [60, 190], abs: true, move: "circle", ring: [50, 150], speed: 13, stir: 240, size: 5 },

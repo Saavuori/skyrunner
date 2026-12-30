@@ -1190,8 +1190,8 @@ const SCENES = [
     // Lanternwell's bats at dusk (--only=44x): from off the island, and from near the well
     ...[["440-bats-far", [-1800, 640, 500], [-950, 330, -600]], ["441-bats-near", [-470, 338, -450], [-700, 405, -450]]].map(([name, p, t]) => ({ name, arg: [p, t], run: a => SH.isle(a[0], a[1], { key: "lanternwell", clock: 18.1, secs: 3 }) })),
     // the herds of 125 from the air (--only=45x), each by where the island's data puts them; the aircraft hidden, so they are calm
-    ...[["450-boars", "lanternwell", [-1070, -2150, 45], [-1000, -2200], 10], ["451-horses", "skyglass", [2500, 130, 40], [2600, 200], 10], ["452-camels", "palesand", [1450, 3480, 40], [1546, 3550], 10], ["453-camel-file", "palesand", [-1290, 2450, 45], [-1510, 2520], 6],
-        ["454-horses-flee", "skyglass", [2530, 140, 26], [2600, 200], 5, -14], ["455-goats", "hacklestone", [1610, 1070, 55], [1690, 990], 8],
+    ...[["450-boars", "lanternwell", [-1070, -2150, 45], [-1000, -2200], 10], ["451-horses", "skyglass", [2500, 130, 40], [2600, 200], 10], ["452-camels", "palesand", [1450, 3480, 40], [1546, 3550], 10], ["453-camel-file", "palesand", [-1420, 2480, 22], [-1500, 2530], 6],
+        ["454-horses-flee", "skyglass", [2530, 140, 26], [2600, 200], 5, -14], ["455-goats", "hacklestone", [1545, 985, 18], [1500, 940], 8],
         ["456-boars-near", "lanternwell", [-1032, -2172, 20], [-1000, -2200], 8], ["457-walrus", "winterhark", [-35, 1960, 24], [-72, 2025], 6], ["458-seals", "winterhark", [-55, 400, 20], [-97, 362], 6]].map(([name, key, eye, at, secs, plane = 0]) => ({ name, arg: [key, eye, at, secs, plane], run: a => { const C = window.__sky.epic.epicIsle(a[0]).C, g = Math.max(0, C.ground(a[1][0], a[1][1])); return SH.isle([a[1][0], g + a[1][2], a[1][1]], [a[2][0], Math.max(0, C.ground(a[2][0], a[2][1])), a[2][1]], { key: a[0], clock: 10, secs: a[3], plane: a[4] }); } })),
     { name: "408-hacklestone-lane", run: () => SH.isle([-640, 188, 302], [-330, 182, 300], { key: "hacklestone", clock: 13 }) },
     { name: "409-hacklestone-west", run: () => SH.isle([-1500, 40, -330], [-900, 60, -240], { key: "hacklestone", clock: 17 }) },
