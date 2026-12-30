@@ -694,8 +694,8 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         const fresh = !V && must.has(isle);
         if (fresh) V = makeView(isle);
         if (!V) continue;
-        V.near = d;
-        if (fresh) fine(V);   // (before it is first drawn: nothing of a far island's spray is put together) V.at.copy(cam); V.tick = tick;
+        V.near = d; V.at.copy(cam); V.tick = tick;
+        if (fresh) fine(V);   // (before it is first drawn: nothing of a far island's spray is put together)
         V.within = d < (V.within ? BUILD.drop : nearOf(isle));   // (near enough for its strips: main.js)
         if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
         V.group.visible = !V.wait;
