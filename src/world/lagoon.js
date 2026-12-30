@@ -33,7 +33,7 @@ export function lagoon(L, { low = false } = {}) {
             const r = rng(seedOf(L.seed, i, j, 1)), out = { shoals: [], bed: [], jumpers: [] };
             yield* grid(r, i, j, LAGOON.cell, (small ? LAGOON.spacingSmall : LAGOON.spacing) * thin, (x, z) => {
                 const bed = L.ground(x, z), d = -bed, u = r();
-                if (d < 1.2 || d > 12 || (L.coral(x, z, d) < 0.3 && u > 0.4)) return;
+                if (d < 0.9 || d > 12 || (L.coral(x, z, d) < 0.3 && u > 0.4)) return;
                 const kind = pick(SHOALS, r()), K = SHOALS[kind];
                 const n = Math.max(1, Math.round(lerp(K.n, r()) * (low ? LAGOON.fishLow : 1) * (small ? 0.6 : 1)));
                 const size = lerp(K.size, r()), rad = lerp(K.r, r()) * (small ? 0.7 : 1);
