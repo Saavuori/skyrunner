@@ -109,7 +109,7 @@ export const WAYS = {
 };
 // the colour variants (x the picture) worn by the animals of a shared-out herd: the common one, a warm one, a dark one (the
 // scarred old bull), a pale gold one, and a white one, rare enough to be a find
-export const TINTS = [[1, 1, 1], [1.3, 1.14, 0.94], [0.7, 0.68, 0.7], [1.95, 1.58, 0.98], [2.4, 2.4, 2.45]];
+export const TINTS = [[1, 1, 1], [1.3, 1.14, 0.94], [0.7, 0.68, 0.7], [1.5, 1.36, 1.08], [2.4, 2.4, 2.45]];
 
 // Herds.
 //   walkOf, runOf   the share of its clip's speed an animal may go to catch up or fall back (its feet keep time)
@@ -170,7 +170,10 @@ export const HERD_DUST = {
 // are drawn a little larger (grow: at most so much, from grow.from to grow.to m); the soft shadow under each reaches shade m and lengthens.
 // Near by nothing changes.
 export const SEEN = {
-    near: [100, 400], ground: { emberhorn: 1.9, lanternwell: 1.9, veilcrown: 1.9 }, other: 0.35, hue: 0.4, haze: 0.67, hazeTo: [1500, 2500],
+    near: [100, 400], ground: { emberhorn: 1.9, lanternwell: 1.9, veilcrown: 1.9 }, other: 0.45,
+    // (over 1: dark ground. There an animal darker than lift is brought up towards it, never past most x its own; elsewhere it is darkened
+    // to other x its own. Far off none is lighter than cap, linear; hue: only the darkened ones gain a little)
+    lift: 0.4, most: 1.35, cap: 0.45, hue: 0, haze: 0.67, hazeTo: [1500, 2500],
     grow: { most: 1.35, from: 150, to: 500 }, shade: 1500,
 };
 

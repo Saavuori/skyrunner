@@ -9,12 +9,22 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The sky (version 139, 30 December 2026)
+## The sky (version 143, 30 December 2026)
 
 - **Cumulus of several kinds** by weather and place: small and flat, middling, and tall ones built of a few great round heads with grey bases; groups that go slowly round each big island, and great towers far off (`tall` and `towers` in `src/data/weather.js`). The showers' deck is softer.
 - **Low sun**: between 14 and 8 degrees of sun the new cumulus thin away and the small ones of before come in (their evening light, and shafts of light, are a task of their own).
 - Softer cloud shadows; inside a cloud white with passing wisps; a low island's lens-shaped bank is now the clouds' own (Low keeps the bank).
 - For the headset game: nothing to port (only drawn).
+
+## Two edges one saw (30 December 2026)
+
+- **Round the standing rocks** (the Stone Choir's great pillar) a many-cornered line lay on the sea. The bounced light and the thin shadows were worked out on the water from the ground under it, which is drawn in cells only where the sea is not too deep. The sea now hides what it covers from them (`albedoOut` in `src/render/post.js`).
+- **Winterhark's north-west wall** had a thin slit from top to bottom with the sea showing through: a coarse tile of ground beside a fine one. The tiles' skirts now reach down to the lowest of their edge near by (`src/world/epicgen.js`).
+- For the headset game: the skirts, if its tiles have them. The tile digests in `tests/fixtures/determinism.json` were recorded anew: only the skirt vertices hang lower (ground vertices, normals, triangles, heights and placements are as they were).
+## Far animals keep their fur (30 December 2026, version 141)
+
+- Far off, an animal's colour now goes to a set brightness instead of being multiplied: on dark ground never more than 1.35 times its own, nowhere lighter than 0.45 (linear), and brightened coats gain no colour. The pale-gold stags no longer burn orange; their tint is tawny. Grazing clumps stand a little wider.
+- For the headset game: the same rules, if it draws them (`SEEN`, `TINTS` in `src/data/creatures.js`).
 
 ## Clear meadows (30 December 2026, version 139)
 
