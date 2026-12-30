@@ -71,7 +71,7 @@ Small practice islands with a long, level runway lie on the longer ways between 
 
 In fair weather the next big island stands on the horizon; the low ones (Palesand, Skyglass, Hacklestone, Lanternwell) have a bank of cloud over them that shows where they are. Haze and rain hide what is far off: then fly by the map.
 
-**The sky** follows the weather: a few flat puffs on a calm day, tall cumulus with grey bases on a showery one. Heaps gather over the big islands and great towers stand far off. Their shadows drift over sea and land, and with the sun low it lights them from the side and throws shafts past them and the ridges (*High* and *Ultra*). Fly into one and all is white, with wisps going by and glimpses through.
+**The sky** follows the weather: a few flat puffs on a calm day, tall cumulus with grey bases on a showery one. Heaps gather over the big islands and great towers stand far off. Their shadows drift over sea and land, and towards evening the great ones give way to small flat puffs. Fly into one and all is white, with wisps going by and glimpses through.
 
 A chain of fifteen smaller islands runs away to the north-west from Home Key, green ones first, then volcanoes, cliff-edged plateaus and coral atolls, the first of them with a practice island beside each. The first seven are on the map from the start, folded with the practice islands under *Small islands and practice strips* in the list. The chain goes on beyond them, with nothing near: it is left off free flying's map and list, and still there to fly to.
 
