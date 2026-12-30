@@ -362,8 +362,8 @@ export const ISLES = [
             { id: "west", name: "the West Pool", x: -3298, z: -1841, level: 105, depth: 7, ring: [[0, 98], [70, 112], [150, 100], [230, 114], [300, 104]] },
             { id: "south", name: "the South Pool", x: -2773, z: 2432, level: 97, depth: 7, ring: [[0, 104], [70, 114], [150, 100], [230, 112], [300, 106]] },
             { id: "step", name: "the Step Pool", x: 835, z: -1960, level: 64.6, depth: 5, ring: [[0, 66], [80, 58], [160, 62], [240, 56], [310, 64]] },
-            { id: "tar1", name: "the tar", x: 2120, z: 1700, level: 60, depth: 1.5, hot: true, tar: true, ring: [[0, 34], [80, 26], [150, 38], [230, 29], [300, 36]] },
-            { id: "tar2", name: "the tar", x: 2200, z: 1800, level: 60, depth: 1.2, hot: true, tar: true, ring: [[0, 19], [90, 25], [190, 17], [280, 23]] },
+            { id: "tar1", name: "the tar", x: 2120, z: 1700, level: 60, depth: 1.5, hot: true, tar: true, ring: [[0, 34], [28, 41], [55, 24], [88, 29], [118, 22], [150, 40], [184, 33], [212, 25], [240, 36], [268, 27], [305, 42], [334, 26]] },
+            { id: "tar2", name: "the tar", x: 2200, z: 1800, level: 60, depth: 1.2, hot: true, tar: true, ring: [[0, 19], [35, 26], [70, 16], [105, 27], [150, 18], [195, 22], [230, 13], [275, 25], [320, 16]] },
         ],
         isletsInLake: [],
         places: [
@@ -450,6 +450,8 @@ export const ISLES = [
             { what: "nests", at: [-330, -2420], r: 62, n: 16 },
             { what: "prints", path: [[2080, 1980], [1960, 2200], [1790, 2400], [1580, 2530], [1330, 2600]], long: 4.6, stride: 15 },
             { what: "amber", at: [2750, 2690], r: 210, n: 150 },
+            // (in the tar, at its level)
+            { what: "bones", at: [2113, 1706], y: 60, hdg: 40, size: 6 }, { what: "bones", at: [2206, 1795], y: 60, hdg: 250, size: 3.4 },
         ],
         glow: [{ x: -2850, z: -1550, r: 95, n: 260 }, { x: -2850, z: -1550, r: 60, n: 160, trees: true }],
         // the small animals (world/wildlife.js), as on Veilcrown

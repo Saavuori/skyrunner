@@ -5,7 +5,7 @@ const gauss = (x, w) => Math.exp(-x * x / (w * w));
 const shape = (pos, wat, flow, idx) => ({ pos: Float32Array.from(pos), wat: Float32Array.from(wat), flow: Float32Array.from(flow), idx: Uint32Array.from(idx) });
 export function lakeShape(isle, l) {
     const C = isle.C;
-    const A = l.hot ? 28 : 112, R = l.hot ? 8 : 26, pos = [], wat = [], flow = [], idx = [], X = isle.X, Z = isle.Z;
+    const A = l.tar ? 96 : l.hot ? 28 : 112, R = l.hot ? 8 : 26, pos = [], wat = [], flow = [], idx = [], X = isle.X, Z = isle.Z;
     const falls = isle.D.falls;
     for (let r = 0; r <= R; r++) for (let a = 0; a < A; a++) {
         const b = a / A * 720, T = l.T[Math.round(b)] * 1.012, k = r / R, q = 1 - (1 - k) ** 1.7, th = b / 720 * Math.PI * 2, x = l.x + Math.sin(th) * T * q, z = l.z - Math.cos(th) * T * q;

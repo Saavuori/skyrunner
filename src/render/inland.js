@@ -74,7 +74,14 @@ export function waterMaterial(V, cave = null) {
     const g = (cave ? still.mul(0.55).add(flow.mul(0.06)).add(drips) : mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15))).add(by.xy);
     // a hot pool boils over its vent
     const boil = hot.mul(creek.oneMinus()).mul(smoothstep(0.4, 0.05, a.z.sub(1))), pop = rip(f.div(3.1).add(vec2(t.mul(0.07), t.mul(0.11))), 1).add(rip(f.div(4.7).sub(vec2(t.mul(0.09), t.mul(0.05))), 1)).mul(boil.mul(0.16)).mul(smoothstep(900, 100, dist));
-    const N = normalize(vec3(g.x.add(pop.x), 1, g.y.add(pop.y)));
+    // tar heaves: here and there a slow dome swells, stands and falls in
+    let heave = vec2(0);
+    {
+        const cell = floor(f.div(6.5)), h = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), turn = fract(t.mul(h.mul(0.05).add(0.05)).add(h.mul(7.3))), grow = smoothstep(0, 0.75, turn).mul(smoothstep(0.86, 0.78, turn));
+        const off = fract(f.div(6.5)).sub(vec2(fract(h.mul(17.3)).mul(0.5).add(0.25), fract(h.mul(41.9)).mul(0.5).add(0.25))).mul(6.5), d = length(off), R = grow.mul(h.mul(1.7).add(0.3)).add(0.001);
+        heave = off.div(R).mul(smoothstep(R, R.mul(0.7), d)).mul(1.1).add(off.div(d.max(0.05)).mul(smoothstep(0.5, 0, d.sub(turn.sub(0.8).mul(14)).abs())).mul(smoothstep(0.8, 0.86, turn)).mul(smoothstep(1, 0.9, turn)).mul(0.25)).mul(tar).mul(smoothstep(900, 100, dist));
+    }
+    const N = normalize(vec3(g.x.mul(tar.mul(0.8).oneMinus()).add(heave.x).add(pop.x), 1, g.y.mul(tar.mul(0.8).oneMinus()).add(heave.y).add(pop.y)));
     const R0 = reflect(Vw.negate(), N), R = normalize(vec3(R0.x, R0.y.abs().max(0.015), R0.z));
     const fres = pow(max(dot(N, Vw), 0).oneMinus(), cave ? 3 : 5).mul(cave ? 0.82 : 0.95).add(cave ? 0.18 : 0.05);
     // what the reflected ray meets: the mountains on the relief map, else the sky
@@ -128,13 +135,18 @@ export function waterMaterial(V, cave = null) {
     // (white water in the sun is as bright as snow: over what the curve can show, so it keeps its shape)
     const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
     c = mix(c, white1, foam);
+    // and at its rim tar has dried: a brown skin, cracked and dusty, that mirrors nothing
+    const dried = smoothstep(0.52, 0.66, a.z.negate().sub(1).add(texture(noiseTex, f.div(19)).g.sub(0.5).mul(0.6)).add(texture(noiseTex, f.div(5.3)).r.sub(0.5).mul(0.25))).mul(tar);
+    const cracks = smoothstep(0.035, 0.008, texture(noiseTex, f.div(23).add(texture(noiseTex, f.div(9)).rg.mul(0.12))).r.sub(0.5).abs());
+    const skin = mix(vec3(0.24, 0.17, 0.11), vec3(0.55, 0.45, 0.31), smoothstep(0.3, 0.7, texture(noiseTex, f.div(31)).g.mul(0.6).add(texture(noiseTex, f.div(6.7)).r.mul(0.4)))).mul(cracks.mul(0.55).oneMinus()).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    c = mix(c, paintedLight(skin), dried);
     // round a floating hull, as on the sea
     const hull = hullWater(noiseTex, dist), wl = max(hull.x, hull.y);
     c = mix(mix(c, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), white1, hull.x);
     // and round a wheeled aeroplane standing in it
     const wade = wadeWater(noiseTex).toVar();
     c = mix(mix(c.mul(wade.w.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
-    const see = cave ? smoothstep(0, 0.25, depth) : mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(0.93), max(hot, tar));
+    const see = cave ? smoothstep(0, 0.25, depth) : mix(smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar));
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it

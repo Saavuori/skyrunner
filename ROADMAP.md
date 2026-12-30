@@ -29,6 +29,23 @@ Version 107.
 - **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
 - **The hot spring** has the colours of a real one, from blue over the vent to rust at the rim, a rim of sinter, and a winding stream of its own in place of the pale stripe.
 
+## Clear water at Stillwater (29 December 2026)
+
+Version 105.
+
+Over the warm big islands the sea is glass and the floor under it is real: the owner flew round Stillwater and found it
+murky, with nothing to see and rocks the waves went through.
+
+- The floor was painted turquoise and the sea hid it below 3 m. Now one rule by depth says what water does to what lies
+  under it (white sand still white at 1 m, turquoise further down, blue in the hole), with refraction, a net of light and
+  the sky mirrored only at flat angles.
+- The bed: rippled sand, coral gardens and heads in six colours, sea grass, rubble; sand kept where the sea's animals are
+  to be seen. A breaker line round the outer reef; no surf rings round every head in the lagoon.
+- Rocks standing in the sea break the waves: foam round the foot and white water up it, a calmer wake, a dark wet band,
+  a soft shadow on the floor. The waves lose their height within 16 m of one, in the model too, so floats ride what is
+  drawn. The golden flights are unchanged (none go near). **The headset game** has to take over `ROCK` of
+  `data/reef.js` and the damping in `world/waves.js` `localSea` (the rest is drawn only).
+
 ## Skiing only at speed (29 December 2026)
 
 Version 103.
