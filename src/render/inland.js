@@ -69,12 +69,14 @@ export function landMirror(V, W, R, mirror, own = null) {
     return mirror;
 }
 
-// aWater: x depth (m, negative on the bank), y how broken (0 glass, 1 white), z heat (a hot pool's colour), w speed (m/s);
+// aWater: x depth (m, negative on the bank), y how broken (0 glass, 1 white), z what it is (world/watershape.js: 0 water; 1 to 2
+// a hot pool, its middle to its rim; 3 to 4 a warm stream, its middle to its banks; -1 to -2 tar; lava has its own material,
+// render/fire.js), w speed (m/s);
 // aFlow: along and across the flow (m), for a river; a lake's are its place in the world, with speed 0
 // (dark: under a roof, how much light there is at a point, world/caveview.js)
 export function waterMaterial(V, dark = null) {
     const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
-    const depth = a.x, broken = a.y, hot = a.z.max(0), tar = a.z.negate().max(0), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
+    const depth = a.x, broken = a.y, hot = clamp(a.z, 0, 1), tar = clamp(a.z.negate(), 0, 1), creek = smoothstep(2.4, 2.8, a.z), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
     const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k);
     // still water: two slow ripple layers, catspaws of wind between glassy patches; running water: ripples carried along
     const paws = smoothstep(0.42, 0.7, texture(noiseTex, f.div(610).add(t.mul(0.004))).r), run = smoothstep(0.02, 0.5, speed);
@@ -85,18 +87,33 @@ export function waterMaterial(V, dark = null) {
     // what floats on it stirs it as it does the sea: the wake, the floats' lines, the rings of a splash (render/sea.js)
     const by = stirred(W.xz.sub(seaU.uOrigin)).toVar();
     const g = mix(still, flow, run).mul(smoothstep(2600, 200, dist).mul(0.85).add(0.15)).add(by.xy);
-    const N = normalize(vec3(g.x, 1, g.y));
+    // a hot pool boils over its vent
+    const boil = hot.mul(creek.oneMinus()).mul(smoothstep(0.4, 0.05, a.z.sub(1))), pop = rip(f.div(3.1).add(vec2(t.mul(0.07), t.mul(0.11))), 1).add(rip(f.div(4.7).sub(vec2(t.mul(0.09), t.mul(0.05))), 1)).mul(boil.mul(0.16)).mul(smoothstep(900, 100, dist));
+    const N = normalize(vec3(g.x.add(pop.x), 1, g.y.add(pop.y)));
     const R0 = reflect(Vw.negate(), N), R = normalize(vec3(R0.x, R0.y.abs().max(0.015), R0.z));
     const fres = pow(max(dot(N, Vw), 0).oneMinus(), 5).mul(0.95).add(0.05);
     // what the reflected ray meets: the mountains on the relief map, else the sky
     let mirror = skyColor(R);
     mirror = landMirror(V, W, R, mirror);
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r);
+    // warm water has its colours in rings: what lives in it goes by the heat. Blue over the vent, then turquoise, green, yellow and
+    // rust at the cool rim (and in a stream, along the banks), ragged, in streaks and fingers
+    function warm() {
+        const ragged = texture(noiseTex, f.div(23)).g.sub(0.5).mul(0.34).add(texture(noiseTex, f.div(6.1)).r.sub(0.5).mul(0.16));
+        const q = a.z.sub(1).add(ragged), band = (c, from, to, next) => mix(c, next, smoothstep(from, to, q));
+        let c = band(vec3(0.008, 0.08, 0.28), 0.12, 0.45, vec3(0.02, 0.27, 0.44));
+        c = band(c, 0.48, 0.64, vec3(0.08, 0.47, 0.4)); c = band(c, 0.66, 0.74, vec3(0.36, 0.5, 0.1));
+        c = band(c, 0.76, 0.84, vec3(0.8, 0.55, 0.04)); c = band(c, 0.87, 0.96, vec3(0.55, 0.17, 0.025));
+        // (seen through a few feet of water, milky with what is dissolved in it)
+        // (a stream is clear along its middle and has ochre and rust only where it is shallow, at its banks)
+        const bank = a.z.sub(3).add(ragged.mul(1.3)), run_ = mix(mix(vec3(0.05, 0.24, 0.27), vec3(0.3, 0.36, 0.16), smoothstep(0.4, 0.66, bank)), vec3(0.45, 0.22, 0.045), smoothstep(0.64, 0.9, bank));
+        return mix(mix(c, vec3(0.2, 0.34, 0.34), 0.3), run_, creek);
+    }
     // the water's own colour: green over the shallows, near black in the deep; a hot pool milky and turquoise
     // (an island may have waters of its own colour, src/data/isleview.js)
     const own0 = (VIEW[V.isle.key] || {}).water;
-    const body = mix(mix(mix(vec3(...(own0 ? own0.shallow : [0.27, 0.5, 0.38])), vec3(0.2, 0.3, 0.2), run), mix(vec3(...(own0 ? own0.deep : [0.035, 0.19, 0.175])), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, own0 ? 7 : 16, depth)), mix(vec3(0.5, 0.88, 0.82), vec3(0.1, 0.62, 0.7), smoothstep(0.2, 1.8, depth)), hot);
-    const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.45).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
+    const body = mix(mix(mix(vec3(...(own0 ? own0.shallow : [0.27, 0.5, 0.38])), vec3(0.2, 0.3, 0.2), run), mix(vec3(...(own0 ? own0.deep : [0.035, 0.19, 0.175])), vec3(0.03, 0.12, 0.1), run), smoothstep(0.3, own0 ? 7 : 16, depth)), warm(), hot);
+    const own = mix(body, vec3(0.018, 0.015, 0.012), tar).mul(hot.mul(0.12).add(1)).mul(texture(noiseTex, vec2(f.x.div(53), f.y.sub(t.mul(speed)).div(171))).g.mul(run).mul(0.7).add(run.mul(-0.35)).add(1)).mul(amb.mul(0.95).add(sunHere.mul(0.75)));
     let c = mix(paintedLight(own), mirror, fres);
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
@@ -105,10 +122,11 @@ export function waterMaterial(V, dark = null) {
     const fy = f.y.sub(t.mul(speed)), s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(127))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), f.y.sub(t.mul(speed).mul(1.2)).add(f.x.mul(0.3)).div(41))).g;
     // (torn into lace, or it is paint)
     const lace = texture(noiseTex, vec2(f.x.add(fy.mul(0.23)).div(5.3), fy.sub(f.x.mul(0.31)).div(11.9))).r.mul(0.55).add(texture(noiseTex, vec2(f.x.sub(fy.mul(0.4)).div(1.9), fy.add(f.x.mul(0.4)).div(3.3)).add(0.3)).g.mul(0.45));
+    const foaming = creek.mul(0.55).oneMinus();
     const white0 = smoothstep(broken.oneMinus().mul(0.62).add(0.16), broken.oneMinus().mul(0.62).add(0.46), s1.mul(0.55).add(s2.mul(0.6))), white = white0.mul(smoothstep(0.62, 0.3, lace.sub(white0.mul(0.32)).sub(broken.mul(0.12))));
     const edge = smoothstep(0.55, 0.05, depth).mul(smoothstep(0.35, 0.6, s2.add(0.12))).mul(smoothstep(0.6, 0.38, lace)).mul(smoothstep(0.05, 0.3, broken).mul(0.7).add(0.1)).mul(max(hot, tar).oneMinus());
     const wake = by.z.mul(smoothstep(0.3, 0.75, lace.oneMinus().mul(0.6).add(by.z.mul(0.75))));
-    const foam = clamp(max(white.mul(smoothstep(0.02, 0.12, broken)).add(edge), wake), 0, 0.96);
+    const foam = clamp(max(white.mul(smoothstep(0.02, 0.12, broken)).mul(foaming).add(edge), wake), 0, 0.96);
     // (white water in the sun is as bright as snow: over what the curve can show, so it keeps its shape)
     const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
     c = mix(c, white1, foam);
@@ -179,7 +197,7 @@ export const doorAt = h => 1 - ramp(4.9, 5.7, h) * (1 - ramp(8.2, 9.4, h));
 // (bank: the low island's own cloud instead, src/data/isleview.js: kind 6, which stands quite still and has a flat underside)
 function mistMesh(V, bank = null) {
     const D = bank ? { falls: [], relief: [], mists: [{ x: 0, z: 0, kind: 6, ...bank }], seed: V.isle.D.seed + 71 } : V.isle.D, L = [], r = rng(D.seed + 5), k = bank ? Math.max(V.T.mist, 0.7) : V.T.mist, X = V.isle.X, Z = V.isle.Z;
-    const add = (x, y, z, s, kind, str, wide) => L.push([x + X, y, z + Z, s, r(), kind, str, wide]);
+    const add = (x, y, z, s, kind, str, wide, lit = 0) => L.push([x + X, y, z + Z, s, r() + lit, kind, str, wide]);
     for (const f of D.falls) {
         const H = f.lip[1] - f.foot[1], n = Math.round((f.width > 30 ? 34 : 14) * k);
         for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * f.width * 1.1, up = r() ** 1.6 * H * 0.42; add(f.foot[0] + Math.cos(a) * d, f.foot[1] + 6 + up, f.foot[2] + Math.sin(a) * d, f.width * (0.9 + r() * 0.9) + up * 0.4, 0, 0.42 * (1 - up / H), 1.15); }
@@ -194,7 +212,7 @@ function mistMesh(V, bank = null) {
         const y = V.isle.C.ground(x, z); if (y > 35) { const s = (16 + r() * 24) * (0.6 + H / 220); add(x, y + s * 0.2, z, s, 7, 0.75 + 0.25 * r(), 3); }
     }
     for (const m of D.mists || []) if (m.ring !== undefined) for (let i = 0, n = Math.round(m.n * Math.max(k, 0.6)); i < n; i++) { const b = m.gap[1] + (i + r()) / n * (360 - m.gap[1] + m.gap[0]), a = b * Math.PI / 180, d = crestAt(b % 360) + m.ring + (r() - 0.5) * 520; add(Math.sin(a) * d, m.y + (r() - 0.5) * m.h, -Math.cos(a) * d, m.size * (0.75 + r() * 0.6), m.kind, m.strength, m.wide); }
-    for (const m of D.mists || []) if (m.ring === undefined) for (let i = 0, n = Math.round(m.n * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * m.r, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; add(x, m.y + (r() - 0.3) * m.h, z, m.size * (0.7 + r() * 0.7), m.kind, m.strength, m.wide); }
+    for (const m of D.mists || []) if (m.ring === undefined) for (let i = 0, n = Math.round(m.n * k); i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * m.r, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; add(x, m.y + (r() - 0.3) * m.h, z, m.size * (0.7 + r() * 0.7), m.kind, m.strength, m.wide, m.glow ? 2 : 0); }
     const n = L.length, C = new Float32Array(n * 4), K = new Float32Array(n * 4);
     L.forEach((q, i) => { C.set(q.slice(0, 4), i * 4); K.set(q.slice(4, 8), i * 4); });
     const g = new THREE.InstancedBufferGeometry();
@@ -244,6 +262,8 @@ function mistMesh(V, bank = null) {
     c = mix(c, vec3(0.93, 0.84, 0.72).mul(skyShown.mul(0.45).add(sunShown.mul(l.r.mul(0.5).add(0.15).add(pow(into, 5).mul(0.25))))), kOf(7));
     // (the bank's underside is in its own shade, and warm from the white ground below)
     if (bank) { const t = lin(BANK.tint), under = smoothstep(bank.base + 260, bank.base, W.y); c = c.mul(mix(vec3(1), vec3(t.r, t.g, t.b).mul(BANK.shade), under)); }
+    // (over running lava the steam is lit orange from below once the day is going; aK.x has 2 added to it for those)
+    c = c.add(vec3(0.9, 0.22, 0.03).mul(smoothstep(1.5, 2, vK.x)).mul(float(1).sub(smoothstep(0.1, 0.45, skyUniforms.uSun.y))).mul(smoothstep(1.4, 0.2, uv().y.add(vLife.mul(0.6)))).mul(0.8));
     asLight(m).colorNode = paintedLight(c.min(max(kOf(3).add(kOf(1)), cloud).mul(-0.24).add(1.12)));
     m.opacityNode = shape.mul(vK.z).mul(amount).mul(bank ? smoothstep(bank.base - 30, bank.base + 50, W.y) : soft).mul(smoothstep(vS.mul(mix(float(0.25), float(0.9), kOf(1))).add(6), vS.mul(mix(float(1.1), float(2.6), kOf(1))).add(30), vD)).mul(mix(float(1), smoothstep(0, 0.2, vLife).mul(smoothstep(1, 0.45, vLife)), mv)).clamp(0, 0.85);
     m.hazeNode = tallHaze;

@@ -2,6 +2,7 @@ import { built } from "../render/engine.js";
 import * as THREE from "three";
 import { kit, wantKit } from "./envkit.js";
 import { GROUND_STATE, groundMaterial, splatWeights, wantGround, wantStrips } from "./ground.js";
+import { ROW, fadeColor } from "../render/fade.js";
 import { FL, bloomOf, floraAdd, floraDrop, floraDraws, floraFrame, floraStart, impostorProbe, plantColour, setImpostorNear, wantImpostors, modelAt, uEye } from "./flora.js";
 import { PR, addProp, dropProps, moveProp, propsDraws, propsFrame, propsKitArrived } from "./props.js";
 import { PLANT_NAMES, ROCK_NAMES, placeSettlements, scatterPlants, scatterRocks, scatterUnder } from "./scatter.js";
@@ -249,8 +250,9 @@ export async function plantMatch(dist = null, level = null, tint = null) {
             const whole = !!PLANTS[name] && PLANTS[name].lod1 === false, D = dist || (whole ? T.whole : T.mesh) + 10;
             const K = kit(name), lod = modelAt(K, level ?? (whole || D < T.lod0 ? 0 : 1)), model = new THREE.Group();
             for (const [mk, g] of lod) {
-                const mat = K.mats.get(mk), me = tint === null ? new THREE.Mesh(g, mat) : new THREE.InstancedMesh(g, mat, 1);
-                if (tint !== null) { me.setMatrixAt(0, new THREE.Matrix4()); me.setColorAt(0, mat.alphaTest > 0 ? new THREE.Color().fromArray(col) : new THREE.Color().setScalar(col[3])); me.frustumCulled = false; }
+                // (in a batch as the game's own are: a tree in flower has its blossom on part of its leaves only there)
+                const mat = K.mats.get(mk), me = tint === null ? new THREE.Mesh(g, mat) : new THREE.BatchedMesh(1, g.attributes.position.count, g.index.count, mat);
+                if (tint !== null) { const id = me.addInstance(me.addGeometry(g)); me.setMatrixAt(id, new THREE.Matrix4()); me.setColorAt(id, fadeColor(mat.alphaTest > 0 ? new THREE.Color().fromArray(col) : new THREE.Color().setScalar(col[3]), ROW.none)); me.frustumCulled = false; me.perObjectFrustumCulled = false; }
                 model.add(me);
             }
             const size = I.size[k] || 10, half = Math.max(Math.tan(2.5 * Math.PI / 180) * Math.min(D, 330), size * 0.52), x = half, y = base.y - size * 0.5;
@@ -261,7 +263,7 @@ export async function plantMatch(dist = null, level = null, tint = null) {
             const imp = impostorProbe(k, x, y, base.z - D, 0, I, whole, col);
             scene.add(model, imp);
             const px = await read();
-            scene.remove(model, imp); imp.geometry.dispose();
+            scene.remove(model, imp); imp.geometry.dispose(); for (const me of model.children) if (me.isBatchedMesh) me.dispose();
             const m = [[0, 0, 0, 0], [0, 0, 0, 0]];
             for (let i = 0; i < W * 2 * H; i++) {
                 const o = i * 4, d = Math.abs(px[o] - bg[o]) + Math.abs(px[o + 1] - bg[o + 1]) + Math.abs(px[o + 2] - bg[o + 2]);
