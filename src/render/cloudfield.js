@@ -85,7 +85,10 @@ function smallClouds(list, cx, cz, half) {
             SMALL.set(key, cell);
         }
         for (const q of cell) {
-            const x = i * CELL + q.at[0] + ax, z = j * CELL + q.at[1] + az, g = CF.ground ? CF.ground(x, z) : 0, land = g > 120 ? 1 : 0;
+            const x = i * CELL + q.at[0] + ax, z = j * CELL + q.at[1] + az;
+            // (land or sea is settled when the cloud is first met: asked again as it drifts over a shore, it changed its
+            // kind, or came and went, in view)
+            const land = q.land ??= CF.ground && CF.ground(x, z) > 120 ? 1 : 0;
             if (q.want > CF.fill * (1 + 0.5 * land)) continue;
             const c = q.roll < CF.tall * (1 + 1.6 * land) ? q.tall : q.c;
             c.x = x; c.z = z; c.y = base + q.low;
@@ -106,7 +109,10 @@ function smallClouds(list, cx, cz, half) {
         // (towers: how many stand in the 32 km square round one; a square of BIG m is an eighth of it)
         if (t.want > CF.towers / 8) continue;
         const c = t.c; c.x = i * BIG + t.at[0] + ax; c.z = j * BIG + t.at[1] + az; c.y = base;
-        if (isles.some(q => Math.hypot(c.x - q.X, c.z - q.Z) < q.R + 3000)) continue;
+        // (near an island it sinks away, gently: gone at once it popped)
+        const near = Math.min(1, ...isles.map(q => (Math.hypot(c.x - q.X, c.z - q.Z) - q.R - 3000) / 2500));
+        if (near <= 0.05) continue;
+        c.sy = near; c.k = 0.4 + 0.6 * near;
         out.push(c);
     }
     // the islands' own: over a mountain island tall heaps, over a low one (which would hardly be told from the sea,
