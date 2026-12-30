@@ -248,7 +248,7 @@ export function impostorMaterial(arr, nArr, U) {
         // (the blossom's clumps by the place on the card and the tree's own number; red over 3 in vL: in flower)
         const q = vec3(vUv.x.mul(7).add(varying(aQ.z).mul(37)), vUv.y.mul(6), vUv.x.mul(4).sub(vUv.y.mul(3)));
         const flower = blossomAt(q, fract(floor(q.x.mul(2.3)).mul(0.371).add(floor(q.y.mul(2.3)).mul(0.557))), BLOOM.farCover);
-        own = mix(vL.xyz, mix(vec3(1), vL.xyz.mul(brightness(lit)).div(max(lit, vec3(0.001))), flower), petals);
+        own = mix(vL.xyz, mix(vec3(1), vL.xyz.mul(brightness(lit)).div(max(lit, vec3(0.001))), flower).mul(BLOOM.farDim), petals);
     }
     m.colorNode = vec4(lit.mul(vL ? mix(vec3(vL.w), own, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
