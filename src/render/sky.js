@@ -137,7 +137,12 @@ export const skyColor = Fn(([d]) => skyWith(d, float(1)));
 // aerial perspective: far things fade into the sky just above the horizon in their own direction,
 // so the haze is warmer towards the sun and matches the sky behind each distant island or cloud
 // Inside a cloud the haze turns the cloud's own grey-white: uFogTint (rgb, and how much) is set by world/weather.js.
-export const hazeColor = Fn(([d]) => mix(skyWith(normalize(vec3(d.x, max(d.y, 0), d.z)), float(0.3)), U.uFogTint.xyz, U.uFogTint.w));
+// (with a low sun its colour changes from the warm one at eye level to the blue above over twice the height: on a mountain
+// it was a level line at the height of the eye, warm land under it and cold over it)
+export const hazeColor = Fn(([d]) => {
+    const rise = max(d.y, 0).mul(mix(float(1), float(0.5), smoothstep(0.2, 0.42, U.uSun.y).oneMinus()));
+    return mix(skyWith(normalize(vec3(d.x, rise, d.z)), float(0.3)), U.uFogTint.xyz, U.uFogTint.w);
+});
 // the haze's density: set by the weather and the rain
 export const fogDensity = uniform(0.0001);
 // how much of a thing `d` metres away is haze: real air's (AIR in src/data/graphics.js), or on Low the plain fog's square alone
