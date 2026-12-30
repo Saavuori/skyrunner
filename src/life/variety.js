@@ -3,6 +3,7 @@
 // stretches round the old haunts, a shape and a doing to each, never its neighbour's. The numbers are data/creatures.js
 // GROUPS. Deterministic: the island's own seed and the project's own stream.
 import { rng } from "../world/dmath.js";
+import { woodsAt } from "../world/epic.js";
 import { GROUPS, WONDERS } from "../data/creatures.js";
 
 const TAU = Math.PI * 2;
@@ -17,7 +18,10 @@ export function varied(D, C) {
     for (const q of D.herds || []) if (own(q)) { herds.push(q); for (const h of q.haunts || []) taken.push({ x: haunts[h].at[0], z: haunts[h].at[1] }); }
 
     const h0 = (x, z) => C.ground(x, z);
+    // (in the open: under a forest's crowns nobody sees them)
+    const open = (x, z) => woodsAt(C, x, z, h0(x, z), 1) < 0.25;
     const good = (x, z, y0, low, wide = 0) => {
+        for (let k = -1; k < 8; k++) { const a = k / 8 * TAU, r = k < 0 ? 0 : Math.max(24, wide * 0.8); if (!open(x + Math.cos(a) * r, z + Math.sin(a) * r)) return false; }
         // (a great crowd wants dry ground all round it, not only under its middle)
         for (let r = 30; r <= wide; r += 20) for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; if (C.water(x + Math.cos(a) * r, z + Math.sin(a) * r) !== null) return false; }
         if (C.water(x, z) !== null) return false;
@@ -40,6 +44,8 @@ export function varied(D, C) {
     }
     // (a herd that walks goes straight: only where the way is dry from end to end)
     const dry = (a, b) => { for (let t = 0; t <= 1; t += 0.05) if (C.water(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) !== null) return false; return true; };
+    // (for a great crowd with nowhere new to go: the old place with the most open, dry ground about it)
+    const roomiest = list => list.map(h => { let s = 0; for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, r = 25 + 55 * (k % 3) / 2, x = haunts[h].at[0] + Math.cos(a) * r, z = haunts[h].at[1] + Math.sin(a) * r; if (open(x, z) && C.water(x, z) === null) s++; } return [s, h]; }).sort((a, b) => b[0] - a[0])[0][1];
     const last = [];
     // a doing that no group near by has
     function doing(list, at) {
@@ -64,7 +70,7 @@ export function varied(D, C) {
             } else {
                 // (the old places go to the great ones and some of the small: the rest stand in the stretches between)
                 if (spare.length && g.n <= 60 && (i < 3 || R() < 0.3)) at = spare.splice(Math.floor(R() * spare.length), 1)[0];
-                else at = place(base, g.n, low) || pick(base);
+                else at = place(base, g.n, low) || (g.n > 60 ? roomiest(base) : pick(base));
                 if (g.n > 20) haunts[at] = { ...haunts[at], r: Math.max(haunts[at].r, roomy(g.n)) };
                 // (a great crowd at a water's edge would be pushed in)
                 if (g.n > 60) haunts[at] = { ...haunts[at], do: "graze" };

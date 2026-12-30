@@ -74,7 +74,7 @@ export const SPECIES = {
 const ANY = ["front", "crescent", "clump", "line", "pairs", "ring"], SMALL = ["front", "clump", "line", "dust"];
 export const GROUPS = {
     veilcrown: {
-        stag: { groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [2, 20, 26, "troop"], [9, 10, 20, "hinds"], [28, 1, 4, "few"]], does: { any: ANY, great: ["front"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
+        stag: { groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [2, 20, 26, "troop"], [9, 10, 20, "hinds"], [28, 1, 4, "few"]], does: { any: ANY, great: ["clump"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
         buffalo: { groups: [[1, 46, 52, "great"], [1, 12, 12, "string"], [3, 1, 1, "bull"]], does: { any: ["clump", "crescent"], string: ["file"], bull: ["dust", "front"] } },
     },
     emberhorn: {
@@ -83,7 +83,7 @@ export const GROUPS = {
         goat: { near: ["t3", "t14"], groups: [[1, 10, 12, "troop"], [3, 1, 4, "few"]], does: { any: SMALL } },
     },
     highshade: {
-        zebra: { groups: [[1, 110, 125, "great"], [2, 16, 24, "troop"], [9, 2, 8, "family"]], does: { any: ANY, great: ["front"] } },
+        zebra: { groups: [[1, 110, 125, "great"], [2, 16, 24, "troop"], [9, 2, 8, "family"]], does: { any: ANY, great: ["crescent"] } },
         giraffe: { groups: [[1, 6, 7, "troop"], [1, 5, 5, "troop"], [1, 3, 3, "troop"], [2, 1, 2, "few"]], does: { any: ["front", "line", "pairs", "clump"], few: ["front", "line"] } },
         elephant: { groups: [[1, 13, 14, "mothers"], [1, 9, 10, "mothers"], [1, 7, 8, "mothers"], [1, 2, 2, "males"], [2, 1, 1, "bull"]], does: { any: ["front", "clump"], mothers: ["file", "ring", "front"], males: ["pairs"], bull: ["dust", "front"] } },
         hippo: { keep: true, groups: [[1, 38, 42, "pool"], [1, 5, 5, "few"], [3, 2, 5, "few"]], does: { any: ["clump", "front", "pairs"], pool: ["clump"] } },
