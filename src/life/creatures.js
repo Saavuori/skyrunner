@@ -4,7 +4,7 @@ import { listedAsset, wantAsset } from "../assets.js";
 import { withHosts } from "../meet.js";
 import { camera, renderer } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
-import { HERD_DUST, LIZARD, SEA_LIFE, SPECIES, TIERS } from "../data/creatures.js";
+import { HERD_DUST, LIZARD, SEA_LIFE, SPECIES, TIERS, TINTS } from "../data/creatures.js";
 import { dust } from "../render/dust.js";
 import { seaRing } from "../render/sea.js";
 import { lightAt, tallHaze } from "../world/epicland.js";
@@ -143,7 +143,9 @@ function creatureMaterial(V, K, lod, deep = false) {
         m.normalNode = normalize(T.mul(n.x.mul(k)).add(B.mul(n.y.mul(k))).add(Nv.mul(n.z)));
     } else m.normalNode = Nv;
     // (a kind with coats has its tone and its place between the two in one number: coatOf)
-    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, greys = SPECIES[K.c.id] && SPECIES[K.c.id].greys, grey = greys ? fract(iC.z).greaterThan(0.77).select(float(1), float(0)) : float(0), tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)), vec3(1), grey).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    const coats = SPECIES[K.c.id] && SPECIES[K.c.id].coats, pale = SPECIES[K.c.id] && SPECIES[K.c.id].pale, greys = SPECIES[K.c.id] && SPECIES[K.c.id].greys, grey = greys ? fract(iC.z).greaterThan(0.77).select(float(1), float(0)) : float(0); let tone = WET(K.c.id) || pale ? vec3(floor(iC.z).div(100)) : coats ? mix(mix(vec3(...coats[0]), vec3(...coats[1]), fract(iC.z)), vec3(1), grey).mul(floor(iC.z).div(100)) : vec3(iC.z);
+    // (a kind without coats may have a colour variant in the fraction of its tone: herds.js make, TINTS)
+    if (!coats && !WET(K.c.id) && !(SPECIES[K.c.id] && SPECIES[K.c.id].lizard)) { const v = varying(fract(iC.z)).toVar(); let tint = vec3(1); for (let i = TINTS.length - 1; i > 0; i--) tint = select(v.sub(i / 10).abs().lessThan(0.04), vec3(...TINTS[i]), tint); tone = (pale ? tone : vec3(floor(iC.z).div(100))).mul(tint); }
     let skin = texture(color, t).rgb;
     // (a pale one: its own colour, light and dark as the picture has them)
     if (pale) skin = mix(skin, vec3(...pale).mul(dot(skin, vec3(0.3, 0.6, 0.1)).mul(2).add(0.7)), varying(fract(iC.z).greaterThan(0.5).select(float(1), float(0))));
@@ -156,7 +158,7 @@ function creatureMaterial(V, K, lod, deep = false) {
     return m;
 }
 // (one of the sea has its tone and how long it has been out of the water in one number: wetskin.js)
-const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + (a.coat ?? a.lag * 0.99) : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.tone;
+const coatOf = a => a.sea !== undefined ? Math.round(a.tone * 100) + Math.min(0.99, (a.dry || 0) / 12) : a.k.ways && a.k.ways.coats ? Math.round(a.tone * 100) + (a.coat ?? a.lag * 0.99) : a.coat !== undefined ? Math.round(a.tone * 100) + a.coat : a.k.ways && !a.k.ways.lizard && !a.prop ? Math.round(a.tone * 100) : a.tone;
 const STRIDE = 12;
 // the first n numbers of a buffer to the graphics card, once (no DynamicDrawUsage: three.js would send all of it in every frame)
 const send = (buf, n) => { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; };
@@ -284,6 +286,7 @@ export function creaturesFrame(V, cam, dt) {
 }
 // The dust off a running herd and the spray where they wade (render/dust.js): from a few of each herd's animals in turn
 function thrown(V, L, W, eye, dt, events) {
+    for (const e of events) if (e.kind === "roll") { const a = e.a; if (Math.hypot(a.x - eye.x, a.z - eye.z) < HERD_DUST.near) dust(14, HERD_DUST.land, a.x + V.isle.X, a.y + 0.6, a.z + V.isle.Z, { v: [0, 1.4, 0], out: 2.2, ground: a.y, size: a.size * 0.9 }); }
     // (one that calls from the water snorts spray with it)
     for (const e of events) if (e.kind === "call" && SPECIES[e.a.id] && SPECIES[e.a.id].wallow) {
         const a = e.a, w = V.isle.C.water(a.x, a.z), k = a.k.length_m * 0.45 * a.size;

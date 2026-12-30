@@ -66,6 +66,41 @@ export const SPECIES = {
     iguana_shore: { nerve: "slip", rest: [200, 400], still: [7, 24], tilt: 1, see: 60, feet: 4, neck: [0.8, 1.6], voice: { kind: "huff", hz: 130, secs: 0.6 }, sizes: [1.28, 1.6], elder: 1.8, coats: [[0.82, 0.88, 0.94], [1.24, 1.0, 0.88]], lizard: { low: 0.35, span: 0.5 } },
 };
 
+// How each kind stands together, island by island (src/life/variety.js). groups: [how many, from, to, what]; does: what a
+// group of that sort does, and so its shape (one of the list, not its near neighbour's): line, crescent (along water), clump
+// (resting close), front (a loose grazing line), pairs (scattered two and two, head to head), ring (the grown ones round the
+// young), file (walking one behind another), dust (rolling). keep: the kind keeps to its written places (pools, beaches), the
+// odd ones by them; near: for a kind that is company on the island, the haunts it is about
+const ANY = ["front", "crescent", "clump", "line", "pairs", "ring"], SMALL = ["front", "clump", "line", "dust"];
+export const GROUPS = {
+    veilcrown: {
+        stag: { groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [6, 12, 22, "hinds"], [15, 1, 5, "few"]], does: { any: ANY, great: ["front"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
+        buffalo: { groups: [[1, 46, 52, "great"], [1, 12, 12, "string"], [3, 1, 1, "bull"]], does: { any: ["clump", "crescent"], string: ["file"], bull: ["dust", "front"] } },
+    },
+    emberhorn: {
+        tortoise: { groups: [[1, 42, 46, "pool"], [3, 6, 10, "troop"], [34, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs"], pool: ["clump"] } },
+        sealion: { keep: true, groups: [[1, 100, 115, "colony"], [2, 24, 26, "troop"], [3, 8, 12, "few"], [5, 1, 1, "one"]], does: { any: ["clump", "crescent", "pairs", "line"], colony: ["front"], one: ["front"] } },
+        goat: { near: ["t3", "t14"], groups: [[1, 10, 12, "troop"], [3, 1, 4, "few"]], does: { any: SMALL } },
+    },
+    highshade: {
+        zebra: { groups: [[1, 110, 125, "great"], [2, 16, 24, "troop"], [9, 2, 8, "family"]], does: { any: ANY, great: ["front"] } },
+        giraffe: { groups: [[1, 6, 7, "troop"], [1, 5, 5, "troop"], [1, 3, 3, "troop"], [2, 1, 2, "few"]], does: { any: ["front", "line", "pairs", "clump"], few: ["front", "line"] } },
+        elephant: { groups: [[1, 13, 14, "mothers"], [1, 9, 10, "mothers"], [1, 7, 8, "mothers"], [1, 2, 2, "males"], [2, 1, 1, "bull"]], does: { any: ["front", "clump"], mothers: ["file", "ring", "front"], males: ["pairs"], bull: ["dust", "front"] } },
+        hippo: { keep: true, groups: [[1, 38, 42, "pool"], [1, 5, 5, "few"], [3, 2, 5, "few"]], does: { any: ["clump", "front", "pairs"], pool: ["clump"] } },
+        horse: { near: ["z_sands"], groups: [[1, 14, 20, "troop"], [2, 4, 7, "band"], [1, 1, 1, "one"]], does: { any: SMALL } },
+    },
+    lanternwell: {
+        boar: { groups: [[1, 28, 30, "sounder"], [1, 22, 25, "sounder"], [2, 14, 18, "troop"], [4, 4, 8, "sow"], [4, 1, 2, "lone"]], does: { any: ["front", "clump", "line", "file"], sow: ["file", "front", "clump"], lone: ["dust", "front"] } },
+        stag: { near: ["north", "south"], groups: [[1, 14, 18, "hinds"], [2, 3, 7, "few"]], does: { any: ANY } },
+    },
+    skyglass: { horse: { groups: [[1, 58, 62, "great"], [1, 12, 16, "troop"], [5, 4, 9, "band"], [2, 1, 1, "one"]], does: { any: ANY, great: ["front"], one: ["front"] } } },
+    palesand: { camel: { groups: [[1, 24, 24, "string"], [1, 3, 3, "oasis"], [2, 1, 1, "stray"], [3, 7, 10, "troop"]], does: { any: ["front", "clump", "crescent", "line"], string: ["file"], stray: ["front"] } } },
+    hacklestone: { goat: { groups: [[1, 12, 14, "troop"], [1, 5, 6, "troop"], [6, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs", "crescent"] } } },
+};
+// the colour variants (x the picture) worn by the animals of a shared-out herd: the common one, a warm one, a dark one (the
+// scarred old bull), a ruddy one, and a white one, rare enough to be a find
+export const TINTS = [[1, 1, 1], [1.3, 1.14, 0.94], [0.7, 0.68, 0.7], [1.06, 0.84, 0.7], [2.4, 2.4, 2.45]];
+
 // Herds.
 //   walkOf, runOf   the share of its clip's speed an animal may go to catch up or fall back (its feet keep time)
 //   spread          how far apart animals stand, × the art's spacing
