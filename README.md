@@ -161,6 +161,12 @@ Settings belong to the device and are shared by all three save slots.
 | P | Pause |
 | M | Map |
 
+## Fly together
+
+Where a server is set up, **Fly together** on the menu (and on the pause card) puts you in one sky with other players, up to a hundred. You see their aircraft, their pilot names and how far away they are, and they show on the map. **Start beside** takes you into the air just behind one of them. You pass through each other: nobody can knock you out of the sky.
+
+There is nothing to sign up for and no chat. Your pilot name is drawn from a list ("Amber Osprey 42"; press *Another name* for a new one), and others see only that name and where your aircraft is. You can fly by the same time of day and weather as the others, or keep your own.
+
 ## Saved games
 
 What you have found and where you stand save themselves in this browser. *Saved games* in the main menu has three slots, each with its own discoveries, and *Export* and *Import* to move one to another device. The game used to be called Sky Runner: what you saved then is still here. If you played its very first version, that game is still in your browser, untouched, and is part of the file *Export* makes.

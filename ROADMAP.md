@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Fly together, step 1: see each other (30 December 2026)
+
+- Up to 100 players in one sky through a small server of our own (`server/`, `docs/MULTIPLAYER.md`): aircraft, names, distances, dots on the maps, *Start beside*. No collisions, chat or accounts. Off until joined, and hidden where no server address is set.
+- For the headset game: nothing now; `src/data/net.js` and the message format if it should join later.
+
 ## Coasts (30 December 2026)
 
 - **Each island's own shallows.** The turquoise over the sand was one colour everywhere. Each island now has its own (`water` in its data), and some their own bed under it (`seabed`): grey-green over Winterhark's grit, dark over Emberhorn's black sand, milky off Lanternwell's limestone, pale off Palesand.
