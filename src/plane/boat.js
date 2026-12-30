@@ -3,6 +3,7 @@ import { AC } from "../progress.js";
 import { lin, phys, std } from "../render/graphics.js";
 import { HULLS } from "../data/hull.js";
 import { PM, discMat, hinge, mesh, panelTex, plane } from "./model.js";
+import { mirrors } from "../render/sky.js";
 import { frameOf } from "./frame.js";
 import { bake } from "../render/batch.js";
 
@@ -13,6 +14,7 @@ import { bake } from "../render/batch.js";
 export const boat = new THREE.Group();
 boat.visible = false; plane.add(boat);
 const B = { teal: phys("#0e8a8f"), cream: phys("#efece2"), coral: phys("#ec5a38"), glass: new THREE.MeshPhysicalMaterial({ color: lin("#26343a"), transparent: true, opacity: 0.3, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), dark: std("#2a3134", { roughness: 0.8 }), seat: std("#a5835f", { roughness: 0.7 }) };
+mirrors(Object.values(B));
 // a value along the hull from [z, v] pairs
 const at = (T, z) => { let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++; const [a, va] = T[i], [b, vb] = T[i + 1], t = Math.min(1, Math.max(0, (z - a) / (b - a))), s = t * t * (3 - 2 * t); return va + (vb - va) * (T.length > 2 ? 0.5 * t + 0.5 * s : t); };
 const KEEL = [[-3.18, -0.27], [-2.75, -0.6], [-1.7, -0.87], [-0.9, -0.94], [0.14, -0.95]], KEEL2 = [[0.14, -0.85], [1.5, -0.68], [2.62, -0.46], [3.95, 0.06]];

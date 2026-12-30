@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { lin, phys, std } from "../render/graphics.js";
 import { PM, hinge, mesh, panelTex, plane } from "./model.js";
+import { mirrors } from "../render/sky.js";
 import { AC } from "../progress.js";
 import { bake } from "../render/batch.js";
 import { foldTurn } from "./boat.js";
@@ -12,6 +13,7 @@ export const jetBody = new THREE.Group();
 jetBody.visible = false; plane.add(jetBody);
 export const isJet = id => !!(AC[id] && AC[id].jet);
 export const J = { cream: phys("#efe9da"), navy: phys("#17324d"), coral: phys("#ec6a3a"), dark: std("#15181b", 0.8), seat: std("#7a5a40", 0.8), glass: new THREE.MeshPhysicalMaterial({ color: lin("#26343a"), transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }) };
+mirrors(Object.values(J));
 // rings of points joined into a skin
 export function skin(rows, m, parent = jetBody) {
     const pos = [], idx = [], n = rows[0].length;

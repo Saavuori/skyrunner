@@ -201,7 +201,7 @@ THREE.NodeMaterial.prototype.setupOutput = function (builder, out) {
 };
 // How strongly a material mirrors the sky is its own envMapIntensity times the scene's: three.js reads it only for a
 // material with a picture of its own, and the scene's alone for the rest, so the numbers on the materials did nothing
-materialEnvIntensity.onObjectUpdate(({ material: m, scene: s }) => m.envMap ? m.envMapIntensity : s.environmentIntensity * (m.envMapIntensity ?? 1));
+materialEnvIntensity.onObjectUpdate(({ material: m, scene: s }) => m.envMap && m.envMap !== mirrorEnv ? m.envMapIntensity : s.environmentIntensity * (m.envMapIntensity ?? 1));
 // marks a material whose colour is light already (the output stage leaves it so)
 export function asLight(m) { m.light = true; return m; }
 // A material that writes the colour it should show, in sRGB: this hands it to the output stage, which expects linear
@@ -281,12 +281,17 @@ const envScene = new THREE.Scene();
 envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial(true)));
 // (into the same picture every time, by the same generator: a new one would have every lit material in the world built
 // again, a frame of a second or more on a phone each time the sun had moved a little)
-let pmrem = null, baked = null;
+let pmrem = null, baked = null, mirrored = null, mirrorEnv = null;
 export function bakeEnv() {
     pmrem ||= new THREE.PMREMGenerator(renderer);
     baked = pmrem.fromScene(envScene, 0.02, 0.1, 100, { renderTarget: baked });
     scene.environment = baked.texture;
+    // (paint, glass and metal mirror the sky in its own colour: greyed, as the shade's light is, red paint and a canopy
+    // showed a dull sky. Into the same picture every time, from Medium up)
+    if (draw().clouds) { const k = uNeutral.value; uNeutral.value = 0; mirrored = pmrem.fromScene(envScene, 0.02, 0.1, 100, { renderTarget: mirrored }); uNeutral.value = k; mirrorEnv = mirrored.texture; }
 }
+// gives painted, glazed and metal things the sky in its own colour to mirror
+export function mirrors(list) { if (mirrorEnv) for (const m of list) if (m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial) m.envMap = mirrorEnv; return list; }
 // a first sky (fair, the start's sun) so the dome and the baked light have one before world/daytime.js sets the clock's
 bakeSky({ sunEl: Math.asin(SUN.y), camH: 300, turb: 1, grey: 0, greyCols: { zenith: SKY.zenith.clone(), horizon: SKY.horizon.clone(), ground: SKY.ground.clone() }, greyK: 1, night: 0 }, true);
 bakeEnv();
