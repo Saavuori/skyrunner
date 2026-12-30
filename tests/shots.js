@@ -591,7 +591,7 @@ const SCENES = [
         SH.quiet();
     } },
     // herds shared out (life/variety.js): three islands' herds from some 100 m
-    { name: "360-herds-veilcrown", run: () => SH.herd("stag", 1172, -899, 190, 85, { from: 0.7 }) },
+    { name: "360-herds-veilcrown", run: () => SH.herd("stag", 1184, -768, 190, 85, { from: 0.7 }) },
     { name: "361-herds-highshade", run: () => SH.herd("zebra", -2482, 2596, 190, 85, { key: "highshade", from: 0.7 }) },
     { name: "362-herds-lanternwell", run: () => SH.herd("boar", -1580, -2070, 130, 70, { key: "lanternwell", from: 0.7 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },

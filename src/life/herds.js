@@ -184,6 +184,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         a.wait = lerp(S, R());
         const does = H.q.doing;
         // (rolling: now one, now another goes down in a cloud of its own dust; pairs toss and call at each other)
+        if (does === "watch" && r < 0.85) { setClip(a, "look"); return; }
         if (does === "dust" && r < 0.3 && !a.young) { setClip(a, "graze"); W.events.push({ kind: "roll", a }); return; }
         if (does === "pairs" && r < 0.45) { if (r < 0.15) say(a); else setClip(a, r < 0.3 ? "graze" : "look"); return; }
         if (does === "clump" && r < 0.7) { setClip(a, "idle"); return; }
@@ -218,6 +219,11 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
     function shaped(H, a) {
         const d = H.q.doing, i = H.all.indexOf(a), n = H.q.n, h = H.here; if (!d || d === "file" || i < 0) return null;
         const g = Math.max(1.4, a.k.length_m * (a.k.ways.scale || 1) * 1.15), q = H.face ?? (H.face = R() * TAU), jit = (a.lag - 0.5) * g * 0.6;
+        // (a half circle about the hunter that lies there, every head its way, the young behind)
+        if (d === "watch") {
+            const L = haunt(H.at).lair, m = Math.ceil(n / 2), t = -Math.PI / 2 + ((i % m) / Math.max(1, m - 1) - 0.5) * 2.7, r = 34 + Math.floor(i / m) * g * 1.3 + jit, X = L[0] + Math.sin(t) * r, Z = L[1] + Math.cos(t) * r;
+            return standable(X, Z) && clear(H, a, X, Z, 0.26) ? { x: X, z: Z, hd: Math.atan2(L[0] - X, L[1] - Z) } : null;
+        }
         let x = 0, z = 0, hd = q;
         if (d === "line") { const row = Math.floor(i / 24); x = ((i % 24) - Math.min(n, 24) / 2) * g * 0.95; z = -row * g * 1.6 + jit * 0.5; }
         else if (d === "crescent") { const row = Math.floor(i / 22), m = Math.min(n, 22), t = (m > 1 ? (i % 22) / (m - 1) - 0.5 : 0) * 2.4, r = Math.max(g * 2.2, g * m / 2.3) + row * g * 1.5; x = Math.sin(t) * r; z = Math.cos(t) * r - r; hd = q - t; }
@@ -249,7 +255,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         H.x = H.here.x; H.z = H.here.z;
         for (let i = 0; i < n; i++) { const a = animal(q.species, H, H.x, H.z), s = spot(H, a); a.x = s.x; a.z = s.z; a.goal = { x: s.x, z: s.z }; if (s.hd !== null) a.hd = s.hd; a.goal = null; a.lead = i === 0; footing(a, true); a.y = a.foot.h; stand(a, 1); setClip(a, R() < 0.6 ? "graze" : "idle"); a.fade = 1; a.last = null; }
         // (none on top of another: where the shape and the chances left two together, the later one moves to clear ground)
-        if (q.varied) H.all.forEach((a, i) => { if (H.all.slice(0, i).some(o => Math.hypot(o.x - a.x, o.z - a.z) < least(a, o, 0.3))) { const t = nearest(H, a, a.x, a.z, 2, 90); if (t) { a.x = t.x; a.z = t.z; footing(a, true); a.y = a.foot.h; } } });
+        if (q.varied) H.all.forEach((a, i) => { if (H.all.slice(0, i).some(o => Math.hypot(o.x - a.x, o.z - a.z) < least(a, o, 0.3))) { for (let r = 1, k = 0; r < 60; r += 1.5) { for (; k < 12; k++) { const t = a.lag * TAU + k / 12 * TAU, x = a.x + Math.cos(t) * r, z = a.z + Math.sin(t) * r; if (standable(x, z) && clear(H, a, x, z, 0.3)) { a.x = x; a.z = z; footing(a, true); a.y = a.foot.h; r = 99; break; } } k = 0; } } });
         // (the young of a shared-out herd keep by a grown one; in a ring they stand inside it)
         const grown = H.all.filter(a => !a.young);
         if (q.doing !== "ring" && grown.length) H.all.filter(a => a.young).forEach((a, i) => { const m = grown[i % grown.length]; a.mother = m; a.side = i % 2 ? 1 : -1; });

@@ -81,16 +81,16 @@ export const GROUPS = {
         runner: { groups: [[1, 14, 16, "pack"], [2, 5, 7, "few"]], does: { any: ["clump", "line", "front", "ring"] } },
     },
     veilcrown: {
-        stag: { groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [6, 12, 22, "hinds"], [15, 1, 5, "few"]], does: { any: ANY, great: ["front"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
+        stag: { groups: [[1, 140, 150, "great"], [2, 52, 62, "troop"], [2, 20, 26, "troop"], [9, 10, 20, "hinds"], [28, 1, 4, "few"]], does: { any: ANY, great: ["clump"], few: ["pairs", "front", "clump", "line"], hinds: [...ANY, "file"] } },
         buffalo: { groups: [[1, 46, 52, "great"], [1, 12, 12, "string"], [3, 1, 1, "bull"]], does: { any: ["clump", "crescent"], string: ["file"], bull: ["dust", "front"] } },
     },
     emberhorn: {
-        tortoise: { groups: [[1, 42, 46, "pool"], [3, 6, 10, "troop"], [34, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs"], pool: ["clump"] } },
+        tortoise: { groups: [[1, 42, 46, "pool"], [5, 6, 10, "troop"], [46, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs"], pool: ["clump"] } },
         sealion: { keep: true, groups: [[1, 100, 115, "colony"], [2, 24, 26, "troop"], [3, 8, 12, "few"], [5, 1, 1, "one"]], does: { any: ["clump", "crescent", "pairs", "line"], colony: ["front"], one: ["front"] } },
         goat: { near: ["t3", "t14"], groups: [[1, 10, 12, "troop"], [3, 1, 4, "few"]], does: { any: SMALL } },
     },
     highshade: {
-        zebra: { groups: [[1, 110, 125, "great"], [2, 16, 24, "troop"], [9, 2, 8, "family"]], does: { any: ANY, great: ["front"] } },
+        zebra: { groups: [[1, 110, 125, "great"], [2, 16, 24, "troop"], [9, 2, 8, "family"]], does: { any: ANY, great: ["crescent"] } },
         giraffe: { groups: [[1, 6, 7, "troop"], [1, 5, 5, "troop"], [1, 3, 3, "troop"], [2, 1, 2, "few"]], does: { any: ["front", "line", "pairs", "clump"], few: ["front", "line"] } },
         elephant: { groups: [[1, 13, 14, "mothers"], [1, 9, 10, "mothers"], [1, 7, 8, "mothers"], [1, 2, 2, "males"], [2, 1, 1, "bull"]], does: { any: ["front", "clump"], mothers: ["file", "ring", "front"], males: ["pairs"], bull: ["dust", "front"] } },
         hippo: { keep: true, groups: [[1, 38, 42, "pool"], [1, 5, 5, "few"], [3, 2, 5, "few"]], does: { any: ["clump", "front", "pairs"], pool: ["clump"] } },
@@ -103,6 +103,11 @@ export const GROUPS = {
     skyglass: { horse: { groups: [[1, 58, 62, "great"], [1, 12, 16, "troop"], [5, 4, 9, "band"], [2, 1, 1, "one"]], does: { any: ANY, great: ["front"], one: ["front"] } } },
     palesand: { camel: { groups: [[1, 24, 24, "string"], [1, 3, 3, "oasis"], [2, 1, 1, "stray"], [3, 7, 10, "troop"]], does: { any: ["front", "clump", "crescent", "line"], string: ["file"], stray: ["front"] } } },
     hacklestone: { goat: { groups: [[1, 12, 14, "troop"], [1, 5, 6, "troop"], [6, 1, 3, "few"]], does: { any: ["front", "clump", "line", "pairs", "crescent"] } } },
+};
+// two sights of an island: a string crossing a river (from bank to bank and back), and a herd in a half circle round a
+// hunter that lies and waits
+export const WONDERS = {
+    veilcrown: { crossing: { species: "buffalo", n: 30, from: [-1800, 480], to: [-1800, 592] }, watch: { species: "stag", n: 26, hunter: "dragon", at: [-760, -420] } },
 };
 // the colour variants (x the picture) worn by the animals of a shared-out herd: the common one, a warm one, a dark one (the
 // scarred old bull), a ruddy one, and a white one, rare enough to be a find
