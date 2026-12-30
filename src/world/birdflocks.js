@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { atan, attribute, cameraPosition, cameraViewMatrix, cos, float, fract, int, length, normalize, positionLocal, sin, smoothstep, varying, vec3, vec4 } from "three/tsl";
 import { uniform, uniformArray } from "../render/uniforms.js";
 import { BIRDS, KINDS } from "../data/birds.js";
-import { placeLife } from "./lifeplace.js";
+import { clearAt, placeLife } from "./lifeplace.js";
 import { made3 } from "./islemodels.js";
 import { lightAt, tallHaze } from "./epicland.js";
 import { call, live } from "../life/voices.js";
@@ -44,7 +44,7 @@ plugMeeting({ id: "birds", start(P, key) {
         // (away along the aircraft's way, edging across its path: fast enough to stay in the picture a few seconds)
         const along = 26, across = 8 * side;
         const ux = fx * along + fz * across, uz = fz * along - fx * across;
-        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 26, z: z + F.V.isle.Z, ux, uz, top: Math.max(g + 34, P.y - 4) };
+        m.s = 0; m.from = { x: x + F.V.isle.X, y: g + 30, z: z + F.V.isle.Z, ux, uz, top: Math.max(g + 36, P.y - 3) };
         fired.push({ t: performance.now(), key, model: m.L.model, n: m.L.n, x: m.from.x, y: m.from.y, z: m.from.z, far: Math.hypot(x - P.x, z - P.z) }); if (fired.length > 40) fired.shift();
         return true;
     }
@@ -173,7 +173,10 @@ function material(F, near) {
     m.positionNode = at.add(turn(turnZ(p.mul(grown), bank)).mul(mine));
     m.colorNode = vec4(C.xyz.mul(V.U ? varying(lightAt(V.U, at.xz)) : float(1)), 1);
     // (their colours hold in shade: from the air the red must be red)
-    m.emissiveNode = C.xyz.mul(0.16);
+    // (and the white kinds, seen against salt and surf, have the sky's and the ground's light on their shaded side: pale blue
+    // grey there, never a dark bird)
+    const pale = smoothstep(0.4, 0.7, C.x.add(C.y).add(C.z).div(3));
+    m.emissiveNode = C.xyz.mul(vec3(0.16).add(vec3(0.2, 0.27, 0.38).mul(pale)));
     m.normalNode = varying(normalize(cameraViewMatrix.mul(vec4(turn(turnZ(n, bank)), 0)).xyz));
     m.hazeNode = tallHaze;
     return m;
@@ -217,7 +220,7 @@ function meetFrame(F, m, i, dt) {
         if (!(m.s >= 0)) { F.shown[i] = 0; return false; }
         m.s += dt; if (m.s > 16) { m.s = -1; F.shown[i] = 0; return false; }
         const O = m.from;
-        F.mid[i].set(O.x + O.ux * m.s, Math.min(O.top, O.y + 28 * m.s), O.z + O.uz * m.s, Math.atan2(O.ux, O.uz));
+        F.mid[i].set(O.x + O.ux * m.s, Math.min(O.top, O.y + 45 * m.s), O.z + O.uz * m.s, Math.atan2(O.ux, O.uz));
         F.shown[i] = ramp(m.s / 0.8) * ramp((16 - m.s) / 1.5);
         return true;
     }
@@ -235,14 +238,19 @@ function meetFrame(F, m, i, dt) {
     const B = m.base, fx = B.fx, fz = B.fz, went = (st.pos.x - B.px) * fx + (st.pos.z - B.pz) * fz;
     B.px = st.pos.x; B.pz = st.pos.z; B.x += fx * went; B.z += fz * went; B.y += (st.pos.y - B.y) * Math.min(1, dt * 0.8);
     // (the ground under it, asked ten times a second)
-    if ((m.asked -= dt) <= 0) { m.asked = 0.1; const ahead = m.lead || 0; m.floor = Math.max(0, I.C.ground(B.x + fx * ahead - I.X, B.z + fz * ahead - I.Z)); }
+    if ((m.asked -= dt) <= 0) { m.asked = 0.1; const ahead = m.lead || 0; const across = m.off || 0; m.floor = clearAt(I.C, B.x + fx * ahead - fz * across - I.X, B.z + fz * ahead + fx * across - I.Z); }
     const low = Math.min(0, m.floor + 1 - B.y), a = meetAt(M, m.s, L.side, low, F.ahead), b = meetAt(M, m.s + 0.2, L.side, low, F.after);
-    m.lead = a[0];
+    m.lead = a[0]; m.off = a[1];
     const x = B.x + fx * a[0] - fz * a[1], z = B.z + fz * a[0] + fx * a[1], pace = Math.max(20, Math.sqrt(st.vel.x * st.vel.x + st.vel.z * st.vel.z)) * 0.2;
     const x2 = B.x + fx * (b[0] + pace) - fz * b[1], z2 = B.z + fz * (b[0] + pace) + fx * b[1];
     F.mid[i].set(x, Math.max(B.y + a[2], m.floor + 2), z, Math.atan2(x2 - x, z2 - z));
     F.shown[i] = ramp(m.s / 0.8) * ramp((M.lasts + 5 - m.s) / 1.5);
     return true;
+}
+// (for the pictures) the crown flock flying: { model, x, y, z, age }, or null
+export function crownNow(key) {
+    for (const F of LIVE) { if (F.V.isle.key !== key) continue; for (let i = 0; i < F.meets.length; i++) { const m = F.meets[i]; if (m.L.how === "crowns" && m.s >= 0) return { model: m.L.model, x: F.mid[i].x, y: F.mid[i].y, z: F.mid[i].z, age: m.s }; } }
+    return null;
 }
 // (for the pictures) where a bird of a kind is now, from one of the island's flocks: [x, y, z, heading]
 export function whereIs(key, model) {

@@ -7,16 +7,29 @@ import { landKind } from "./land.js";
 import { formation } from "../data/birds.js";
 const LA = {};
 // where each of an entry's animals is: on the ground it asks for, in the air, or on the water
+// the height a bird must have at (x, z) to be clear of what is there: the sea, the ground, or a wood's crowns over it
+export const CROWN = 32;
+export function clearAt(C, x, z) {
+    const g = C.ground(x, z);
+    return C.D && g > 0.5 && woodsAt(C, x, z, g, 1) > 0.15 ? g + CROWN : Math.max(0, g);
+}
 export function placeLife(isle, L, seed) {
     const C = isle.C, r = rng(seed), out = [], W = L.where;
     // (flocks that fly as one body: every bird its place behind, beside and over the first; all one way, wings nearly in step)
     if (L.move === "form") {
         for (const [sx, sy, sz, many, shape, ring] of L.flocks) {
             const x = sx + (r() - 0.5) * 40, z = sz + (r() - 0.5) * 40, ph = r() * 6.2832, count = shape === "spiral" ? many : Math.max(2, Math.round(many * (0.8 + 0.4 * r()))), beat = r() * 6.2832;
-            const g = Math.max(C.ground(x, z), C.ground(x + ring, z), C.ground(x - ring, z), C.ground(x, z + ring), C.ground(x, z - ring)), wooded = C.D && woodsAt(C, x, z, C.ground(x, z), 1) > 0.3, y = Math.max(sy + (r() - 0.5) * 10, g + (wooded ? 38 : 14)), speed = L.speed * (0.9 + 0.2 * r());
-            // (pelicans fly their files just over the water, two to four metres up)
-            const at = L.model === "pelican" ? g + 2.5 + r() * 1.5 : L.model === "nightjar" ? g + (wooded ? 30 : 5) + r() * 3 : y;   // (the nightjar hunts low)
-            for (const [back, side, up] of formation(L.model, count, shape)) out.push([x + isle.X, at, z + isle.Z, back, ring, ph, speed, L.size * (0.93 + r() * 0.14), side, up, beat + r() * 0.7]);
+            // (as high as its whole way round asks: over the ground, over the sea, and clear of the crowns of any wood)
+            const placed = formation(L.model, count, shape); let wide = 0, under = 0;
+            for (const [, side, up] of placed) { wide = Math.max(wide, Math.abs(side)); under = Math.max(under, -up); }
+            const sea = Math.max(C.ground(x, z), C.ground(x + ring, z), C.ground(x - ring, z), C.ground(x, z + ring), C.ground(x, z - ring)) < 0;
+            let least = -1e9;
+            for (let k = 0; k < 24; k++) for (const d of [ring - wide - 4, ring, ring + wide + 4]) least = Math.max(least, clearAt(C, x + dcos(k / 24 * 6.2832) * d, z + dsin(k / 24 * 6.2832) * d));
+            least += under + 2;
+            const speed = L.speed * (0.9 + 0.2 * r()), low = L.model === "pelican" ? 2.5 + r() * 1.5 : L.model === "nightjar" ? 5 + r() * 3 : 0;
+            // (pelicans and the nightjar hunt low, where there is nothing under them to fly into)
+            const at = low && (sea || least < low + 12) ? Math.max(least + 0.5, low) : Math.max(sy + (r() - 0.5) * 10, least + 4);
+            for (const [back, side, up] of placed) out.push([x + isle.X, at, z + isle.Z, back, ring, ph, speed, L.size * (0.93 + r() * 0.14), side, up, beat + r() * 0.7]);
         }
         return out;
     }
