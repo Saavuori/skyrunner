@@ -24,6 +24,12 @@ export function placeAt(key, x, z, type) {
     // (a ford: shallow water, nothing grows in it)
     if (type === "ford") return w !== null && w - h > 0.05 && w - h < 0.55;
     if (w !== null || h < 0.6) return false;
+    // (a crest or a ledge: level to stand on, the ground falling well away to one side and another, no wood on it)
+    if (type === "ledge") {
+        if (h < 10 || Math.hypot(C.ground(x + 6, z) - h, C.ground(x, z + 6) - h) > 3.5 || woodsAt(C, x, z, h, 1) > 0.25) return false;
+        let low = 0; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; if (C.ground(x + Math.cos(a) * 60, z + Math.sin(a) * 60) < h - 9) low++; }
+        return low >= 1 && openGround(key, x, z, 12, 1.5) >= 0.55;
+    }
     // (a beach: low dry ground with the water a few steps off)
     if (type === "shore") {
         if (h > 5) return false;

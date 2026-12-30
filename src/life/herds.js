@@ -40,6 +40,8 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
     function tune(H) {
         const S = SPECIES[H.id] || {}, out = H.q.surf && (H.at === H.q.surf || H.next === H.q.surf);
         sea = !!S.sea; depth = out ? S.deep ?? 1.6 : S.wade ?? wade; low = S.wade ? -40 : !sea ? 1 : out ? -1.6 : 0.4; pool = S.wallow ?? [0.15, 0.65]; over = out ? 2.4 : H.state === "flee" ? S.over ?? 2.4 : 2.4;
+        // (a herd the director set down keeps to the shallows: a ford at the most, unless it is one that wallows)
+        if (H.out && !S.wallow) { depth = Math.min(depth, 0.7); over = Math.min(over, 0.7); }
     }
     function ground(x, z) { const h = C.ground(x, z), w = C.water(x, z); return { h, deep: w === null ? sea && h < 0 ? -h : 0 : w - h }; }
     function standable(x, z, deep = depth) { const g = ground(x, z); if (g.deep > deep || g.h < low) return false; const e = 4, a = C.ground(x + e, z) - C.ground(x - e, z), b = C.ground(x, z + e) - C.ground(x, z - e); return a * a + b * b < (2 * e * 0.58) ** 2; }
@@ -558,7 +560,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         for (let i = 0; i < 14; i++) { const t = R() * TAU, r = Math.sqrt((i + R()) / 14) * h.r * 1.8, x = h.x + Math.cos(t) * r, z = h.z + Math.sin(t) * r; if (standable(x, z) && clear(H, a, x, z, 0.3)) return { x, z, hd: null }; }
         return null;
     }
-    function* summon(H, { x, z, n, doing = "graze", face = 0 }) {
+    function* summon(H, { x, z, n, doing = "graze", face = 0, coat }) {
         const id = H.id2, k = H.pool[0].k;
         for (const a of H.pool) a.gone = true;
         // (no shore looked for, even for those that wallow: that search is too much for one frame)
@@ -568,7 +570,7 @@ export function makeHerds(D, C, art, { share = 1, seed = 1, herds = null } = {})
         Object.assign(H, { face, at: id, here: place(id), state: "rest", t: 0, rest: 1e9, route: null, next: null, alarm: 0, looked: -99, hurry: 0, x, z, out: true });
         tune(H);
         const young = n > 4 ? Math.round(n * 0.2) : 0;
-        H.all.forEach((a, i) => { Object.assign(a, { mother: null, young: i >= n - young, goal: null, v: 0, startle: undefined, watch: 0, pause: 0, delay: 0, dread: 0, gaze: 0, last: null, fade: 1, veer: 0, px: 0, pz: 0 }); a.size = n === 1 ? a.size0 * 1.2 : a.young ? a.size0 * 0.58 : a.size0; a.x = x; a.z = z; });
+        H.all.forEach((a, i) => { Object.assign(a, { mother: null, young: i >= n - young, goal: null, v: 0, startle: undefined, watch: 0, pause: 0, delay: 0, dread: 0, gaze: 0, last: null, fade: 1, veer: 0, px: 0, pz: 0 }); if (coat !== undefined) a.coat = coat; a.size = n === 1 ? a.size0 * 1.2 : a.young ? a.size0 * 0.58 : a.size0; a.x = x; a.z = z; });
         H.all.forEach(a => { a.goal = { x: 1e9, z: 1e9 }; });
         // (one of them a step: nothing of this may hold up a frame. A few tries for a place each, never the wide search of
         // spot(): one with no ground is left out)

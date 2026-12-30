@@ -42,7 +42,7 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
     // where the aircraft will be in t seconds, if it goes on as it is (a turn dies away)
     function ahead(P, t) {
         let x = P.x, z = P.z, hd = M.hd; const v = Math.hypot(P.vx, P.vz), n = Math.ceil(t), h = t / n;
-        for (let i = 0; i < n; i++) { hd += M.rate * Math.exp(-i * h / 7) * h; x += Math.sin(hd) * v * h; z += Math.cos(hd) * v * h; }
+        for (let i = 0; i < n; i++) { hd += M.rate * Math.exp(-i * h / 16) * h; x += Math.sin(hd) * v * h; z += Math.cos(hd) * v * h; }
         return { x, z, hd, y: Math.max(P.y + clamp(P.vy, -4, 4) * Math.min(t, 6), ground(x, z) + 15) };
     }
     // could it be seen now: near enough to make out, inside the picture, nothing between
@@ -53,13 +53,19 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
     function choose(agl, late) {
         const free = pool.filter(H => !H.out), names = [...new Set(free.map(H => H.id))]; if (!names.length) return null;
         // (late: any kind, or one that finds no place would hold up all the others)
-        const species = late ? pick(names) : other(names, M.last.species), k = kinds[species], room = Math.max(...free.filter(H => H.id === species).map(H => H.max));
+        let species = late ? pick(names) : other(names, M.last.species);
+        // (where meetings are to be grand: one kind at a time, in turn, the great ones first)
+        if (E.grand.includes(key)) {
+            const on = M.list[M.list.length - 1], all = Object.keys(kinds); if (on) species = on.species; else for (let i = 1; i <= all.length; i++) { const s = all[(all.indexOf(M.last.species) + i) % all.length]; if (names.includes(s)) { species = s; break; } }
+            if (!names.includes(species)) return null;
+        }
+        const k = kinds[species], room = Math.max(...free.filter(H => H.id === species).map(H => H.max));
         const fits = k.sizes.filter(s => E.sizes[s][0] <= room && (s !== "great" || M.t - M.great > E.great) && (agl < E.crowds || Math.min(room, E.sizes[s][1]) >= E.crowd));
         let sizes = fits.filter(s => s !== M.last.size); if (!sizes.length) sizes = fits; if (!sizes.length) return null;
         let u = R() * sizes.reduce((a, s) => a + E.sizes[s][2], 0), size = sizes[0]; for (const s of sizes) { u -= E.sizes[s][2]; if (u <= 0) { size = s; break; } }
         const n = Math.min(room, Math.max(agl < E.crowds ? 1 : E.crowd, Math.round(between(E.sizes[size][0], E.sizes[size][1]))));
         const H = free.filter(h => h.id === species && h.max >= n).sort((a, b) => a.max - b.max)[0];
-        return H && { H, species, size, n, doing: n === 1 ? other(["graze", "walk"], M.last.doing) : other(k.doing, M.last.doing), side: M.last.side ? -M.last.side : R() < 0.5 ? 1 : -1, types: n > 8 ? k.place.filter(t => t !== "narrow") : k.place, keep: k.side || E.side };
+        return H && { H, species, size, n, doing: n === 1 ? other(["graze", "walk"], M.last.doing) : other(k.doing, M.last.doing), side: M.last.side ? -M.last.side : R() < 0.5 ? 1 : -1, types: n > 8 ? k.place.filter(t => t !== "narrow") : k.place, keep: k.side || E.side, high: !!k.high, coat: k.coats && pick(k.coats), long: W.kinds.get(species).length_m * (W.kinds.get(species).ways.scale || 1) };
     }
     // a place for it beside the way: of the open ground known, what lies ahead and to the side. How far to the side follows
     // the height over the ground there. late: nothing fitted for a while, so any open one near the way, to run into view from
@@ -86,12 +92,14 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
         // (the rays are the costly part: a few at a step, the best first; the rest another time)
         M.looked = found.length ? (M.looked + E.looks) % Math.min(found.length, 8 * E.looks) : 0;
         for (const { x, z, a, side, off, want, most } of found.slice(M.looked, M.looked + E.looks)) {
-            const y = ground(x, z); if (a.y - y > E.under || a.y - y < 8) continue;
+            const y = ground(x, z); if (a.y - y > E.under || a.y - y < (C.high ? -20 : 8)) continue;
+            // (never where it would be a speck when it is met: the camera sees the ground from some 2.4 heights ahead)
+            { const up = Math.max(0, a.y - y), side_ = Math.min(off, want), near_ = Math.max(up * 2.4, side_ / 1.4, 40); if (C.long * 1198 / Math.hypot(near_, side_, up) < E.least_px) continue; }
             // (where they will be looked at: at the spot, or for those that come running, beside the way)
             const come = off > Math.min(most, want * 1.4 + 20), at = come ? { x: a.x + Math.cos(a.hd) * want * side, z: a.z - Math.sin(a.hd) * want * side } : { x, z }, ay = ground(at.x, at.z);
             const q = ahead(P, Math.max(1, a.t - want / Math.tan(turn) / v));
             // (on level ground or a slope that falls gently to the pilot's way, never up a wall; a crowd wants it flat)
-            const off_ = Math.hypot(at.x - a.x, at.z - a.z); if (ay - ground(a.x, a.z) > Math.max(10, off_ * 0.15)) continue;
+            const off_ = Math.hypot(at.x - a.x, at.z - a.z); if (!C.high && ay - ground(a.x, a.z) > Math.max(10, off_ * 0.15)) continue;
             if (C.n >= 20 && [[30, 0], [-30, 0], [0, 30], [0, -30]].some(([dx, dz]) => Math.abs(ground(at.x + dx, at.z + dz) - ay) > 6)) continue;
             // (a tall one against the sky or water: nothing higher behind it)
             if (E.tall.includes(C.species)) { const ux = (at.x - q.x), uz = (at.z - q.z), l = Math.hypot(ux, uz) || 1; if ([60, 130, 220].some(r => ground(at.x + ux / l * r, at.z + uz / l * r) > ay + 4 + r * 0.02)) continue; }
@@ -112,7 +120,7 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
         const p = place(P, C, late); if (!p) return false;
         // (it faces across the way or along it, never all the same)
         const face = p.path + (R() < 0.5 ? Math.PI / 2 : -Math.PI / 2) * p.side + between(-0.7, 0.7);
-        M.job = W.summon(C.H, { x: p.x, z: p.z, n: C.n, doing: p.come ? "graze" : C.doing, face }); M.job.next(); C.H.out = true;
+        M.job = W.summon(C.H, { x: p.x, z: p.z, n: C.n, doing: p.come ? "graze" : C.doing, face, coat: C.coat }); M.job.next(); C.H.out = true;
         const m = { H: C.H, species: C.species, size: C.size, n: C.n, doing: p.come ? "come" : C.doing, side: p.side, x: p.x, z: p.z, come: p.come, at: M.t, ran: false, from: Math.hypot(p.x - P.x, p.z - P.z) };
         M.plugged = false; M.list.push(m); M.log.push(m); if (M.log.length > 60) M.log.shift();
         M.last = { species: C.species, size: C.size, doing: C.doing, side: p.side }; if (C.size === "great") M.great = M.t;
@@ -126,6 +134,10 @@ export function makeEncounters(W, key, { ground, woods, dry = () => false, place
         if (P && v > 4) { const hd = Math.atan2(P.vx, P.vz); if (M.hd !== null) M.rate += (clamp(wrap(hd - M.hd) / h, -0.35, 0.35) - M.rate) * Math.min(1, h); M.hd = hd; }
         for (let i = M.list.length - 1; i >= 0; i--) {
             const m = M.list[i], H = m.H, x = H.x, z = H.z, d = P ? Math.hypot(P.x - x, P.z - z) : 1e9;
+            // (one the aircraft has turned away from before it was met is given up at once, out of the picture, and another set)
+            const off = P && M.hd !== null ? Math.abs(wrap(Math.atan2(x - P.x, z - P.z) - M.hd)) : 0;
+            if (d < 320 && off < 1) m.met = true;
+            if (P && !m.met && !M.job && M.t - m.at > 4 && d > 300 && off > 1.9) { W.release(H); M.list.splice(i, 1); M.next = Math.min(M.next, 1); continue; }
             if (!P || d > E.behind && M.t - m.at > 20 && (d > 2200 || Math.abs(wrap(Math.atan2(x - P.x, z - P.z) - M.hd)) > 1.3)) { W.release(H); M.list.splice(i, 1); continue; }
             // (startled as it comes on, so that they are running by the time it is beside them, along its way)
             if (!m.ran && M.job === null) { if (m.come) { m.ran = true; W.run(H, Math.atan2(m.come.x - x, m.come.z - z), Math.hypot(m.come.x - x, m.come.z - z) / 9 + 3); } else if (d < E.startle && M.hd !== null) { m.ran = true; W.run(H, M.hd); } }
