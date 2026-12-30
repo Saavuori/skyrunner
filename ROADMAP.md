@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Dolphins beside you (30 December 2026, version 153)
+
+Over Stillwater's lagoon the dolphins now go with the aircraft, ahead and to the side, leaping as dolphins do with a wake behind each, cross in front once, and turn off with a high last leap; their spray stays where it was struck. A meeting at the surface is looked for in many places before it is given up, so that mantas breach and fish burst out also beside a sandbank or the strip. On Low each shoal has more fish.
+
 ## Low: shallows with a colour, not a white sheet (30 December 2026)
 
 - On *Low* a flat beach's shallows (Palesand's) were a blank white sheet: the flat sea's froth is not torn into lace, and it lay everywhere the water was thin. Froth on *Low* now comes with a wave only; past some 30 cm of depth the island's own water colour wins over the sand; the water thins to nothing at the edge (`src/render/sea.js`). The dunes' islands have the dark wet strip along the water on every tier (`src/world/isleskin.js`).

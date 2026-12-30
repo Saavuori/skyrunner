@@ -38,7 +38,7 @@ function part(g, colour, flap = 0) {
 }
 const ball = (rx, ry, rz, x, y, z, c, flap, seg = 7) => { const g = new THREE.SphereGeometry(1, seg, seg > 5 ? 5 : 3); g.scale(rx, ry, rz); g.translate(x, y, z); return part(g, c, flap); };
 const spike = (r, h, x, y, z, c, lean = 0, roll = 0) => { const g = new THREE.ConeGeometry(r, h, 4); g.translate(0, h / 2, 0); g.rotateX(lean); g.rotateZ(roll); g.translate(x, y, z); return part(g, c); };
-const WHITE = [0.85, 0.86, 0.84], PINK = [0.95, 0.22, 0.3], SCARLET = [0.85, 0.03, 0.02], INK = [0.012, 0.012, 0.016], GREY = [0.16, 0.19, 0.24], DARK = [0.02, 0.03, 0.045];
+const WHITE = [0.85, 0.86, 0.84], BACK = [0.018, 0.032, 0.06], FLANK = [0.34, 0.42, 0.5], PINK = [0.95, 0.22, 0.3], SCARLET = [0.85, 0.03, 0.02], INK = [0.012, 0.012, 0.016], GREY = [0.07, 0.1, 0.15], DARK = [0.02, 0.03, 0.045];
 // a standing wader, feet at 0, about 1.5 m tall at size 1: legs, body, a neck curving up, head and bill
 // (a flock is thousands: a dozen triangles a bird, three from afar. White where the flock's tint colours it)
 const W1 = [1, 1, 1];
@@ -65,7 +65,12 @@ const lying = () => combine([
 const reefShape = kind => () => { const g = SHAPES[kind](true); return g.index ? g.toNonIndexed() : g; };
 const MAKE = {
     wader, waderFar, tern, speck, ground: lying,
-    dolphin: () => join([ball(0.3, 0.33, 1.05, 0, 0, 0, GREY), ball(0.24, 0.2, 0.8, 0, -0.14, 0.12, WHITE), ball(0.1, 0.08, 0.32, 0, -0.05, 1.2, GREY), spike(0.16, 0.48, 0, 0.24, -0.1, GREY, -0.7), ball(0.55, 0.04, 0.17, 0, 0, -1.25, GREY)]),
+    // (dark back, light flank, white belly, the beak, the hooked fin and the flukes: about 3 long at size 1)
+    dolphin: () => join([
+        ball(0.3, 0.27, 1.05, 0, 0.07, 0, BACK), ball(0.36, 0.2, 0.88, 0, -0.07, 0.05, FLANK), ball(0.26, 0.15, 0.72, 0, -0.17, 0.14, WHITE),
+        ball(0.09, 0.075, 0.34, 0, -0.02, 1.2, BACK), spike(0.17, 0.52, 0, 0.26, -0.1, BACK, -0.75), ball(0.13, 0.11, 0.55, 0, 0.02, -1.05, BACK),
+        ball(0.55, 0.035, 0.17, 0, 0.02, -1.55, BACK), ball(0.72, 0.035, 0.12, 0, -0.1, 0.3, BACK),
+    ]),
     fin: () => join([spike(0.28, 1.1, 0, -0.1, 0, DARK, -0.45)]),
     drop: () => { const g = new THREE.TetrahedronGeometry(0.6); return part(g, WHITE); },
     fish: () => join([ball(0.12, 0.1, 0.5, 0, 0, 0, [0.5, 0.62, 0.75]), spike(0.14, 0.3, 0, 0, -0.45, [0.3, 0.42, 0.6], -1.57)]),
@@ -82,42 +87,69 @@ function instanced(kind, attrs, n) {
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g;
 }
 
-// ----- how they move. S: a stage, { x, z, h, t0, v }: where it is set down, which way it heads, when, how fast it runs on
-const stage = () => ({ x: uniform(0), z: uniform(0), h: uniform(0), t0: uniform(0), v: uniform(0) });
-const local = (S, at) => turned(vec3(at.x, 0, at.y), S.h).add(vec3(S.x, 0, S.z)).add(turned(vec3(0, 0, T.sub(S.t0).mul(S.v)), S.h));
+// ----- how they move. S: a stage, { x, z, h, t0, v, end, race, turn }: where it is set down, which way it heads, when, how
+// fast it runs (those that race the aircraft: at its own pace for `race` seconds, then they turn off (turn: to which side)
+// and fall behind), and after how long its water gives out
+const OWN = 12;
+const stage = () => ({ x: uniform(0), z: uniform(0), h: uniform(0), t0: uniform(0), v: uniform(0), end: uniform(1e6), race: uniform(10), turn: uniform(0), grow: uniform(1) });
+// how far a stage has run at `age` seconds: never backwards, so that nothing goes tail first
+const run = (S, age) => S.v.mul(age.min(S.race)).add(S.v.min(OWN).mul(age.sub(S.race).max(0)));
+// a place (across, along) of the stage as it stood at `age`
+const local = (S, at, age = T.sub(S.t0)) => turned(vec3(at.x, 0, at.y), S.h).add(vec3(S.x, 0, S.z)).add(turned(vec3(S.turn.mul(age.sub(S.race).max(0)).mul(8), 0, run(S, age)), S.h));
+const there = S => smoothstep(0, 0.4, S.end.sub(T.sub(S.t0)));
+// which way they head at `age`: off to the side as they turn away
+const heading = (S, age) => S.h.add(S.turn.mul(smoothstep(S.race, S.race.add(1.2), age)).mul(0.6));
+// the last leap before they turn off is a high one
+const higher = (S, age) => smoothstep(S.race.sub(2.2), S.race.sub(1.8), age).mul(smoothstep(S.race.add(0.8), S.race.add(0.4), age)).mul(0.6).add(1);
+
 const lit = (colour, pos, normal) => { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0, side: THREE.DoubleSide }); m.positionNode = pos; m.normalNode = varying(viewDir(normal)); m.colorNode = vec4(colour, float(1)); m.emissiveNode = colour.mul(0.06); return m; };
 const COL = () => varying(attribute("aCol", "vec3"));
 
 // leaping, again and again. aA: place (across, along), delay, period (s); aB: how far a leap goes (along), how high, size,
-// how it lies to the stage's way (rad)
-function leapMaterial(S, air, roll) {
-    const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p = attribute("position", "vec3"), n = attribute("normal", "vec3");
-    const s = fract(T.sub(S.t0).sub(A.z).div(A.w)).mul(A.w), u = s.div(air).min(1), up = smoothstep(air, air - 0.05, s);
-    const pitch = B.y.mul(4).mul(u.mul(-2).add(1)).atan(B.x.max(1)).negate(), spin = u.mul(roll);
+// how it lies to the stage's way (rad). air: how long one is out; bank: the most it leans over (rad); steep: the most its
+// nose points up or down; bend: how the back arches; grow: drawn larger where it is set down far off (S.grow)
+function leapMaterial(S, air, { bank = 0, steep = 1.3, bend = 0, grow = false } = {}) {
+    const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p0 = attribute("position", "vec3"), n = attribute("normal", "vec3");
+    const age = T.sub(S.t0), s = fract(age.sub(A.z).div(A.w)).mul(A.w), u = s.div(air).min(1), up = smoothstep(air, air - 0.05, s);
+    const high = B.y.mul(higher(S, age));
+    const pitch = high.mul(4).mul(u.mul(-2).add(1)).atan(B.x.max(1)).clamp(-steep, steep).negate(), spin = sin(u.mul(3.1416)).mul(bank);
     const rz = v => vec3(v.x.mul(cos(spin)).sub(v.y.mul(sin(spin))), v.x.mul(sin(spin)).add(v.y.mul(cos(spin))), v.z);
     const rx = v => vec3(v.x, v.y.mul(cos(pitch)).sub(v.z.mul(sin(pitch))), v.y.mul(sin(pitch)).add(v.z.mul(cos(pitch))));
-    const h = S.h.add(B.w), turn = v => turned(rx(rz(v)), h);
-    const way = turned(vec3(0, 0, u.sub(0.5).mul(B.x)), h);
-    const pos = turn(p.mul(B.z).mul(up)).add(local(S, A.xy)).add(way).add(vec3(0, u.mul(u.oneMinus()).mul(4).mul(B.y).sub(0.4).sub(up.oneMinus().mul(6)), 0));
-    return lit(COL(), pos, turn(n));
+    const h = heading(S, age).add(B.w), turn = v => turned(rx(rz(v)), h);
+    const p = vec3(p0.x, p0.y.sub(p0.z.mul(p0.z).mul(bend)).add(bend * 0.4), p0.z);
+    const middle = local(S, A.xy).add(turned(vec3(0, 0, u.sub(0.5).mul(B.x)), h)).add(vec3(0, u.mul(u.oneMinus()).mul(4).mul(high).sub(0.2).sub(up.oneMinus().mul(6)), 0));
+    const size = grow ? B.z.mul(S.grow) : B.z;
+    return lit(COL(), turn(p.mul(size).mul(up).mul(there(S))).add(middle), turn(n));
 }
 // the spray where they leave and where they strike. aA: as the leaper's; aB: velocity (across, up, along), size; aC: when
 // in the period, where along the leap (-0.5 leaving, 0.5 striking), how far the leap goes, its heading
 function splashMaterial(S) {
     const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), C = attribute("aC", "vec4"), p = attribute("position", "vec3");
-    const s = fract(T.sub(S.t0).sub(A.z).sub(C.x).div(A.w)).mul(A.w), on = smoothstep(1.1, 1.0, s), h = S.h.add(C.w);
-    const at = local(S, A.xy).add(turned(vec3(0, 0, C.y.mul(C.z)), h));
-    const pos = p.mul(B.w.mul(s.mul(-0.6).add(1)).mul(on)).add(at).add(vec3(B.x.mul(s), B.y.mul(s).sub(s.mul(s).mul(4.9)).max(0.05), B.z.mul(s)));
-    const m = new THREE.MeshBasicNodeMaterial(); m.positionNode = pos; m.colorNode = vec4(0.93, 0.97, 1, 1); return m;
+    const s = fract(T.sub(S.t0).sub(A.z).sub(C.x).div(A.w)).mul(A.w), on = smoothstep(1.3, 1.2, s).mul(there(S)), h = S.h.add(C.w);
+    const at = local(S, A.xy, T.sub(S.t0).sub(s)).add(turned(vec3(0, 0, C.y.mul(C.z)), h));
+    const pos = p.mul(B.w.mul(s.mul(-0.55).add(1)).mul(on)).add(at).add(vec3(B.x.mul(s), B.y.mul(s).sub(s.mul(s).mul(4.9)).max(0.05), B.z.mul(s)));
+    const m = new THREE.MeshBasicNodeMaterial(); m.positionNode = pos; m.colorNode = vec4(0.97, 0.99, 1, 1); return m;
 }
 // rings of foam that spread and fade. aA: place, delay, period; aB: size, when, where along, how far
 function foamMaterial(S) {
     const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p = attribute("position", "vec3");
     const s = fract(T.sub(S.t0).sub(A.z).sub(B.y).div(A.w)).mul(A.w), k = s.div(1.8).min(1);
-    const at = local(S, A.xy).add(turned(vec3(0, 0, B.z.mul(B.w)), S.h));
+    const at = local(S, A.xy, T.sub(S.t0).sub(s)).add(turned(vec3(0, 0, B.z.mul(B.w)), S.h));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, forceSinglePass: true });
     m.positionNode = p.mul(B.x.mul(k.mul(1.3).add(0.35))).add(at).add(vec3(0, 0.12, 0));
-    m.colorNode = vec4(0.94, 0.98, 1, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1).mul(2).min(1).mul(k.oneMinus())).mul(0.85));
+    // (a ring: clear in its middle)
+    const d = varying(length(vec3(p.x, 0, p.z)));
+    m.colorNode = vec4(0.96, 0.99, 1, smoothstep(1, 0.55, d).mul(smoothstep(0, 0.7, d).mul(0.6).add(0.4)).mul(k.oneMinus()).mul(0.7).mul(there(S)));
+    return m;
+}
+// the wake a swimmer leaves: flecks where it was a moment ago, strewn unevenly, spreading and dying away behind. aA: the
+// swimmer's place; aB: how long ago (s), size, how far to one side, strength
+function wakeMaterial(S) {
+    const A = attribute("aA", "vec4"), B = attribute("aB", "vec4"), p = attribute("position", "vec3");
+    const at = local(S, A.xy, T.sub(S.t0).sub(B.x).max(0)).add(turned(vec3(B.z.mul(B.x.mul(3).add(0.3)), 0, 0), S.h));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, forceSinglePass: true });
+    m.positionNode = p.mul(B.y.mul(B.x.mul(1.8).add(0.7))).add(at).add(vec3(0, 0.1, 0));
+    m.colorNode = vec4(0.95, 0.99, 1, varying(length(vec3(p.x, 0, p.z)).oneMinus().clamp(0, 1)).mul(varying(B.w.mul(B.x.mul(-1.2).add(1).max(0)))).mul(there(S)));
     return m;
 }
 // going round. aA: angle, speed (rad/s), radius, height; aB: size, how deep it dips (birds that plunge), how often (s), phase
@@ -176,21 +208,30 @@ function buildShow(kind, L) {
     };
     const AB = [["aA", 4], ["aB", 4]];
     // leapers with their spray and foam. each: { x, y, delay, period, far, high, size, way }
-    function leapers(shapeKind, list, air, roll, drops, spread) {
-        add(shapeKind, leapMaterial(S, air, roll), list.length, AB, i => { const q = list[i]; return [[q.x, q.y, q.delay, q.period], [q.far, q.high, q.size, q.way]]; });
+    function leapers(shapeKind, list, air, how, drops, spread, rings = 1) {
+        add(shapeKind, leapMaterial(S, air, how), list.length, AB, i => { const q = list[i]; return [[q.x, q.y, q.delay, q.period], [q.far, q.high, q.size, q.way]]; });
         add("drop", splashMaterial(S), list.length * drops * 2, [...AB, ["aC", 4]], i => {
-            const q = list[Math.floor(i / (drops * 2))], strike = i % (drops * 2) >= drops, a = r() * TAU, v = r() * spread;
-            return [[q.x, q.y, q.delay, q.period], [Math.cos(a) * v, 2 + r() * spread * 1.6, Math.sin(a) * v, 0.35 + r() * 0.55], [strike ? air : 0, strike ? 0.5 : -0.5, q.far, q.way]];
+            const q = list[Math.floor(i / (drops * 2))], strike = i % (drops * 2) >= drops, a = r() * TAU, v = spread * (0.35 + r() * 0.3);
+            return [[q.x, q.y, q.delay, q.period], [Math.cos(a) * v, (strike ? 3.2 : 2) + r() * spread * (strike ? 1.3 : 0.8), Math.sin(a) * v, (strike ? 0.35 : 0.2) + r() * 0.4], [strike ? air : 0, strike ? 0.5 : -0.5, q.far, q.way]];
         });
-        add("disc", foamMaterial(S), list.length * 2, AB, i => { const q = list[i >> 1], strike = i & 1; return [[q.x, q.y, q.delay, q.period], [spread * (strike ? 2 : 1.3), strike ? air : 0, strike ? 0.5 : -0.5, q.far]]; });
+        if (rings >= 0) add("disc", foamMaterial(S), list.length * (1 + rings), AB, i => {
+            const q = list[Math.floor(i / (1 + rings))], k = i % (1 + rings);
+            return [[q.x, q.y, q.delay, q.period], [spread * (k ? 1.3 + k * 0.5 : 1), k ? air + (k - 1) * 0.3 : 0, k ? 0.5 : -0.5, q.far]];
+        });
     }
     const list = (n, f) => Array.from({ length: n }, (_, i) => f(i));
     const round = (shapeKind, n, f) => add(shapeKind, roundMaterial(S), n, AB, f);
-    if (kind === "mantas") leapers("manta", list(5, i => ({ x: (r() - 0.5) * 8, y: i * 9 - 18, delay: i * 0.75, period: 6.5, far: 10, high: 4.5 + r() * 2, size: 3.2 + r() * 0.5, way: 0 })), 1.8, TAU / 2, 22, 5);
-    if (kind === "dolphins") leapers("dolphin", list(15, i => ({ x: (r() - 0.5) * 22 + (i % 3 - 1) * 8, y: i * 4.5 - 30 + r() * 4, delay: r() * 1.6, period: 1.7 + r() * 0.4, far: 9, high: 1.6 + r() * 1.4, size: 1.35 + r() * 0.3, way: 0 })), 1.05, 0, 6, 2);
-    if (kind === "burst") leapers("fish", list(120, i => ({ x: (r() - 0.5) * 9, y: i * 0.9 - 54, delay: i * 0.018 + r() * 0.25, period: 3.4, far: 5 + r() * 4, high: 1.2 + r() * 1.8, size: 1.2 + r() * 0.3, way: (r() - 0.5) * 0.5 })), 0.9, 0, 3, 1.6);
+    // (mantas: three in quick turn, back up and both wings spread, a great splash and rings)
+    if (kind === "mantas") leapers("manta", list(3, i => ({ x: (i - 1) * 9, y: i * 7 - 7, delay: 2 + i * 0.4, period: 9, far: 8, high: 3.6 + r(), size: 3.3 + r() * 0.3, way: 0 })), 1.7, { bank: 0.4, steep: 0.5 }, 60, 6, 2);
+    // (dolphins: four, one behind another, so that one or two are always in the air)
+    if (kind === "dolphins") {
+        const pod = list(5, i => ({ x: (i & 1 ? 1 : -1) * (1.5 + i * 0.6), y: 9 - i * 4.5, delay: i * 0.36, period: 1.8, far: 5, high: 3 + r() * 0.3, size: 0.76 + r() * 0.06, way: 0 }));
+        leapers("dolphin", pod, 1.2, { bend: 0.16, grow: true }, 14, 2, -1);
+        add("disc", wakeMaterial(S), pod.length * 20, AB, i => { const q = pod[(i / 20) | 0], k = i % 20; return [[q.x, q.y, 0, 1], [k * 0.036 + r() * 0.04, 0.3 + r() * 0.5, (r() - 0.5) * 1.3, 0.2 + r() * 0.4]]; });
+    }
+    if (kind === "burst") leapers("fish", list(120, i => ({ x: (r() - 0.5) * 9, y: i * 0.9 - 54, delay: i * 0.018 + r() * 0.25, period: 3.4, far: 5 + r() * 4, high: 1.2 + r() * 1.8, size: 1.2 + r() * 0.3, way: (r() - 0.5) * 0.5 })), 0.9, {}, 3, 1.6);
     if (kind === "boil") {
-        leapers("fish", list(70, () => { const a = r() * TAU, d = Math.sqrt(r()) * 13; return { x: Math.cos(a) * d, y: Math.sin(a) * d, delay: r() * 2.2, period: 1.6 + r() * 1.4, far: 2 + r() * 2, high: 0.8 + r() * 1.4, size: 1 + r() * 0.4, way: r() * TAU }; }), 0.75, 0, 7, 2.6);
+        leapers("fish", list(70, () => { const a = r() * TAU, d = Math.sqrt(r()) * 13; return { x: Math.cos(a) * d, y: Math.sin(a) * d, delay: r() * 2.2, period: 1.6 + r() * 1.4, far: 2 + r() * 2, high: 0.8 + r() * 1.4, size: 1 + r() * 0.4, way: r() * TAU }; }), 0.75, {}, 7, 2.6);
         round("fin", 8, i => [[i / 8 * TAU, 0.42, 17 + r() * 8, 0.05], [1.3 + r() * 0.2, 0, 10, 0]]);
         round("seabird", 12, i => [[r() * TAU, (0.35 + r() * 0.3) * (i & 1 ? 1 : -1), 6 + r() * 16, 14 + r() * 8], [1.1 + r() * 0.3, 0, 10, r()]]);
         // (five plunging in turn, beside the spray, each with its own small splash)
@@ -207,9 +248,11 @@ function buildShow(kind, L) {
     return { kind, S, group };
 }
 // (the order they take turns in; deep: the water each wants; side: how far beside the way, in heights of the aircraft, so
-// that one looks at it from some 2.2 to 2.8 times that height; run: how fast it runs on)
+// that one looks at it from some 2.2 to 2.8 times that height; race: they go with the aircraft,
+// 40 to 60 m ahead and 30 to 45 m to the side, and cross slowly in front of it once; mantas: placed so that they are 80 to
+// 100 m ahead when they leap)
 const SHOWS = [
-    { kind: "mantas", deep: 1.8, side: [1.0, 1.4] }, { kind: "boil", deep: 2, side: [1.1, 1.6] }, { kind: "dolphins", deep: 2.5, side: [0.7, 1.0], run: 34 },
+    { kind: "mantas", deep: 1.8, side: [1.0, 1.4] }, { kind: "boil", deep: 2, side: [1.1, 1.6] }, { kind: "dolphins", deep: 1.2, side: [0, 0], race: true },
     { kind: "burst", deep: 1.5, side: [0.9, 1.3] }, { kind: "whale", deep: 3.6, side: [1.0, 1.4] },
 ];
 
@@ -258,35 +301,54 @@ export function lagoonShows(L) {
     const group = new THREE.Group(); group.name = "lagoon shows"; group.position.set(L.X, 0, L.Z); scene.add(group);
     const bank = bankMaterial(false), heap = bankMaterial(true), banks = makePools(kind => makePool(group, shape(kind), kind === "ground" ? heap : bank, [["aA", 4], ["aB", 4], ["aTint", 4]], 14000)), cells = new Map(), shows = new Map(), r = rng((Math.random() * 1e9) | 0);
     const director = makeEncounters({ herds: [], pool: () => null, release() {}, run() {}, summon: () => null }, L.key, { ground: L.ground, woods: () => 0, places: [] }, { seed: (Math.random() * 1e9) | 0 });
-    let turn = 0, last = 0, warming = null;
+    let turn = 0, clock = 0, warming = null;
     const look = new THREE.Vector3();
     const V = {
         key: L.key, group, log: [],
-        // beside the way, where the aircraft will be in some seconds; false: no water for any of them there
+        // a meeting set down beside the way; false: no water for any of them there
         start(P, wanted = null) {
-            const v = Math.hypot(P.vx, P.vz), dx = P.vx / v, dz = P.vz / v;
+            const v = Math.hypot(P.vx, P.vz), dx = P.vx / v, dz = P.vz / v, high = Math.max(30, Math.min(120, P.y));
+            const deep = (x, z, d) => -L.ground(x, z) >= d;
             for (let k = 0; k < SHOWS.length; k++) {
                 const show = SHOWS[(turn + k) % SHOWS.length];
                 if (wanted && show.kind !== wanted) continue;
-                for (let go = 0; go < 6; go++) {
-                    const high = Math.max(30, Math.min(120, P.y)), ahead = v * (5 + r()), side = (go & 1 ? -1 : 1) * high * (show.side[0] + r() * (show.side[1] - show.side[0]));
-                    // (those that run with the aircraft start behind where it will look)
-                    const back = show.run ? ahead * 0.45 : 0, x = P.x + dx * (ahead - back) - dz * side, z = P.z + dz * (ahead - back) + dx * side;
-                    if (-L.ground(x, z) < show.deep || -L.ground(x + dx * 40, z + dz * 40) < show.deep * 0.8) continue;
-                    let Q = shows.get(show.kind); if (!Q) { shows.set(show.kind, Q = buildShow(show.kind, L)); group.add(Q.group); }
-                    Q.S.x.value = x; Q.S.z.value = z; Q.S.h.value = Math.atan2(dx, dz); Q.S.t0.value = T.value; Q.S.v.value = show.run || 0;
-                    Q.group.visible = Q.on = true; Q.at = { x, z, t: T.value };
-                    turn = (turn + k + 1) % SHOWS.length; V.log.push({ kind: show.kind, x, z, t: T.value });
-                    return true;
+                // (many places looked at: by a sandbank or a strip the first ones are often dry)
+                let best = null;
+                // (the lower one flies, the longer the dolphins stay)
+                const race = Math.max(7, Math.min(16, 16 - (P.y - 30) * 0.12));
+                for (let go = 0; go < 24 && !(best && (!(show.race && P.y < 45) || best.end > race)); go++) {
+                    const sign = go & 1 ? -1 : 1, wide = show.side[0] + r() * (show.side[1] - show.side[0]);
+                    const mantas = show.kind === "mantas", racing = show.race && P.y < 45;
+                    const side = sign * (racing ? 30 + r() * 8 : show.race ? 50 + r() * 40 : mantas ? 28 + r() * 17 : high * wide), ahead = racing ? 40 + r() * 10 : show.race ? 180 + r() * 90 : mantas ? v * 2.8 + 80 + r() * 15 : v * (5 + r() * 4);
+                    const x = P.x + dx * ahead - dz * side, z = P.z + dz * ahead + dx * side;
+                    if (!racing) {
+                        if (deep(x - dx * 20, z - dz * 20, show.deep) && deep(x, z, show.deep) && deep(x + dx * 40, z + dz * 40, show.deep * 0.8)) best = { x, z, v: show.race ? 3 : 0, end: 1e6, h: Math.atan2(dx, dz), race: show.race ? 1e6 : 10, turn: 0 };
+                        continue;
+                    }
+                    // (the runners: at the aircraft's pace and drifting across its way to as far on the other side; how long
+                    // the water lasts on that course)
+                    const across = -2 * side / race, wx = dx * v - dz * across, wz = dz * v + dx * across;
+                    let t = 0; while (t <= race && [-8, 0, 8].every(o => deep(x + wx * t - dz * o, z + wz * t + dx * o, show.deep))) t += 0.5;
+                    if (t >= 4 && (!best || t > best.end)) best = { x, z, v: Math.hypot(wx, wz), end: t > race ? 1e6 : t, h: Math.atan2(wx, wz), race, turn: -sign };
                 }
+                if (!best) continue;
+                let Q = shows.get(show.kind); if (!Q) { shows.set(show.kind, Q = buildShow(show.kind, L)); group.add(Q.group); }
+                Q.S.x.value = best.x; Q.S.z.value = best.z; Q.S.h.value = best.h; Q.S.t0.value = T.value; Q.S.v.value = best.v; Q.S.end.value = best.end; Q.S.race.value = best.race; Q.S.turn.value = best.turn;
+                // (true below 30 m from the eye, twice from 60 m on: by where it is set down)
+                const far = Math.hypot(best.x - (P.x - dx * 12), P.y, best.z - (P.z - dz * 12)), wide = Math.max(0, Math.min(1, (far - 30) / 30));
+                Q.S.grow.value = 1 + wide * wide * (3 - 2 * wide);
+                Q.group.visible = Q.on = true; Q.at = { x: best.x, z: best.z, t: T.value };
+                turn = (turn + k + 1) % SHOWS.length; V.log.push({ kind: show.kind, x: best.x, z: best.z, t: T.value, v: best.v, end: best.end, h: best.h, race: best.race, grow: Q.S.grow.value });
+                return true;
             }
             return false;
         },
-        frame(cam, on = true) {
+        // dt: the game's step (nought while it is paused: nothing runs on)
+        time: () => T.value,
+        frame(cam, on = true, dt = 0) {
             group.visible = on; if (!on) { if (current === V) current = null; return; }
             current = V;
-            const now = performance.now() / 1000, dt = Math.min(0.1, last ? now - last : 0.016); last = now;
-            T.value = now % 3600;
+            clock = (clock + dt) % 3600; T.value = clock;
             // (made while the aircraft stands: each meeting and each flock drawn once, a long way off the lagoon)
             if (warming === null) {
                 warming = st.parked ? 4 : 0;
@@ -301,7 +363,7 @@ export function lagoonShows(L) {
             if (director) director.step(dt, { x, y, z, vx: st.vel.x, vy: st.vel.y, vz: st.vel.z, speed: st.vel.length(), parked: st.parked }, active());
             // (a meeting left far behind is put away)
             for (const Q of shows.values()) if (Q.on) {
-                const age = T.value - Q.at.t, run = Q.S.v.value * age, qx = Q.at.x + Math.sin(Q.S.h.value) * run - x, qz = Q.at.z + Math.cos(Q.S.h.value) * run - z, d = Math.hypot(qx, qz), way = Math.hypot(st.vel.x, st.vel.z) || 1;
+                const age = T.value - Q.at.t, race = Q.S.race.value, run = Q.S.v.value * Math.min(age, race) + Math.min(Q.S.v.value, OWN) * Math.max(0, age - race), qx = Q.at.x + Math.sin(Q.S.h.value) * run - x, qz = Q.at.z + Math.cos(Q.S.h.value) * run - z, d = Math.hypot(qx, qz), way = Math.hypot(st.vel.x, st.vel.z) || 1;
                 const behind = -(qx * st.vel.x + qz * st.vel.z) / way;
                 if (age > 14 && d > 450) Q.on = false;
                 Q.group.visible = Q.on && !(behind > 140);
