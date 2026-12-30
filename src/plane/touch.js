@@ -19,8 +19,10 @@ import { skyUniforms } from "../render/sky.js";
 import { dust, dustFrame, dustNow } from "../render/dust.js";
 import { filmAt } from "../render/saltmirror.js";
 import { DROP as BEAD, throwPuffs } from "../render/puffs.js";
-import { seaRing, seaTrail, seaTrailBreak } from "../render/sea.js";
+import { seaRing, seaTrail } from "../render/sea.js";
 import { sprayFrame, sprayNow, sprayOne, spraySend } from "../render/spray.js";
+import { glassFrame } from "../render/glass.js";
+import { slalomFrame } from "../render/slalom.js";
 import { tierOf } from "../render/tier.js";
 
 // ---------- what the wheels and the floats throw up ----------
@@ -29,9 +31,22 @@ import { tierOf } from "../render/tier.js";
 // from each. Only drawn: read from the flight's state once a frame, and nothing in the flight reads it.
 const off = [0, 0, 0], due = [0, 0, 0], _w = new V3(), _s = new V3(), _was = new V3(), B = {}, NEAR = { x: 1e9, z: 0, f: null, kind: "earth" };
 let sink = 0, dry = 9, braking = false;
-export const TOUCH = { kind: null, bursts: 0, splashes: 0, wade: 0 };   // (for the tests)
-const wetWas = [0, 0, 0, 0], dropDue = [0, 0, 0, 0], sheetDue = [0, 0, 0, 0], DROP = [0.95, 0.98, 1], _d = new V3();
-let ringT = 0, soundT = 0, bodyWas = 0, bodyDue = 0, foamWas = false;
+export const TOUCH = { kind: null, bursts: 0, splashes: 0, wade: 0, spraying: 0 };   // (for the tests)
+const wetWas = [0, 0, 0, 0], dropDue = [0, 0, 0, 0], sheetDue = [0, 0, 0, 0], mistDue = [0, 0, 0, 0], plumeDue = [0, 0, 0, 0], DROP = [0.95, 0.98, 1], _d = new V3();
+let ringT = 0, soundT = 0, bodyWas = 0, bodyDue = 0;
+// the main wheels as render/slalom.js takes them
+const SKI = [0, 1].map(() => ({ on: 0, x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0 }));
+function skiing(dt, level) {
+    for (let i = 0; i < 2; i++) {
+        const W = WETS[i], q = SKI[i], wet = dt > 0 && W.h > 0.004;
+        if (wet) { q.x = W.x; q.y = W.y; q.z = W.z; q.h = W.h; }
+        else { _w.copy(wheelAt(i)).applyQuaternion(st.q).add(st.pos); q.x = _w.x; q.z = _w.z; q.y = level(_w.x, _w.z); q.h = 0; }
+        // (kept a moment through a skip off the top of a wave)
+        q.on = wet ? smooth(8, 20, W.v) * smooth(0.004, 0.035, W.h) * 0.6 + 0.4 * smooth(8, 20, W.v) : Math.max(0, q.on - dt * 12);
+        q.vx = st.vel.x; q.vz = st.vel.z;
+    }
+    return SKI;
+}
 // n drops from (x, y, z), going (vx, vz), `out` m/s every way and up to `up` upward; deep: 0 a film, 1 a sheet. In three lots
 // that keep less and less of the way, so that they spread out behind and fall back
 function drops(n, x, y, z, vx, vz, out, up, deep) {
@@ -64,6 +79,24 @@ function wheelSpray(i, W, dt, d, k, share) {
         const up = (tail ? P.tail.up[0] + P.tail.up[1] * deep : P.fan.up[0] * 0.6 + P.fan.up[1] * deep) * k * rand(0.3, 0.75) * (1 + 0.5 * wall), keep = rand(P.tail.keep[0], P.fan.keep[1]);
         sprayOne(W.x - Vx * ago - ax * 0.25, W.y + 0.04, W.z - Vz * ago - az * 0.25, Vx * keep + px * out, up, Vz * keep + pz * out,
             P.sheet[0] * rand(0.7, 1.3), (P.sheet[1] - P.sheet[0]) * (0.4 + deep) * (1 + wall), rand(P.life[0], P.life[1]) * (0.6 + 0.4 * deep), P.hold * 1.6, 0.4 + 0.25 * Math.min(1, d) + 0.25 * wall, true, W.y, ago);
+    }
+    // the plume: the body of the throw, clumps torn off it from the wheel's own side, each on its own arc
+    const M3 = P.plume;
+    // (a kiss throws a small feather, deep in a great one)
+    plumeDue[i] += dt * M3.rate * k * (0.08 + 0.92 * Math.min(1, d) ** 1.6) * share * (own ? 1 : 0);
+    for (; plumeDue[i] >= 1; plumeDue[i]--) {
+        const ago = Math.random() * dt, a = (M3.angle[0] + (M3.angle[1] - M3.angle[0]) * Math.random()) * Math.PI / 180, rr = Math.random();
+        const u = Math.min(M3.speed[2], M3.speed[0] + M3.speed[1] * W.h) * (0.4 + 0.6 * Math.sqrt(rr)), up = u * Math.sin(a), out = own * u * Math.cos(a) * M3.wide * rand(0.75, 1.15), keep = rand(0.74, 0.86);
+        sprayOne(W.x - Vx * ago + px * out * ago, W.y + 0.05, W.z - Vz * ago + pz * out * ago, Vx * keep + px * out, up, Vz * keep + pz * out,
+            M3.size[0] * rand(0.6, 1.3) * (0.5 + 0.6 * Math.min(1, d)), M3.size[1] * rand(0.6, 1.4) * (0.3 + 0.8 * Math.min(1.2, d)), rand(M3.life[0], M3.life[1]), P.hold, M3.thick * rand(0.6, 1.2) * (0.6 + 0.6 * Math.min(1, d)), true, W.y, ago);
+    }
+    // mist: what is torn finest hangs in the air behind and is left there
+    const M_ = P.mist;
+    mistDue[i] += dt * M_.rate * much * (0.3 + 0.7 * Math.min(1, d) + wall) * share;
+    for (; mistDue[i] >= 1; mistDue[i]--) {
+        const ago = Math.random() * dt;
+        sprayOne(W.x - Vx * ago - ax * 0.6, W.y + rand(0.15, 0.4 + 0.5 * deep), W.z - Vz * ago - az * 0.6, Vx * rand(0.15, 0.35) + px * rand(-1.5, 1.5), rand(0.3, 1.2 + deep), Vz * rand(0.15, 0.35) + pz * rand(-1.5, 1.5),
+            M_.size[0] * rand(0.7, 1.3), (M_.size[1] - M_.size[0]) * (0.5 + deep), rand(M_.life[0], M_.life[1]), 1.4, M_.thick * (0.5 + Math.min(1, d)), false, W.y, ago, M_.bear);
     }
 }
 // what a wheeled aeroplane's wheels and belly throw up in the water (flight/ditch.js says what they meet): the spray
@@ -98,18 +131,12 @@ function wading(dt, share, few) {
     TOUCH.wade = most;
     const k = most ? smooth(WADE.v[0], WADE.v[1], fast) : 0, deep = Math.min(1, depth), H = SPRAY.hiss;
     // the hiss of the tyres, lower and louder the deeper they go
-    skiSound(k * (most ? H.gain[0] + (H.gain[1] - H.gain[0]) * deep * deep : 0), H.freq[0] + (H.freq[1] - H.freq[0]) * deep);
-    if (!most) { ringT = soundT = 0; foamWas = false; return; }
+    skiSound(k * (most ? H.gain[0] + (H.gain[1] - H.gain[0]) * deep * deep : 0), H.freq[0] + (H.freq[1] - H.freq[0]) * deep, k * H.roar * deep * deep);
+    TOUCH.spraying = k * (0.25 + 0.75 * deep);
+    if (!most) { ringT = soundT = 0; return; }
     ringT -= dt; soundT -= dt;
-    if (k > 0) {
-        // two clean lines, one from each main wheel, where they ski; a churned trail where they wade
-        const F = SPRAY.foam, at = wheelAt(0), line = { side: Math.abs(at.x), wide: F.wide, grow: F.grow, fade: F.fade, s: F.strength * carried * k };
-        _w.set(0, at.y, at.z).applyQuaternion(st.q).add(st.pos);
-        if (!foamWas) seaTrailBreak(_w.x, _w.z);
-        foamWas = true;
-        const churn = 1 - carried;
-        seaTrail("plane", _w.x, _w.z, F.churn[0] + (WADE.wake - F.churn[0]) * churn, F.churn[1] + (0.4 + 0.08 * fast - F.churn[1]) * churn, (0.05 + 0.2 * deep) * carried + (0.25 + 0.6 * k) * churn, { v: fast, line });
-    }
+    // (a wading wheel churns the water; a skiing one's wake is render/slalom.js)
+    if (k > 0 && carried < 0.5) seaTrail("plane", st.pos.x, st.pos.z, WADE.wake, 0.4 + 0.08 * fast, 0.25 + 0.6 * k, { v: fast });
     if (ringT <= 0 && fast > 0.4 && carried < 0.5) { ringT = WADE.ring * (k > 0.3 ? 1 : 4); seaRing(st.pos.x, st.pos.z, 0.08 + 0.1 * k, 1.8, 1.6, 0.12); }
     if (soundT <= 0 && k > 0.02 && carried < 0.5) { soundT = WADE.sound; noiseBurst(0.16, 0.03 + 0.14 * k * Math.min(1, most * 5), 1100 + 50 * fast); }
 }
@@ -158,7 +185,8 @@ function wadeDraw(dt, state, level) {
     let lv = null, deep = 0;
     for (const W of WETS) if (W.h > 0) { lv = W.y; deep = Math.max(deep, W.h); }
     if (BODY.s > 0) { lv = BODY.y; deep = Math.max(deep, BODY.s + 0.6); }
-    if (!on || lv === null) { for (let i = 0; i < 5; i++) wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); wadeRound(0, 0, 0, 0, wadeT); return; }
+    // (the water's own picture of her, the tinted patch and the shadow, is a wader's: a skiing one has its spray and wake)
+    if (!on || lv === null || WETS[0].skim > 0.5 && WETS[0].h > 0 || WETS[1].skim > 0.5 && WETS[1].h > 0) { for (let i = 0; i < 5; i++) wadeSpot(i, 0, 0, 1, 0, 0.1, 0.1, 0, 0); wadeRound(0, 0, 0, 0, wadeT); return; }
     wadeD += (Math.min(0.9, deep) - wadeD) * Math.min(1, dt * 4);
     const V = Math.hypot(st.vel.x, st.vel.z);
     _b.set(0, 0, -1).applyQuaternion(st.q); const l = Math.hypot(_b.x, _b.z) || 1, fx = _b.x / l, fz = _b.z / l;
@@ -202,7 +230,7 @@ export function touchFrame(dt, state, level) {
     dustFrame(dt, T.cap);
     sprayFrame(dt, T.spray, st.vel);
     wadeDraw(dt, state, level);
-    if (state !== "fly") { skiSound(0, 1000); return; }
+    if (state !== "fly") { skiSound(0, 1000); glassFrame(dt, 0, 0, T.share); return; }
     // (put somewhere else, a respawn say: whatever it stands on now it did not come down on)
     if (_was.distanceToSquared(st.pos) > 900) { off.fill(0); due.fill(0); dry = 0; sink = 0; }
     _was.copy(st.pos);
@@ -230,8 +258,11 @@ export function touchFrame(dt, state, level) {
     const bite = st.brake && st.wheels > 0 && V > 8;
     if (bite && !braking && dt > 0 && groundKind(st.pos.x, st.pos.z, groundAt(st.pos.x, st.pos.z)) === "paved") noiseBurst(0.18, 0.09, 3400);
     braking = bite;
+    TOUCH.spraying = 0;
     if (dt > 0) { wading(dt, T.share, few); spraySend(); }
     else skiSound(0, 1000);
+    if (!SP.hull && !(SP.floats > 0)) slalomFrame(dt, skiing(dt, level), level);
+    glassFrame(dt, TOUCH.spraying, V, T.share);
     // the floats, or the hull
     if (!st.afloat) dry += dt;
     else {

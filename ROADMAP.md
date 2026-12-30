@@ -163,6 +163,13 @@ cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water,
 round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
 colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
+
+## Water you can see (30 December 2026)
+
+Version 117.
+
+- **A plume from each main wheel:** torn clumps of water on their own arcs, a wide V from behind, higher and denser the deeper the tyre; warm in a low sun. With it fine drops, a little mist, a wake of lace on the water with a faint ripple V, drops on the windscreen from the seat, a roar under the hiss, a small shake, and "She is settling" while there is still time.
+- **To port to the headset game:** nothing of the flight model; the look is its own.
 ## Stillwater's reef comes alive (December 2026)
 
 - **The promise kept.** The map said rays and turtles; there were 22 small rays and 12 turtles far from the strip, under water one could not see into. Now trains of manta rays (7 to 9 m) lie off the beach by the strip, with diving terns over them; squadrons of spotted rays, green turtles, reef sharks, shoals that part under the aircraft, a whale shark in the round hole, turtle tracks and nesting hollows. A leap makes spray and a sound.
