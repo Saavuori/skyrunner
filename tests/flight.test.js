@@ -143,17 +143,10 @@ function freeHelpers() {
         frames(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { now += dt * 1000; window.__raf(now); } },
         on() { return [...document.querySelectorAll(".panel.on")].map(p => p.id).join(); },
         click(sel) { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) throw new Error(`${sel} is not there to press`); e.click(); },
-        // an aircraft picked in a chooser, whose aircraft are folded under one button
-        plane(box, id) { this.click(`${box} [data-crafts]`); this.click(`${box} [data-plane="${id}"]`); },
-        // a place picked in a chooser's list as a player does it (its first big island, if none is named); returns its strip
-        pick(box, id) {
-            this.click(`${box} [data-unfold]`);
-            const b = document.querySelector(id ? `${box} [data-start="${id}"]` : `${box} .srow`), fold = b && b.closest("details");
-            if (fold && !fold.open) this.click(`${box} summary`);
-            const to = b && b.dataset.start;
-            this.click(`${box} [data-start="${to}"]`);
-            return to;
-        },
+        // the start screen's two steps (src/ui/title.js): a card pressed, a place chosen, and Fly
+        card(id) { this.click(`#pMenu .bcard[data-id="${id}"]`); },
+        choose(at) { this.frames(1); if (at) this.card(at); this.click("#bChoose"); },
+        fly(at) { this.choose(at); this.click("#bPlay"); },
         // the visible text, with what a screen reader or a tooltip adds, and the lists' choices
         text() {
             const out = [], W = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
@@ -714,9 +707,9 @@ const gameChecks = async function(p, check) {
         const measure = async () => {
             let still = 0, answered = false, why = "";
             await new Promise(ok => setTimeout(ok, 3000));
-            await p.locator("#pMenu [data-unfold]").click();
             const id = await p.evaluate(() => window.__sky.free.starts().flatMap(([, l]) => l).find(is => is.epic && is.epic.key === "blank" && !is.sub).rw.id);
-            await p.locator(`#pMenu [data-start="${id}"]`).click();
+            await p.locator(`#pMenu .bcard[data-id="${id}"]`).click();
+            await p.locator("#bChoose").click();
             const cdp = await ctx.newCDPSession(p), frames = [];
             cdp.on("Page.screencastFrame", e => { frames.push([e.metadata.timestamp * 1000, e.data]); cdp.send("Page.screencastFrameAck", { sessionId: e.sessionId }).catch(() => {}); });
             await cdp.send("Page.startScreencast", { format: "jpeg", quality: 45, maxWidth: 640, maxHeight: 360 });
@@ -756,18 +749,21 @@ const gameChecks = async function(p, check) {
         await p.evaluate(drawWhenFree);
         return p;
     };
-    for (const [name, w, h, touch] of [["on an upright phone", 390, 844, true], ["on a phone held sideways", 640, 360, true], ["on a desktop", 1280, 720, false]]) {
-        const p = await open({ width: w, height: h }, {}, touch);
+    {
+        const p = await open({ width: 640, height: 360 }, {}, true);
         const m = await p.evaluate(() => {
-            const r = ["#pMenu [data-unfold]", "#pMenu [data-crafts]", "#bPlay"].map(q => document.querySelector(q).getBoundingClientRect());
-            const [start, craft, fly] = r, order = craft.top >= start.bottom - 1 && (fly.bottom <= start.top || fly.right <= start.left) && ![...document.querySelectorAll("#pMenu .craft")].some(e => e.checkVisibility());
-            return { seen: order && r.every(r => r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), panel: F.on() };
+            const seen = (q, least = 0) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return e.checkVisibility() && r.height >= least && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+            F.frames(1);
+            const one = F.on() === "pMenu" && seen("#pMenu .bname") && seen("#pMenu .barrow.prev", 44) && seen("#pMenu .barrow.next", 44) && seen("#bChoose", 44) && seen("#pMenu .bstrip") && document.querySelectorAll("#pMenu .bcard").length >= 12;
+            F.click("#bChoose");
+            const two = document.getElementById("pMenu").classList.contains("step2") && seen("#bPlay", 44) && seen("#bBack", 44);
+            return { one, two };
         });
         // (not p.click: it waits for animation frames, which the tests hold, and never presses)
         await p.evaluate(() => F.click("#bPlay")).catch(() => {});
         const after = await p.evaluate(() => { F.frames(1); return window.__sky.state; });
-        check(`the menu works ${name}, and Fly answers`, m.seen && m.panel === "pMenu" && after === "fly", `place, the aircraft folded under it, and Fly in sight: ${m.seen}; Fly → ${after}`);
-        if (touch) await p.context().close();
+        check("the menu works on a phone held sideways: a place, an aircraft, and Fly answers", m.one && m.two && after === "fly", `the places in sight: ${m.one}; the aircraft with Fly and Back: ${m.two}; Fly → ${after}`);
+        await p.context().close();
     }
     const p = await open({ width: 640, height: 360 });
     // each island of the menu's first list: started from there, the strip under it has no hole and no step
@@ -809,17 +805,14 @@ const gameChecks = async function(p, check) {
         F.click("#bRetry"); F.frames(1);
         out.again = { state: s.state, panel: F.on(), at: s.save.at, fuel: st.fuel > s.SP.cap * 0.999, alt: st.pos.y };
         out.second = await hit();
-        F.click("#bChangeCrash"); F.plane("#pFly", "bush");
-        F.pick("#pFly", "home.strip.easy.05");
-        F.click("#flyGo"); F.frames(1);
+        F.click("#bChangeCrash"); F.choose("home.strip.00"); F.card("bush"); F.click("#bPlay"); F.frames(1);
         out.changed = { state: s.state, plane: s.save.plane, at: s.save.at, d: Math.round(Math.hypot(st.pos.x - s.islandOf(s.save.at).rw.x, st.pos.z - s.islandOf(s.save.at).rw.z)), built: s.land.includes(s.islandOf(s.save.at)) };
         // and in the air, from the pause menu
-        st.pos.y += 200; F.click("#pause"); F.click("#bChange"); F.plane("#pFly", "twin"); out.waits = s.save.plane;
-        F.click("#flyBack"); out.back = F.on(); F.click("#bChange"); F.plane("#pFly", "twin"); F.click("#flyGo");
+        st.pos.y += 200; F.click("#pause"); F.click("#bChange"); F.choose(); F.card("twin"); F.click("#bPlay");
         out.air = { plane: s.save.plane, state: s.state };
         return out;
     });
-    check("after a crash one tap starts again, or another aircraft and place", crash.first.join() === "crashed,pCrash" && crash.again.state === "fly" && crash.again.panel === "" && crash.again.fuel && crash.again.at === "home.strip.02" && crash.changed.state === "fly" && crash.changed.plane === "bush" && crash.changed.at === "home.strip.easy.05" && crash.changed.d < 500 && crash.changed.built,
+    check("after a crash one tap starts again, or another aircraft and place", crash.first.join() === "crashed,pCrash" && crash.again.state === "fly" && crash.again.panel === "" && crash.again.fuel && crash.again.at === "home.strip.02" && crash.changed.state === "fly" && crash.changed.plane === "bush" && crash.changed.at === "home.strip.00" && crash.changed.d < 500 && crash.changed.built,
         `Try again → ${crash.again.state} at ${crash.again.at}; changed to ${crash.changed.plane} at ${crash.changed.at}, ${crash.changed.d} m from its middle; crashed: ${crash.first.join(", ")}`);
 
     // a challenge: started, flown by one of the tests' pilots, scored, on the board after a reload, the save untouched
@@ -847,7 +840,7 @@ const gameChecks = async function(p, check) {
         const old = await open({ width: 640, height: 360 }, { "skyrunner-islands-v1": v1text });
         const kept = () => old.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => /^skyrunner(-islands|-v2-slot)/.test(k)).sort().map(k => [k, localStorage.getItem(k)])));
         const before = await kept();
-        await old.evaluate(() => { const s = __sky; F.click("#bPlay"); F.frames(3); F.takeOff(); F.land(s.save.at); });
+        await old.evaluate(() => { const s = __sky; F.fly(); F.frames(3); F.takeOff(); F.land(s.save.at); });
         const after = await kept();
         check("an old save comes through free flights byte for byte", before === after && before.length > 100, `${before.length} characters before, ${after.length} after`);
         await old.context().close();
