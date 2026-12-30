@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Animals come your way (30 December 2026, version 141)
+
+The owner: "where are the animals?". Herds at fixed places are missed: players turn, climb and fly valleys. A director (`life/encounters.js`) now sets a group down beside the way the aircraft is going, on open ground where it will be seen from the pilot's height, never where it could be seen appearing, and has it run along; well behind, it goes back out of the world. Veilcrown (stags, buffalo) and Highshade (zebras, giraffes, elephants, hippos) first. Highshade's flights meet a group every half minute to a minute; Veilcrown is mostly forest and meets fewer. Other islands' animals, dinosaurs, the sea and the birds come later, the last two as plug-ins.
+
 ## Clear meadows (30 December 2026, version 139)
 
 - The open meadows are no longer strewn evenly with bushes the size of an animal: what grows there stands in clumps, with 150 to 300 m of clean grass between, and along the water; there are about half as many, no rust or orange ones, and lone trees come three to five together. The grass is calmer (longer waves of tone, less speckle), and there are no red flowers in the open grass, so that an animal stands out.
