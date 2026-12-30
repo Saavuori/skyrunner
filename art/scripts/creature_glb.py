@@ -169,6 +169,7 @@ def slide(D, M, rig, c):
         V = skin(c.R, c.T_, c.s, rig.rest, m['v'][k], m['j'][k], m['w'][k]); d = (np.roll(V, -1, 0) - V) * c.fps; ok = st & np.roll(st, -1)
         if not ok.any(): continue
         w = c.speed * getattr(c, "turn", 0); at = (V + np.roll(V, -1, 0)) / 2; d[..., 0] -= w * at[..., 1]; d[..., 1] -= c.speed - w * at[..., 0]; e = np.linalg.norm(d[ok][:, :, :2], axis=2); worst = max(worst, e.max()); mean.append(e.mean()); low = min(low, V[..., 2].min())
+    if not mean: return None
     return dict(worst=round(float(worst), 4), mean=round(float(np.mean(mean)), 4), lowest=round(float(low), 3))
 
 

@@ -2607,8 +2607,8 @@
       "path": "creatures/creatures.json",
       "kind": "json",
       "lazy": true,
-      "version": 18,
-      "size": 230435
+      "version": 19,
+      "size": 230251
     },
     {
       "id": "creature.duckbill",

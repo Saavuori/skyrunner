@@ -168,12 +168,7 @@
    "stride_m": 0.675,
    "fade_s": 0.15,
    "texture_row": 96,
-   "texture_rows": 23,
-   "foot_slide_mps": {
-    "worst": 0.0,
-    "mean": NaN,
-    "lowest": 0.0
-   }
+   "texture_rows": 23
   },
   {
    "name": "run",
@@ -186,11 +181,6 @@
    "fade_s": 0.15,
    "texture_row": 119,
    "texture_rows": 13,
-   "foot_slide_mps": {
-    "worst": 0.0,
-    "mean": NaN,
-    "lowest": 0.0
-   },
    "note": "a bounding gallop"
   },
   {
