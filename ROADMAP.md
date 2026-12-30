@@ -46,6 +46,7 @@ Version 111.
 - **The arrow** says "Mantas in the lagoon" in free flying until a game has once been near them.
 - **A check** that every animal, prop and relic an island's data names is drawn by something, and that every group of animals is placed somewhere (`tests/names.test.js`); the reef's promise is flown in Node (`tests/reef.test.js`).
 
+
 ## Clear water at Stillwater (29 December 2026)
 
 Version 105.
@@ -87,6 +88,7 @@ Version 108. The island was one even sheet of cream with round pools.
 - The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
 - For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
   [-150, 3200] from the island's middle.
+
 
 ## Skiing only at speed (29 December 2026)
 

@@ -1124,6 +1124,8 @@ const SCENES = [
     ]),
     { name: "area-field-eye-rain", area: true, run: () => SH.area("field", 1.7, 12, "showers", 1) },
     // the eight islands the headset game had first
+    // Emberhorn's black beach under the clear water: its bed is dark sand
+    { name: "400b-emberhorn-shore", run: () => SH.isle([3760, 45, 2940], [3350, 0, 2620], { key: "emberhorn", clock: 12, secs: 3 }) },
     { name: "400-emberhorn", run: () => SH.isle([4200, 1900, 4600], [0, 300, 0], { key: "emberhorn", clock: 10 }) },
     { name: "401-emberhorn-night", run: () => SH.isle([-2600, 900, 4200], [0, 1300, 0], { key: "emberhorn", clock: 21.5 }) },
     { name: "402-lanternwell-well", run: () => SH.isle([-1150, 620, -900], [-700, 300, -450], { key: "lanternwell", clock: 11 }) },
@@ -1246,7 +1248,7 @@ const SCENES = [
             await page.evaluate(() => SH.frames(40, 1e-5));
             await page.waitForTimeout(50);
             if (args.includes("--clean")) await page.addStyleTag({ content: "#hud, #msg { display: none !important; }" });   // (without the readouts)
-            await page.screenshot({ path: path.join(OUT, sc.name + ".png") });
+            await page.screenshot({ path: path.join(OUT, sc.name + ".png"), timeout: 180000 });
             console.log(`shot  ${sc.name}  (${Date.now() - t0} ms)`);
             if (sc.vp) { await page.evaluate(() => __sky.map.close()); await page.setViewportSize({ width: W, height: H }); }
         } catch (e) { console.log(`FAIL  ${sc.name}: ${e.message.split("\n")[0]}`); errors.push(sc.name + ": " + e.message.split("\n")[0]); }

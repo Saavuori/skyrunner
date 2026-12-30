@@ -133,7 +133,7 @@ export function islandUniforms(isle) {
     const lit = new THREE.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); lit.needsUpdate = true;
     // (the sampler a material gets is its stand-in's: with a DataTexture's own, nearest, the maps would show their texels as squares)
     for (const t of [blank, lit]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
-    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !isle.D.ice, reef: isle.D.reef || null, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
+    return { at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !isle.D.ice, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
 // how much of its light a point keeps: the mountains' shadow and how open its sky is
@@ -218,7 +218,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     c = mix(c, PAL.silt.mul(fine.mul(1.1).add(0.35)), smoothstep(0.25, 0.8, mixA.y).mul(0.92));
     const under = smoothstep(-0.2, -1.4, y);
     // (where the water is clear, warm seas, the floor is what is seen through it: render/clearwater.js)
-    const F = U.warm && !solid ? floorPaint(U.reef, P, max(y.negate(), 0), W, !lib) : null, sunk = smoothstep(0.05, -0.45, y);
+    const F = U.warm && !solid ? floorPaint(U.reef, P, max(y.negate(), 0), W, !lib, U.bed) : null, sunk = smoothstep(0.05, -0.45, y);
     if (F) c = mix(c, F.albedo, sunk);
     else c = mix(c, mix(PAL.shallow, PAL.deep, smoothstep(-1, -9, y)), under.mul(solid ? 0 : 1));
     // a rock's foot in the sea: dark and wet as far as the water reaches
