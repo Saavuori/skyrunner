@@ -1765,7 +1765,7 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - Eagles low over the rising air; the herons that were placed nowhere are now there.
 - The arrow leads to the nearest herd from either strip.
 
-## Emberhorn's animals, and more along the way on Veilcrown
+## Emberhorn's animals, and more along the way on Veilcrown (version 116)
 
 - **Emberhorn:** six colonies of **ember sea lions** (192, about 4 m) on the black beaches that gallop into the surf from a low aircraft and haul out again; **cinder tortoises** (164, about 6 m, pale-plated shells) in 22 groups along the way round; shore iguanas in four more places; sea birds that burst off the beaches, and white birds wheeling low all along the way. The arrow leads to the nearest colony.
 - **Veilcrown:** more stag herds (all round the island's ordinary way, not only at the strips), white birds between them, wider antlers, the river giant out on the sandbank.
