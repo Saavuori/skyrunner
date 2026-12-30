@@ -53,6 +53,13 @@ export function makeReady(is) {
     if (held) EL.want.add(held);
 }
 
+// In the air a shader is put together only at a calm moment (wings near level, neither climbing nor sinking much, no island
+// within CALM m), and only the rock of an island one is coming up to: under COMING m, so that it is there before the 9000 m
+// from which it is drawn
+const CALM = 1500, COMING = 14000;
+const calm = () => Math.abs(st.vel.y) < 2 && st.w.lengthSq() < 0.01 && st.q.x * st.q.x + st.q.z * st.q.z < 0.01 && ![...EL.views.values()].some(V => V.near < CALM);
+const coming = o => o.name.startsWith("epic solid") && o.parent && o.parent.userData.epicView && o.parent.userData.epicView.near < COMING;
+
 const left = (name, n) => { most[name] = Math.max(most[name] || 0, n); return most[name] ? 1 - n / most[name] : 1; };
 // what is still missing of what would be seen from the strip on isle (null: an island of the chain, or far from home)
 function missing(isle) {
@@ -157,12 +164,15 @@ export function coverFrame(now) {
         if (!on) { if (course) run_.seen = true; if (flight) COVER.armed = false; heldT = 0; }
     } else {
         quiet = heldT = since = groundAt_ = idleAt = 0;
-        // (what the cover had no time for, one now and then: while the aircraft stands, most of it; slower on the roll; never
-        // in the air. Islands built meanwhile are taken in while it stands)
+        // (what the cover had no time for, one now and then: while the aircraft stands, most of it; slower on the roll; in the
+        // air only the rock one is flying towards, at a calm moment. Islands built meanwhile are taken in while it stands)
         if (state === "fly" && st.wheels > 0) {
             const standing = st.vel.lengthSq() < 2;
             if (standing && warmed && !warmPending() && rolls % 120 === 0) warmStart();
             if (++rolls % (standing ? 6 : 20) === 0 && warmPending()) warmStep(0, VIEW_OF);
+        } else if (state === "fly" && warmed && !st.wheels && ++rolls % 60 === 0 && calm()) {
+            if (rolls % 600 === 0) warmStart();
+            warmStep(0, VIEW_OF, coming);
         }
     }
     EL.first = on && isle ? isle.key : null;

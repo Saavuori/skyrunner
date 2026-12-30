@@ -313,6 +313,7 @@ function landMat(U, look, lib, solid) {
 
 // ---------- a view of one island ----------
 const WAIT_SCANS = 5000, NEAR_SHOWN = 6000;   // ms; m from its shore
+const ROCKS = 9000;   // m from its shore: beyond it an island's standing rock is not drawn (and its shader not wanted)
 function makeView(isle) {
     const group = new THREE.Group(); group.name = "epic " + isle.key;
     // (detail: an island of slender things is drawn finer from further off: src/data/epic.js)
@@ -339,7 +340,7 @@ function makeView(isle) {
     }
     isle.made3d.forEach((s, i) => s.unseen || job({ what: "solid", key: isle.key, i, cell: s.cell || 3 }, () => 4000 + Math.max(0, V.near || 0)).then(r => EL.ready.push(() => {
         if (V.dead || !r || !r.idx.length) return;
-        const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
+        const g = geometry(r), me = new THREE.Mesh(g, V.rock); me.position.set(isle.X, 0, isle.Z); me.receiveShadow = true; me.castShadow = true; me.visible = (V.near ?? 1e9) < ROCKS; me.name = "epic solid " + s.id; group.add(me); V.solids.push(me);
     })));
     V.waters = makeWaters(V, (m, put) => job(m, -9e5).then(r => EL.ready.push(() => { if (!V.dead && r) put(r); }))); V.life = makeLife(V); V.creatures = makeCreatures(V); V.iceLife = makeIceLife(V); V.finds = makeFinds(V); V.ice = isle.D.ice ? makeIce(V) : null; V.needles = isle.needles ? needleCells(isle) : null; V.cave = isle.under ? makeCaveView(V, caveWays(V)) : null;
     scene.add(group);
@@ -653,10 +654,11 @@ warmList.add(() => { const out = []; for (const V of EL.views.values()) { if (V.
 // Foam, splashes, a fire's fountain and a cave's spray of an island far off are too small to see, yet each had its values sent
 // every frame: past SMALL m from its shore they are not looked at at all (their layer, so that their own showing is left alone)
 const SMALL = 6000, FINE = /^(foam|splash|fountain|cave spray)$/;
+const fine = V => { const layer = V.near > SMALL ? 31 : 0; V.group.traverse(o => { if (FINE.test(o.name)) o.layers.set(layer); }); };
 let looked = 0;
 function farSmall() {
     if (++looked % 20) return;
-    for (const V of EL.views.values()) { const layer = V.near > SMALL ? 31 : 0; V.group.traverse(o => { if (FINE.test(o.name)) o.layers.set(layer); }); }
+    for (const V of EL.views.values()) fine(V);
 }
 
 export function epicFrame(cam, t, dt, quiet = false, nose = null) {
@@ -676,9 +678,11 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
     for (const V of [...EL.views.values()]) if (!must.has(V.isle) && !rest.includes(V.isle)) dropView(V);
     for (const isle of epicIsles) {
         const d = Math.hypot(cam.x - isle.X, cam.z - isle.Z) - isle.D.R; let V = EL.views.get(isle.key);
-        if (!V && must.has(isle)) V = makeView(isle);
+        const fresh = !V && must.has(isle);
+        if (fresh) V = makeView(isle);
         if (!V) continue;
-        V.near = d; V.at.copy(cam); V.tick = tick;
+        V.near = d;
+        if (fresh) fine(V);   // (before it is first drawn: nothing of a far island's spray is put together) V.at.copy(cam); V.tick = tick;
         V.within = d < (V.within ? BUILD.drop : nearOf(isle));   // (near enough for its strips: main.js)
         if (V.wait && (d < NEAR_SHOWN || performance.now() > V.wait)) V.wait = 0;
         V.group.visible = !V.wait;
@@ -686,7 +690,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         // the sun as the light map and the water see it
         V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
         V.U.shade.value = 0.46 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
-        for (const s of V.solids) s.visible = d < 9000;
+        for (const s of V.solids) s.visible = d < ROCKS;
         lightFrame(V);
         tilesFrame(V, cam);
         chunksFrame(V, cam);
