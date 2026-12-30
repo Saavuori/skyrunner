@@ -138,7 +138,9 @@ export const BIRDS = {
     choir: [...out("choir"), escort],
     emberhorn: [...out("emberhorn"), escort],
     lanternwell: [...out("lanternwell"), escort],
-    stillwater: [...out("stillwater"), { model: "heron", move: "stand", where: "beach", n: 8, at: [2150, 1800], r: 420, size: 1.5 }, escort],
+    stillwater: [...out("stillwater"),
+        // (terns wheeling low over the fish and the shoals)
+        { model: "tern", move: "form", flocks: [[95, 18, 467, 40, "cloud", 28], [-528, 18, 964, 24, "cloud", 26], [1976, 18, 1443, 14, "cloud", 24], [1467, 18, 1088, 18, "cloud", 30], [1346, 18, 666, 11, "cloud", 22]], n: 107, at: [700, 900], r: 1900, speed: 9, size: 1.4 }, { model: "heron", move: "stand", where: "beach", n: 8, at: [2150, 1800], r: 420, size: 1.5 }, escort],
     palesand: [...out("palesand"), escort],
     skyglass: [...out("skyglass"), escort],
     hacklestone: [...out("hacklestone"), escort],

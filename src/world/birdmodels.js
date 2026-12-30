@@ -19,7 +19,10 @@ export function birdShapes(Shape) {
         const flat = (pts, c) => {
             const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts.flat(), 3));
             const idx = []; for (let k = 1; k < pts.length - 1; k++) idx.push(0, k, k + 1);
-            g.setIndex(idx); g.setAttribute("normal", new THREE.Float32BufferAttribute(pts.flatMap(() => [0, 1, 0]), 3)); s.put(g, c);
+            g.setIndex(idx);
+            // (a flat wing seen from its own height is a line: its leading edge is set up a little, and it rises to the tip)
+            if (s.hinge[3]) { const q = g.getAttribute("position"); for (let k = 0; k < q.count; k++) q.setY(k, q.getY(k) + Math.max(0, Math.abs(q.getX(k)) - T * 0.6) * 0.2 + q.getZ(k) * 0.34); }
+            g.setAttribute("normal", new THREE.Float32BufferAttribute(pts.flatMap(() => [0, 1, 0]), 3)); s.put(g, c);
         };
         const [tl, tw, tc, fork] = o.tail, z0 = -L * 0.42;
         if (fork) for (const x of [-1, 1]) flat([[0, 0, z0 + 0.05], [x * tw, 0, z0 - tl], [x * tw * 0.3, 0, z0 - tl * 0.35]], tc);
