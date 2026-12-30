@@ -11,6 +11,7 @@ import { lagoon } from "./lagoon.js";
 import { rng } from "./dmath.js";
 import { coralAt, grassAt } from "./reefmask.js";
 import { noiseTex } from "../render/sea.js";
+import { lagoonShows } from "./lagoonshows.js";
 import { scene } from "../render/graphics.js";
 import { st } from "../flight/physics.js";
 import { tierOf } from "../render/tier.js";
@@ -364,8 +365,8 @@ const bedShapes = {};
 const shapeCache = (what, B) => bedShapes[what] || (bedShapes[what] = B.shape());
 
 // ----- an authored island's lagoon (those with `reef` in their data), made when first come near -----
-const made = new Map();
-let shown = null;
+const made = new Map(), shows = new Map();
+let shown = null, showing = null;
 export function lagoonFrame(isle, cam) {
     let V = isle ? made.get(isle.key) : null;
     if (isle && !V) {
@@ -373,6 +374,15 @@ export function lagoonFrame(isle, cam) {
         made.set(isle.key, V = lagoonView({ X: isle.X, Z: isle.Z, R: isle.D.R, key: isle.key, seed: isle.D.seed + 77, ground: (x, z) => isle.C.ground(x, z), coral: (x, z, d) => coralAt(R, noise, x, z, d), grass: (x, z, d) => grassAt(R, noise, x, z, d) }));
     }
     if (shown && shown !== V) shown.group.visible = false;
+    // (what shows above the water, and on the banks: Stillwater's)
+    let W = isle ? shows.get(isle.key) : null;
+    if (isle && !W && isle.key === "stillwater") {
+        const P = isle.D.places[0], a = P.hdg * Math.PI / 180;
+        shows.set(isle.key, W = lagoonShows({ key: isle.key, X: isle.X, Z: isle.Z, seed: isle.D.seed + 5, ground: (x, z) => isle.C.ground(x, z), strip: [P.x, P.z, Math.sin(a), -Math.cos(a), P.len] }));
+    }
+    if (showing && showing !== W) showing.frame(cam, false);
+    showing = W;
+    if (W) W.frame(cam);
     shown = V;
     if (V) V.frame(cam);
 }
