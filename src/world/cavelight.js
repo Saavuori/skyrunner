@@ -171,7 +171,13 @@ function stones(V, lightAtPoint) {
 // cards: [x, y, z, size, strength, wide] from the island's middle, as the worker gives them with the fall's shape
 export function caveSpray(V, cards) {
     const U = V.U, each = 5, n = cards.length * each, A = new Float32Array(n * 4), B = new Float32Array(n * 4), g = new THREE.InstancedBufferGeometry(), r = (i, k) => u01(hash2(i, k, 7411));
-    cards.forEach(([x, y, z, size, strength], i) => { for (let k = 0; k < each; k++) { const j = i * each + k; A.set([x + V.isle.X + (r(j, 1) - 0.5) * size * 0.9, y + (r(j, 2) - 0.3) * size * 0.5, z + V.isle.Z + (r(j, 3) - 0.5) * size * 0.9, size * (0.8 + r(j, 4) * 1.3)], j * 4); B.set([r(j, 5), strength, r(j, 6), 0], j * 4); } });
+    // (a card is flat, and where it meets the wall it ends in a hard line: each is made small enough to stand clear of the rock)
+    const cave = V.isle.C.cave;
+    cards.forEach(([x, y, z, size, strength], i) => { for (let k = 0; k < each; k++) {
+        const j = i * each + k, px = x + (r(j, 1) - 0.5) * size * 0.9, py = y + (r(j, 2) - 0.3) * size * 0.5, pz = z + (r(j, 3) - 0.5) * size * 0.9, want = size * (0.8 + r(j, 4) * 1.3);
+        const room = -cave.hollow(px, py + want * 0.45, pz), big = Math.max(0, Math.min(want, room * 1.1));
+        A.set([px + V.isle.X, py, pz + V.isle.Z, big], j * 4); B.set([r(j, 5), strength * Math.min(1, big / want * 1.6), r(j, 6), 0], j * 4);
+    } });
     g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     g.setAttribute("aC", new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute("aK", new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n;
     const C = attribute("aC", "vec4"), K = attribute("aK", "vec4"), corner = attribute("position", "vec3"), t = U.time, life = fract(t.mul(0.085).add(K.x));
