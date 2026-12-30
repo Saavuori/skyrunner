@@ -233,13 +233,13 @@ export function impostorMaterial(arr, nArr, U) {
     const C = aP.xyz, toCam = cameraPosition.sub(C), d = length(toCam), v = normalize(vec2(toCam.x, toCam.z));
     // shown from where the plant stops being a model (palms sooner: aN is 1 for a kind with no LOD1), let in pixel by pixel
     // over the last stretch before it (render/fade.js)
-    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), vIn = varying(min(fadeIn(d, from), min(keptShare(U, d, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
+    const aN = attribute("aN", "float"), from = pictureFrom(U, aN), shows = (min(fadeIn(d, from), min(keptShare(U, d, aQ.w), clamp(uFar.sub(d).div(uFar.mul(0.08)), 0, 1))));
     const right = vec3(v.y, 0, v.x.negate()), tops = arr.userData.tops | 0, top = corner.z;
     // (the crown's middle above the foot, m; and how steeply the eye looks down on it)
     const lift = list(arr, "high", "vec4").element(int(aQ.x.add(0.5))).x.mul(aP.w), steep = toCam.y.sub(lift).div(max(d, 1));
     const flatIn = tops ? smoothstep(FLAT[0], FLAT[1], steep) : float(0), upright = tops ? smoothstep(UPRIGHT[0], UPRIGHT[1], steep).oneMinus() : float(1);
-    const part = mix(upright, flatIn, top), vPart = varying(part), vTop = varying(top);
-    const show = step(from.mul(1 - FADE), d).mul(step(1e-3, vIn)).mul(step(1e-3, part));
+    const part = mix(upright, flatIn, top);
+    const show = step(from.mul(1 - FADE), d).mul(step(1e-3, shows)).mul(step(1e-3, part));
     const side0 = cardCorner(arr, aQ.x, corner, d, aP.w);
     // (the flat card: x and, the picture's up being the plant's -z, -z from its middle, as shares of the square; turned as the plant is)
     const half = tops ? min(cardHalf(arr, aQ.x.add(tops)).add(d.mul(0.0012).div(aP.w)).add(0.01), 0.5) : float(0);
@@ -251,9 +251,13 @@ export function impostorMaterial(arr, nArr, U) {
     const pos = mix(stood, lain, top).mul(show).add(cameraPosition.mul(show.oneMinus()).sub(vec3(0, 1e4, 0).mul(show.oneMinus())));
     // which picture: the front where you look at the plant's front or back, the side where you look across it
     const fwd = vec2(aQ.y.sin(), aQ.y.cos()), cf = dot(v, fwd), side = vec2(fwd.y, fwd.x.negate()), cs = dot(v, side);
-    const vFront = varying(mix(smoothstep(0.45, 0.8, abs(cf)), float(1), top)), vFlipF = varying(step(cf, 0).mul(top.oneMinus())), vFlipS = varying(step(cs, 0));
-    // (two plants' pictures from above share a layer, after the others: the left square and the right)
-    const pair = floor(aQ.x.add(0.5).div(2)), vLayer = varying(mix(aQ.x, pair.add(tops), top)), vHalf = varying(aQ.x.sub(pair.mul(2)).add(0.25).floor().mul(0.5));
+        // (two plants' pictures from above share a layer, after the others: the left square and the right)
+    const pair = floor(aQ.x.add(0.5).div(2)), layerAt = mix(aQ.x, pair.add(tops), top), halfAt = aQ.x.sub(pair.mul(2)).add(0.25).floor().mul(0.5);
+    // (what is the same all over a card goes to the pixels packed: a shader may hand on 16 values, and an island's woods,
+    // with its light and haze, were over that and not drawn at all)
+    const vA = varying(vec4(shows, part, mix(smoothstep(0.45, 0.8, abs(cf)), float(1), top), top)), vB = varying(vec4(step(cf, 0).mul(top.oneMinus()), step(cs, 0), layerAt, halfAt));
+    const vQ = varying(vec3(aQ.y.cos(), aQ.y.sin(), aQ.z));
+    const vIn = vA.x, vPart = vA.y, vFront = vA.z, vTop = vA.w, vFlipF = vB.x, vFlipS = vB.y, vLayer = vB.z, vHalf = vB.w;
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
     m.positionNode = pos;
     m.maskNode = shownIn(min(vIn, vPart));
@@ -276,11 +280,11 @@ export function impostorMaterial(arr, nArr, U) {
     let own = vL ? vL.xyz : null;
     if (vL) {
         // (the blossom's clumps by the place on the card and the tree's own number; red over 3 in vL: in flower)
-        const q = vec3(vUv.x.mul(7).add(varying(aQ.z).mul(37)), vUv.y.mul(6), vUv.x.mul(4).sub(vUv.y.mul(3)));
+        const q = vec3(vUv.x.mul(7).add(vQ.z.mul(37)), vUv.y.mul(6), vUv.x.mul(4).sub(vUv.y.mul(3)));
         const flower = blossomAt(q, fract(floor(q.x.mul(2.3)).mul(0.371).add(floor(q.y.mul(2.3)).mul(0.557))), BLOOM.farCover);
         own = mix(vL.xyz, mix(vec3(1), vL.xyz.mul(brightness(lit)).div(max(lit, vec3(0.001))), flower).mul(BLOOM.farDim), petals);
     }
-    m.colorNode = vec4(lit.mul(vL ? mix(vec3(vL.w), own, leafy) : mix(0.9, 1.15, varying(aQ.z))), 1);
+    m.colorNode = vec4(lit.mul(vL ? mix(vec3(vL.w), own, leafy) : mix(0.9, 1.15, vQ.z)), 1);
     // a far crown lets less sun through than a near leaf: it is mostly the inside of the crown
     // (in the shadow of the hills it doesn't)
     const sunny = inLandLight(m, C, false, true);
@@ -292,7 +296,7 @@ export function impostorMaterial(arr, nArr, U) {
         // so the far trees are rounded and lit from the sun's side like the near ones
         const n = pick(nArr, true).xyz.mul(2).sub(1), rgt = vec3(v.y, 0, v.x.negate());
         // (from above: x right, the picture's up -z, towards the viewer up, in the plant's own frame)
-        const tc = varying(aQ.y.cos()), ts = varying(aQ.y.sin()), above = vec3(n.x.mul(tc).sub(n.y.mul(ts)), n.z, n.y.mul(tc).negate().sub(n.x.mul(ts)));
+        const tc = vQ.x, ts = vQ.y, above = vec3(n.x.mul(tc).sub(n.y.mul(ts)), n.z, n.y.mul(tc).negate().sub(n.x.mul(ts)));
         const nW = normalize(mix(rgt.mul(n.x).add(vec3(0, 1, 0).mul(n.y)).add(toCamN.mul(n.z)), above, vTop));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
     } else {
@@ -313,7 +317,7 @@ export function impostorMaterial(arr, nArr, U) {
             m.setupSpecular = function () { was.call(this); for (const s of [specularColor, specularColorBlended]) s.assign(s.mul(0.5)); specularF90.assign(0.5); };
         }
         // (from above: a dome)
-        const q = vUv.sub(0.5).mul(1.6), tc = varying(aQ.y.cos()), ts = varying(aQ.y.sin());
+        const q = vUv.sub(0.5).mul(1.6), tc = vQ.x, ts = vQ.y;
         const dome = normalize(vec3(q.x.mul(tc).sub(q.y.mul(ts)), 1, q.y.mul(tc).negate().sub(q.x.mul(ts))));
         nW = normalize(mix(nW, dome, vTop));
         m.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz);
