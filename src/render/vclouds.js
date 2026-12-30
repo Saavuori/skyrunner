@@ -234,7 +234,10 @@ class CloudsNode extends THREE.Node {
                             // rims take its colour from the side
                             const deep = smoothstep(350, 1600, m.g.mul(TOPS)), belly = deep.mul(clamp(h.mul(1.7), 0, 1).oneMinus()).mul(smoothstep(0, 0.35, CL.uWarm).oneMinus());
                             const amb = ambC.mul(mix(0.18, 0.7, pow(h, 0.6))).mul(m.a.mul(-0.5).add(1)).mul(belly.mul(-0.45).add(1)).add(topC.mul(0.06).mul(h));
-                            const Lc = sunL.add(amb);
+                            // (looking towards a low sun a cloud stands dark before the bright sky, only a little light in its rim:
+                            // lit as fully as elsewhere, its thin walls showed as pale bands and outlines)
+                            const facing = low.mul(smoothstep(0.55, 0.97, cosT));
+                            const Lc = sunL.mul(mix(float(1), float(0.3), facing)).add(amb.mul(mix(float(1), float(0.65), facing)));
                             // this sample's light: hazed by the air in front of it, as the world is
                             // (thinner than the haze low down: most of the way is through the clearer air up there)
                             const f = hazeOf(t.mul(VC.air));
