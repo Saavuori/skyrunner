@@ -1183,6 +1183,10 @@ export function validateContent(C = CONTENT) {
         if (v.ground && !["dune", "salt", "ash", "ice", "dry", "karst"].includes(v.ground.kind)) bad(`${w}.ground.kind`, "is not one world/isleskin.js knows");
         for (const [f, n] of [["vents", 3], ["springs", 4]]) for (const [i, q] of ((v.ground && v.ground[f]) || []).entries()) if (!(q.length === n && q.every(Number.isFinite))) bad(`${w}.ground.${f}[${i}]`, `must be ${n} numbers`);
         if (v.strip && !(v.strip.length === 3 && v.strip.every(c => c >= 0 && c <= 255))) bad(`${w}.strip`, "must be three numbers from 0 to 255");
+        if (v.runway) {
+            for (const c of ["base", "patch", "stone", "rut"]) if (!/^#[0-9a-f]{6}$/i.test(v.runway[c])) bad(`${w}.runway.${c}`, "must be a colour");
+            num(`${w}.runway.stones`, v.runway.stones, 0, 1);
+        }
         if (v.near !== undefined) num(`${w}.near`, v.near, 5000, C.epic.BUILD.near);
         for (const [i, p] of (v.props || []).entries()) { str(`${w}.props[${i}].model`, p.model); if (!(p.at && p.at.length === 2 && p.at.every(Number.isFinite))) bad(`${w}.props[${i}].at`, "must be [x, z]"); }
     }

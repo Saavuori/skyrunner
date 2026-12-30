@@ -78,7 +78,7 @@ export function landMirror(V, W, R, mirror, own = null) {
 export function waterMaterial(V, cave = null) {
     const U = V.U, a = attribute("aWater", "vec4"), f = attribute("aFlow", "vec2"), W = positionWorld, t = U.time;
     const depth = a.x, broken = a.y, hot = clamp(a.z, 0, 1), tar = clamp(a.z.negate(), 0, 1), creek = smoothstep(2.4, 2.8, a.z), speed = a.w, toCam = cameraPosition.sub(W), dist = length(toCam), Vw = toCam.div(dist);
-    const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k);
+    const rip = (p, k) => texture(ripples, p).xy.mul(2).sub(1).mul(k), out = attribute("aMouth", "float");
     // still water: two slow ripple layers, catspaws of wind between glassy patches; running water: ripples carried along
     const paws = smoothstep(0.42, 0.7, texture(noiseTex, f.div(610).add(t.mul(0.004))).r), run = smoothstep(0.02, 0.5, speed);
     const still = rip(f.div(19).add(vec2(t.mul(0.011), t.mul(-0.007))), 0.05).add(rip(f.div(61).add(vec2(t.mul(-0.004), t.mul(0.006))), 0.045)).mul(paws.mul(1.3).add(0.12));
@@ -153,13 +153,13 @@ export function waterMaterial(V, cave = null) {
     const stoneAt = p => texture(noiseTex, p.div(vec2(23, 31))).r.mul(0.6).add(texture(noiseTex, vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.y.mul(0.8).sub(p.x.mul(0.6))).div(9.7).add(0.37)).g.mul(0.4));
     const bank = smoothstep(0.95, 0.1, depth), more = bank.mul(0.17).add(riffle.mul(0.09)).sub(smoothstep(0.7, 2, depth).mul(0.14)), sn = stoneAt(f).add(more), nearby = flows.mul(smoothstep(1600, 500, dist));
     // (none under a roof: the cave's water is still)
-    const stone = smoothstep(0.57, 0.59, sn).mul(nearby).mul(cave ? float(0) : float(1)).mul(smoothstep(-0.04, 0.02, depth));
+    const stone = smoothstep(0.57, 0.59, sn).mul(nearby).mul(cave ? float(0) : float(1)).mul(smoothstep(0, 0.2, out).oneMinus()).mul(smoothstep(-0.04, 0.02, depth));
     const collar = smoothstep(0.525, 0.585, sn.add(lace.sub(0.5).mul(0.16))).mul(stone.oneMinus()).mul(riffle.mul(0.8).add(0.2)).mul(smoothstep(0.55, 0.25, lace));
     const trail = smoothstep(0.57, 0.65, stoneAt(vec2(f.x, f.y.sub(4.5))).add(more)).mul(smoothstep(0.62, 0.34, texture(noiseTex, vec2(f.x.div(3.1), fy.div(9))).r)).mul(stone.oneMinus()).mul(riffle.mul(0.7).add(0.3));
     const tumble = riffle.mul(smoothstep(0.5, 0.7, s2.mul(0.55).add(lace.oneMinus().mul(0.5)))).mul(smoothstep(1.8, 0.4, depth));
     const streaks = white.mul(smoothstep(0.02, 0.12, broken)).mul(foaming).mul(mix(float(1), max(riffle.mul(0.8).add(0.15), smoothstep(0.45, 0.85, broken)), run));
     const rough = max(collar.add(trail).mul(nearby), tumble.mul(0.85).mul(flows));
-    const foam = clamp(cave ? max(streaks.add(edge).mul(smoothstep(0.55, 0.9, broken)), wake) : max(max(streaks.add(edge), wake), rough), 0, 0.96);
+    const foam = clamp(cave ? max(streaks.add(edge).mul(smoothstep(0.55, 0.9, broken)), wake) : max(max(streaks.add(edge), wake), rough), 0, 0.96).mul(smoothstep(0, 0.45, out).oneMinus());
     // (white water in the sun is as bright as snow: over what the curve can show, so it keeps its shape)
     const white1 = paintedLight(vec3(0.93, 0.96, 0.96).mul(amb.mul(0.8).add(sunHere.mul(0.6)))).mul(1.35);
     const rock = paintedLight(mix(vec3(0.24, 0.235, 0.2), vec3(0.62, 0.56, 0.46), texture(noiseTex, f.div(3.7)).g).mul(amb.mul(0.8).add(sunHere.mul(0.75))).mul(smoothstep(0.57, 0.68, sn).mul(0.6).add(0.62)));
@@ -178,7 +178,7 @@ export function waterMaterial(V, cave = null) {
     // (a river hides its bed sooner than still water does)
     const clear = smoothstep(0, 0.5, depth).mul(mix(float(0.4), float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
     const see = cave ? smoothstep(0, 0.25, depth) : max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar)), stone);
-    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1), transparent: true, depthWrite: false, toneMapped: false }));
+    const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c.min(mix(float(24), float(0.6), hot)), opacityNode: clamp(max(mix(max(max(see, wl), max(foam, fres.mul(smoothstep(0, 0.4, depth)))), 0.5, wade.z), wade.x), 0, 1).mul(smoothstep(0.05, 1, out).oneMinus()), transparent: true, depthWrite: false, toneMapped: false }));
     m.hazeNode = tallHaze;
     // seen from far off the ground's mesh is coarser than the water's edge: a little nearer the eye, so it isn't lost in it
     m.setupPositionView = () => modelViewMatrix.mul(vec4(attribute("position", "vec3"), 1)).xyz.mul(0.9965);
@@ -191,7 +191,7 @@ function waterMesh(V, r) {
     return m;
 }
 function fill(m, r) {
-    const g = m.geometry; g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3)); g.setAttribute("aWater", new THREE.BufferAttribute(r.wat, 4)); g.setAttribute("aFlow", new THREE.BufferAttribute(r.flow, 2)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.computeBoundingSphere();
+    const g = m.geometry; g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3)); g.setAttribute("aWater", new THREE.BufferAttribute(r.wat, 4)); g.setAttribute("aFlow", new THREE.BufferAttribute(r.flow, 2)); g.setAttribute("aMouth", new THREE.BufferAttribute(r.mouth, 1)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.computeBoundingSphere();
     m.userData.made = m.visible = true;
 }
 export const riverMesh = (V, r) => { const m = waterMesh(V, riverShape(V.isle, r)); m.name = "river " + r.id; return m; };

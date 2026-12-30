@@ -91,7 +91,7 @@ const vignette = c => c.mul(float(1).sub(smoothstep(0.35, 1.25, length(uv().sub(
 // in the shade (lightU.uShade): the hidden sky takes from that part, the thin shadow from the sun's part.
 const lit = builder => { const m = builder.material; return !!(m.isMeshStandardNodeMaterial || m.isMeshStandardMaterial || m.isMeshLambertNodeMaterial || m.isMeshLambertMaterial || m.isMeshPhongNodeMaterial); };
 const albedoOut = Fn((_, builder) => lit(builder) ? vec4(diffuseColor.rgb, 1) : vec4(0))();
-const normalOut = Fn((_, builder) => lit(builder) ? vec4(directionToColor(normalView), 1) : vec4(0.5, 0.5, 1, 1))();
+const normalOut = Fn((_, builder) => lit(builder) ? vec4(directionToColor(normalView), 1) : vec4(0.5, 0.5, 1, 0))();
 const uTurn = uniform(0);
 function bounced(sp, color, depth, scale, nodes) {
     const albedo = sp.getTextureNode("albedo"), normals = sp.getTextureNode("normal"), D = draw();
@@ -127,7 +127,12 @@ function build(scn, f) {
     const sp = pass(scn, camera);
     sp.renderTarget.isSceneOut = true;   // the output stage (render/sky.js) writes linear light into this target
     if (f.aa === "traa") {
-        sp.setMRT(mrt(f.gi ? { output, velocity, normal: normalOut, albedo: albedoOut } : { output, velocity }));
+        const out = mrt(f.gi ? { output, velocity, normal: normalOut, albedo: albedoOut } : { output, velocity });
+        // (what a surface is made of and which way it faces are laid over what is there as its colour is, by their own alpha,
+        // which is 0 for the unlit: a light's or a glow's card, see-through round its spot, wrote them over its whole square,
+        // and a pale box stood round each runway light where the bounced light was lost)
+        if (f.gi) for (const n of ["normal", "albedo"]) out.setBlendMode(n, new THREE.BlendMode(THREE.MaterialBlending));
+        sp.setMRT(out);
         sp.setResolutionScale(f.scale);
         for (const n of f.gi ? ["normal", "albedo"] : []) sp.getTexture(n).type = THREE.UnsignedByteType;
     }
