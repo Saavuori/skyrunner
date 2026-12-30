@@ -67,7 +67,7 @@ export const APRON = {
     parked: [[-283, 26, 2.2], [-232, 26, 1.1]],
     // borders of flowering shrubs: [a, c, long]
     borders: [[-258, 28, 14], [-236, -24, 9], [-292, 18, 7], [-205, 18, 9], [-160, 18, 9], [-292, -18, 9], [-200, -19, 9]],
-    palms: { along: [-285, -110], step: 27, across: [46, -34] },
+    palms: { along: [-285, -110], step: 27, across: [50, -54] },
     // the birds that go up as the engine does: from here
     birds: [-258, -30], flock: 60, flockLow: 24,
 };

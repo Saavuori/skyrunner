@@ -1150,7 +1150,7 @@ const SCENES = [
         { name: "free-dino-menu" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-unfold]"); SH.click('#pMenu [data-start^="epic.blank"]'); SH.frames(60); } },
         { name: "free-list" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-unfold]"); SH.frames(2); } },
         { name: "free-crafts" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-crafts]"); SH.frames(2); } },
-        { name: "free-map-pick" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-map]"); SH.frames(2); } },
+        { name: "free-map-pick" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#bMapMenu"); SH.frames(2); } },
         { name: "free-menu-tide" + s, free: true, vp, run: () => { SH.free("menu"); SH.click("#pMenu [data-crafts]"); SH.click('#pMenu [data-plane="tide"]'); SH.frames(3); } },
         { name: "free-landed" + s, free: true, vp, run: () => { SH.free("landed"); } },
         { name: "free-change" + s, free: true, vp, run: () => { SH.free("fly"); SH.click("#pause"); SH.click("#bChange"); SH.frames(2); } },
@@ -1217,6 +1217,19 @@ const SCENES = [
     { name: "435-cave-lamp-noon", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 12, fov: 66 }) },
     { name: "435-cave-lamp-eve", run: () => SH.isle([760,58,125], [450,110,155], { key: "lanternwell", clock: 16.8, fov: 66 }) },
     // the stills behind the cover before a flight (--size=1920x1080 --gfx=ultra; made into assets/loading/ by hand, see docs/ARCHITECTURE.md)
+    // the aircraft's pictures on the title screen (made into assets/loading/ac-<id>.webp by tests/covers.js)
+    ...["runner", "bush", "twin", "tide", "jet", "loop", "swift", "wind", "haul"].map(id => ({ name: `cover-ac-${id}`, area: true, arg: id, run: async plane => {
+        const s = __sky; s.clock = 9.5; s.save.plane = plane; s.spec(); s.respawn(); s.dress(); s.setWeather("fair"); s.setWind(2, 1); document.body.classList.add("noui"); SH.frames(5);
+        const V = s.st.pos.constructor, at = s.st.pos.clone().add(new V(0, 0.6, 0)), from = new V(-7.5, 1.8, -9).multiplyScalar(plane === "haul" ? 1.9 : 1).applyQuaternion(s.st.q).add(s.st.pos);
+        s.freeCam = { pos: from, at, fov: 36 }; SH.frames(20);
+    } })),
+    // Veilcrown's river from the gorge in the evening, the stags at the water: the title screen's first picture
+    ...[[1.2, 200, 45, 17.4], [1.2, 320, 90, 17.6], [2.6, 240, 60, 17.4], [0.2, 240, 60, 17.5]].map(([from, far, up, clock], i) => ({ name: `cover-veil-river-${i + 1}`, area: true, arg: [from, far, up, clock], run: async ([from, far, up, clock]) => { document.body.classList.add("noui"); await SH.herd("stag", -2640, 802, far, up, { clock, from, secs: 3 }); } })),
+    // Home Key, over its north-east bay and over the harbour: its picture on the title screen and the cover
+    ...[["bay", [330, 75, -200], [190, 0, -420]], ["harbour", [-640, 70, 260], [-400, 0, 100]]].map(([n, p, at]) => ({ name: `cover-home-${n}`, area: true, arg: [p, at], run: async ([p, at]) => {
+        const s = __sky, V = s.st.pos.constructor; s.clock = 9.5; s.respawn(); s.setWeather("fair"); document.body.classList.add("noui"); s.freeCam = { pos: new V(...p), at: new V(...at), fov: 55 };
+        SH.frames(40); if (s.sceneryReady) await s.sceneryReady(60000); SH.frames(60);
+    } })),
     { name: "cover-palesand", area: true, run: () => SH.isle([-1700, 260, 1700], [-500, 0, 500], { key: "palesand", clock: 17 }) },
     // Emberhorn's fire and warm water, from the player's height (--only=420*): at noon and before dusk
     { name: "420-ember-cone-noon", run: () => SH.isle([-548,1400,-198], [0,1310,-20], { key: "emberhorn", clock: 12 }) },

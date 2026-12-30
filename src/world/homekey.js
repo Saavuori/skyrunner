@@ -4,12 +4,14 @@
 // (paths, mown grass, the games field, washing, kites, the flag, birds, wakes, the lamps), a few draws in all. Drawn only: nothing here moves the ground, a strip or
 // anything that is flown into.
 import * as THREE from "three";
-import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, uniform, vec3 } from "three/tsl";
+import { attribute, float, instanceIndex, positionLocal, positionWorld, sin, smoothstep, texture, vec3 } from "three/tsl";
+import { uniform } from "../render/uniforms.js";
+import { floraAdd, floraDrop } from "./flora.js";
+import { homePlants, strip, walk } from "./homeplan.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { APRON, BAR, BEACHED, FIELD, FLEET, GARDENS, GROVES, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
+import { APRON, BAR, BEACHED, FIELD, FLEET, HOUSES, ISLAND, KITES, MOORED, PATHS, PIERS, REGROWN, ROW, SHORE_THINGS, SLOOP, TRAWLER, WASHING } from "../data/homekey.js";
 import { datan2, dcos, dsin, hypot, rng } from "./dmath.js";
 import { landH } from "./islands.js";
-import { PLANT_NAMES, PLANT_TOPS, inApproach } from "./scatter.js";
 import { landLift } from "./scanground.js";
 import { atHome } from "./origin.js";
 import { canvas, canvasTex, scene } from "../render/graphics.js";
@@ -25,23 +27,17 @@ export const isHome = is => !is.epic && !is.gen && is.n === ISLAND;
 const yawTo = (dx, dz) => datan2(dx, dz);
 const groundY = (is, x, z) => landH(is, x, z) + landLift(is, x, z);
 
-// the strip's own frame (data/homekey.js APRON): a along it, c to the left of take-off
-const strip = (is, a, c) => [is.rw.x + is.rw.dx * a + is.rw.dz * c, is.rw.z + is.rw.dz * a - is.rw.dx * c];
 // how far off the north shore one is at x: the first water going north, and `out` m on
 function offShore(is, x, out) { let z = -340; while (z > -520 && landH(is, x, z) > -0.3) z -= 2; return z - out; }
 const rowAt = is => ROW.x.map(x => [x, offShore(is, x, ROW.out)]);
 
 // ---------- what world/scenery.js places with the island ----------
 // where its own scattered plants and rocks stay out of
-export const homeKeep = is => [
-    ...[APRON.terminal, APRON.shed, ...APRON.parked].map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 8 }; }),
-    ...Array.from({ length: 16 }, (_, i) => [APRON.lawn.along[0] + (i >> 1) * 28, i % 2 ? 31 : -31]).map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 19 }; }),
-    ...HOUSES.map(([, x, z]) => ({ x, z, r: 9 })), ...GARDENS.map(([x, z, l, w]) => ({ x, z, r: Math.max(l, w) * 0.65 })),
-    { x: FIELD.at[0], z: FIELD.at[1], r: FIELD.long * 0.62 },
-    ...PATHS.flatMap(P => walk(P, 5).map(([x, z]) => ({ x, z, r: 2.6 }))),
-];
 // add(model, x, y, z, yaw); boat(model, x, z, yaw, ph) returns the boat, which may then be sailed
-export function homeDress(is, plants, add, boat) {
+export function homeDress(is, add, boat) {
+    // the planting (world/homeplan.js), set on the ground as it is drawn
+    const plants = homePlants(is, !!tierOf({ high: false, balanced: true }, "life"));
+    plants.y = plants.y.map((y, i) => y + landLift(is, plants.x[i], plants.z[i]));
     for (const [model, x, z, dx, dz] of HOUSES) add(model, x, Math.max(-0.2, groundY(is, x, z)) - 0.1, z, yawTo(dx, dz));
     const row = rowAt(is), front = 8;
     for (const [x, z] of row) add("house_stilt", x, 0.1, z, yawTo(0.15, -1), ROW.size);
@@ -78,38 +74,13 @@ export function homeDress(is, plants, add, boat) {
             boat(FLEET.models[got.length % FLEET.models.length], x, z, r() * TAU, r() * TAU);
         }
     }
-    // flowering shrubs in borders: by the terminal's front, along the strip's edges and in the gardens
-    const shrub = (x, z, s) => {
-        plants.x.push(x); plants.y.push(groundY(is, x, z) - 0.2); plants.z.push(z); plants.s.push(s); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
-        plants.kind.push(PLANT_NAMES.indexOf("shrub_flowering")); plants.keep.push(r() * 0.3); plants.tint.push(r()); if (plants.rule) plants.rule.push(0);
-    };
-    // (not on Low: the borders' near models are draws of their own)
-    const lowTier = !!tierOf({ high: false, balanced: true }, "life");
-    if (!lowTier) for (const [a, c, long] of APRON.borders) for (let d = -long / 2; d <= long / 2; d += 0.75) { const [x, z] = strip(is, a + d, c + (r() - 0.5) * 0.8); shrub(x, z, 0.26 + r() * 0.2); }
-    if (!lowTier) for (const [gx, gz, l, w, h] of GARDENS) for (let i = 0; i < l * w / 5; i++) {
-        const u = (r() - 0.5) * l, v = (r() - 0.5) * w;
-        shrub(gx + u * Math.cos(h) + v * Math.sin(h), gz - u * Math.sin(h) + v * Math.cos(h), 0.3 + r() * 0.3);
-    }
-    // the groves: palms along the water, blossom inland, woods up the bare hills; none under an approach
-    for (const G of GROVES) for (let i = 0, n = 0; i < G.n * 4 && n < G.n; i++) {
-        const a = r() * TAU, d = Math.sqrt(r()) * G.r, x = G.at[0] + dcos(a) * d, z = G.at[1] + dsin(a) * d, name = G.trees[Math.floor(r() * G.trees.length)];
-        const s = 0.7 + r() * 0.5, yaw = r() * TAU, tint = r(), keep = r(), h = landH(is, x, z);
-        if (h < 1.1 || (!G.hill && h > 14) || inApproach(is, x, z, h + PLANT_TOPS[name] * s)) continue;
-        // (on a hill: not on the faces too steep to hold a tree)
-        if (G.hill && hypot(landH(is, x + 3, z) - landH(is, x - 3, z), landH(is, x, z + 3) - landH(is, x, z - 3)) > 7.5) continue;
-        plants.x.push(x); plants.y.push(h - 0.15); plants.z.push(z); plants.s.push(s); plants.yaw.push(yaw); plants.lx.push(0); plants.lz.push(0);
-        plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(keep); plants.tint.push(tint); if (plants.rule) plants.rule.push(0); n++;
-    }
-    // (not on Low: near palms are five draws)
-    if (!tierOf({ high: false, balanced: true }, "life")) for (const c of APRON.palms.across) for (let a = APRON.palms.along[0]; a <= APRON.palms.along[1]; a += APRON.palms.step) {
-        const [x, z] = strip(is, a + r() * 6, c + r() * 4), name = ["palm_a", "palm_b"][Math.floor(r() * 2)];
-        if (landH(is, x, z) < 1.1) continue;
-        plants.x.push(x); plants.y.push(landH(is, x, z) - 0.15); plants.z.push(z); plants.s.push(0.75 + r() * 0.2); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
-        plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(r() * 0.3); plants.tint.push(r()); if (plants.rule) plants.rule.push(0);
-    }
     build(is);
+    floraDrop(H.planted);
+    floraAdd(H.planted, plants);
+    return plants;
 }
 export function homeDrop() {
+    floraDrop(H.planted);
     if (!H.group) return;
     scene.remove(H.group);
     // (the parked aircraft share the model's own shapes: taken out, not thrown away)
@@ -118,18 +89,9 @@ export function homeDrop() {
     H.group = null; H.trawler = null; H.sloop = null;
 }
 
-// points every `step` m along a line of [x, z]
-function walk(P, step) {
-    const out = [];
-    for (let i = 0; i + 1 < P.length; i++) {
-        const [x0, z0] = P[i], [x1, z1] = P[i + 1], n = Math.max(1, Math.ceil(hypot(x1 - x0, z1 - z0) / step));
-        for (let k = i ? 1 : 0; k <= n; k++) out.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
-    }
-    return out;
-}
 
 // ---------- the small things, made here ----------
-const H = { group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
+const H = { planted: { name: "home key planting" }, group: null, trawler: null, sloop: null, bar: null, t: uniform(0) };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // a coloured copy of geometry g placed by matrix m; flex: how much each vertex moves in the wind
 function part(g, colour, m, flex = null) {

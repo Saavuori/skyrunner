@@ -60,6 +60,23 @@ export function skin(m, V, solid = false) {
         const moss = smoothstep(0.5, 0.64, n(67, "g", 0.2).mul(0.55).add(n(19).mul(0.3)).add(up.mul(0.2))).mul(deep);
         const hang = smoothstep(0.56, 0.66, texture(noiseTex, vec2(along.div(11), y.div(95))).g.mul(0.65).add(n(53, "r", 0.9).mul(0.35))).mul(smoothstep(190, 110, y)).mul(steep);
         put(mix(C("#35531f"), C("#6d8a32"), n(3.7, "g").mul(0.6).add(n(1.3).mul(0.4))), max(moss, hang).mul(dry), float(0.95));
+        if (K.court) {
+            const [cx, cz, cr] = K.court, [tx, tz] = K.tooth, from = P.sub(vec2(cx, cz)), off = P.sub(vec2(tx, tz)), wob = n(47, "g").sub(0.5).mul(16);
+            if (!solid) {
+                // the court's floor is a lawn the goats keep short, with paths of pale sand: one round the great tooth, one in from the eye and
+                // one out to the south-east
+                const inside = smoothstep(cr - 6, cr - 30, length(from)).mul(smoothstep(106, 102.5, y)).mul(smoothstep(0.85, 0.95, up)).mul(smoothstep(99.1, 99.7, y));
+                put(mix(C("#748a3c"), C("#98a052"), n(31, "g").mul(0.7).add(n(5.3).mul(0.5)).sub(0.15)).mul(n(1.1).mul(0.18).add(0.91)), inside, float(0.95));
+                const seg = (ax, az, bx, bz) => { const a = P.sub(vec2(ax, az)), d = vec2(bx - ax, bz - az), t = clamp(dot(a, d).div(dot(d, d)), 0, 1); return length(a.sub(d.mul(t))); };
+                const way = min(abs(length(off).add(wob.mul(0.4)).sub(84)), min(seg(196, -133, tx - 84, tz - 6).add(wob.mul(0.5)), seg(tx + 60, tz + 58, 600, 30).add(wob.mul(0.5))));
+                put(mix(C("#d9c498"), C("#c4ac80"), n(2.3, "g")), inside.mul(smoothstep(6.5, 3, way)), float(0.95));
+            } else {
+                // and the tooth itself stands in the light: paler and warmer than all round it
+                const lit = smoothstep(48, 30, length(off)).mul(smoothstep(112, 150, y));
+                put(C("#f2d596").mul(n(3.1, "g").mul(0.25).add(n(19).mul(0.2)).add(0.75)), lit.mul(0.6), float(0.9));
+                m.emissiveNode = C("#f0c878").mul(lit).mul(0.05).mul(U.night.oneMinus());
+            }
+        }
     }
     if (K.kind === "dry" && K.beds) {
         // The beds of the rock, as a canyon has them (K.beds: [thickness in m, colour], from the sea up, over and over): a few thick cliff

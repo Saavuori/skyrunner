@@ -1,0 +1,63 @@
+// Home Key's plan (data/homekey.js), the part of it that decides where anything stands: what the island's own scattered
+// plants and rocks keep out of (world/scatter.js), and what is planted there by hand. Pure: no three.js, so the tests
+// hold it to the rules (tests/homekey.test.js).
+import { APRON, FIELD, GARDENS, GROVES, HOUSES, PATHS } from "../data/homekey.js";
+import { dcos, dsin, hypot, rng } from "./dmath.js";
+import { landH } from "./islands.js";
+import { PLANT_NAMES, PLANT_TOPS, inApproach } from "./scatter.js";
+
+const TAU = 6.283185307179586;
+// the strip's own frame (data/homekey.js APRON): a along it, c to the left of take-off
+export const strip = (is, a, c) => [is.rw.x + is.rw.dx * a + is.rw.dz * c, is.rw.z + is.rw.dz * a - is.rw.dx * c];
+// points every `step` m along a line of [x, z]
+export function walk(P, step) {
+    const out = [];
+    for (let i = 0; i + 1 < P.length; i++) {
+        const [x0, z0] = P[i], [x1, z1] = P[i + 1], n = Math.max(1, Math.ceil(hypot(x1 - x0, z1 - z0) / step));
+        for (let k = i ? 1 : 0; k <= n; k++) out.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]);
+    }
+    return out;
+}
+
+export const homeKeep = is => [
+    ...[APRON.terminal, APRON.shed, ...APRON.parked].map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 8 }; }),
+    ...Array.from({ length: 16 }, (_, i) => [APRON.lawn.along[0] + (i >> 1) * 28, i % 2 ? 31 : -31]).map(([a, c]) => { const [x, z] = strip(is, a, c); return { x, z, r: 19 }; }),
+    ...HOUSES.map(([, x, z]) => ({ x, z, r: 9 })), ...GARDENS.map(([x, z, l, w]) => ({ x, z, r: Math.max(l, w) * 0.65 })),
+    { x: FIELD.at[0], z: FIELD.at[1], r: FIELD.long * 0.62 },
+    ...PATHS.flatMap(P => walk(P, 5).map(([x, z]) => ({ x, z, r: 2.6 }))),
+];
+
+// the plants set out by hand: palms, blossom, the woods on the hills, flowering borders and the palms beside the strip.
+// low: the lowest tier, which does without the borders and the strip's palms (each a draw or more of its own)
+export function homePlants(is, low) {
+    const plants = { x: [], y: [], z: [], s: [], yaw: [], lx: [], lz: [], kind: [], keep: [], tint: [] }, r = rng(0x40e5);
+    // flowering shrubs in borders: by the terminal's front, along the strip's edges and in the gardens
+    const shrub = (x, z, s) => {
+        plants.x.push(x); plants.y.push(landH(is, x, z) - 0.2); plants.z.push(z); plants.s.push(s); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
+        plants.kind.push(PLANT_NAMES.indexOf("shrub_flowering")); plants.keep.push(r() * 0.3); plants.tint.push(r());
+    };
+    // (not on Low: the borders' near models are draws of their own)
+    if (!low) for (const [a, c, long] of APRON.borders) for (let d = -long / 2; d <= long / 2; d += 0.75) { const [x, z] = strip(is, a + d, c + (r() - 0.5) * 0.8); shrub(x, z, 0.26 + r() * 0.2); }
+    if (!low) for (const [gx, gz, l, w, h] of GARDENS) for (let i = 0; i < l * w / 5; i++) {
+        const u = (r() - 0.5) * l, v = (r() - 0.5) * w;
+        shrub(gx + u * dcos(h) + v * dsin(h), gz - u * dsin(h) + v * dcos(h), 0.3 + r() * 0.3);
+    }
+    // the groves: palms along the water, blossom inland, woods up the bare hills; none under an approach
+    for (const G of GROVES) for (let i = 0, n = 0; i < G.n * 4 && n < G.n; i++) {
+        const a = r() * TAU, d = Math.sqrt(r()) * G.r, x = G.at[0] + dcos(a) * d, z = G.at[1] + dsin(a) * d, name = G.trees[Math.floor(r() * G.trees.length)];
+        const s = 0.7 + r() * 0.5, yaw = r() * TAU, tint = r(), keep = r(), h = landH(is, x, z);
+        if (h < 1.1 || (!G.hill && h > 14) || inApproach(is, x, z, h + PLANT_TOPS[name] * s)) continue;
+        // (on a hill: not on the faces too steep to hold a tree)
+        if (G.hill && hypot(landH(is, x + 3, z) - landH(is, x - 3, z), landH(is, x, z + 3) - landH(is, x, z - 3)) > 7.5) continue;
+        plants.x.push(x); plants.y.push(h - 0.15); plants.z.push(z); plants.s.push(s); plants.yaw.push(yaw); plants.lx.push(0); plants.lz.push(0);
+        plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(keep); plants.tint.push(tint); n++;
+    }
+    // (not on Low: near palms are five draws)
+    if (!low) for (const c of APRON.palms.across) for (let a = APRON.palms.along[0]; a <= APRON.palms.along[1]; a += APRON.palms.step) {
+        const [x, z] = strip(is, a + r() * 6, c + r() * 4), name = ["palm_a", "palm_b"][Math.floor(r() * 2)];
+        if (landH(is, x, z) < 1.1) continue;
+        plants.x.push(x); plants.y.push(landH(is, x, z) - 0.15); plants.z.push(z); plants.s.push(0.75 + r() * 0.2); plants.yaw.push(r() * TAU); plants.lx.push(0); plants.lz.push(0);
+        plants.kind.push(PLANT_NAMES.indexOf(name)); plants.keep.push(r() * 0.3); plants.tint.push(r());
+    }
+    return plants;
+}

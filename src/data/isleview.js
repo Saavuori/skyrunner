@@ -90,8 +90,8 @@ export const VIEW = {
         bank: { n: 30, r: 2800, y: 900, h: 140, size: 1500, wide: 2.6, strength: 0.9, base: 690 },
         mark: { hood: "Stone country", say: "lanes of stone blades", sign: [["#ffc935", "M-13 12L-10.5 -8L-8 12zM-6 12L-3.5 -13L-1 12zM1 12L3.5 -10L6 12zM8 12L10.5 -14L13 12z"]] },
         // (tones: the stone from the depths to the tips, and its rusty patches)
-        water: { shallow: [0.27, 0.5, 0.38], deep: [0.035, 0.19, 0.175] },
-        ground: { kind: "dry", grass: null, rock: "#a9a59b", tones: ["#565f6a", "#96806a", "#d6c094", "#a65c34"], gold: "#eeb65a" },
+        water: { shallow: [0.24, 0.72, 0.66], deep: [0.02, 0.2, 0.24] },
+        ground: { kind: "dry", grass: null, rock: "#a9a59b", tones: ["#565f6a", "#96806a", "#d6c094", "#a65c34"], gold: "#eeb65a", court: [442, -130, 252], tooth: [440, -80] },
         relics: [{ what: "bridge", from: [122, 209.3, 88], to: [122.2, 209.3, 117], wide: 1.6, sag: 0.9 }, { what: "bridge", from: [138, 209.3, 87], to: [157, 209.3, 84.6], wide: 1.6, sag: 0.6 }],
     },
     lanternwell: { runway: { base: "#8f8468", patch: "#76763f", stone: "#b4ad9a", rut: "#7a6348", stones: 0.3 }, bank: { n: 40, r: 4200, y: 1100, h: 140, size: 1500, wide: 2.6, strength: 0.8, base: 900 }, mark: { hood: "Stone country", say: "a hall under the island", sign: [["#ffc935", "M-15 11V2a15 15 0 0 1 30 0v9H7V5a7 7 0 0 0 -14 0v6z"]] }, near: 30000, ground: { kind: "karst" } },

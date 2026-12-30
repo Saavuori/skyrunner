@@ -17,7 +17,10 @@ export default {
     rivers: [{ id: "teasel", name: "the Teasel", depth: 0.9, wall: 2.4, bank: 9, white: 1.2, path: STREAM }], falls: [],
     lakes: [{ id: "still", name: "the Still Pool", x: POOL[0], z: POOL[1], level: POOL[2] + 0.6, depth: 3.4, soft: true, ring: [[0, 15], [45, 18], [90, 24], [135, 17], [180, 15], [225, 19], [270, 25], [315, 17]] },
         // the pool of the sunken garden
-        { id: "garden", name: "the Green Pool", x: GARDEN[0] - 12, z: GARDEN[1] + 6, level: GARDEN[3] + 2, depth: 6, soft: true, hot: true, ring: [[0, 34], [50, 48], [95, 56], [140, 38], [185, 30], [230, 44], [280, 52], [325, 36]] }],
+        { id: "garden", name: "the Green Pool", x: GARDEN[0] - 12, z: GARDEN[1] + 6, level: GARDEN[3] + 2, depth: 6, soft: true, ring: [[0, 34], [50, 48], [95, 56], [140, 38], [185, 30], [230, 44], [280, 52], [325, 36]] },
+        // and two pools on the court's lawn
+        { id: "court_west", name: "the Goats' Water", x: 345, z: -30, level: 100.4, depth: 2.2, soft: true, ring: [[0, 24], [60, 34], [130, 20], [200, 30], [270, 18], [320, 28]] },
+        { id: "court_east", name: "the Little Water", x: 472, z: 48, level: 100.4, depth: 2, soft: true, ring: [[0, 18], [70, 14], [140, 24], [210, 16], [290, 22]] }],
     isletsInLake: [],
     places: [
         { key: "heel", main: true, name: "Hacklestone", x: 1510, z: 890, hdg: 31, len: 560, surf: "grass", slope: 0, elev: 22 },
@@ -27,7 +30,7 @@ export default {
     solids: [], mists: [], rocks: ROCKS,
     tunnel: [30, 19],
     feet: { wall_long: [26, 12], wall_low: [18, 8.5], twin: [18, 13.5], spire: [12.5, 13] },
-    woods: { slope: [0.62, 0.42], line: [260, 320], giants: 0, palms: 90, stars: 0.05, rims: { palm: 0.12, shrub: 0.4 }, oases: [[GARDEN[0], GARDEN[1], 74]], glades: [[1510, 890, 170], [POOL[0], POOL[1], 40], [-330, 300, 34], ...[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(k => [k * 120, AVENUE, 75])], groves: [] },
+    woods: { slope: [0.62, 0.42], line: [260, 320], giants: 0, palms: 90, stars: 0.05, rims: { palm: 0.12, shrub: 0.4 }, oases: [[GARDEN[0], GARDEN[1], 74]], glades: [[442, -130, 258, 0.12], [1510, 890, 170], [POOL[0], POOL[1], 40], [-330, 300, 34], ...[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(k => [k * 120, AVENUE, 75])], groves: [] },
     finds: [
         { id: "warp", name: "The First Thread", at: [-330, 300], how: "run", within: 120, gates: [{ at: [-640, 302.1], hdg: 90, w: 30, y: [146, 236] }, { at: [-330, 300], hdg: 99, w: 30, y: [150, 214] }, { at: [120, 326], hdg: 90, w: 30, y: [140, 236] }, { at: [600, 348], hdg: 88, w: 30, y: [134, 232] }], coins: 160, hint: "South of the pool a lane runs the whole length of the comb, narrow, and with one tooth fallen across it. Go in at one end and don't come up before the other.", text: "In at one side of the cloth and out at the other. Behind you the grass in the lane lay combed flat, all one way, and slowly stood up again." },
         { id: "camp", name: "The Comb-maker's Ledge", at: [129, 85], how: "near", r: 90, agl: 70, coins: 80, hint: "Somebody lives on a flat stone in the middle, at the end of two rope bridges.", text: "A kettle, a bed roll and forty years of small bone combs, each with one tooth missing. They hang in rows, and the wind plays them a little. The latest is not finished." },
@@ -41,5 +44,8 @@ export default {
     relics: [{ what: "stair", path: STAIR, wide: 2.6 }],
     // for the animals' developer: eagles round the great tooth in the court [430, -190] (its top about 360 m) and over the sea stacks; mountain goats on
     // the ledges of the court's wall (r 195 m round it) and of the sunken garden [-620, -130] (r 95 m, floor 52 m)
-    props: [], life: [],
+    props: [], life: [
+        // fallen stones in a ring round the great tooth
+        { model: "fallstone", n: 19, at: [440, -80], r: 58, move: "still", circle: true, size: 1 },
+    ],
 };
