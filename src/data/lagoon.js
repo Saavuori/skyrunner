@@ -10,12 +10,12 @@ export const VERSION = 1;
 // round sharks, parted by an aircraft going over. Few and very uneven: one great one, some middling, small bright ones
 // over the coral. r: half its length (m); coral: kept over the coral, the others over the pale sand; ball: round)
 export const SHOALS = {
-    giant: { share: 0.07, n: [2200, 2800], size: [1.3, 1.8], r: [28, 32], colours: ["#14304c", "#1c3d60", "#14304c", "#d8ecf8"], spin: 0.25 },
-    blue: { share: 0.12, n: [500, 900], size: [1.2, 1.7], r: [9, 13], colours: ["#173a5c", "#173a5c", "#cfe4f4"], spin: 0.35 },
-    yellow: { share: 0.11, n: [450, 800], size: [1.1, 1.6], r: [8, 12], colours: ["#e8a800", "#c98600", "#ffd23a"], spin: 0.35 },
-    pied: { share: 0.1, n: [350, 700], size: [1.1, 1.6], r: [8, 11], colours: ["#070c10", "#f4f8fa"], spin: 0.4 },
-    small: { share: 0.6, n: [70, 180], size: [0.8, 1.2], r: [3, 5], colours: ["#ffb300", "#ff6a14", "#1560c8", "#0b0f14"], spin: 0.6, coral: 1 },
-    ball: { share: 0, n: [500, 700], size: [0.9, 1.2], r: [7, 10], colours: ["#101c28", "#101c28", "#cfe4f4"], spin: 0.7, ball: 1 },
+    giant: { share: 0.07, n: [4400, 5600], size: [1.3, 1.8], r: [28, 32], colours: ["#14304c", "#1c3d60", "#14304c", "#d8ecf8"], spin: 0.25 },
+    blue: { share: 0.12, n: [1000, 1800], size: [1.2, 1.7], r: [9, 13], colours: ["#173a5c", "#173a5c", "#cfe4f4"], spin: 0.35 },
+    yellow: { share: 0.11, n: [900, 1600], size: [1.1, 1.6], r: [8, 12], colours: ["#e8a800", "#c98600", "#ffd23a"], spin: 0.35 },
+    pied: { share: 0.1, n: [700, 1400], size: [1.1, 1.6], r: [8, 11], colours: ["#070c10", "#f4f8fa"], spin: 0.4 },
+    small: { share: 0.6, n: [140, 360], size: [0.8, 1.2], r: [3, 5], colours: ["#ffb300", "#ff6a14", "#1560c8", "#0b0f14"], spin: 0.6, coral: 1 },
+    ball: { share: 0, n: [1000, 1400], size: [0.9, 1.2], r: [7, 10], colours: ["#101c28", "#101c28", "#cfe4f4"], spin: 0.7, ball: 1 },
 };
 
 // the meetings: what one flies out to and past, 60 to 150 m beside the island's usual ways, each unlike the others, quiet
@@ -27,8 +27,8 @@ export const MEETINGS = {
         { at: [1346, 666], groups: [{ kind: "turtle", n: 25, size: 2, form: "close", spread: 17, path: 14, speed: 0.4 }] },
         { at: [373, -137], groups: [{ kind: "hammerhead", n: 13, size: 2.3, form: "line", path: 70, speed: 1.8 }] },
         { at: [549, -231], groups: [{ kind: "whaleshark", n: 1, size: 6, form: "line", path: 34, speed: 1.1 }, { kind: "shark", n: 6, size: 0.8, form: "close", spread: 9, path: 34, speed: 1.1 }] },
-        { at: [95, 467], shoals: [{ kind: "ball", n: 900, size: 1.1, r: 13 }], jumpers: 70 },
-        { at: [-528, 964], shoals: [{ kind: "blue", n: 900, size: 1.3, r: 24, ring: 1 }], groups: [{ kind: "shark", n: 7, size: 1.9, form: "ring", path: 26, speed: 2 }] },
+        { at: [95, 467], shoals: [{ kind: "ball", n: 1600, size: 1.1, r: 13 }], jumpers: 70 },
+        { at: [-528, 964], shoals: [{ kind: "blue", n: 1700, size: 1.3, r: 24, ring: 1 }], groups: [{ kind: "shark", n: 7, size: 1.9, form: "ring", path: 26, speed: 2 }] },
         { at: [-834, 1816], groups: [{ kind: "dugong", n: 12, size: 2.1, form: "close", spread: 24, path: 9, speed: 0.4 }] },
         { at: [565, 2118], groups: [{ kind: "manta", n: 5, size: 3.6, form: "wedge", path: 60, speed: 2.4 }] },
     ],
@@ -57,6 +57,6 @@ export const LAGOON = {
     // what is made is the squares (m) round the eye, and dropped again beyond them: shoals, bed and jumpers in the small
     // ones, the large animals in the wide ones; how far each is drawn
     // one draw a kind: the most of each that are drawn at once
-    most: { fish: 70000, jump: 600, bed: 3000, large: 900, sand: 200, foam: 200 },
+    most: { fish: 130000, body: 300, jump: 600, bed: 3000, large: 900, sand: 200, foam: 200 },
     cell: 400, wide: 1200, far: { shoals: 650, large: 1600, bed: 420 }, mind: { radius: 30, under: 90 },
 };
