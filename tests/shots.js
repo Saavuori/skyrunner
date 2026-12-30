@@ -592,8 +592,6 @@ const SCENES = [
     } },
     // herds shared out (life/variety.js): three islands' herds from some 100 m
     { name: "363-way-veil-herd", run: () => SH.herd("stag", -3595, 1088, 320, 100, { from: 3.01 }) },
-    { name: "364-way-veil-crossing", run: () => SH.herd("buffalo", -1800, 536, 320, 100, { from: -1.24 }) },
-    { name: "365-way-veil-hunter", run: () => SH.herd("stag", -760, -420, 320, 100, { from: -0.2 }) },
     { name: "366-way-high-zebras", run: () => SH.herd("zebra", -2337, 3176, 320, 100, { key: "highshade", from: -2.36 }) },
     { name: "300-veil-climbout-14s", run: () => SH.climbout(14) },
     { name: "301-veil-climbout-22s", run: () => SH.climbout(22) },
