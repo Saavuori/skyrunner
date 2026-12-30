@@ -737,9 +737,12 @@ export function compile(D) {
             const s = d - w, foot = pt.level + 0.3 + Math.min(s, 6) * 0.2, s2 = s + 13 * gnoise(x / 60, z / 60, S0 + 12) + 6 * gnoise(x / 23, z / 23, S0 + 13);
             const lim = foot + Math.max(0, s - 6) * 0.08 + Math.max(0, s2 - r.bank) * r.wall;
             if (h > lim) h = lim + (h - lim) * smooth(230, 400, d);
+            // (lava builds itself a levee of clinker along both banks)
             // (whole: the built-up bank ends little by little, where the land falls away under the river and where it meets a lake)
             else if (D.whole) { if (h < foot && s < 40) h += (foot - h) * smooth(40, 10, s) * smooth(pt.level - 29, pt.level - 25, h) * shoreK; }
             else if (h < foot && s < 40 && h > pt.level - 25) h = foot + (h - foot) * smooth(10, 40, s);
+            // (the ground is filled towards it by as much as it is near: all of it or nothing left a step with sheer sides)
+            if (r.lava && s < 24) { const top = pt.level + 0.3 + 1.2 + 1.3 * gnoise(x / 13, z / 13, S0 + 16); if (h < top) h += (top - h) * smooth(0, 4.5, s) * smooth(24, 5, s) * smooth(pt.level - 12, pt.level - 2, h); }
         }
         // the strips: level ground, held clear of what flies over either end
         for (const p of strips) {

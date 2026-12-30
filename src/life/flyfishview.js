@@ -58,7 +58,7 @@ function make(cap) {
     m.colorNode = vec4(attribute("aCol", "vec3"), float(1));
     // (wet silver catches more light than it has on a dark sea: a little of it shines of itself, by day)
     m.emissiveNode = attribute("aCol", "vec3").mul(luminance(lightU.uFlat).div(2.4).clamp(0.05, 1)).mul(0.14);
-    const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.visible = false; q.name = "flying fish"; q.userData.stream = true; scene.add(q);
+    const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.name = "flying fish"; q.userData.stream = true;
     return q;
 }
 // for whoever asks which animals are near (src/life/near.js)
@@ -86,7 +86,9 @@ export function flyfishFrame(cam, dt) {
         A[n * 4] = f.x; A[n * 4 + 1] = f.y; A[n * 4 + 2] = f.z; A[n * 4 + 3] = f.hd;
         B[n * 4] = f.ph; B[n * 4 + 1] = f.size; B[n * 4 + 2] = f.pitch; B[n * 4 + 3] = f.fold; n++;
     }
-    FLYVIEW.drawn = n; me.visible = n > 0; me.geometry.instanceCount = n;
+    FLYVIEW.drawn = n; me.geometry.instanceCount = n;
+    // (in the scene only while there is a fish to draw: an empty sea adds nothing to it)
+    if (n > 0 && !me.parent) scene.add(me); else if (!n && me.parent) scene.remove(me);
     if (n) { I.needsUpdate = true; J.needsUpdate = true; }
 }
 // a new flat frame (main.js reanchor)

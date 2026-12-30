@@ -24,6 +24,7 @@ const { wildlifeTest } = require("./wildlife.test.js");
 const { iceLifeTest } = require("./icelife.test.js");
 const { challengesTest } = require("./challenges.test.js");
 const { recordsTest } = require("./records.test.js");
+const { loadingTest } = require("./loading.test.js");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
@@ -4374,7 +4375,8 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
                 return !!(await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend;
             });
             // (what the menu waits for: over an ordinary line it took 17 s among all the scenery)
-            { const other = order.findIndex(q => /^ask (?!manifest|aircraft\/runner)/.test(q)), got = order.indexOf("got aircraft/runner.glb"); check("the aircraft comes before the scenery, and the menu with it", got >= 0 && other > got, `${order.slice(0, Math.max(6, other + 1)).join(", ").slice(0, 400)}`); }
+            // (loading/first.webp is the loading screen's own picture, asked for by the page itself: not the scenery)
+            { const other = order.findIndex(q => /^ask (?!manifest|aircraft\/runner|loading\/first)/.test(q)), got = order.indexOf("got aircraft/runner.glb"); check("the aircraft comes before the scenery, and the menu with it", got >= 0 && other > got, `${order.slice(0, Math.max(6, other + 1)).join(", ").slice(0, 400)}`); }
             // a blank or single-colour frame compresses to almost nothing; the runway scene does not
             const png = await gp.screenshot({ timeout: 120000 });
             check("the game renders on WebGPU", on === true && png.length > 60000 && gerr.length === 0, `${on ? "WebGPU" : "WebGL2"} backend (${via}), ${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
@@ -4492,6 +4494,11 @@ function check(name, ok, detail) { results.push(ok); named.push({ name, ok: !!ok
     if (section("records")) {
     // the records that count by themselves: tests/records.test.js
     await recordsTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame);
+    }
+
+    if (section("loading")) {
+    // the loading screen and the cover before a flight: tests/loading.test.js
+    await loadingTest(browser, `http://localhost:${srv.address().port}/index.html`, check, openGame, via === "installed Chrome");
     }
 
     if (section("free")) {

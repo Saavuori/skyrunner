@@ -23,6 +23,16 @@ Much of the "next level" list is already in the game:
 
 ## Flamingos in their hundreds (30 December 2026)
 
+## Beams, blossom and far palms (30 December 2026)
+
+Version 110.
+
+- **The landing beams** were two opaque poles, 20 m and 10 m thick, across the view when one was near. Now slim soft shafts a few pixels wide at any distance, fading upwards, gone within 600 m of the eye and whole beyond 1.7 km; the lead-in lights on the ground show the way close in.
+- **Trees in flower** were flat pink blobs. Now blossom on about half their leaves, in clumps, softer in colour, keeping the leaves' light and shade; the far pictures the same.
+- **Far palms** were crowns floating over the sand, their trunks averaged away in the far picture's smaller copies. A trunk now stays at least a texel wide in every copy.
+
+## Palesand, a place to fly to (30 December 2026)
+
 Version 113.
 
 - **Skyglass and Palesand** have their flamingos: long standing bands on the salt film and out in the lagoons' shallows, some 1,700 in all, pale rose with crimson under the wing. An aircraft near sends a flock up one bird after another into a long winding ribbon, and the salt mirrors it. A new model with wings (`islemodels.js`), `ribbon`, `band` and `wade` on a `life` entry.
@@ -45,6 +55,43 @@ Version 111.
 - **Flying fish** burst out of the open sea beside an aircraft that skims it low and fast, skim over the waves trailing little splashes and dive back.
 - **Stillwater's strip** looks like where it is: a runway of white coral sand edged with lumps of coral, palms and beach grass in groups, a stilt hut with its canoe. Green turtles are half as large again.
 - Stillwater's strip keeps its own colour when the airfield models arrive (it turned brown).
+
+
+- **Great dunes:** star dunes to 245 m, fields of crescents and the long crests of the Wind's Staircase (`erg` in `src/world/epic.js`), cream to
+  windward and rose on the slip faces, soft dark in the troughs, ripples that follow the flanks, sand smoking off the crests.
+- **A pass** between the two highest opens on the great lagoon. Fourteen long, winding, turquoise lagoons (lakes with a `path`) replace the
+  fifty round ones, rimmed with grass, reeds and palms; an oasis; a sand spit and two bays on the coast; a colonnade half under the sand.
+- Gravel flats, salt crusts, tracks and tufts of dry grass on the ground between.
+- The strips, the ship, the six finds, names and saves are as they were. The `epic` part of `determinism.json` is recorded anew (the ground moved).
+- For the headset game: the `erg` and `spit` building blocks, lakes with a `path`, and Palesand's data. Camels have room at [1550, 3550] and
+  [-150, 3200] from the island's middle.
+
+## Nothing stands still (29 December 2026)
+
+Version 109.
+
+- **The loading bar is there from the first moment**, before any file of the game, and goes on moving while the game is busy.
+- **Fly answers at once**: the place's name, sign and a line of what is there, and a bar with what is being made. The same
+  for *Back to last airstrip*, a change of place and the challenges. The flight begins when the ground, the trees, the
+  scenery and the animals near by are there.
+- **Honest when it is slow**: after 20 s it says it is still working; if nothing comes, it offers *Try again* and *Lower
+  graphics*. A file that fails never leaves the bar standing.
+- Fewer shaders hold the graphics driver while a flight is made ready.
+
+## Emberhorn's fire and warm water (30 December 2026)
+
+Version 107.
+
+- **Lava** (`render/fire.js`): a black crust in drifting rafts, open along a wandering middle and where it falls, closed and cracked at the banks, with a trembling surface near by. Clinker levees stand along both banks, part of the ground (`world/epic.js`). The rock beside it glows from dusk, and the steam where it meets the sea is lit orange.
+- **Sulphur** lies only round seven vents on the crater's lip (`ground.vents` in `data/isleview.js`), and they steam. The yellow and red dashes down the cone are gone.
+- **The hot spring** has the colours of a real one, from blue over the vent to rust at the rim, a rim of sinter, and a winding stream of its own in place of the pale stripe.
+
+## A mend: the other islands as they were (30 December 2026)
+
+Version 107. Version 105 turned the water clear round every warm big island, and elsewhere than at Stillwater that left
+cliffs black, a hard dark edge off the coasts and a harsh cyan. The clear water, the floor, the rocks' foam and the calm
+round them are now Stillwater's alone (the islands with `reef` in their data), the painted lagoons have their old
+colours, and Stillwater's own cliffs are lit as before. The wider coasts are work to come.
 
 ## Stillwater's reef comes alive (December 2026)
 

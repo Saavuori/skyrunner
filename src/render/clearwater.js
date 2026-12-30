@@ -3,7 +3,7 @@
 // rocks (world/epicground.js), the coral on it (world/reefheads.js) and what swims there (underWater). Over those islands the
 // sea itself (render/sea.js) is glass: it adds the sky it mirrors, its glitter and its foam, and nothing else.
 import * as THREE from "three";
-import { abs, atan, int, ivec2, textureLoad, clamp, cameraPosition, dot, exp, float, floor as floorN, fract, length, luminance, max, min, mix, pow, sin, smoothstep, sqrt, texture, vec2, vec3, vec4, uv } from "three/tsl";
+import { abs, atan, diffuseColor, int, ivec2, textureLoad, clamp, cameraPosition, dot, exp, float, floor as floorN, fract, length, luminance, max, min, mix, pow, sin, smoothstep, sqrt, texture, vec2, vec3, vec4, uv } from "three/tsl";
 import { uniform, uniformArray } from "./uniforms.js";
 import { CLEAR, FLOOR, ROCK } from "../data/reef.js";
 import { lightU } from "./sky.js";
@@ -42,10 +42,11 @@ export function clearColour(albedo, d, light) {
 // The floor under water is lit from all round by what the water scatters, so a shadow falling on it (a rock's, the
 // aircraft's) is turquoise-dark and no black or violet mat, and its edge wavers with the waves. For a material drawn under
 // water: (colour: its albedo) emissiveNode and where its shadow is looked up
-export function sunkLight(m, albedo, W) {
+export function sunkLight(m, W) {
     const sunk = smoothstep(0, 1.6, W.y.negate()), t = seaU.uTime;
-    m.emissiveNode = albedo.mul(vec3(1.2, 1, 0.84)).mul(sunk).mul(luminance(lightU.uFlat)).mul(0.44);
-    m.colorNode = vec4(vec3(m.colorNode).mul(sunk.mul(-0.36).add(1)), 1);
+    // (from the colour the material has worked out already: its colour node is not to be read a second time, for that left the
+    // normals it sets unset, and steep ground went black)
+    m.emissiveNode = diffuseColor.rgb.mul(vec3(1.2, 1, 0.84)).mul(sunk).mul(luminance(lightU.uFlat)).mul(0.2);
     const w = texture(noiseTex, W.xz.div(61).add(vec2(t.mul(0.017), t.mul(0.011)))).rg, w2 = texture(noiseTex, W.xz.div(17).sub(vec2(t.mul(0.023), t.mul(-0.019)))).gr;
     const off = w.sub(0.5).mul(5).add(w2.sub(0.5).mul(2.2)).mul(sunk).mul(W.y.negate().mul(0.12).add(0.7));
     // (near a rock the sun's shadow map is stepped over, towards the sun: its hard outline would lie there as a mat; the
