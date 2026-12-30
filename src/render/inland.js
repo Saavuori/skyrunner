@@ -216,7 +216,7 @@ export function waterMaterial(V, cave = null) {
     c = mix(mix(c, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), white1, hull.x);
     // and round a wheeled aeroplane standing in it
     const wade = wadeWater(noiseTex).toVar();
-    c = mix(mix(c.mul(craft.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
+    c = mix(mix(c.mul(craft.mul(0.6).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
     // (a river hides its bed sooner than still water does)
     const clear = smoothstep(0, 0.5, depth).mul(mix(o.murk, float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
     const see = cave ? smoothstep(0, 0.25, depth) : max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar)), stone);

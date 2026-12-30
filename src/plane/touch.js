@@ -206,7 +206,7 @@ function wadeDraw(dt, state, level) {
 }
 // ---------- the aeroplanes' shadows on the water (render/waterline.js craftShadow) ----------
 // h m over the water: none past 150 m, paler and softer on the way there
-const shadowK = (h, sun) => (1 - smooth(60, 150, h)) / (1 + h / 150) * smooth(0.06, 0.22, sun.y);
+const shadowK = (h, sun) => (1 - smooth(60, 150, h)) / (1 + h / 300) * smooth(0.06, 0.22, sun.y);
 const soft = h => 0.1 + h * 0.02;
 // a point of an aeroplane (its own frame, at pos, turned q) laid along the sun's rays onto the water at lv
 function cast(x, y, z, pos, q, sun, lv, out) {

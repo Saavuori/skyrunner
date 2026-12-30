@@ -488,7 +488,7 @@ const seaMaterial = ({ displace, waves }) => {
     // round wheels standing in it, and the shadow of the aeroplane over them (render/waterline.js wadeWater). The shadow
     // only where the water is the bed one sees: where it is see-through, the sun's own shadow already falls on the ground
     const wade = wadeWater(noiseTex).toVar();
-    let colW = col3.mul(craft.mul(0.45).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
+    let colW = col3.mul(craft.mul(0.65).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
     colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(craft.mul(0.45).oneMinus()), wade.z.mul(0.8));
     colW = mix(colW, lightHere.mul(vec3(0.7, 0.73, 0.74)), wade.x);
     // (the shadow darkens what is seen through clear water too)
