@@ -400,10 +400,13 @@ const seaMaterial = ({ displace, waves }) => {
     // metres of froth. There it is told in metres, by the bed's slope: ashore, how far the waterline is; a band a few metres
     // wide where the wave breaks, and some rags behind it)
     const steep = max(length(gd), 0.008), ashore = depth.div(steep);
+    // (from the air the flat sea's gaps, cut by a noise that comes round every few tens of metres, made a dashed line with
+    // hooks along every shore: far off each gap's mean stands for it, as the moved sea's line is unbroken from far off)
+    const off = smoothstep(300, 900, dist), gaps = (mask, mean) => mix(mask, float(mean), off);
     const lowBreak = c => {
         const past = select(sf.v.greaterThan(0.5), sf.v.oneMinus(), sf.v).div(steep.mul(SEA.surf.k));
-        const rags = sstep(14, 4, past).mul(sstep(0.5, 0.4, sf.v)).mul(smoothstep(0.56, 0.72, brk2.mul(0.6).add(brk1.mul(0.4)))).mul(0.6);
-        return max(sstep(4, 1.5, past).mul(smoothstep(0.3, 0.55, brk2.add(brk1.mul(0.4)))), rags).mul(c.mul(0.4).add(0.6));
+        const rags = sstep(14, 4, past).mul(sstep(0.5, 0.4, sf.v)).mul(gaps(smoothstep(0.56, 0.72, brk2.mul(0.6).add(brk1.mul(0.4))), 0.2)).mul(0.6);
+        return max(sstep(4, 1.5, past).mul(gaps(smoothstep(0.3, 0.55, brk2.add(brk1.mul(0.4))), 0.55)), rags).mul(c.mul(0.4).add(0.6));
     };
     // (from the air a breaker is a thin torn line with lace behind it, not a band)
     const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
@@ -412,7 +415,7 @@ const seaMaterial = ({ displace, waves }) => {
     const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus());
     // (the flat sea's froth is no lace, so a lasting share of it lay over a flat beach's shallows as a white sheet: there it comes
     // with the wave alone, and torn)
-    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(displace ? brk(sf.v).mul(0.6).add(0.4) : brk(sf.v).mul(smoothstep(0.4, 0.62, brk2)).mul(sstep(7, 3, ashore)));
+    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(displace ? brk(sf.v).mul(0.6).add(0.4) : brk(sf.v).mul(gaps(smoothstep(0.4, 0.62, brk2), 0.45)).mul(sstep(7, 3, ashore)));
     const foam = clamp(zone.mul(surf.mul(inner.oneMinus()).add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
@@ -453,7 +456,7 @@ const seaMaterial = ({ displace, waves }) => {
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
     const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8)
-        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : smoothstep(0.44, 0.6, brk1.mul(0.6).add(brk2.mul(0.4))).mul(mix(float(0.15), float(1), sstep(0.8, 0.1, sf.v))).mul(sstep(6, 2.5, ashore)));
+        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : gaps(smoothstep(0.44, 0.6, brk1.mul(0.6).add(brk2.mul(0.4))), 0.45).mul(mix(float(0.15), float(1), sstep(0.8, 0.1, sf.v))).mul(sstep(6, 2.5, ashore)));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     // round a rock: a skirt of foam that swells and falls with the waves, broken water coming in on the weather side, and

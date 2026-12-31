@@ -9,12 +9,24 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Ragged cloud bases (31 December 2026, version 164)
+
+The clouds' undersides lay on one ruled line. Their base now wavers by a hundred metres and more, lobe by lobe, and the
+fine steps through a cloud are coarser, which pays for it. Nearly set, the evening clouds take their pink and violet in
+larger shares, not in small blotches.
+
+## Surf on Low, and the birds in fewer draws (31 December 2026, version 164)
+
+- On *Low* the shore seen from the air carried a dashed white line with hooks in it, like road paint: the gaps of the surf are cut by a noise that comes round every few tens of metres. From 300 to 900 m each gap's mean now stands for it. No texture read is added.
+- Flocks of one kind that differ only in where they are and how many are one mesh and one draw (at Veilcrown 66 flocks in 12, at Emberhorn 57 in 6): each still stirs and rises by itself. Not on *Low*, where the merged meshes sent far more triangles for a few draws saved.
+
 ## Light on the water (31 December 2026, version 163)
 
 - **Your shadow on the water:** open water takes none from the sun's shadow map, so there was nothing to judge height by when skimming or landing on it. The water now draws the aeroplane's shadow itself, laid along the sun's rays, sharp at the surface, softer and paler with height, gone by 150 m; the nearest three other players' too. Where the bed is seen through the water, the bed's own shadow stands alone.
 - **Clouds in calm water** (*High* and *Ultra*): the sea and the lakes mirror the cumulus, fading where the water is rough or far.
 - **Mountains before the sun:** no glitter or glow of it on the sea at their foot.
 - For the headset game: nothing to port (only drawn).
+
 
 ## Water that stays true (30 December 2026)
 
