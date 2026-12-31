@@ -5,7 +5,7 @@ import { Fn, attribute, batchColor, cameraPosition, cameraViewMatrix, diffuseCol
 import { uniform } from "../render/uniforms.js";
 import { wantAsset } from "../assets.js";
 import { throughLeaf, translucency } from "../render/sky.js";
-import { LEAF, cards, thins } from "../render/leaves.js";
+import { LEAF, cards, frondSway, sways, thins } from "../render/leaves.js";
 import { worn } from "../render/wear.js";
 import { barkGeometry, barked } from "../render/bark.js";
 import { inLandLight } from "../render/landlight.js";
@@ -25,6 +25,7 @@ export const leafGlow = thin => translucency(normalize(positionWorld.sub(cameraP
 // direction, SWAY.gust m apart); it returns (k, ph) → the offset (m) of a point that moves k m at full sway, at
 // phase ph: a slow sway, a quicker flutter, the gusts, a little across the wind, and dipping as it bends.
 export const WIND = { dir: uniform(new THREE.Vector2(0, 0)), time: uniform(0) };
+LEAF.wind = WIND;   // (the trees sway in it too: render/leaves.js)
 export function windAt(px, pz) {
     const t = WIND.time, wl = length(WIND.dir), wdir = WIND.dir.div(max(wl, 0.001));
     const gust = sin(px.mul(wdir.x).add(pz.mul(wdir.y)).div(SWAY.gust).sub(t.mul(1.3).mul(wl.mul(0.25).add(0.6)))).mul(0.5).add(0.5);
@@ -208,10 +209,12 @@ export function kitFrom(name, gltf, moving = []) {
         kit.tris[L] += g.index.count / 3;
     });
     // (a trunk with its bark in metres, and the near one its roots and lumps, where the tier shows them)
-    for (const L of [0, 1]) for (const [k, list] of lod[L]) { const g = merge(list), b = barkGeometry(name, k, g, L === 0); kit.tris[L] += (b.index.count - g.index.count) / 3; kit.lods[L].set(k, b); }
+    for (const L of [0, 1]) for (const [k, list] of lod[L]) { const g = merge(list), b = barkGeometry(name, k, g, L === 0); kit.tris[L] += (b.index.count - g.index.count) / 3; kit.lods[L].set(k, /Frond/.test(k) ? frondSway(b) : b); }
     for (const [n, p] of Object.entries(parts)) { const geos = new Map(); for (const [k, list] of p.geos) geos.set(k, merge(list)); kit.parts[n] = { geos, matrix: p.matrix }; }
     // (a crown whose leaves go one by one with distance needs no other for there: render/leaves.js)
     if (LEAF.on && kit.lods[1].size) for (const [k, g] of kit.lods[0]) { const m = kit.mats.get(k); if (/^(veg|trees)\./.test(k) && m.alphaTest > 0 && !/Frond/.test(k)) { cards(g, name); thins(m); } }
+    // (all else of a tree sways by the same field as its thinned leaves: trunk, limbs, fronds, coconuts)
+    for (const m of kit.mats.values()) if (/^(veg|trees)\./.test(m.name)) sways(m);
     // a model with no LOD1 draws its LOD0 at every distance
     if (!kit.lods[1].size) kit.lods[1] = null;
     for (const m of kit.lods) if (m) for (const g of m.values()) { g.computeBoundingBox(); g.computeBoundingSphere(); }

@@ -561,6 +561,27 @@ function helpers() {
 // fly() holds keys for a while; air() puts the plane in level flight `ahead` metres along the strip from the
 // start of its take-off run, `alt` metres up, at `kt` knots, turned `yaw` radians, engine at `thr`
 const SCENES = [
+    // the aeroplane's shadow on open water, near its height cue for touching down (render/waterline.js craftShadow): Stillwater's lagoon at noon, 5, 30 and 100 m up
+    ...[5, 30, 100].map(h => ({ name: `250-water-shadow-${h}`, arg: h, run: async h => { const s = __sky, X = 2040, Z = 1540, u = [-0.65, -0.76], back = 20 + h * 0.8;
+        await SH.isle([X - u[0] * back, h + 9, Z - u[1] * back], [X, h * 0.45, Z], { key: "stillwater", clock: 12, fov: 52 });
+        const E = s.epic.epicIsle("stillwater"), st = s.st; st.pos.set(E.X + X, (E.C.water(X, Z) ?? 0) + h, E.Z + Z); st.q.set(0, Math.sin(Math.atan2(-u[0], -u[1]) / 2), 0, Math.cos(Math.atan2(-u[0], -u[1]) / 2)); st.vel.set(u[0] * 40, 0, u[1] * 40);
+        s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
+    // the same over the deep sea, the sun 40 degrees up, a floatplane: the camera side on to the line from it to its shadow
+    ...[5, 30, 100].map(h => ({ name: `255-water-deep-${h}`, arg: h, run: async h => { const s = __sky, V = s.st.pos.constructor;
+        s.save.up.floats = 1; s.spec(); s.dress();
+        // (the deepest open water within reach of home: the lowest ground under a patch of it)
+        let at = null, low = 1e9; for (let x = -30000; x <= 30000; x += 2000) for (let z = -30000; z <= 30000; z += 2000) { if (Math.hypot(x, z) < 6000) continue; let top = -1e9; for (const [u, v] of [[0, 0], [600, 0], [-600, 0], [0, 600], [0, -600]]) top = Math.max(top, s.groundAt(x + u, z + v)); if (top < low - 0.5 || top < low + 0.5 && at && Math.hypot(x, z) < Math.hypot(...at)) { low = top; at = [x, z]; } }
+        console.log(`sight deep sea at ${at}, ground ${low.toFixed(1)}`);
+        let clock = 8; while (clock < 12 && s.sunAt(clock).y < 0.643) clock += 0.05;
+        const sun = s.sunAt(clock).clone(), P = new V(at[0], h, at[1]), S = new V(P.x - sun.x / sun.y * h, 0, P.z - sun.z / sun.y * h), mid = P.clone().add(S).multiplyScalar(0.5), d = S.clone().sub(P);
+        const side = new V(-d.z, 0, d.x).normalize(), L = Math.max(30, d.length() * 1.25), eye = mid.clone().addScaledVector(side, L).add(new V(0, Math.max(9, L * 0.3), 0));
+        await SH.isle([eye.x, eye.y, eye.z], [mid.x, Math.max(1, mid.y), mid.z], { key: "home", clock, fov: 52 });
+        s.st.pos.copy(P); const yaw = Math.atan2(-d.x, -d.z); s.st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); s.st.vel.set(0, 0, 0);
+        s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
+    // the clouds in still water: Veilcrown's Mere, calm
+    { name: "253-water-mere-clouds", run: () => SH.isle([760, 312, -40], [-500, 330, -130], { clock: 11, wx: "scattered", fov: 62 }) },
+    // the hills keep the low sun's glitter off the sea under them
+    { name: "254-water-hill-shade", run: () => SH.isle([5500, 400, 800], [0, 900, 0], { clock: 17.698, wx: "scattered" }) },
     // the island screen at the start
     { name: "01-menu", run: () => { SH.frames(90); } },
     // on the home strip, engine running, about to roll

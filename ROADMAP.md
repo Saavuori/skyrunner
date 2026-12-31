@@ -9,12 +9,41 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## Float spray and wakes (31 December 2026)
+## Float spray and wakes, version 166 (31 December 2026)
 
-- **Spray:** what the floats, the chines and a wing tip throw is drops of 1 to 3 cm drawn out along their flight, with torn clumps in them, lit by the day as the wake is (`src/data/touch.js` FLOAT_SPRAY); `src/render/effects.js` is gone.
-- **The body of a splash:** pieces of thrown water from a picture made here (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`), drawn by `src/render/splash.js` and fanned by speed; the in-code stand-in is used if it fails to load.
-- **Wakes:** lace in place of an even white line; they widen behind the floats and are gone within some tens of metres. The bow wave's arms show only where the wake is young.
+- **The body of a splash:** pieces of thrown water from a picture made here by a script: an atlas of four throws through four stages, sheet tearing to threads, beads and drops, with coverage, lean and thickness in its channels (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`; thanks to the animator for it). `src/render/splash.js` draws it; a stand-in worked out in code is used if it fails to load.
+- **Fan by speed:** a low churn at the bows, sheets out to both sides, then a long flat tail behind the step, with fine drops at the edge (`src/data/touch.js` FLOAT_SPRAY). The chines' and a wing tip's spray use the same; `src/render/effects.js` is gone.
+- **Wakes:** a band of torn foam as wide as the floats in place of white lines, ending in lace; other wakes' lace is finer and does not repeat.
+- Spray is lit by the day's own light (this also changes the wheels' water spray).
+- Cost, a float run at 30 kt: see the pull request.
+- Later: foam and splash a little brighter at low sun.
 - For the headset game: the spray's and the wake's numbers.
+
+## Living trees (31 December 2026, version 165)
+
+- **In the wind:** trees and palms stood rigid while the grass beside them moved. Now the trunk leans a little, gusts run through the wood pushing one crown after another, and a palm's fronds nod, quicker than its trunk and out of step with each other. Next to nothing in calm, twice as much at 20 kt as at 8 kt, with a ceiling; shadows stand still.
+- **From above:** a far tree was an upright card, edge-on from over it, and a wood under the aircraft thinned to a fan of strips. Each has a second card lying at its crown, with the picture from above, which comes in as the view steepens; narrow crowns are widened so that the wood stays as full as seen level.
+- **The ground's noise:** the third noise the big islands' ground reads was a constant; it is noise now.
+- **No more stripes on Low:** on *Low* and *Medium* the green ground seen from the air no longer carries a lattice of light and dark lines at any angle.
+- For the headset game: nothing to port (only drawn).
+
+## Ragged cloud bases (31 December 2026, version 164)
+
+The clouds' undersides lay on one ruled line. Their base now wavers by a hundred metres and more, lobe by lobe, and the
+fine steps through a cloud are coarser, which pays for it. Nearly set, the evening clouds take their pink and violet in
+larger shares, not in small blotches.
+
+## Surf on Low, and the birds in fewer draws (31 December 2026, version 164)
+
+- On *Low* the shore seen from the air carried a dashed white line with hooks in it, like road paint: the gaps of the surf are cut by a noise that comes round every few tens of metres. From 300 to 900 m each gap's mean now stands for it. No texture read is added.
+- Flocks of one kind that differ only in where they are and how many are one mesh and one draw (at Veilcrown 66 flocks in 12, at Emberhorn 57 in 6): each still stirs and rises by itself. Not on *Low*, where the merged meshes sent far more triangles for a few draws saved.
+
+## Light on the water (31 December 2026, version 163)
+
+- **Your shadow on the water:** open water takes none from the sun's shadow map, so there was nothing to judge height by when skimming or landing on it. The water now draws the aeroplane's shadow itself, laid along the sun's rays, sharp at the surface, softer and paler with height, gone by 150 m; the nearest three other players' too. Where the bed is seen through the water, the bed's own shadow stands alone.
+- **Clouds in calm water** (*High* and *Ultra*): the sea and the lakes mirror the cumulus, fading where the water is rough or far.
+- **Mountains before the sun:** no glitter or glow of it on the sea at their foot.
+- For the headset game: nothing to port (only drawn).
 
 ## Water that stays true (30 December 2026)
 
