@@ -82,7 +82,9 @@ const BIG = 100000;   // characters of a fragment shader from which the driver h
 // Drawn on screen and drawn into a shadow map are kept apart. A rock outside the view but inside the sun's box was drawn
 // into the shadow map, with its small depth shader, and counted as drawn: at its first look in the view nothing waited, and
 // its shader of 300,000 characters was made the holding-up way (31 Dec: the freeze of a second at take-off)
-let world = null; const inView = new WeakSet(), inShadow = new WeakSet(), drawnIn = cam => cam.isOrthographicCamera ? inShadow : inView, top = o => { while (o.parent) o = o.parent; return o; };
+// For a shadow map the old rule holds, drawn anywhere: a map of the still things is drawn once and kept (render/shadowkeep.js),
+// and a mesh left out of it would be without its shadow until the next one
+let world = null; const inView = new WeakSet(), inShadow = new WeakSet(), drawnFor = (o, cam) => inView.has(o) || cam.isOrthographicCamera && inShadow.has(o), top = o => { while (o.parent) o = o.parent; return o; };
 // (on screen: the view's own pass and what is drawn again with it. A mirror, a cube of the surroundings or a map drawn once,
 // though through the same kind of camera, has not shown anything)
 const waiting = new WeakMap(), at = new THREE.Vector3();
@@ -93,13 +95,13 @@ export function inBackground(renderer, scene) {
     const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
     // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
     const again = ro => { const t = ro.context.renderTarget; return !t || t.isSceneOut === true || (t.depthTexture && /^Shadow/.test(t.depthTexture.name)); };
-    const mayWait = ro => PIPES.on && ro.object.isMesh && (PIPES.covered || !drawnIn(ro.camera).has(ro.object)) && again(ro) && top(ro.object) === scene;
+    const mayWait = ro => PIPES.on && ro.object.isMesh && (PIPES.covered || !drawnFor(ro.object, ro.camera)) && again(ro) && top(ro.object) === scene;
     // Three.js's own part, writing the shader, is 5 to 100 ms of script for each new material, and at the start dozens came in one frame, two seconds of it. So
     // once a frame has spent PIPES.ms on them, what else is new waits for the next one
     const direct = renderer._renderObjectDirect, met = [new WeakSet(), new WeakSet()]; let at = -1, spent = 0;
     renderer._renderObjectDirect = function (o, m, sc, cam) {
         const know = met[cam.isOrthographicCamera ? 1 : 0], t = this.getRenderTarget();
-        if (!PIPES.on || !o.isMesh || drawnIn(cam).has(o) || !o.material || know.has(o.material) || !again({ context: { renderTarget: t } }) || top(o) !== scene) return direct.apply(this, arguments);
+        if (!PIPES.on || !o.isMesh || drawnFor(o, cam) || !o.material || know.has(o.material) || !again({ context: { renderTarget: t } }) || top(o) !== scene) return direct.apply(this, arguments);
         const f = this._nodes.nodeFrame.frameId; if (f !== at) { at = f; spent = 0; }
         if (spent > PIPES.ms) { PIPES.put++; if (!cam.isOrthographicCamera) o.viewReady = false; return; }
         const t0 = performance.now(); direct.apply(this, arguments); spent += performance.now() - t0; know.add(o.material);
