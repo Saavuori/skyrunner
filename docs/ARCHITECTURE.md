@@ -154,7 +154,8 @@ The modules import each other freely, including in cycles (`game.js` ↔ `tick.j
 and steps without a page or a graphics card: what it has to tell the game, a crash or a message, goes through
 `heard` in `flight/physics.js`, which `tick.js` fills with `game.js`'s `crash` and `flash`. They are called on the spot, inside
 the step, and a crash ends the step. (`world/scanground.js` imports `game.js` for nothing but the order the modules
-are evaluated in, which is the one there was when the flight model brought the game with it.) That works because nothing in a cycle is used while the modules are still being evaluated, only later
+are evaluated in, which is the one there was when the flight model brought the game with it: kept as it was, no
+dependence on it found.) That works because nothing in a cycle is used while the modules are still being evaluated, only later
 from functions. Module-level `let`s that other modules read are exported and changed only through a setter in their
 own module (`setSave`, `setState`, `setClock`, …), because an importer can't assign to an import.
 

@@ -14,7 +14,8 @@ import { REAL, RELIEF, ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TI
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
-// (before the flight model, which no longer brings the game with it: the modules run in the order they always have)
+// (kept as it was, no dependence found: the flight model used to bring the game with it from here, and this line keeps the
+// order the modules are evaluated in. Nothing was seen to read another too early or to need its listeners first without it)
 import "../game.js";
 import { st } from "../flight/physics.js";
 import { PM } from "../plane/model.js";
