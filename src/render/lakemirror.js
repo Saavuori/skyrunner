@@ -29,7 +29,7 @@ const TOP = 60, FULL = 30, FAR = 500;
 const uRect = uniform(new THREE.Vector4(0, 0, 1, 1));
 // (for measuring one thing at a time: read, whether the water reads the picture; box, only the image's box is drawn; min, the
 // smallest part drawn, m; time, set to [] to collect the pass's own milliseconds on the card)
-export const lakeTry = { read: true, box: true, min: 0.5, time: null };
+export const lakeTry = { read: true, box: false, min: 0.5, time: null };
 const BOX = 128;   // the box grows and shrinks in steps of this many screen pixels, so that the picture is not made anew each frame
 
 // what the water at world point W (screen normal N, dist from the eye) shows over `mirror`; still: 0 broken or running, 1 still
