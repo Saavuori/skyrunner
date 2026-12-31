@@ -580,8 +580,8 @@ const SCENES = [
         s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
     // one's own aeroplane in a still lake (render/lakemirror.js): low over Veilcrown's Mere, seen as from the chase. arg: height over
     // the water, the hour, the wind (m/s), floats, and how far the eye is swung round from dead astern (towards the hills)
-    ...[["2", { h: 2 }], ["10", { h: 10 }], ["40", { h: 40 }], ["floats", { h: 1.9, floats: 1 }], ["hill", { h: 8, swing: 0.9 }], ["evening", { h: 8, clock: 18.1, swing: -0.5 }], ["wind", { h: 8, wind: 12 }]].map(([n, arg]) => ({ name: `260-lake-mirror-${n}`, arg, run: async o => {
-        const s = __sky, X = 520, Z = -60, level = 290, u = [-0.997, -0.074], a = Math.atan2(u[1], u[0]) + (o.swing || 0), back = 15, c = [Math.cos(a), Math.sin(a)];
+    ...[["2", { h: 2 }], ["10", { h: 10, back: 40 }], ["40", { h: 40, back: 120 }], ["floats", { h: 1.9, floats: 1 }], ["hill", { h: 3, swing: 0.9 }], ["evening", { h: 3, clock: 17.6, swing: -0.5 }], ["wind", { h: 3, wind: 12 }]].map(([n, arg]) => ({ name: `260-lake-mirror-${n}`, arg, run: async o => {
+        const s = __sky, X = 520, Z = -60, level = 290, u = [-0.997, -0.074], a = Math.atan2(u[1], u[0]) + (o.swing || 0), back = o.back || 15, c = [Math.cos(a), Math.sin(a)];
         s.save.up.floats = o.floats || 0; s.spec(); s.dress();
         const eye = [X - c[0] * back, level + o.h + 4.5, Z - c[1] * back], at = [X + c[0] * 30, level + o.h - 4, Z + c[1] * 30];
         await SH.isle(eye, at, { key: "veilcrown", clock: o.clock || 11, wx: "fair", fov: 60 });

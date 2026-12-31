@@ -5,7 +5,7 @@ import { asLight, lightU, skyUniforms } from "./sky.js";
 import { camera, renderer } from "./graphics.js";
 import { warmList, warmStart, warmStep } from "./warm.js";
 import { tier } from "./tier.js";
-import { modelRoot } from "../plane/aircraft.js";
+import { plane } from "../plane/model.js";
 import { freshLevel } from "../flight/physics.js";
 
 // ---------- one's own aeroplane in a still lake ----------
@@ -23,14 +23,14 @@ const TOP = 60, FULL = 30, FAR = 500;
 
 // what the water at world point W (screen normal N, dist from the eye) shows over `mirror`; still: 0 broken or running, 1 still
 export const lakeImage = (mirror, W, N, dist, still) => Fn(() => {
-    const out = vec3(mirror).toVar();
+    const out = vec4(mirror, 0).toVar();   // (a: how much of it is the aeroplane)
     If(uK.greaterThan(0), () => {
         const near = float(1).sub(smoothstep(150, FAR, dist));
         // (the ripples' shift: more the nearer the water is, as they cover more of the screen there)
         const at = screenUV.add(vec2(N.x, N.z).mul(clamp(float(14).div(dist.add(1)), 0.02, 0.35)));
         const p = picture.sample(at).level(0), here = float(1).sub(smoothstep(0.3, 1, W.y.sub(uLevel).abs()));
         const k = p.a.mul(uK).mul(still).mul(near).mul(here).clamp(0, 1);
-        out.assign(mix(out, p.rgb.div(max(p.a, 0.001)), k));
+        out.assign(vec4(mix(out.rgb, p.rgb.div(max(p.a, 0.001)), k), k));
     });
     return out;
 })();
@@ -56,6 +56,17 @@ let target = null, root = null, age = 0, k = 0, level = 0;
 const waiting = () => [...images.values()].filter(me => !me.material.userData.ready);
 warmList.add(waiting);
 
+// a material whose shader is yet to be made. One not made in RETRY ms (a hidden tab, a lost call) is put aside for a new one
+// and asked for again: the lake is drawn without the image until then, and nothing waits
+const RETRY = 15000;
+function fresh(source) { const m = imageMaterial(source); m.userData.ready = false; m.userData.since = performance.now(); m.userData.source = source; return m; }
+function again() {
+    for (const [key, old] of materials) if (!old.userData.ready && performance.now() - old.userData.since > RETRY) {
+        const m = fresh(old.userData.source); materials.set(key, m);
+        for (const me of images.values()) if (me.material === old) { me.material = m; me.userData.aside.done = () => { m.userData.ready = true; }; }
+        warmStart();
+    }
+}
 // the stand-ins for the aeroplane as it is now
 function gather(model) {
     const want = new Set();
@@ -68,7 +79,7 @@ function gather(model) {
         // (one for each kind of shader it takes: the part's look, skinned or not, what its shape carries)
         const key = `${src.material.uuid} ${!!src.isSkinnedMesh} ${Object.keys(src.geometry.attributes).join()}`;
         let mat = materials.get(key);
-        if (!mat) { materials.set(key, mat = imageMaterial(src.material)); mat.userData.ready = false; }
+        if (!mat) materials.set(key, mat = fresh(src.material));
         const me = src.isSkinnedMesh ? new THREE.SkinnedMesh(src.geometry, mat) : new THREE.Mesh(src.geometry, mat);
         if (src.isSkinnedMesh) { me.bindMode = src.bindMode; me.bind(src.skeleton, src.bindMatrix); }
         me.frustumCulled = false; me.matrixAutoUpdate = false; me.matrixWorldAutoUpdate = false; me.name = "lake image";
@@ -100,12 +111,14 @@ function seen(model) {
 // once a frame, before the world is drawn. on: the world is what is shown (not the hangar)
 export function lakeMirrorFrame(dt, on) {
     const t = tier(), allowed = on && (t === "high" || t === "ultra");
-    const model = allowed ? modelRoot() : null, at = model && model.parent ? seen(model) : null;
+    // (the whole aeroplane: the model and what is fitted to it, floats and the like)
+    const model = allowed && plane.visible ? plane : null, at = model ? seen(model) : null;
     let want = 0;
     if (at !== null) { level = at; const x = Math.min(1, Math.max(0, (TOP - (_p.y - at)) / (TOP - FULL))); want = x * x * (3 - 2 * x); }
     if (want > 0) {
         if (!target) { target = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType }); picture.value = target.texture; }
         if (model !== root || (age -= 1) <= 0) { if (model !== root) k = 0; root = model; age = 30; gather(model); }
+        again();
         warmStep(3, { renderer, camera }, o => !!o.userData.aside);
     }
     const all = want > 0 && images.size > 0 && !waiting().length;
