@@ -11,7 +11,7 @@ Rules for every step:
 
 ## No empty view as the menu comes (31 December 2026)
 
-- At the menu's first moment the view behind it, not yet made, could show: a green or grey nothing before the picture came. The loading screen now stays until that picture is ready, 3 s at most (`src/ui/title.js`).
+- At the menu's first moment the view behind it, not yet made, could show: a green or grey nothing before the picture came. The loading screen now stays until that picture is ready, 3 s at most; and when one picture gives way to the next, the old one stays at full until the new one covers it, where both used to fade at once and let the view through (`src/ui/title.js`).
 
 ## No freeze at take-off (31 December 2026, version 169)
 

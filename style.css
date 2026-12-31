@@ -621,7 +621,7 @@ body.free #titleBg{display:block;position:fixed;inset:0;z-index:0;pointer-events
 #titleBg .slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .25s;animation:drift 26s linear both;will-change:transform,opacity}
 #titleBg .slide.on{opacity:1}
 @keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
-#titleBg .tsh{position:absolute;inset:0;background:linear-gradient(0deg,rgba(3,12,23,.92),rgba(3,12,23,.85) 26%,rgba(3,12,23,.72) 34%,rgba(3,12,23,.34) 45%,rgba(3,12,23,0) 58%);transition:background-color .3s}
+#titleBg .tsh{position:absolute;inset:0;z-index:2;background:linear-gradient(0deg,rgba(3,12,23,.92),rgba(3,12,23,.85) 26%,rgba(3,12,23,.72) 34%,rgba(3,12,23,.34) 45%,rgba(3,12,23,0) 58%);transition:background-color .3s}
 body.free #pMenu.step2 #titleBg .tsh{background-color:rgba(3,12,23,.62)}
 body.free #pMenu .card{position:relative;z-index:1;max-width:none;width:100%;height:100%;box-sizing:border-box;background:none;box-shadow:none;border-radius:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"head head head" "shot shot shot" "busy busy busy" "info back go" "strip strip strip" "foot foot foot";column-gap:1vw;row-gap:1.2vh;padding:max(10px,2vh,env(safe-area-inset-top)) max(10px,1.5vw) max(8px,1vh,env(safe-area-inset-bottom));overflow:auto}
 body.free #pMenu .card>.picker,body.free #pMenu .card>.newer[hidden],body.free #progress:empty,body.free #saveNote:empty{display:none}
