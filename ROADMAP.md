@@ -2239,6 +2239,7 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 
 ## Next
 
+- Cliffs on *High* and *Ultra*: slopes between 40 and 60 degrees are still drawn 4 to 5 m out from what is hit at the 95th percentile (60 and more: 1.4 m since version 176).
 - The strips' approach cuts leave sheer steps in the islands' ground that the drawn mesh (a point each 8.5 m) bridges: up to 6 or 7 m of drawn rock or air there that is not what is hit, in thin lines, on every tier.
 - One pause of about 0.2 s, about 15 s after the first take-off in a freshly started browser: the graphics card idles 241 ms between two passes of one frame; nothing of ours is heavy there, and a second flight in the same browser did not have it (31 December, measured with the card's own clock).
 
