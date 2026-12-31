@@ -719,7 +719,7 @@ nor down, so driving into the sea is no take-off and drifting back onto the bott
 
 **Light on open water.** The sea and the lakes draw three things that the shadow map and the sky alone do not give them: the
 shadow of aircraft (`render/waterline.js craftShadow`, strokes set each frame by `plane/touch.js`; the other players' through
-`net/craft.js`; it goes where the bed is seen), the cumulus in the reflected sky (`render/cloudreflect.js`, High and Ultra),
+`net/craft.js`; it goes where the bed is seen), the cumulus in the lakes' reflected sky (`render/cloudreflect.js`, High and Ultra; not the sea's),
 and the mountains before the sun (`render/hillsun.js`: the home islands' horizons, `sunAt`, and the nearest great island's
 light map, `isleSunAt`, set by `world/epicland.js`).
 
