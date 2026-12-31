@@ -247,7 +247,8 @@ class CloudsNode extends THREE.Node {
                             // (with the sun behind the watcher every face seen is a lit one and a tower was one flat colour:
                             // there the shade bites sooner, and the light falls off down the cloud's side)
                             const away = smoothstep(0.1, 0.8, cosT.negate()), h01 = clamp(P.y.sub(cfU.uBase.add(m.b.mul(LIFT))).div(max(m.g.mul(TOPS), 1)), 0, 1);
-                            const reach = exp(od.mul(mix(float(-0.5), float(-1.3), away))).mul(mix(float(1), smoothstep(0, 0.8, h01).mul(0.65).add(0.35), away)), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
+                            // (nearly set, the warm light reaches further in, or every lump had its own pink and violet: a leopard's coat)
+                            const reach = exp(od.mul(mix(mix(float(-0.5), float(-0.3), smoothstep(0.08, 0.19, L.y).oneMinus()), float(-1.3), away))).mul(mix(float(1), smoothstep(0, 0.8, h01).mul(0.65).add(0.35), away)), rim = exp(od.negate()).mul(pow(max(cosT, 0), 8)).mul(0.6);
                             const tint = mix(mix(mix(vec3(1), vec3(1, 0.9, 0.72), smoothstep(0.56, 0.4, L.y)), vec3(1, 0.8, 0.5), smoothstep(0.4, 0.17, L.y)), vec3(1, 0.82, 0.76), smoothstep(0.17, 0.08, L.y));
                             // (nearly set: orange-gold on the sunny crests, a quieter pink only lower down and in the half-shade)
                             const set = smoothstep(0.08, 0.19, L.y).oneMinus(), lum = dot(sunC, vec3(0.2126, 0.7152, 0.0722));

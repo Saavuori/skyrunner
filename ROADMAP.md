@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Ragged cloud bases (31 December 2026)
+
+The clouds' undersides lay on one ruled line. Their base now wavers by a hundred metres and more, lobe by lobe, and the
+fine steps through a cloud are coarser, which pays for it. Nearly set, the evening clouds take their pink and violet in
+larger shares, not in small blotches.
+
 ## Water that stays true (30 December 2026)
 
 - **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.
