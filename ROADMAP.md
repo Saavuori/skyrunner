@@ -9,9 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## The grass is made beside the game over water and rock too (31 December 2026, version 167)
+## Parked, not released: the grass made beside the game over water and rock too (31 December 2026)
 
-- Low over Veilcrown's Mere the processor took 17 ms a frame. The ground cover's worker was used only once some grass showed; over water and rock none ever does, and every cell of the ground round about was made on the main thread, some 3 ms a frame for half a minute.
+- The ground cover's worker is used only once some grass shows, so over water and rock every cell round about is made on the main thread. This change uses it from the first cell.
+- Why it is parked: measured, it gains nothing a player would feel. Low over Veilcrown at 90 kt the worker already made 3950 of 3960 cells on main (12.35 against 12.06 ms of processor a frame); held at the Mere and settled, 8.2 ms on both; while the cells fill, one round better and one worse. The 17 ms first seen there was the half minute after setting the aircraft down.
 
 ## Living trees (31 December 2026, version 165)
 
