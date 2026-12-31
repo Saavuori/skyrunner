@@ -1,5 +1,6 @@
 // Skyglass: a plain of salt six kilometres wide under a film of water that shows the sky the other way up, a ring of coloured hills round
 // it. One island of the list in ../epic.js, whose header says what every field is.
+export const VERSION = 1;
 export default {
     key: "skyglass", name: "Skyglass", n: 960, type: "atoll", whole: true,
     // (the colour of its shallows, and its bed under them)

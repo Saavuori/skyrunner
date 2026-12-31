@@ -1,4 +1,4 @@
-import { AC, MASS, SP, UPS, fits, persist, price, save, spec } from "./progress.js";
+import { AC, MASS, SP, UPS, computeSpec, fits, persist, price, save, spec } from "./progress.js";
 import { CRATE, SURF, liftCrates, rangeEst, runEstimate } from "./world/jobs.js";
 import { FACILITIES, SERVICES } from "./data/services.js";
 import { facilities } from "./bases.js";
@@ -48,11 +48,8 @@ export function chooseAircraft(is, id) {
 }
 // what an aircraft would be with the upgrades you have, against the one you fly: for the fleet's comparison
 export function aircraftNumbers(id) {
-    const keep = save.plane;
-    save.plane = id; spec();
-    const n = { mass: MASS, cap: SP.cap, crates: SP.crates, lift: liftCrates(), range: rangeEst() };
-    save.plane = keep; spec();
-    return n;
+    const { mass, sp } = computeSpec(id, save.up);
+    return { mass, cap: sp.cap, crates: sp.crates, lift: liftCrates(sp, mass), range: rangeEst(sp) };
 }
 
 // ---------- the destination and the load ----------

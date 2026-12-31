@@ -46,10 +46,21 @@ import * as challenges from "./challenges.js";
 import * as records from "./records.js";
 import * as rivals from "./rivals.js";
 import * as net from "./net.js";
+import { VERSION as emberhorn } from "./isles/emberhorn.js";
+import { VERSION as hacklestone } from "./isles/hacklestone.js";
+import { VERSION as hacklestoneRocks } from "./isles/hacklestone-rocks.js";
+import { VERSION as highshade } from "./isles/highshade.js";
+import { VERSION as lanternwell } from "./isles/lanternwell.js";
+import { VERSION as palesand } from "./isles/palesand.js";
+import { VERSION as skyglass } from "./isles/skyglass.js";
+import { VERSION as stillwater } from "./isles/stillwater.js";
+import { VERSION as winterhark } from "./isles/winterhark.js";
 
 export const CONTENT = { birds, crash, lift, aircraft, upgrades, missions, islands, weather, profiles, scenery, world, geo, services, discovery, pay, terrain, biomes, settlements, bases, groundcover, epic, creatures, solids, sea, surfaces, hull, sights, sightshapes, mode, graphics, wear, touch, shallows, reef, challenges, records, rivals, icelife, reeflife, flyfish, net };
 // each module's content version, for saves and bug reports
 export const VERSIONS = Object.fromEntries(Object.entries(CONTENT).map(([k, m]) => [k, m.VERSION]));
+// the authored islands' own files (epic.js takes their default export, so their versions are asked for here)
+const ISLE_VERSIONS = { "emberhorn": emberhorn, "hacklestone": hacklestone, "hacklestone-rocks": hacklestoneRocks, "highshade": highshade, "lanternwell": lanternwell, "palesand": palesand, "skyglass": skyglass, "stillwater": stillwater, "winterhark": winterhark };
 // the terrain colours an island type may replace (world/terrain.js)
 const TERRAIN_COLOURS = ["sand", "wet", "foam", "shallow", "deep", "abyss", "grass", "grass2", "dry", "mown", "forest", "rock", "rock2"];
 // the most shower cells a forecast can have: world/weather.js has four rain shafts and two dark clouds for each
@@ -65,6 +76,7 @@ export function validateContent(C = CONTENT) {
     // a chance table: bounds that rise to exactly 1, so every roll in [0, 1) lands somewhere
     const table = (where, bounds) => { bounds.forEach((b, i) => { num(`${where}[${i}]`, b, 0, 1); if (i && b <= bounds[i - 1]) bad(where, "bounds must rise"); }); if (bounds[bounds.length - 1] !== 1) bad(where, "the last bound must be 1"); };
     for (const [k, m] of Object.entries(C)) int(`${k}.VERSION`, m.VERSION, 1);
+    for (const [k, v] of Object.entries(ISLE_VERSIONS)) int(`isles/${k}.VERSION`, v, 1);
 
     // flying together: the address empty or a secure one, and name lists the server's limits fit
     if (C.net) {

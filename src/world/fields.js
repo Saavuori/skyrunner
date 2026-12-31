@@ -8,7 +8,7 @@ import { cellKey, cellsNear, frameOf, gateway as findGateway, houseModels, known
 import { groundHeight } from "./height.js";
 import { biomeAt, slowClimate } from "./biome.js";
 import { setGenHooks } from "./islands.js";
-import { leadOffset, setGenDiscovery } from "../discovery.js";
+import { GEN, leadOffset } from "../discovery.js";
 import { setGenAim } from "./delivery.js";
 import { DETAIL, LAYOUT, LIT, STRIP, TIERS } from "../data/settlements.js";
 import { FIX, fixesOf } from "../bases.js";
@@ -398,5 +398,5 @@ function byStrip(id) { const p = id.split("."); return p.length >= 4 ? placeOf(+
 // the hooks: world/islands.js byId and landH, discovery's rumours and places in flight
 // (landH's x, z are the home frame's, where the places are: the map traces their outlines there)
 setGenHooks(placeOf, (x, z) => groundHeight(homeFrame.toUnit(x, z)));
-setGenDiscovery(rumours, nearPlaces);
+Object.assign(GEN, { rumours, near: nearPlaces });
 setGenAim((here, is, a) => { const p = aimHere(is, a), o = live(here).rw; return hypot(p.x - o.x, p.z - o.z) / 1000; });

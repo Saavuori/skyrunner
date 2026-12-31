@@ -1,5 +1,6 @@
 // Lanternwell, the island with the fallen roof: one island of the list in ../epic.js, whose header says what every field is. A limestone
 // table with a cave right through it: down the well, along the hall, out by the sea gate (`cave`: world/cave.js). (Drawn by world/caveview.js.)
+export const VERSION = 1;
 export default {
     key: "lanternwell", name: "Lanternwell", n: 980, type: "tropical", look: "basin", whole: true,
     // (the colour of its shallows, and its bed under them)

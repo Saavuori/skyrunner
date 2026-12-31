@@ -1,5 +1,6 @@
 // Palesand: white dunes in long crescents with the rain's lagoons between them, each at a level of its own. One island of the list in
 // ../epic.js, whose header says what every field is.
+export const VERSION = 1;
 export default {
     key: "palesand", name: "Palesand", n: 950, type: "atoll", whole: true,
     // (the colour of its shallows, and its bed under them)

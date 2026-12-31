@@ -13,8 +13,8 @@ export { CRATE };
 
 // ---------- cargo and flight numbers ----------
 export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-// the range on a full tank, cruising (m)
-export const rangeEst = () => SP.jet ? SP.cap / (SP.burn * 0.51) * 103 : SP.cap / (SP.burn * 0.7) * 46;
+// the range on a full tank, cruising (m); sp: another aircraft's numbers (progress.js computeSpec)
+export const rangeEst = (sp = SP) => sp.jet ? sp.cap / (sp.burn * 0.51) * 103 : sp.cap / (sp.burn * 0.7) * 46;
 // speeds for a total mass: the stall is where the wing's best lift (CL 1.6, +0.3 per flap notch) just carries the weight
 export const stallV = (m, flaps) => Math.sqrt(m * 9.81 / (0.6125 * SP.S * (1.6 + SP.flap * flaps)));
 const kts = v => Math.round(v * 1.944 / 5) * 5;
@@ -38,7 +38,7 @@ export function stripSuits(rw, J) {
     return k >= J.strip.good ? "" : k >= J.strip.short ? "short" : "very short";
 }
 // the heaviest load that still leaves thrust of a quarter of the weight, enough to climb away over the hills
-export const liftCrates = () => Math.max(0, Math.min(SP.crates, Math.floor((SP.thrust / (0.25 * 9.81) - MASS) / CRATE)));
+export const liftCrates = (sp = SP, mass = MASS) => Math.max(0, Math.min(sp.crates, Math.floor((sp.thrust / (0.25 * 9.81) - mass) / CRATE)));
 
 // how each surface rolls, brakes and shakes: rolling friction, share of the wheel brakes' grip, bump height (m).
 // "rough" is everything off the strips: tufty grass and sand.
