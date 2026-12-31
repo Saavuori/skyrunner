@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, cos, dot, float, exp, fract, floor, length, max, min, mix, normalize, positionWorld, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, cos, dot, float, exp, fract, floor, length, luminance, max, min, mix, normalize, positionWorld, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { scene } from "./graphics.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
@@ -59,7 +59,10 @@ function make(cap) {
     const nx = px.r.mul(2).sub(1), ny = px.g.mul(2).sub(1).mul(turn.z), nz = max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05).sqrt();
     const n = normalize(R2.mul(turn.x.mul(nx).sub(turn.y.mul(ny))).add(U2.mul(turn.y.mul(nx).add(turn.x.mul(ny)))).add(eye.mul(nz)));
     const sunny = dot(n, skyUniforms.uSun).mul(0.55).add(0.55).clamp(0, 1), through = dot(eye.negate(), skyUniforms.uSun).max(0).pow(5).mul(float(1).sub(px.b.mul(0.7)));
-    m.colorNode = lightU.uFlat.mul(vec3(0.7, 0.73, 0.74)).mul(mix(vec3(0.78, 0.87, 1), vec3(1.16, 1.11, 1.04), sunny).add(through.mul(0.6)));
+    // (water is white, or warm white when the sun is low, and bright all over: never tan against the light. Thin places glow
+    // with the sun behind, thick ones are a little greyer; the lean only shades it gently: its shape is its cover)
+    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.74);
+    m.colorNode = white.mul(mix(float(1.08), float(0.86), px.b)).mul(mix(float(0.88), float(1.1), sunny)).mul(through.mul(0.6).add(1));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
     m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; scene.add(me);
