@@ -9,6 +9,14 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Living trees (31 December 2026, version 165)
+
+- **In the wind:** trees and palms stood rigid while the grass beside them moved. Now the trunk leans a little, gusts run through the wood pushing one crown after another, and a palm's fronds nod, quicker than its trunk and out of step with each other. Next to nothing in calm, twice as much at 20 kt as at 8 kt, with a ceiling; shadows stand still.
+- **From above:** a far tree was an upright card, edge-on from over it, and a wood under the aircraft thinned to a fan of strips. Each has a second card lying at its crown, with the picture from above, which comes in as the view steepens; narrow crowns are widened so that the wood stays as full as seen level.
+- **The ground's noise:** the third noise the big islands' ground reads was a constant; it is noise now.
+- **No more stripes on Low:** on *Low* and *Medium* the green ground seen from the air no longer carries a lattice of light and dark lines at any angle.
+- For the headset game: nothing to port (only drawn).
+
 ## Ragged cloud bases (31 December 2026, version 164)
 
 The clouds' undersides lay on one ruled line. Their base now wavers by a hundred metres and more, lobe by lobe, and the
@@ -26,7 +34,6 @@ larger shares, not in small blotches.
 - **Clouds in calm water** (*High* and *Ultra*): the sea and the lakes mirror the cumulus, fading where the water is rough or far.
 - **Mountains before the sun:** no glitter or glow of it on the sea at their foot.
 - For the headset game: nothing to port (only drawn).
-
 
 ## Water that stays true (30 December 2026)
 
