@@ -716,9 +716,9 @@ body.free #pMenu.step2 .bshot{visibility:hidden}
 /* a swipe that starts on a button scrolls the card it is in (button{touch-action:none} is for the flight's hold buttons,
    which are no part of a card), and a tap still presses at once */
 .panel button{touch-action:manipulation}
-@media (pointer:coarse){
 /* a flight's cover still waiting behind the menu keeps its words to itself while another card is up */
 body:has(#pSettings.on,#pChal.on,#pTogether.on) #veil:not(.front) .cinfo{visibility:hidden}
+@media (pointer:coarse){
 /* nothing to press under 40 px */
 body.free #pMenu .foot .bsmall,body.free #pMenu .foot summary{min-height:40px;display:flex;align-items:center}
 .panel .small,#pTogether label.row{min-height:40px}
