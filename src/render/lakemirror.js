@@ -1,0 +1,131 @@
+import * as THREE from "three";
+import { Fn, If, clamp, dot, float, materialColor, max, mix, normalWorld, positionWorld, screenUV, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
+import { uniform } from "./uniforms.js";
+import { asLight, lightU, skyUniforms } from "./sky.js";
+import { camera, renderer } from "./graphics.js";
+import { tier } from "./tier.js";
+import { modelRoot } from "../plane/aircraft.js";
+import { freshLevel } from "../flight/physics.js";
+
+// ---------- one's own aeroplane in a still lake ----------
+// docs/ARCHITECTURE.md ("Inland water"). The lakes mirror the sky, the clouds and the hills by themselves (render/inland.js); the
+// aeroplane, low over one, is drawn once more on its own: stand-ins that share its shapes, turned over about the water's level,
+// into a small picture that the water reads at its own place on the screen, shifted by its ripples. Only our own aeroplane, its
+// solid parts, on High and Ultra, under 60 m over fresh water with the image in view. Otherwise there is nothing: no pass, no
+// picture cleared, and the water does not read. What one sees in water is the aeroplane from below, so it is lit as its
+// underside is: by the sky and by what comes back off the water, the sun only where a face is turned down or aside to it.
+const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+const picture = texture(blank);
+// how much of the image there is (0: none), and the level it is mirrored about
+const uK = uniform(0), uLevel = uniform(0);
+const TOP = 60, FULL = 30, FAR = 500;
+
+// what the water at world point W (screen normal N, dist from the eye) shows over `mirror`; still: 0 broken or running, 1 still
+export const lakeImage = (mirror, W, N, dist, still) => Fn(() => {
+    const out = vec3(mirror).toVar();
+    If(uK.greaterThan(0), () => {
+        const near = float(1).sub(smoothstep(150, FAR, dist));
+        // (the ripples' shift: more the nearer the water is, as they cover more of the screen there)
+        const at = screenUV.add(vec2(N.x, N.z).mul(clamp(float(14).div(dist.add(1)), 0.02, 0.35)));
+        const p = picture.sample(at).level(0), here = float(1).sub(smoothstep(0.3, 1, W.y.sub(uLevel).abs()));
+        const k = p.a.mul(uK).mul(still).mul(near).mul(here).clamp(0, 1);
+        out.assign(mix(out, p.rgb.div(max(p.a, 0.001)), k));
+    });
+    return out;
+})();
+
+// the stand-in's material: the part's own colours, lit as seen from the water
+function imageMaterial(source) {
+    const m = new THREE.MeshBasicNodeMaterial({ toneMapped: false, fog: false, side: THREE.DoubleSide, alphaTest: 0.5 });
+    for (const k of ["map", "color", "vertexColors"]) if (source[k] !== undefined) m[k] = source[k];
+    const own = source.colorNode ? vec4(source.colorNode).rgb : materialColor.rgb;
+    const n = vec3(normalWorld.x, normalWorld.y.negate(), normalWorld.z);   // (the real face's)
+    const lit = lightU.uShade.mul(1.1).add(lightU.uFlat.mul(0.06)).add(lightU.uFlat.mul(max(dot(n, skyUniforms.uSun), 0).mul(0.4)));
+    asLight(m).colorNode = own.mul(lit);
+    // (what is under the water has no image in it)
+    m.opacityNode = positionWorld.y.lessThan(uLevel).select(float(1), float(0));
+    return m;
+}
+
+const scene = new THREE.Scene();
+const images = new Map(), materials = new Map(), size = new THREE.Vector2(), flip = new THREE.Matrix4(), _p = new THREE.Vector3(), _m = new THREE.Vector3();
+const ball = new THREE.Sphere(), view = new THREE.Frustum(), see = new THREE.Matrix4(), _c = new THREE.Color();
+let target = null, root = null, age = 0, waiting = [], busy = false, k = 0, level = 0;
+
+// the stand-ins for the aeroplane as it is now
+function gather(model) {
+    const want = new Set();
+    model.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.material && !Array.isArray(o.material) && !o.material.transparent) want.add(o); });
+    for (const [src, me] of images) if (!want.has(src)) { scene.remove(me); images.delete(src); waiting = waiting.filter(q => q !== me); }
+    for (const src of want) if (!images.has(src)) {
+        let mat = materials.get(src.material); if (!mat) materials.set(src.material, mat = imageMaterial(src.material));
+        const me = src.isSkinnedMesh ? new THREE.SkinnedMesh(src.geometry, mat) : new THREE.Mesh(src.geometry, mat);
+        if (src.isSkinnedMesh) { me.bindMode = src.bindMode; me.bind(src.skeleton, src.bindMatrix); }
+        me.frustumCulled = false; me.matrixAutoUpdate = false; me.matrixWorldAutoUpdate = false; me.userData.ready = false;
+        images.set(src, me); scene.add(me); waiting.push(me);
+    }
+}
+// one stand-in's shader a time, made off the frame before it is ever drawn
+function ready() {
+    if (busy || !waiting.length) return;
+    const me = waiting.shift(), was = renderer.getRenderTarget(), mrt = renderer.getMRT();
+    busy = true; me.visible = true;
+    renderer.setMRT(null); renderer.setRenderTarget(target);
+    const done = renderer.compileAsync(me, camera, scene);
+    renderer.setRenderTarget(was); renderer.setMRT(mrt);
+    done.catch(e => console.warn("lake mirror:", e)).finally(() => { me.userData.ready = true; busy = false; });
+}
+
+// is there fresh water where the image would be seen, and is it in the picture: the level, or null
+function seen(model) {
+    model.getWorldPosition(_p);
+    let h = freshLevel(_p.x, _p.z);
+    for (let i = 0; i < 2; i++) {
+        // (where the sight to the image meets the water)
+        const l = h ?? freshLevel(camera.position.x, camera.position.z);
+        if (l === null || camera.position.y <= l) return null;
+        _m.set(_p.x, 2 * l - _p.y, _p.z);
+        const t = (camera.position.y - l) / Math.max(0.01, camera.position.y - _m.y);
+        h = freshLevel(camera.position.x + (_m.x - camera.position.x) * t, camera.position.z + (_m.z - camera.position.z) * t);
+        if (h === null) return null;
+    }
+    const over = _p.y - h;
+    if (over < -1 || over > TOP || camera.position.distanceTo(_p) > FAR) return null;
+    ball.center.set(_p.x, 2 * h - _p.y, _p.z); ball.radius = 14;
+    see.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); view.setFromProjectionMatrix(see, camera.coordinateSystem);
+    return view.intersectsSphere(ball) ? h : null;
+}
+
+// once a frame, before the world is drawn. on: the world is what is shown (not the hangar)
+export function lakeMirrorFrame(dt, on) {
+    const t = tier(), allowed = on && (t === "high" || t === "ultra");
+    const model = allowed ? modelRoot() : null, at = model && model.parent ? seen(model) : null;
+    let want = 0;
+    if (at !== null) { level = at; const x = Math.min(1, Math.max(0, (TOP - (_p.y - at)) / (TOP - FULL))); want = x * x * (3 - 2 * x); }
+    if (want > 0) {
+        if (!target) { target = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType }); picture.value = target.texture; }
+        if (model !== root || (age -= 1) <= 0) { if (model !== root) k = 0; root = model; age = 30; gather(model); }
+        ready();
+    }
+    const all = want > 0 && images.size > 0 && !waiting.length && !busy;
+    // (in and out softly, whatever comes and goes)
+    k += ((all ? want : 0) - k) * Math.min(1, dt * 4);
+    if (!(k > 0.005) || !allowed || !root) { k = 0; uK.value = 0; return; }
+    renderer.getDrawingBufferSize(size);
+    const w = Math.max(2, Math.round(size.x / 2)), h = Math.max(2, Math.round(size.y / 2));
+    if (target.width !== w || target.height !== h) target.setSize(w, h);
+    flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0);
+    root.updateMatrixWorld();
+    for (const [src, me] of images) {
+        let shown = me.userData.ready; for (let o = src; o && shown && o !== root.parent; o = o.parent) shown = o.visible;
+        me.visible = shown;
+        if (shown) { me.matrixWorld.multiplyMatrices(flip, src.matrixWorld); if (src.isSkinnedMesh) me.bindMatrixInverse.copy(src.bindMatrixInverse); }
+    }
+    uLevel.value = level; uK.value = k;
+    const was = renderer.getRenderTarget(), mrt = renderer.getMRT(), clear = renderer.autoClear, alpha = renderer.getClearAlpha(); renderer.getClearColor(_c);
+    renderer.setMRT(null); renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(target); renderer.render(scene, camera);
+    renderer.setRenderTarget(was); renderer.setMRT(mrt); renderer.autoClear = clear; renderer.setClearColor(_c, alpha);
+}
+// for the tests
+export const lakeMirrorNow = () => ({ k: uK.value, level: uLevel.value, parts: images.size, waiting: waiting.length, made: !!target });

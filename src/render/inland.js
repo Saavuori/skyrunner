@@ -10,6 +10,7 @@ import { paintedLight } from "./tone.js";
 import { noiseTex, seaU, stirred } from "./sea.js";
 import { craftShadow, hullWater, wadeWater } from "./waterline.js";
 import { waterSky } from "./cloudreflect.js";
+import { lakeImage } from "./lakemirror.js";
 import { rng } from "../util.js";
 import { BANK, FAR, VIEW } from "../data/isleview.js";
 import { CF } from "./cloudfield.js";
@@ -154,6 +155,8 @@ export function waterMaterial(V, cave = null) {
     // (the shadow of an aeroplane goes where the bed is seen, and has the sun's own shadow on it)
     const craft = cave ? float(0) : craftShadow().mul(smoothstep(0.3, 4, depth)).toVar();
     if (!cave) mirror = landMirror(V, W, R, mirror);
+    // our own aeroplane, nearer than the hills: in still water only (render/lakemirror.js)
+    if (!cave) mirror = lakeImage(mirror, W, N, dist, smoothstep(0.6, 0.1, broken).mul(run.oneMinus()));
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r).mul(cave ? cave.sun(W) : float(1));
     // warm water has its colours in rings: what lives in it goes by the heat. Blue over the vent, then turquoise, green, yellow and
     // rust at the cool rim (and in a stream, along the banks), ragged, in streaks and fingers
