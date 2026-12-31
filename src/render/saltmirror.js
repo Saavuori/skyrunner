@@ -8,8 +8,8 @@
 // in its strip.
 import * as THREE from "three";
 import { cameraPosition, clamp, dot, float, length, materialColor, max, min, mix, modelViewMatrix, modelWorldMatrix, modelWorldMatrixInverse, normalize, uv, atan, cos, sin, sqrt, positionLocal, positionWorld, pow, reflect, smoothstep, texture, vec2, vec3, vec4, attribute } from "three/tsl";
-import { asLight, cirrusOver, cloudNoiseTex, lightU, skyColor, skyUniforms } from "./sky.js";
-import { CL, TOPS, cfU, cloudMap } from "./cloudfield.js";
+import { asLight, cirrusOver, lightU, skyColor, skyUniforms } from "./sky.js";
+import { cloudsOver } from "./cloudreflect.js";
 import { noiseTex, seaU, stirred } from "./sea.js";
 import { paintedLight } from "./tone.js";
 import { draw, tier } from "./tier.js";
@@ -35,20 +35,6 @@ export function filmAt(M, x, z) {
     return step(M.from, M.from + 0.06, lobes) * step(M.dry[2], M.dry[2] + 260, Math.hypot(x - M.dry[0], z - M.dry[1])) * step(M.r + 60, M.r - 140, Math.hypot(x, z));
 }
 
-// the cumulus as the mirror shows them over the colour `sky`: where the reflected ray R from W meets their bases and their middles
-function clouds(W, R, sky, slices) {
-    const up = max(R.y, 0.02);
-    let out = sky;
-    // (four slices up through them, or they would lie flat in the water while the ones above stand tall)
-    for (const [rise, light, much] of slices) {
-        const q = W.xz.add(R.xz.mul(cfU.uMid.add(rise - 60).sub(W.y).div(up))), d = q.sub(cfU.uAt), m = texture(cloudMap, d.div(cfU.uSize).add(0.5));
-        const wob = texture(cloudNoiseTex, q.div(1400)).r.mul(0.45).add(texture(cloudNoiseTex, q.div(330)).r.mul(0.35)).add(texture(cloudNoiseTex, q.div(83)).r.mul(0.2));
-        const c = smoothstep(0.1, 0.85, m.r.mul(wob.mul(2.2).sub(0.25).max(0))).mul(smoothstep(rise, rise + 90, m.g.mul(TOPS).add(20))).mul(smoothstep(cfU.uSize.mul(0.49), cfU.uSize.mul(0.4), max(d.x.abs(), d.y.abs()))).mul(smoothstep(0.015, 0.09, R.y));
-        out = mix(out, paintedLight(mix(CL.uAmbC, CL.uTop, light)).mul(1.25), c.mul(much));
-    }
-    return out;
-}
-
 // The strip: what the mirror shows in each direction up from the water (u: round the compass, v: the root of the height, so that it is
 // finest at the horizon), seen from the camera's image as far under the water as the camera is over it
 const SLICES = 16;
@@ -59,7 +45,7 @@ function strip(V, M) {
     const az = uv().x.mul(Math.PI * 2), v = uv().y, y = v.mul(v).max(0.0008), across = sqrt(y.mul(y).oneMinus().max(0)), R = vec3(sin(az).mul(across), y, cos(az).mul(across).negate());
     // (where the sight along R leaves the water)
     const W = vec3(S.eye.x.add(R.x.mul(S.eye.y).div(y)), float(M.level), S.eye.z.add(R.z.mul(S.eye.y).div(y)));
-    let c = clouds(W, R, cirrusOver(R, skyColor(R)), low ? [[60, 0.75, 0.9]] : [[0, 0.5, 0.95], [130, 0.8, 0.9], [330, 1, 0.8]]);
+    let c = cloudsOver(W, R, cirrusOver(R, skyColor(R)), low ? [[60, 0.75, 0.9]] : [[0, 0.5, 0.95], [130, 0.8, 0.9], [330, 1, 0.8]]);
     if (!low) c = landMirror(V, W, R, c, M.hills);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: c, depthWrite: false, depthTest: false, toneMapped: false })); m.userData.flat = true;
     S.quad = new THREE.QuadMesh(m);

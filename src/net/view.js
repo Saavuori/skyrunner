@@ -20,6 +20,7 @@ import { AC, fits } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
 import { frame, frameNo, toHome } from "../world/origin.js";
 import { DOTS } from "./peers.js";
+import { OTHER_CRAFT } from "./craft.js";
 import { F } from "./protocol.js";
 import { nameText } from "./client.js";
 import { placeNames } from "./labels.js";
@@ -65,7 +66,7 @@ export function viewStart() {
 }
 export function viewStop() {
     for (const m of models.splice(0)) drop(m);
-    DOTS.length = 0; here.length = 0;
+    DOTS.length = 0; here.length = 0; OTHER_CRAFT.length = 0;
     if (!shapes) return;
     shapes.visible = lights.visible = false; shapes.count = lights.count = 0;
     tags.hidden = true; noNames();
@@ -288,6 +289,11 @@ export function viewFrame(peers, T, me, tt, show) {
         here.push(p);
     }
     here.sort((a, b) => a.view - b.view);
+    OTHER_CRAFT.length = 0;
+    for (const p of here) {
+        if (OTHER_CRAFT.length === 3 || p.view > 800) break;
+        if (p.alpha > 0 && p.clear > 0) OTHER_CRAFT.push({ pos: (p.at3 ||= new THREE.Vector3()).fromArray(p.pos), q: (p.turn ||= new THREE.Quaternion()).fromArray(p.q), span: (AC[p.plane] || AC.runner).air?.span ?? 1, k: p.alpha * p.clear });
+    }
 
     // which of them get a model: the nearest, as many as the tier allows; who has one keeps it until another is
     // clearly nearer

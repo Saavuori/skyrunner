@@ -120,7 +120,7 @@ Sizes are lines, to show where the weight is. `src/` has 132 modules.
 | | `render/culled.js` | Of a batch of plants, only those each camera sees, by 64 m patches. |
 | | `render/uniforms.js`, `render/precise.js`, `render/still.js`, `render/engine.js` | Less work for each object drawn: shared values sent once a pass; exact places in two parts, sent only when a thing moves; what stands still straight to its draw; other changes to three.js r188. `docs/SPEED_AND_QUALITY.md`. |
 | | `world/coverworker.js`, `world/splat.js` | The ground cover's cells made in a Web Worker; which kind of ground lies where, apart from the drawing so that the worker can use it. |
-| | `render/surfaces.js`, `render/landlight.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
+| | `render/surfaces.js`, `render/landlight.js`, `render/hillsun.js`, `render/cloudreflect.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
 | | `world/waves.js` | The wave model, pure and deterministic (`dmath.js`): `setSea` (wind and weather to twelve trochoidal waves), `waveAt` (height, slope, the water's velocity at a point), `localSea` (shoaling and lee at a point), `surfAt` (the breakers), `reframeSea` (the phases carried through a move of the floating origin). "The sea" below. |
@@ -716,6 +716,12 @@ flight model: the headset game has to port it.
 
 **In the water** (`st.inWater`, for half a second after the last drop): for `tick.js` the aircraft is then neither flying
 nor down, so driving into the sea is no take-off and drifting back onto the bottom no landing.
+
+**Light on open water.** The sea and the lakes draw three things that the shadow map and the sky alone do not give them: the
+shadow of aircraft (`render/waterline.js craftShadow`, strokes set each frame by `plane/touch.js`; the other players' through
+`net/craft.js`; it goes where the bed is seen), the cumulus in the reflected sky (`render/cloudreflect.js`, High and Ultra),
+and the mountains before the sun (`render/hillsun.js`: the home islands' horizons, `sunAt`, and the nearest great island's
+light map, `isleSunAt`, set by `world/epicland.js`).
 
 **What is seen there**: `render/waterline.js wadeWater`, drawn by the sea and the lakes themselves, set each frame by
 `plane/touch.js`: a broken line of foam, ripples and a clearer tinted patch round each drawn wheel, and the aeroplane's
