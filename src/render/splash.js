@@ -61,7 +61,7 @@ function make(cap) {
     const sunny = dot(n, skyUniforms.uSun).mul(0.55).add(0.55).clamp(0, 1), through = dot(eye.negate(), skyUniforms.uSun).max(0).pow(5).mul(float(1).sub(px.b.mul(0.7)));
     // (water is white, or warm white when the sun is low, and bright all over: never tan against the light. Thin places glow
     // with the sun behind, thick ones are a little greyer; the lean only shades it gently: its shape is its cover)
-    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.27);
+    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.18);
     // (the body is kept well under full white, so that its threads and holes are read; only the thin rims burn)
     m.colorNode = white.mul(mix(float(1.2), float(0.78), px.b)).mul(mix(float(0.82), float(1.16), sunny)).mul(through.mul(0.6).add(1)).mul(float(1).sub(px.a).mul(0.3).add(1));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
