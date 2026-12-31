@@ -90,6 +90,40 @@ const watch = (p, said) => {
     p.on("pageerror", e => said.push(e.message));
     p.on("console", m => { const t = m.text(), k = m.type(); if ((k === "error" && GPU_ERROR.test(t)) || (k === "warning" && GPU_WARNING.test(t))) if (said.length < 8) said.push(t.slice(0, 300)); });
 };
+// The 3D view itself, as the game has drawn it: the title holds it back while shaders are on their way, so frames are stepped until it is drawn (and nothing
+// asked for is pending, or 600 frames have gone by), and the title and menu are taken off the picture. spread: how much the brightness varies along a row of its
+// lower half, on average over the rows (a sky or a still gradient: next to nothing)
+const viewSeen = async p => {
+    const drawn = await p.evaluate(async () => {
+        const s = window.__sky; await s.ready;
+        let objects = 0, frames = 0;
+        while (frames < 600) {
+            const n = s.objectsIn(() => window.__raf(performance.now(), true)).n; frames++;
+            if (n > objects) objects = n;
+            if (frames >= 10 && n > 20 && !s.pipes.pending) break;
+            await new Promise(ok => setTimeout(ok, 20));
+        }
+        const { renderer } = await import("/src/render/graphics.js"), style = document.createElement("style");
+        renderer.domElement.classList.add("seen-view");
+        style.textContent = "* { visibility: hidden !important; } canvas.seen-view { visibility: visible !important; opacity: 1 !important; }";
+        document.head.appendChild(style);
+        return { objects, frames };
+    });
+    const png = await p.screenshot({ clip: { x: 0, y: 180, width: 640, height: 180 }, timeout: 180000 });
+    const spread = await p.evaluate(async b64 => {
+        const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode();
+        const g = new OffscreenCanvas(img.width, img.height).getContext("2d"); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, img.width, img.height).data;
+        let sum = 0;
+        for (let y = 0; y < img.height; y++) {
+            let m = 0, m2 = 0;
+            for (let x = 0; x < img.width; x++) { const i = 4 * (y * img.width + x), l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; m += l; m2 += l * l; }
+            m /= img.width; sum += Math.sqrt(Math.max(0, m2 / img.width - m * m));
+        }
+        return sum / img.height;
+    }, png.toString("base64"));
+    return { ...drawn, spread: Math.round(spread * 10) / 10 };
+};
 // Opens the game in a page opened after the first, and waits for it to start. Returns "" once it has, or why it hasn't
 // after two minutes (and what it was still loading), for a failed check rather than a stopped run. Every wait on a
 // game page polls on a timer: Playwright's default re-checks on animation frames, which the tests hold, so a wait that
@@ -340,10 +374,9 @@ async function pure() {
         watch(p, gerr);
         await p.addInitScript(holdFrames);
         const why = await openGame(p, base);
-        if (!why) await p.evaluate(async () => { await window.__sky.ready; window.__raf(performance.now(), true); });
         const on = !why && await p.evaluate(async () => (await import("/src/render/graphics.js")).renderer.backend.isWebGPUBackend === true);
-        const png = why ? "" : await p.screenshot({ timeout: 180000 });
-        check("the game renders on WebGPU", on && png.length > 60000 && !gerr.length, why || `${Math.round(png.length / 1000)} kB frame${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
+        const view = why ? null : await viewSeen(p);
+        check("the game renders on WebGPU", on && view.objects > 20 && view.spread > 4 && !gerr.length, why || `${view.objects} things drawn after ${view.frames} frames, brightness spread ${view.spread}${gerr.length ? ", errors: " + gerr.join(" | ") : ""}`);
         await p.close();
     }
 
@@ -412,6 +445,9 @@ async function pure() {
         }
         // (a comment once swallowed the lines that note these: woods and tiles behind the aircraft were never let go)
         const kept = real && !M.why ? await p.evaluate(async () => { const C = (await import("/src/render/graphics.js")).camera, at = () => [...__sky.epic.EL.views.values()].map(V => [V.tick, V.at.distanceTo(C.position)]), a = at(); await new Promise(ok => setTimeout(ok, 1000)); const b = at(); return b.length > 0 && b.every(([t, d], i) => d < 50 && t === b[0][0] && t > a[0][0]); }) : true;
+        // (a freeze of a second: a big shader made the holding-up way after the cover had lifted)
+        const held = real && !M.why ? await p.evaluate(() => window.__sky.pipes.sync.map(q => `${q.name} ${q.k}k ${q.at} s`)) : [];
+        check("no big shader is made the holding-up way once the cover has lifted", !held.length, held.join(", ") || "none since the cover");
         check("every island's view knows where the eye is, frame by frame", kept, kept ? "within 50 m, the same tick for all, and going on" : "a view's place or tick stands still");
         check("from the press on Fly the screen is never still for long", !real || !M.why && M.answered && M.still < 1500, real ? M.why || `answered within half a second: ${M.answered}; the longest stretch without a change ${(M.still / 1000).toFixed(2)} s` : "not measured without a graphics card");
         await ctx.close();
