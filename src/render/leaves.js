@@ -41,7 +41,7 @@ export const wideStep = w => Math.max(0, Math.min(31, Math.round((w - 0.3) / 0.0
 // their tips (aSway: frondSway below). What casts the shadow stands still, and a moved leaf takes its shade from where it
 // stands at rest. The numbers are m at 8 kt of wind, where the strength is 1: next to nothing below 2 kt, twice that at
 // 20 kt, and no more than CAP. (The speeds of the swinging are fixed: a speed that went with the gusty wind would jerk it.)
-const GUST = 10, CAP = 2.2, TRUNK = 0.03, CROWN = 0.07, BOB = 0.025, FROND = 0.25, FLUTTER = 0.025;
+const GUST = 10, CAP = 2.2, TRUNK = 0.03, CROWN = 0.11, BOB = 0.04, FROND = 0.4, FLUTTER = 0.025;
 const moved = (p, foot, far, frond) => {
     const w = LEAF.wind, t = w.time, wl = length(w.dir), dir = w.dir.div(max(wl, 0.001)), h = max(p.y.sub(foot.y), 0);
     const s = min(float(0.03).add(clamp(wl.sub(1).div(3.12), 0, 1).mul(0.97)).add(clamp(wl.sub(4.12).div(6.18), 0, 1.2)), CAP);
