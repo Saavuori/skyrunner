@@ -149,8 +149,13 @@ Sizes are lines, to show where the weight is.
 | | `ui/settings.js` (137), `ui/layout.js` (97), `ui/curves.js` (22), `ui/gamepad.js` (44), `ui/tilt.js` (41), `ui/haptics.js` (21) | The settings screen (tabs Flying, with developer mode, Controls, Touch, Gamepad, Graphics); the touch-layout editor (per orientation and stick side); the input curve (dead zone, expo, sensitivity; pure); the Gamepad API with the standard mapping and edge-detected buttons (`ui/padnav.js`: the d-pad, A and B in the menus, the pause and crash cards and on the map); tilt steering (DeviceOrientation, iOS permission, calibration); vibration with rate limits. |
 | | `audio.js` (48) | Engine, stall horn, rain and wind from oscillators and noise: no sound files. |
 
-The modules import each other freely, including in cycles (`game.js` ↔ `tick.js` ↔ `flight/physics.js`, `main.js`
-↔ `game.js`). That works because nothing in a cycle is used while the modules are still being evaluated, only later
+The modules import each other freely, including in cycles (`game.js` ↔ `tick.js`, `main.js` ↔ `game.js`,
+`flight/physics.js` ↔ `hull.js` and `jet.js`). `flight/` imports neither `game.js` nor anything in `render/`, so it loads
+and steps without a page or a graphics card: what it has to tell the game, a crash or a message, goes through
+`heard` in `flight/physics.js`, which `tick.js` fills with `game.js`'s `crash` and `flash`. They are called on the spot, inside
+the step, and a crash ends the step. (`world/scanground.js` imports `game.js` for nothing but the order the modules
+are evaluated in, which is the one there was when the flight model brought the game with it: kept as it was, no
+dependence on it found.) That works because nothing in a cycle is used while the modules are still being evaluated, only later
 from functions. Module-level `let`s that other modules read are exported and changed only through a setter in their
 own module (`setSave`, `setState`, `setClock`, …), because an importer can't assign to an import.
 
@@ -1628,8 +1633,8 @@ repository is public: the jobs may only read, and hold no secrets.
   `ui/hub.js` and `ops.js`). Split into `game/state.js`, `game/arrive.js` and `ui/menu.js` next.
 - `main.js` `frame0` does every per-frame system inline; give scenery systems an `update(dt, camera)` each and keep
   the frame a list.
-- The module cycles (`main.js` ↔ `game.js` ↔ `tick.js` ↔ `physics.js`) work but make the order of evaluation
-  fragile; flight logic shouldn't import the game flow (`physics.js` calls `crash()` and `flash()` directly).
+- The module cycles (`main.js` ↔ `game.js` ↔ `tick.js`) work but make the order of evaluation fragile
+  (`world/scanground.js` has to import `game.js` to keep it).
 - `window.__sky` is a grab-bag of internals for the tests; give the tests a stable, documented surface.
 - `islands.js` builds the chain through a module-level `chainYaw`: generation depends on the order islands are asked
   for. It is always 0, 1, 2… today; make each island's place a function of its index.

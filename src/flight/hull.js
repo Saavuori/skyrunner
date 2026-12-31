@@ -1,10 +1,8 @@
-import { V3, clamp, smooth } from "../util.js";
+import { UP, V3, clamp, smooth } from "../util.js";
 import { SP } from "../progress.js";
 import { groundAt } from "../world/jobs.js";
-import { UP } from "../render/graphics.js";
-import { crash } from "../game.js";
 import { SEAS, nearSea, seaAt } from "../world/seastate.js";
-import { freshLevel, st } from "./physics.js";
+import { crash, freshLevel, st } from "./physics.js";
 
 // ---------- the flying boat: a hull that floats, planes, turns and wheels itself ashore ----------
 // Its numbers are in src/data/hull.js. physics() calls hullForces() in every fixed step for an aircraft with a hull

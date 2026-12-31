@@ -6,7 +6,7 @@ import { skipStill } from "./still.js";
 import { PAINT } from "../data/light.js";
 
 // ---------- graphics ----------
-export const UP = new V3(0, 1, 0);
+export { UP } from "../util.js";
 // Colours are written as sRGB hex throughout. Those that light or tint lit materials are converted to linear
 // with lin(); the sky, sea and cloud shaders take theirs in sRGB on purpose and mix them as they are. So three.js
 // should not convert colours behind our back.

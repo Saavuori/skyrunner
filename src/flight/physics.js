@@ -1,11 +1,9 @@
-import { Q, V3, clamp, noise, smooth } from "../util.js";
+import { Q, UP, V3, clamp, noise, smooth } from "../util.js";
 import { MASS, NEG_STALL, SP, profile } from "../progress.js";
 import { SURF, bumpAt, groundAt, land, stallV, surfaceAt } from "../world/jobs.js";
 import { shelfBottom } from "../world/shelf.js";
 import { WETS, dryWheels, dugIn, partOf, pointBed, pointWater, wheelWater } from "./ditch.js";
 import { WATER } from "../data/shallows.js";
-import { UP } from "../render/graphics.js";
-import { crash, flash } from "../game.js";
 import { cdAirframe, propForce } from "./aero.js";
 import { FLOATS, TIP } from "../data/sea.js";
 import { SEAS, nearSea, seaAt } from "../world/seastate.js";
@@ -19,6 +17,11 @@ import { firmA, jetAngle, jetForce, lawStep, warnStep, wheelsStep } from "./jet.
 // propeller (which drags when the throttle is closed) are in flight/aero.js.
 // Control moments scale with dynamic pressure (plus prop wash on the tail), so the
 // controls go soft when slow and the wing stalls past ~15° angle of attack.
+// What the flight has to tell the game. The model knows no page: the game gives these two (src/tick.js), and they are called
+// on the spot, in the middle of a step. A crash ends the step: whoever calls it returns at once.
+export const heard = { crash() {}, flash() {} };
+export function crash(why, txt) { heard.crash(why, txt); }
+export function flash(title, text, secs) { heard.flash(title, text, secs); }
 const INERTIA = new V3(1300, 2300, 1000);
 // a heavy aeroplane's legs (aircraft.js body.legs): how much stiffer its springs, and how much harder it is to turn, than the Island Runner
 const LEGS = { k: 1, turn: 1 };

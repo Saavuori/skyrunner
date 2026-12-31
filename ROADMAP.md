@@ -14,6 +14,10 @@ Rules for every step:
 - `computeSpec(plane, upgrades)` (`src/progress.js`) gives any aircraft's mass and flight numbers without reading the save; the fleet's comparison uses it, where it used to swap the aircraft flown and swap it back. The same numbers.
 - Small things: a doubled field in the flight state, `VERSION` in the nine island files (checked), discovery's hook for the generated world made plain. Nothing changes in play.
 
+## The flight model on its own, version 172 (31 December 2026)
+
+- `src/flight/` no longer imports the game or the renderer: it loads and steps in Node with no page and no graphics card. A crash or a message is handed to `heard` (`flight/physics.js`), which `src/tick.js` fills; it happens at the same instant as before. Nothing changes in play, and no number of the flight model changed.
+
 ## Float spray and wakes, version 170 (31 December 2026)
 
 - **The body of a splash:** pieces of thrown water from a picture made here by a script from noise: an atlas of four throws through four stages, sheet tearing to threads, beads and drops, with coverage, lean and thickness in its channels (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`; thanks to the animator for it). `src/render/splash.js` draws it; a stand-in worked out in code is used if it fails to load.
