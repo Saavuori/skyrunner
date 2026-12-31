@@ -57,7 +57,7 @@ function make(cap) {
     m.positionNode = at.add(X.mul(along)).add(Y.mul(across));
     const f = varying(p.xy), age = varying(u), row = varying(C.w), thick = varying(D.y), level = varying(D.x), turn = varying(vec4(way, flip, 0));
     // (the two stages either side of where it is in its life, one going over into the other)
-    const stage = age.mul(2.3).add(0.8).min(3), s0 = floor(stage), in_ = f.mul(0.5).add(0.5), cell = col => vec2(col.add(in_.x), row.add(float(1).sub(in_.y))).div(4);
+    const stage = age.mul(1.6).add(0.7).min(2.2), s0 = floor(stage), in_ = f.mul(0.5).add(0.5), cell = col => vec2(col.add(in_.x), row.add(float(1).sub(in_.y))).div(4);
     const base = texture(atlas);
     const px = mix(base.sample(cell(s0)), base.sample(cell(min(s0.add(1), 3))), fract(stage));
     // lit by the day's own light, as the wake's foam is (render/sea.js): by its lean, and brighter through where thin with the sun behind
@@ -67,11 +67,11 @@ function make(cap) {
     const sunny = dot(n, skyUniforms.uSun).mul(0.55).add(0.55).clamp(0, 1), through = dot(eye.negate(), skyUniforms.uSun).max(0).pow(5).mul(float(1).sub(px.b.mul(0.7)));
     // (thrown water is near white from wherever it is looked at; warm when the sun is low. Its shape is its cover, the lean
     // and the thickness only shade it gently)
-    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.42);
+    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.42).mul(smoothstep(0.55, 0.12, skyUniforms.uSun.y).mul(0.7).add(1));
     m.colorNode = white.mul(mix(float(1.08), float(0.9), px.b)).mul(mix(float(0.94), float(1.08), sunny)).mul(through.mul(0.5).add(1))
         .mul(mix(vec3(1), vec3(0.9, 0.93, 0.98), smoothstep(0.55, 0.9, px.b)));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
-    m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
+    m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(smoothstep(1, 0.45, age)).mul(over).mul(near).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; me.userData.loose = true; me.visible = true;
     // (in the scene for its first few frames, though nothing shows, so that its shader is asked for before the first
     // splash; after that only while a piece lives)
