@@ -191,6 +191,8 @@ export const stirred = Fn(([p]) => {
         const lace = texture(noiseTex, p.div(17.3)).level(1).r.mul(0.45).add(fine.r.mul(0.35)).add(fine.g.mul(0.2)).toVar();
         const torn = s => { const from = float(0.62).sub(s.mul(0.24)); return sstep(from, from.add(0.09), lace); };
         fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)).mul(abs(churn)), sstep(0.3, 0, abs(u.sub(0.9))).mul(0.5).mul(wake).mul(sstep(0.55, 0.9, it)).mul(step(0, churn)))).mul(mix(float(1), torn(it), wake)));
+        // (the band behind a pair of floats, a wake with no arms: white and as wide as they stand until it breaks up)
+        fm.assign(mix(fm, it.mul(1.8).min(1).mul(sstep(0.85, 0.3, u)).mul(torn(it)), step(churn, 0).mul(wake)));
         // (a low pass blows small steep ripples across its whole strip, and tears flecks off the steepest)
         const ruf = it.mul(wake.oneMinus()).mul(sstep(1.05, 0.5, u)), T3 = S.uFxT.mul(3);
         const r1 = sin(dot(p, vec2(5.3, 2.1)).add(T3)).add(sin(dot(p, vec2(-1.9, 1.3)).add(T3.mul(0.7)))), r2 = sin(dot(p, vec2(-3.1, 4.7)).sub(T3)).add(sin(dot(p, vec2(1.1, 2.3)).sub(T3.mul(0.8))));
