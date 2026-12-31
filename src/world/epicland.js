@@ -161,7 +161,12 @@ const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.b
 export function groundMat(U, tier, solid = false, { lib = null, stone = null } = {}) {
     const A = !lib && GROUND_STATE.state === "ready" ? GROUND_STATE : null, ST = stone && Object.fromEntries(Object.entries(stone.colours).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; })), two = !!A && tier.triplanar;
     const W = positionWorld, P = W.xz.sub(U.at), dist = length(cameraPosition.sub(W)), y = W.y;
-    const n2 = (k, ch, o = 0) => texture(noiseTex, P.div(k).add(o))[ch];
+    // Without the relief (Low and Medium) a noise that comes round every few tens of metres is the pattern one sees from the
+    // air: a lattice over every slope, at any angle. There each of those gives way to its own mean (render/sea.js noiseTex:
+    // red 0.493, green 0.433) from 90 to 300 m off, where its repeats start to stand side by side; the broad ones, from
+    // 80 m to a repeat, keep the meadows' and the woods' patches. No reading of a picture more than before
+    const coarse = !hasRelief(), lost = smoothstep(90, 300, dist);
+    const n2 = (k, ch, o = 0) => { const n = texture(noiseTex, P.div(k).add(o))[ch]; return coarse && k <= 40 ? mix(n, float(ch === "r" ? 0.493 : 0.433), lost) : n; };
     const hm = U.relief.sample(reliefUv(U, W.xz)), NF = vec3(hm.g, sqrt(max(float(1).sub(hm.g.mul(hm.g)).sub(hm.b.mul(hm.b)), 0.01)), hm.b);
     let N = normalize(normalWorld);
     if (!solid) N = normalize(mix(N, NF, smoothstep(500, 1800, dist).mul(U.has)));
@@ -216,7 +221,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     }
     let soil = PAL.earth.mul(0.55);
     if (A) {
-        const g = tex("tropical_grass", P.div(3.4)), g2 = tex("tropical_grass", vec2(P.x.mul(0.8).sub(P.y.mul(0.6)), P.x.mul(0.6).add(P.y.mul(0.8))).div(23)), gl = luminance(mix(g, g2, smoothstep(20, 160, dist).mul(0.7)).rgb).mul(7).clamp(0.3, 1.9);
+        const g = tex("tropical_grass", P.div(3.4)), g2 = tex("tropical_grass", vec2(P.x.mul(0.8).sub(P.y.mul(0.6)), P.x.mul(0.6).add(P.y.mul(0.8))).div(23)), gn = luminance(mix(g, g2, smoothstep(20, 160, dist).mul(0.7)).rgb).mul(7).clamp(0.3, 1.9), gl = coarse ? mix(gn, float(1), lost) : gn;   // (turned, 23 m to a repeat)
         grass = grass.mul(gl.mul(0.4).add(0.65)); fern = fern.mul(gl.mul(0.7).add(0.35));
         soil = tex("forest_floor", P.div(4)).rgb.mul(vec3(0.8, 0.82, 0.62));
     }
@@ -225,7 +230,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     const wood = solid ? float(0) : mix(mixA.x, hm.a, smoothstep(700, 1600, dist).mul(U.has));
     // ----- beyond the models the forest is seen from above: crowns, darker between them, no two quite the same green
     // (far off, the crowns' own noise, 31 m to a repeat, was a lattice over every green slope: there its mean stands for it)
-    const crown = mix(n2(31, "g", 0.21), float(0.5), smoothstep(700, 2000, dist)), crown2 = n2(12, "r", 0.6), far = smoothstep(90, 380, dist);
+    const crown = coarse ? n2(31, "g", 0.21) : mix(n2(31, "g", 0.21), float(0.5), smoothstep(700, 2000, dist)), crown2 = n2(12, "r", 0.6), far = smoothstep(90, 380, dist);
     let canopy = mix(PAL.canopy, PAL.canopy2, smoothstep(0.32, 0.7, crown.mul(0.6).add(big.mul(0.5)))).mul(crown2.mul(0.9).add(crown.mul(0.7)).add(0.18));
     canopy = canopy.mul(mix(0.5, 1, smoothstep(700, 1700, dist)));   // (the ground in the shade between the trees while they still stand close on it)
     const leafy = wood.mul(far);
