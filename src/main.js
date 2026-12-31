@@ -193,7 +193,7 @@ function farView() {
 // stronger the faster) and the spray off their bows, flung up where they meet the waves; and the air a low pass
 // blows down onto the water (the propeller's wash now; a rotor's downwash would call seaRing and seaTrail the same).
 let lowTip = 0; // the side of the wing tip that runs low over the water (1, -1), 0: none
-let sprayAcc = 0, heardT = 0, coast = 0;
+let floatSide = 1, sprayAcc = 0, heardT = 0, coast = 0;
 const _sp = new V3(), _sf = new V3(), _sr = new V3(), _sv2 = new V3();
 // What the sea sounds like from the camera: surf where a coast is near (land and water both within 160 m), louder
 // the higher the breakers stand; the wash of the open sea's waves, by their height; both only near the surface.
@@ -243,7 +243,7 @@ function waterFrame(dt) {
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         // (and in it the line each float draws, which stays longest: data/touch.js LINES)
-        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, 1.9, clamp(0.22 * V, 0.4, 2.6), 0.3 + 0.7 * k, { v: V, fade: LINES.churn, line: { side: FLOATS.x, wide: LINES.wide[0], grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
+        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, LINES.band[0], LINES.band[1], 0.35 + 0.65 * k, { v: V, fade: LINES.churn, arms: false });
         // spray: what each float throws, by its speed (data/touch.js FLOAT_SPRAY)
         const F = FLOAT_SPRAY, fast = smooth(F.sheet.v[0], F.sheet.v[1], V), faster = smooth(F.flat.v[0], F.flat.v[1], V), mixed = key => {
             const a = F.low[key], b = F.sheet[key], c = F.flat[key], ab = a + (b - a) * fast; return ab + (c - ab) * faster;
@@ -252,7 +252,7 @@ function waterFrame(dt) {
         sprayAcc += dt * (V > F.low.v[0] ? 2 * mixed("throws") * smooth(F.low.v[0], F.low.v[1], V) : 0);
         while (sprayAcc >= 1) {
             sprayAcc -= 1;
-            const s = Math.random() < 0.5 ? -1 : 1, keep = mixed("keep"), out = s * mixed("out") * (0.6 + 0.8 * Math.random());
+            const s = (floatSide = -floatSide), keep = mixed("keep"), out = s * mixed("out") * (0.6 + 0.8 * Math.random());
             _sp.set(s * (FLOATS.x + 0.25), FLOATS.y + 0.25, from[0] + (from[1] - from[0]) * Math.random()).applyQuaternion(q).add(pos); _sp.y = Math.max(_sp.y, h + 0.1);
             _sr.set(1, 0, 0).applyQuaternion(q); _sv2.set(vel.x * keep + _sr.x * out, mixed("up") * (0.6 + 0.6 * Math.random()), vel.z * keep + _sr.z * out);
             throwSplash(_sp, _sv2, mixed("half"), mixed("long"), mixed("life"), h);

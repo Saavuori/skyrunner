@@ -190,7 +190,7 @@ export const stirred = Fn(([p]) => {
         const fine = texture(noiseTex, vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).div(3.7)).level(1);
         const lace = texture(noiseTex, p.div(17.3)).level(1).r.mul(0.45).add(fine.r.mul(0.35)).add(fine.g.mul(0.2)).toVar();
         const torn = s => { const from = float(0.62).sub(s.mul(0.24)); return sstep(from, from.add(0.09), lace); };
-        fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)).mul(churn), sstep(0.3, 0, abs(u.sub(0.9))).mul(0.5).mul(wake).mul(sstep(0.55, 0.9, it)))).mul(mix(float(1), torn(it), wake)));
+        fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)).mul(abs(churn)), sstep(0.3, 0, abs(u.sub(0.9))).mul(0.5).mul(wake).mul(sstep(0.55, 0.9, it)).mul(step(0, churn)))).mul(mix(float(1), torn(it), wake)));
         // (a low pass blows small steep ripples across its whole strip, and tears flecks off the steepest)
         const ruf = it.mul(wake.oneMinus()).mul(sstep(1.05, 0.5, u)), T3 = S.uFxT.mul(3);
         const r1 = sin(dot(p, vec2(5.3, 2.1)).add(T3)).add(sin(dot(p, vec2(-1.9, 1.3)).add(T3.mul(0.7)))), r2 = sin(dot(p, vec2(-3.1, 4.7)).sub(T3)).add(sin(dot(p, vec2(1.1, 2.3)).sub(T3.mul(0.8))));
@@ -587,13 +587,13 @@ export function seaFrame(S, t) {
 // prop wash now; a rotor's downwash can call the same). seaFxFrame(dt) ages them and writes the uniforms.
 const TRAIL = [], RINGS = [], NO_LINE = { side: 0, wide: 0.3, grow: 0, fade: 1, s: 0 };
 let trailId = null;
-export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1, { v = 0, line = NO_LINE, fade = 1 } = {}) {
+export function seaTrail(id, x, z, width = 1.2, spread = 1, strength = 1, { v = 0, line = NO_LINE, fade = 1, arms = true } = {}) {
     // (the wash of the air is kept apart from a wake point by point, by its sign: a wake goes on behind as its maker lifts off)
     const wash = id === "wash";
     if (!wash && id !== trailId) { if (trailId !== null) TRAIL.length = 0; trailId = id; }
     // (off the water for a while, and on it again further on: no ribbon joins the two)
     if (TRAIL.length && Math.hypot(x - TRAIL[0].x, z - TRAIL[0].z) > 12) seaTrailBreak(x, z);
-    const now = { x, z, w: width, spread, wash, fade, s: strength, side: line.side, lw: line.wide, lg: line.grow, lf: line.fade, ls: line.s };
+    const now = { x, z, w: width, spread, wash, fade, arms, s: strength, side: line.side, lw: line.wide, lg: line.grow, lf: line.fade, ls: line.s };
     // (all behind it faded away while it stood still: it begins again)
     if (TRAIL.length === 1) TRAIL.length = 0;
     let h = TRAIL[0]; const b = TRAIL[1];
@@ -624,7 +624,7 @@ export function seaFxFrame(dt, cells = [], rain = 0) {
     const h = TRAIL[0], full = TRAIL.length === NT && h.live ? Math.min(1, Math.hypot(h.x - TRAIL[1].x, h.z - TRAIL[1].z) / h.gap) : 0, last = i => Math.min(1, Math.max(0, TRAIL.length - 1 - i - full) / 5);
     for (let i = RINGS.length - 1; i >= 0; i--) { const e = RINGS[i]; e.r += e.v * dt; e.s -= dt * e.fade; if (e.s <= 0) RINGS.splice(i, 1); }
     for (let i = 0; i < NT; i++) { const e = TRAIL[Math.min(i, TRAIL.length - 1)]; if (e) U.trail[i].set(e.x - O.x, e.z - O.y, e.w, i < TRAIL.length ? Math.max(0, e.s) * last(i) * (e.wash ? -1 : 1) : 0); else U.trail[i].set(0, 0, 1, 0);
-        if (e) U.lines[i].set(e.side, e.lw, i < TRAIL.length ? Math.max(0, e.ls) * last(i) : 0, e.side > 0 ? 0.5 : 1); else U.lines[i].set(0, 1, 0, 1); }
+        if (e) U.lines[i].set(e.side, e.lw, i < TRAIL.length ? Math.max(0, e.ls) * last(i) : 0, (e.side > 0 ? 0.5 : 1) * (e.arms === false ? -1 : 1)); else U.lines[i].set(0, 1, 0, 1); }
     for (let i = 0; i < NR; i++) { const e = RINGS[i]; if (e) U.rings[i].set(e.x - O.x, e.z - O.y, e.r, e.s); else U.rings[i].set(0, 0, 1, 0); }
     U.uFx.value = TRAIL.length || RINGS.length ? 1 : 0;
     for (let i = 0; i < NC; i++) { const c = cells[i]; if (c) U.cells[i].set(c.x - O.x, c.z - O.y, c.R, 0); else U.cells[i].set(0, 0, 0, 0); }
