@@ -14,6 +14,8 @@ import { REAL, RELIEF, ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TI
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
+// (before the flight model, which no longer brings the game with it: the modules run in the order they always have)
+import "../game.js";
 import { st } from "../flight/physics.js";
 import { PM } from "../plane/model.js";
 import { tier, tierOf } from "../render/tier.js";
