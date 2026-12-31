@@ -711,3 +711,45 @@ body.free #pMenu.step2 .bshot{visibility:hidden}
 #pTogether label.row{justify-content:flex-start;gap:8px}
 #netList{max-height:34vh;overflow:auto;touch-action:pan-y}
 #netList>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0}
+
+/* ---------- phones and touch ---------- */
+/* a swipe that starts on a button scrolls the card it is in (button{touch-action:none} is for the flight's hold buttons,
+   which are no part of a card), and a tap still presses at once */
+.panel button{touch-action:manipulation}
+/* a flight's cover still waiting behind the menu keeps its words to itself while another card is up */
+body:has(#pSettings.on,#pChal.on,#pTogether.on) #veil:not(.front) .cinfo{visibility:hidden}
+@media (pointer:coarse){
+/* nothing to press under 40 px */
+body.free #pMenu .foot .bsmall,body.free #pMenu .foot summary{min-height:40px;display:flex;align-items:center}
+.panel .small,#pTogether label.row{min-height:40px}
+}
+/* a narrow phone upright: all five tabs of the settings, and all five buttons over the menu */
+@media (max-width:420px){
+#pSettings .tabs{gap:3px;padding-left:8px;padding-right:8px}
+#pSettings .tabs button{font-size:12px;padding:0 3px}
+body.free #pMenu .tools{gap:4px;right:8px}
+body.free #pMenu .tools>button{padding:4px .3em;min-width:40px}
+}
+@media (max-width:375px){body.free #pMenu .tools>button{font-size:11px}}
+/* a phone on its side */
+@media (orientation:landscape) and (max-height:500px){
+body.free #pMenu .tools>button{min-height:40px}
+body.free #menuBusy{top:max(56px,calc(env(safe-area-inset-top) + 52px))}
+/* the aircraft being chosen is seen: its picture stands in the room between the title and the words */
+body.free #pMenu.step2 .bshot{visibility:visible;min-height:0;max-width:60vw}
+/* the pause card whole: the version under the left column, the list's rows a little closer */
+#pPause{padding-top:6px;padding-bottom:6px}
+#pPause .card.menu{padding-top:8px;padding-bottom:8px}
+#pPause .card.menu>p.ver{grid-column:1;margin:4px 0 0;font-size:11px}
+#pPause .card.menu .list .alt{min-height:40px}
+}
+/* the smallest phones: the arrows stand clear of the island's name, and in flight the numbers of the strip are a little
+   smaller and closer (the distance lay on the height) */
+@media (orientation:portrait) and (max-height:700px){body.free #pMenu .barrow{top:22%}}
+@media (orientation:portrait) and (max-width:380px){#top{left:4px;width:calc(100vw - 112px)}#strip{gap:6px;padding-left:2px;padding-right:0}.val{font-size:17px}#nav{gap:3px}}
+@media (orientation:landscape) and (max-height:380px){body.free #pMenu .barrow{top:28%}}
+/* sideways, choosing the aircraft: the room for its picture begins under the buttons */
+@media (orientation:landscape) and (max-height:500px){
+body.free #pMenu.step2 h1{margin-bottom:26px}
+body.free #menuBusy{width:170px}
+}

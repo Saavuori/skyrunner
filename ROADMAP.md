@@ -9,6 +9,14 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The phone's cards and buttons (31 December 2026, version 178)
+
+- **Swipes:** a swipe that began on a button did not scroll the card it was in, so parts of the settings and the pause card could not be reached by touch. It does now (`style.css`); the flight's hold buttons are as before.
+- **Upright:** all five settings tabs and all five buttons over the menu fit a narrow screen; the Map button was half off the edge.
+- **Sideways:** the aircraft being chosen is shown, the pause card fits, and the menu's buttons are 40 px tall.
+- **The smallest phones:** the distance and height no longer lie on one another in flight, and the menu's arrows clear the names.
+- **Small things:** the loading cover's words no longer show through the cards, and what was under 40 px to press is 40.
+
 ## Cliffs where you see them, version 176 (31 December 2026)
 
 - On *High* and *Ultra* the islands' steep faces were drawn up to 5 to 10 m further out than the ground that is hit, so one flew through rock that was plainly there. On faces of 60 degrees and more the drawn rock is now moved back into the hill, its shape unchanged: 95 places in 100 stand less than 1.5 m out (before: 5.4 m). Faces of 40 to 60 degrees are only partly moved (4.5 m), and gentler slopes are as they were. The hollows lie up to 6 m behind what is hit. What is hit, the physics and the places are as they were (`world/relief.js`, `HELD` in `data/surfaces.js`).
