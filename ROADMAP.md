@@ -12,6 +12,7 @@ Rules for every step:
 ## Float spray and wakes (31 December 2026)
 
 - **Spray:** what the floats, the chines and a wing tip throw is drops of 1 to 3 cm drawn out along their flight, with torn clumps in them, lit by the day as the wake is (`src/data/touch.js` FLOAT_SPRAY); `src/render/effects.js` is gone.
+- **The body of a splash:** pieces of thrown water from a picture made here (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`), drawn by `src/render/splash.js` and fanned by speed; the in-code stand-in is used if it fails to load.
 - **Wakes:** lace in place of an even white line; they widen behind the floats and are gone within some tens of metres. The bow wave's arms show only where the wake is young.
 - For the headset game: the spray's and the wake's numbers.
 
