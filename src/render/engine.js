@@ -75,12 +75,18 @@ export function skipHidden(scene) {
 //                   the cover), viewed (the mesh had been on screen) }): there should be none; each holds the picture for
 //                   up to a second
 //   PIPES.gone      meshes that had been on screen and were left out because a shader was not there (name: frames)
-export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0, covered: false, lifted: false, since: 0, sync: [], gone: {} };   // (put: how often something new was put off to the next frame)
+//   PIPES.waits     first looks after the cover that waited for a big shader, left out meanwhile ({ name, d (m from the eye
+//                   to the mesh's edge), ms })
+export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0, covered: false, lifted: false, since: 0, sync: [], gone: {}, waits: [] };   // (put: how often something new was put off to the next frame)
 const BIG = 100000;   // characters of a fragment shader from which the driver holds everything up for hundreds of ms
 // Drawn on screen and drawn into a shadow map are kept apart. A rock outside the view but inside the sun's box was drawn
 // into the shadow map, with its small depth shader, and counted as drawn: at its first look in the view nothing waited, and
 // its shader of 300,000 characters was made the holding-up way (31 Dec: the freeze of a second at take-off)
 let world = null; const inView = new WeakSet(), inShadow = new WeakSet(), drawnIn = cam => cam.isOrthographicCamera ? inShadow : inView, top = o => { while (o.parent) o = o.parent; return o; };
+// (on screen: the view's own pass and what is drawn again with it. A mirror, a cube of the surroundings or a map drawn once,
+// though through the same kind of camera, has not shown anything)
+const waiting = new WeakMap(), at = new THREE.Vector3();
+const eyeTo = (o, cam) => { const b = o.geometry.boundingSphere; return b ? Math.max(0, at.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - b.radius * o.matrixWorld.getMaxScaleOnAxis()) : -1; };
 // whether a mesh has been on screen yet: until then its shader may still be on its way
 export const seenOnce = o => !PIPES.on || inView.has(o);
 export function inBackground(renderer, scene) {
@@ -114,6 +120,7 @@ export function inBackground(renderer, scene) {
         if (!p.pipeline && !p.error) {
             if (mayWait(ro)) {
                 if (view && PIPES.lifted && inView.has(o)) { const k = o.name || o.type; PIPES.gone[k] = (PIPES.gone[k] || 0) + 1; }
+                if (view && again(ro) && PIPES.lifted && !inView.has(o) && !waiting.has(o) && ro.pipeline.fragmentProgram && ro.pipeline.fragmentProgram.code.length > BIG) waiting.set(o, { t: performance.now(), d: Math.round(eyeTo(o, ro.camera)) });
                 PIPES.late++; if (view) o.viewReady = false; return;
             }
             holding(this, ro);
@@ -123,7 +130,11 @@ export function inBackground(renderer, scene) {
         if (view && o.partner) { o.viewReady = true; if (o.partner.visible && !o.partner.viewReady) return; }
         // (a tree's wood not before its leaves)
         if (view && o.after && !inView.has(o) && o.after.visible && !o.after.viewReady) return;
-        (view ? inView : inShadow).add(o);
+        if (!view) inShadow.add(o);
+        else if (again(ro)) {
+            const w = waiting.get(o); if (w) { waiting.delete(o); if (PIPES.waits.length < 200) PIPES.waits.push({ name: o.name || o.type, d: w.d, ms: Math.round(performance.now() - w.t) }); }
+            inView.add(o);
+        }
         return own.call(this, ro, info);
     };
 }

@@ -192,7 +192,7 @@ export function coverFrame(now) {
     else if (!on) shown = "";
     veil.classList.toggle("wait", see); veil.classList.toggle("front", see && state !== "menu"); COVER.on = PIPES.covered = see;
     // (render/engine.js counts what holds the picture up once the cover has lifted)
-    if (see) { PIPES.sync.length = 0; PIPES.gone = {}; PIPES.lifted = false; } else if (!PIPES.lifted) { PIPES.lifted = true; PIPES.since = performance.now(); }
+    if (see) { PIPES.sync.length = 0; PIPES.gone = {}; PIPES.waits.length = 0; PIPES.lifted = false; } else if (!PIPES.lifted) { PIPES.lifted = true; PIPES.since = performance.now(); }
     return on;
 }
 
