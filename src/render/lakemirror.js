@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, If, clamp, dot, float, materialColor, max, mix, normalWorld, positionWorld, screenUV, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, If, cameraPosition, clamp, dot, float, materialColor, max, mix, normalWorld, positionWorld, screenUV, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { camera, renderer } from "./graphics.js";
@@ -19,6 +19,8 @@ const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate 
 const picture = texture(blank);
 // how much of the image there is (0: none), and the level it is mirrored about
 const uK = uniform(0), uLevel = uniform(0);
+// for the ripples' shift: the eye's right and ahead on the level (x, z each), the projection's scales, and how high the aeroplane is
+const uAxes = uniform(new THREE.Vector4(1, 0, 0, -1)), uProj = uniform(new THREE.Vector2(1, 1)), uOver = uniform(2);
 const TOP = 60, FULL = 30, FAR = 500;
 
 // what the water at world point W (screen normal N, dist from the eye) shows over `mirror`; still: 0 broken or running, 1 still
@@ -26,8 +28,11 @@ export const lakeImage = (mirror, W, N, dist, still) => Fn(() => {
     const out = vec4(mirror, 0).toVar();   // (a: how much of it is the aeroplane)
     If(uK.greaterThan(0), () => {
         const near = float(1).sub(smoothstep(150, FAR, dist));
-        // (the ripples' shift: more the nearer the water is, as they cover more of the screen there)
-        const at = screenUV.add(vec2(N.x, N.z).mul(clamp(float(14).div(dist.add(1)), 0.02, 0.35)));
+        // (a ripple tips the reflected sight by twice its own slope, as for the hills beside it; what is mirrored is near by, so it
+        // moves the less the nearer the aeroplane is to the water, seen from as high as the eye is)
+        const far = uOver.div(max(cameraPosition.y.sub(W.y), 1).add(uOver));
+        const tip = vec2(N.x.mul(uAxes.x).add(N.z.mul(uAxes.y)), N.x.mul(uAxes.z).add(N.z.mul(uAxes.w)));
+        const at = screenUV.add(clamp(tip.mul(uProj).mul(far), vec2(-0.05), vec2(0.05)));
         const p = picture.sample(at).level(0), here = float(1).sub(smoothstep(0.3, 1, W.y.sub(uLevel).abs()));
         const k = p.a.mul(uK).mul(still).mul(near).mul(here).clamp(0, 1);
         out.assign(vec4(mix(out.rgb, p.rgb.div(max(p.a, 0.001)), k), k));
@@ -41,7 +46,8 @@ function imageMaterial(source) {
     for (const k of ["map", "color", "vertexColors"]) if (source[k] !== undefined) m[k] = source[k];
     const own = source.colorNode ? vec4(source.colorNode).rgb : materialColor.rgb;
     const n = vec3(normalWorld.x, normalWorld.y.negate(), normalWorld.z);   // (the real face's)
-    const lit = lightU.uShade.mul(1.1).add(lightU.uFlat.mul(0.06)).add(lightU.uFlat.mul(max(dot(n, skyUniforms.uSun), 0).mul(0.4)));
+    // (from below: what comes back off bright water and from the sky round it, about two fifths of what the sunny side has)
+    const lit = lightU.uShade.mul(1.1).add(lightU.uFlat.mul(0.36)).add(lightU.uFlat.mul(max(dot(n, skyUniforms.uSun), 0).mul(0.45)));
     asLight(m).colorNode = own.mul(lit);
     // (what is under the water has no image in it)
     m.opacityNode = positionWorld.y.lessThan(uLevel).select(float(1), float(0));
@@ -71,8 +77,9 @@ function again() {
 function gather(model) {
     const want = new Set();
     // (not what is too small to be seen in water: nobs and dials)
-    model.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.material && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.position) {
-        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 0.2) want.add(o); } });
+    // (only what is shown: a likeness put away or the cockpit's parts are no part of the image)
+    model.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.material && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.position) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * o.scale.y > 0.2) want.add(o); } });
     let added = false;
     for (const [src, me] of images) if (!want.has(src)) { scene.remove(me); images.delete(src); }
     for (const src of want) if (!images.has(src)) {
@@ -116,7 +123,7 @@ export function lakeMirrorFrame(dt, on) {
     let want = 0;
     if (at !== null) { level = at; const x = Math.min(1, Math.max(0, (TOP - (_p.y - at)) / (TOP - FULL))); want = x * x * (3 - 2 * x); }
     if (want > 0) {
-        if (!target) { target = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType }); picture.value = target.texture; }
+        if (!target) { target = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }); picture.value = target.texture; }
         if (model !== root || (age -= 1) <= 0) { if (model !== root) k = 0; root = model; age = 30; gather(model); }
         again();
         warmStep(3, { renderer, camera }, o => !!o.userData.aside);
@@ -136,6 +143,10 @@ export function lakeMirrorFrame(dt, on) {
         if (shown) { me.matrixWorld.multiplyMatrices(flip, src.matrixWorld); if (src.isSkinnedMesh) me.bindMatrixInverse.copy(src.bindMatrixInverse); }
     }
     uLevel.value = level; uK.value = k;
+    const e = camera.matrixWorld.elements, rl = Math.hypot(e[0], e[2]) || 1, fl = Math.hypot(e[8], e[10]) || 1;
+    uAxes.value.set(e[0] / rl, e[2] / rl, -e[8] / fl, -e[10] / fl);
+    uProj.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
+    model.getWorldPosition(_p); uOver.value = Math.max(0.5, _p.y - level);
     const was = renderer.getRenderTarget(), mrt = renderer.getMRT(), clear = renderer.autoClear, alpha = renderer.getClearAlpha(); renderer.getClearColor(_c);
     renderer.setMRT(null); renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(target); renderer.render(scene, camera);
