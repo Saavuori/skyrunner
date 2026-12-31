@@ -29,11 +29,11 @@ const TOP = 60, FULL = 30, FAR = 500;
 const uRect = uniform(new THREE.Vector4(0, 0, 1, 1));
 // (for measuring one thing at a time: read, whether the water reads the picture; box, only the image's box is drawn; min, the
 // smallest part drawn, m; time, set to [] to collect the pass's own milliseconds on the card)
-export const lakeTry = { read: true, box: false, min: 0.5, time: null };
+export const lakeTry = { read: true, box: false, min: 0.5, time: null, on: true, bare: false };
 const BOX = 128;   // the box grows and shrinks in steps of this many screen pixels, so that the picture is not made anew each frame
 
 // what the water at world point W (screen normal N, dist from the eye) shows over `mirror`; still: 0 broken or running, 1 still
-export const lakeImage = (mirror, W, N, dist, still) => Fn(() => {
+export const lakeImage = (mirror, W, N, dist, still) => lakeTry.bare ? vec4(mirror, 0) : Fn(() => {
     const out = vec4(mirror, 0).toVar();   // (a: how much of it is the aeroplane)
     // (nothing at all for the lake outside the box, a little wider for the ripples' shift)
     const off = screenUV.sub(uRect.xy);
@@ -167,7 +167,7 @@ function frame(W, H) {
 
 // once a frame, before the world is drawn. on: the world is what is shown (not the hangar)
 export function lakeMirrorFrame(dt, on) {
-    const t = tier(), allowed = on && (t === "high" || t === "ultra");
+    const t = tier(), allowed = lakeTry.on && on && (t === "high" || t === "ultra");
     // (the whole aeroplane: the model and what is fitted to it, floats and the like)
     const model = allowed && plane.visible ? plane : null, at = model ? seen(model) : null;
     let want = 0;

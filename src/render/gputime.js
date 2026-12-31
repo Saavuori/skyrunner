@@ -8,7 +8,7 @@ import { renderer } from "./graphics.js";
 // a new shader or a picture can take fifty times the usual), null until there are three, and always where the browser has no GPU
 // timestamps; GPU.log: set to [], it collects every answer (tests/perf.js, Auto's test). One frame in four is timed, or
 // each one while a log is kept.
-export const GPU = { ms: null, last: null, span: null, n: 0, log: null };
+export const GPU = { ms: null, last: null, span: null, n: 0, log: null, each: null };   // (each: set to [], it collects every timed frame's passes, { at, draws, ms })
 const timer = new THREE.GPUTimer(renderer);
 const recent = [];
 // the time at least one pass was being drawn (ms), from their { begin, finish } (ns): passes may overlap
@@ -21,13 +21,15 @@ export function busy(list) {
     return sum / 1e6;
 }
 // a timer of its own for each pass drawn between gpuBegin and gpuEnd: the pool gives every pass its two timestamps here
-let passes = null;
+let passes = null, marks = [], drawn = 0, counting = false;
 function timePasses(pool) {
     if (!pool || pool.perPass) return;
     const allocate = pool.allocateQueries; pool.perPass = true;
     pool.allocateQueries = function () {
         const t = passes && this.beginTimer(), r = allocate.call(this);
         if (t) passes.push(this.endTimer(t));
+        if (GPU.each && !counting) { counting = true; const B = renderer.backend, own = B.draw; B.draw = function (...a) { drawn++; return own.apply(this, a); }; }
+        if (t && GPU.each) { const rt = renderer.getRenderTarget(); marks.push({ at: rt ? `${rt.width}x${rt.height} x${rt.samples || 1} ${rt.texture.name || ""} ${rt.textures.length}out${rt.depthTexture ? " " + rt.depthTexture.name : ""}` : "screen", from: drawn }); }
         return r;
     };
 }
@@ -36,12 +38,16 @@ export function gpuBegin() {
     // (at most a few on their way: a GPU far behind is not asked for more)
     if ((frame++ % 4 && !GPU.log) || waiting > 6) return;
     timer.begin(); open = true;
-    timePasses(renderer.backend.timestampQueryPool); passes = [];
+    timePasses(renderer.backend.timestampQueryPool); passes = []; marks = [];
 }
 export function gpuEnd() {
     if (!open) return;
     open = false; waiting++;
     const log = GPU.log, now = era, each = passes; passes = null;
+    if (GPU.each && marks.length === each.length) {
+        const m = marks.map((q, i) => ({ at: q.at, draws: (marks[i + 1] ? marks[i + 1].from : drawn) - q.from })), to = GPU.each;
+        Promise.all(each).then(t => to.push(m.map((q, i) => ({ ...q, ms: t[i] && !t[i].lost && t[i].begin !== null ? Number(t[i].finish - t[i].begin) / 1e6 : 0 }))));
+    }
     timer.end().then(async r => {
         const ms = r && r.delta > 0 ? busy(await Promise.all(each)) : 0;
         waiting--;
