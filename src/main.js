@@ -494,6 +494,7 @@ function objectsIn(fn) {
     return { n, by };
 }
 window.__sky = {
+    pipes: PIPES,   // (render/engine.js: sync, gone)
     challenges: { run, start: startChallenge, leave: leaveChallenge, board, step: challengeStep }, recorder,
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
