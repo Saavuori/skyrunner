@@ -57,11 +57,12 @@ function imageMaterial(source) {
 }
 
 const scene = new THREE.Scene();
+scene.name = "lake mirror";
 // images: what is drawn, a mesh for each material (and each skinned part, which cannot be joined); materials: by what shader
 // they take; next: the joining under way
 const materials = new Map(), size = new THREE.Vector2(), flip = new THREE.Matrix4(), _p = new THREE.Vector3(), _m = new THREE.Vector3();
 const ball = new THREE.Sphere(), view = new THREE.Frustum(), see = new THREE.Matrix4(), _c = new THREE.Color();
-let images = [], next = null, have = "", worn = "", gearAt = 1, target = null, k = 0, level = 0;
+let images = [], next = null, have = "", worn = "", gearAt = 1, target = null, k = 0, level = 0, longest = 0;   // (longest: ms, the dearest step of a joining, for the tests)
 // (the shaders not yet made: render/warm.js makes them, off the frame)
 const waiting = () => images.filter(me => !me.material.userData.ready);
 warmList.add(waiting);
@@ -158,7 +159,7 @@ function keep(model) {
     if (st.gear === st.gearTo) gearAt = st.gear;
     const sig = `${modelRoot().uuid} ${save.plane} ${JSON.stringify(dressed)} ${gearAt}`;
     if (sig !== have && (!next || next.sig !== sig)) next = collect(model, sig);
-    if (next) build();
+    if (next) { const t = performance.now(); build(); longest = Math.max(longest, performance.now() - t); }
 }
 
 // is there fresh water where the image would be seen, and is it in the picture: the level, or null
@@ -220,4 +221,4 @@ export function lakeMirrorFrame(dt, on) {
     renderer.setRenderTarget(was); renderer.setMRT(mrt); renderer.autoClear = clear; renderer.setClearColor(_c, alpha);
 }
 // for the tests
-export const lakeMirrorNow = () => ({ k: uK.value, level: uLevel.value, parts: images.length, waiting: waiting().length, shaders: materials.size, made: !!target });
+export const lakeMirrorNow = () => ({ k: uK.value, level: uLevel.value, parts: images.length, waiting: waiting().length, shaders: materials.size, made: !!target, longest: +longest.toFixed(1) });
