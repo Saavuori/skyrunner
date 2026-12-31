@@ -55,5 +55,7 @@ export function gpuEnd() {
     }, () => { waiting--; });
     renderer.backend.resolveTimestamps();
 }
+// the pass just drawn, its { begin, finish } to come (null when this frame is not timed): for one who wants a pass's own time
+export const gpuLast = () => passes && passes.length ? passes[passes.length - 1] : null;
 // the drawing has changed (a tier, the resolution): the frames from before no longer count
 export const gpuForget = () => { GPU.ms = null; recent.length = 0; era++; };

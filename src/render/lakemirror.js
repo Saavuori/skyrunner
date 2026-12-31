@@ -3,6 +3,7 @@ import { Fn, If, cameraPosition, clamp, dot, float, materialColor, max, mix, nor
 import { uniform } from "./uniforms.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { camera, renderer } from "./graphics.js";
+import { gpuLast } from "./gputime.js";
 import { warmList, warmStart, warmStep } from "./warm.js";
 import { tier } from "./tier.js";
 import { plane } from "../plane/model.js";
@@ -24,18 +25,26 @@ const uK = uniform(0), uLevel = uniform(0);
 // for the ripples' shift: the eye's right and ahead on the level (x, z each), the projection's scales, and how high the aeroplane is
 const uAxes = uniform(new THREE.Vector4(1, 0, 0, -1)), uProj = uniform(new THREE.Vector2(1, 1)), uOver = uniform(2);
 const TOP = 60, FULL = 30, FAR = 500;
+// the box of the screen the picture covers, in shares of it (x, y, wide, high)
+const uRect = uniform(new THREE.Vector4(0, 0, 1, 1));
+// (for measuring one thing at a time: read, whether the water reads the picture; box, only the image's box is drawn; min, the
+// smallest part drawn, m; time, set to [] to collect the pass's own milliseconds on the card)
+export const lakeTry = { read: true, box: true, min: 0.5, time: null };
+const BOX = 128;   // the box grows and shrinks in steps of this many screen pixels, so that the picture is not made anew each frame
 
 // what the water at world point W (screen normal N, dist from the eye) shows over `mirror`; still: 0 broken or running, 1 still
 export const lakeImage = (mirror, W, N, dist, still) => Fn(() => {
     const out = vec4(mirror, 0).toVar();   // (a: how much of it is the aeroplane)
-    If(uK.greaterThan(0), () => {
+    // (nothing at all for the lake outside the box, a little wider for the ripples' shift)
+    const off = screenUV.sub(uRect.xy);
+    If(uK.greaterThan(0).and(off.x.greaterThan(-0.05)).and(off.y.greaterThan(-0.05)).and(off.x.lessThan(uRect.z.add(0.05))).and(off.y.lessThan(uRect.w.add(0.05))), () => {
         const near = float(1).sub(smoothstep(150, FAR, dist));
         // (a ripple tips the reflected sight by twice its own slope, as for the hills beside it; what is mirrored is near by, so it
         // moves the less the nearer the aeroplane is to the water, seen from as high as the eye is)
         const far = uOver.div(max(cameraPosition.y.sub(W.y), 1).add(uOver));
         const tip = vec2(N.x.mul(uAxes.x).add(N.z.mul(uAxes.y)), N.x.mul(uAxes.z).add(N.z.mul(uAxes.w)));
         const at = screenUV.add(clamp(tip.mul(uProj).mul(far), vec2(-0.05), vec2(0.05)));
-        const p = picture.sample(at).level(0), here = float(1).sub(smoothstep(0.3, 1, W.y.sub(uLevel).abs()));
+        const p = picture.sample(at.sub(uRect.xy).div(uRect.zw)).level(0), here = float(1).sub(smoothstep(0.3, 1, W.y.sub(uLevel).abs()));
         const k = p.a.mul(uK).mul(still).mul(near).mul(here).clamp(0, 1);
         out.assign(vec4(mix(out.rgb, p.rgb.div(max(p.a, 0.001)), k), k));
     });
@@ -81,7 +90,7 @@ function gather(model) {
     // (not what is too small to be seen in water: nobs and dials)
     // (only what is shown: a likeness put away or the cockpit's parts are no part of the image)
     model.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.material && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.position) {
-        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * o.scale.y > 0.2) want.add(o); } });
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * o.scale.y > lakeTry.min) want.add(o); } });
     let added = false;
     for (const [src, me] of images) if (!want.has(src)) { scene.remove(me); images.delete(src); }
     for (const src of want) if (!images.has(src)) {
@@ -124,6 +133,38 @@ function seen(model) {
     return view.intersectsSphere(ball) ? h : null;
 }
 
+// the camera the picture is drawn with: the game's own, cut down to the box of the screen round the image
+const boxed = new THREE.PerspectiveCamera(), corner = new THREE.Vector3(), held = { w: 0, h: 0 };
+function frame(W, H) {
+    let x0 = 0, y0 = 0, x1 = 1, y1 = 1;
+    if (lakeTry.box) {
+        let l = 1e9, r = -1e9, t = 1e9, b = -1e9, behind = false;
+        for (const me of images.values()) {
+            if (!me.visible) continue;
+            if (!me.geometry.boundingBox) me.geometry.computeBoundingBox();
+            const q = me.geometry.boundingBox;
+            for (let i = 0; i < 8; i++) {
+                corner.set(i & 1 ? q.max.x : q.min.x, i & 2 ? q.max.y : q.min.y, i & 4 ? q.max.z : q.min.z).applyMatrix4(me.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+                if (corner.z > -camera.near) { behind = true; continue; }
+                corner.applyMatrix4(camera.projectionMatrix);
+                const u = corner.x * 0.5 + 0.5, v = 0.5 - corner.y * 0.5;
+                l = Math.min(l, u); r = Math.max(r, u); t = Math.min(t, v); b = Math.max(b, v);
+            }
+        }
+        if (!behind && r > l) { x0 = Math.max(0, l - 0.01); x1 = Math.min(1, r + 0.01); y0 = Math.max(0, t - 0.01); y1 = Math.min(1, b + 0.01); }
+    }
+    // (in steps, and not smaller again till there is room to spare)
+    const fit = (need, had, most) => { const want = Math.min(most, Math.max(1, Math.ceil(need / BOX)) * BOX); return want > had || want < had - BOX || had > most ? want : had; };
+    held.w = fit((x1 - x0) * W, held.w, W); held.h = fit((y1 - y0) * H, held.h, H);
+    const bw = held.w, bh = held.h, x = Math.round(Math.min(W - bw, Math.max(0, (x0 + x1) / 2 * W - bw / 2))), y = Math.round(Math.min(H - bh, Math.max(0, (y0 + y1) / 2 * H - bh / 2)));
+    const tw = Math.max(2, Math.round(bw / 2)), th = Math.max(2, Math.round(bh / 2));
+    if (target.width !== tw || target.height !== th) target.setSize(tw, th);
+    uRect.value.set(x / W, y / H, bw / W, bh / H);
+    if (bw >= W && bh >= H) return camera;
+    boxed.copy(camera, false); boxed.setViewOffset(W, H, x, y, bw, bh);
+    return boxed;
+}
+
 // once a frame, before the world is drawn. on: the world is what is shown (not the hangar)
 export function lakeMirrorFrame(dt, on) {
     const t = tier(), allowed = on && (t === "high" || t === "ultra");
@@ -142,8 +183,6 @@ export function lakeMirrorFrame(dt, on) {
     k += ((all ? want : 0) - k) * Math.min(1, dt * 4);
     if (!(k > 0.005) || !allowed || !root) { k = 0; uK.value = 0; return; }
     renderer.getDrawingBufferSize(size);
-    const w = Math.max(2, Math.round(size.x / 2)), h = Math.max(2, Math.round(size.y / 2));
-    if (target.width !== w || target.height !== h) target.setSize(w, h);
     flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0);
     root.updateMatrixWorld();
     for (const [src, me] of images) {
@@ -157,8 +196,11 @@ export function lakeMirrorFrame(dt, on) {
     uProj.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
     root.getWorldPosition(_p); uOver.value = Math.max(0.5, _p.y - level);
     const was = renderer.getRenderTarget(), mrt = renderer.getMRT(), clear = renderer.autoClear, alpha = renderer.getClearAlpha(); renderer.getClearColor(_c);
+    const eye = frame(size.x, size.y);
     renderer.setMRT(null); renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
-    renderer.setRenderTarget(target); renderer.render(scene, camera);
+    renderer.setRenderTarget(target); renderer.render(scene, eye);
+    if (lakeTry.time) { const t = gpuLast(); if (t) t.then(q => { if (q && !q.lost && q.begin !== null && lakeTry.time) lakeTry.time.push(Number(q.finish - q.begin) / 1e6); }); }
+    if (!lakeTry.read) uK.value = 0;
     renderer.setRenderTarget(was); renderer.setMRT(mrt); renderer.autoClear = clear; renderer.setClearColor(_c, alpha);
 }
 // for the tests
