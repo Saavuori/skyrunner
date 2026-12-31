@@ -9,6 +9,13 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Living trees (31 December 2026)
+
+- **In the wind:** trees and palms stood rigid while the grass beside them moved. Now the trunk leans a little, gusts run through the wood pushing one crown after another, and a palm's fronds nod, quicker than its trunk and out of step with each other. Next to nothing in calm, twice as much at 20 kt as at 8 kt, with a ceiling; shadows stand still.
+- **From above:** a far tree was an upright card, edge-on from over it, and a wood under the aircraft thinned to a fan of strips. Each has a second card lying at its crown, with the picture from above, which comes in as the view steepens; narrow crowns are widened so that the wood stays as full as seen level.
+- **The ground's noise:** the third noise the big islands' ground reads was a constant; it is noise now.
+- On Low and Medium the green ground seen from the air no longer carries a lattice of light and dark lines at any angle.
+
 ## Water that stays true (30 December 2026)
 
 - **Rivers:** their foam was carried at each place's own speed times the clock, so after some minutes rows had slid far past one another and the streaks and lace were squeezed to bands. It is now told by how long the water has been on its way (`src/world/watershape.js`), as the falls' is.
