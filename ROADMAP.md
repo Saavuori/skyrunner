@@ -9,11 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## Float spray and wakes, version 166 (31 December 2026)
+## Float spray and wakes, version 168 (31 December 2026)
 
 - **The body of a splash:** pieces of thrown water from a picture made here by a script: an atlas of four throws through four stages, sheet tearing to threads, beads and drops, with coverage, lean and thickness in its channels (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`; thanks to the animator for it). `src/render/splash.js` draws it; a stand-in worked out in code is used if it fails to load.
 - **Fan by speed:** a low churn at the bows, sheets out to both sides, then a long flat tail behind the step, with fine drops at the edge (`src/data/touch.js` FLOAT_SPRAY). The chines' and a wing tip's spray use the same; `src/render/effects.js` is gone.
-- **Wakes:** a band of torn foam as wide as the floats in place of white lines, ending in lace; other wakes' lace is finer and does not repeat.
+- **Wake:** a band of torn foam behind the floats on a narrow strip of its own (`src/render/wakestrip.js`), riding the sea's waves, in place of white lines in the sea's shader; other wakes are as before.
 - Spray is lit by the day's own light (this also changes the wheels' water spray).
 - Cost, a float run at 30 kt: see the pull request.
 - Later: foam and splash a little brighter at low sun.

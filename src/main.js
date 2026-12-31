@@ -37,6 +37,7 @@ import { LIGHT_UNIT } from "./render/graphics.js";
 import { hangarFrame, leaveHangar } from "./ui/hangar.js";
 import { sprayOne } from "./render/spray.js";
 import { shiftSplash, splashFrame, splashOne, splashSend } from "./render/splash.js";
+import { shiftWake, wakeAt, wakeFrame } from "./render/wakestrip.js";
 import { drawPanel } from "./ui/panel.js";
 import { cycleGear, gearStep, gearWanted, gearWrong, hullReset } from "./flight/hull.js";
 import { HULLS } from "./data/hull.js";
@@ -50,7 +51,7 @@ import { TOUCH, dustNow, groundKind, sprayNow, touchFrame } from "./plane/touch.
 import { shiftDust } from "./render/dust.js";
 import { shiftSpray } from "./render/spray.js";
 import { shiftSlalom } from "./render/slalom.js";
-import { FLOAT_SPRAY, LINES, TIERS as TOUCH_TIERS } from "./data/touch.js";
+import { FLOAT_SPRAY, LINES, TIERS as TOUCH_TIERS, WAKE } from "./data/touch.js";
 import { CHT, WHEELS, wheelAt, _b, _f, _r, _u, chtTarget, freshLevel, mis, physics, setWind, sideLimit, st, wind, windV } from "./flight/physics.js";
 import { ctl, keys, pollInput, restRing, stick } from "./ui/input.js";
 import { auto, autoReset } from "./ui/auto.js";
@@ -149,7 +150,7 @@ export function reanchor(F) {
     mp(st.pos); st.vel.applyQuaternion(_turn); st.q.premultiply(_turn);
     remapPose(mp, _turn);
     mp(camera.position); camera.quaternion.premultiply(_turn); camera.updateMatrixWorld(); camF.applyQuaternion(_turn);
-    shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSplash(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
+    shiftDust(mp, _turn); shiftSpray(mp, _turn); shiftSplash(mp, _turn); shiftWake(mp, _turn); shiftSlalom(mp, _turn); shiftCrash(mp, _turn); shiftRec(mp, _turn);
     for (const c of clouds) mp(c.position);
     CF.dirty = true;
     for (const c of wx.cells) { const p = mapPoint(A, F, c.x, c.z); c.x = p.x; c.z = p.z; }
@@ -229,7 +230,7 @@ function waterFrame(dt) {
         // the hull: a wake that narrows as it climbs onto the step; the bow throws water aside while it ploughs, and
         // planing it leaves two flat sheets from the chines at the step
         const Y = SP.hull.spray, k = smooth(Y.v[0], Y.v[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
-        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, fade: LINES.churn[1], line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
+        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
         // a few drops torn off the sheets (plane/spray.js), thrown further
         _sr.set(1, 0, 0).applyQuaternion(q);
         sprayAcc += dt * (V > 4 && st.wheels === 0 ? 4 + 9 * k : 0);
@@ -242,8 +243,8 @@ function waterFrame(dt) {
         }
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
-        // (and in it the line each float draws, which stays longest: data/touch.js LINES)
-        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, LINES.band[0], LINES.band[1], 0.85 + 0.15 * k, { v: V, fade: LINES.churn[0] + (LINES.churn[1] - LINES.churn[0]) * k, arms: false });
+        // (and behind them their torn foam: render/wakestrip.js)
+        if (V > LINES.v[0]) wakeAt(pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, lake !== null ? lake : 0, lake === null && seaDetail().moved ? 1 : 0, WAKE.strong[0] + WAKE.strong[1] * k, WAKE.fade[0] + (WAKE.fade[1] - WAKE.fade[0]) * k);
         // spray: what each float throws, by its speed (data/touch.js FLOAT_SPRAY)
         const F = FLOAT_SPRAY, fast = smooth(F.sheet.v[0], F.sheet.v[1], V), faster = smooth(F.flat.v[0], F.flat.v[1], V), mixed = key => {
             const a = F.low[key], b = F.sheet[key], c = F.flat[key], ab = a + (b - a) * fast; return ab + (c - ab) * faster;
@@ -422,7 +423,7 @@ function frame0(now) {
         p.inst.instanceMatrix.needsUpdate = true; p.inst.instanceColor.needsUpdate = true;
     }
     const wet = state === "paused" ? 0 : dt;
-    splashFrame(wet, FLOAT_SPRAY.cap[full("touch") ? "high" : "balanced"], st.vel);
+    splashFrame(wet, FLOAT_SPRAY.cap[full("touch") ? "high" : "balanced"], st.vel); wakeFrame(wet);
     waterFrame(wet); splashSend(); seaSoundFrame(dt);
     touchFrame(state === "paused" ? 0 : dt, state, (x, z) => freshLevel(x, z) ?? seaHeight(groundAt, x, z, seaT));
     vegFrame(land, camera.position.x, camera.position.z);

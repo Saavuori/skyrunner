@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, cos, dot, float, exp, fract, floor, length, luminance, max, min, mix, normalize, positionWorld, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
-import { scene } from "./graphics.js";
+import { camera, renderer, scene } from "./graphics.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { wantAsset } from "../assets.js";
 
 // ---------- the body of a splash ----------
-// Pieces of thrown water, each a picture of a sheet tearing into threads and drops (assets/splash/, made in Blender): four
+// Pieces of thrown water, each a picture of a sheet tearing into threads and drops (assets/splash/, made from noise by art/scripts/spray_atlas.py): four
 // throws (rows) through four stages (columns), flying to the right; red and green: the surface's lean, blue: how thick,
 // alpha: how much it covers. Each piece is thrown once, goes through its stages while it flies and is drawn out along its
 // way, lit as the wake's foam is. One instanced draw; the oldest are used again. The fine drops and the mist round it are
@@ -68,20 +68,24 @@ function make(cap) {
         .mul(mix(vec3(1), vec3(0.8, 0.85, 0.93), smoothstep(0.45, 0.85, px.b)));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
     m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
-    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; scene.add(me);
-    return { me, buf, cap, base, next: 0, until: 0, warm: 10, from: -1, n: 0 };
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; me.visible = true;
+    // (its shader asked for before the first splash; it goes into the scene only while a piece lives)
+    if (renderer.compileAsync) renderer.compileAsync(me, camera, scene).catch(() => {});
+    return { me, buf, cap, base, next: 0, until: 0, from: -1, n: 0 };
 }
+// in the scene, or out of it: a mesh there that draws nothing still costs
+function present(live) { if (live && !S.me.parent) scene.add(S.me); else if (!live && S.me.parent) scene.remove(S.me); S.me.visible = live; S.me.geometry.instanceCount = live ? S.cap : 0; }
 // once a frame, before any are thrown; cap: the most in the air at once
 export function splashFrame(dt, cap, carry) {
     if (!atlas) {
         atlas = stand();
         wantAsset("splash.atlas").then(t => { if (!t) return; t.flipY = false; atlas = t; if (S) S.base.value = t; });
     }
-    if (S && S.cap !== cap) { scene.remove(S.me); S.me.geometry.dispose(); S.me.material.dispose(); S = null; }
+    if (S && S.cap !== cap) { present(false); S.me.geometry.dispose(); S.me.material.dispose(); S = null; }
     if (!S) S = make(cap);
     CARRY.value.copy(carry);
     T.value += dt; if (T.value > 3000 && S.until <= T.value) { T.value = 0; dropSplash(); }
-    S.warm = Math.max(0, S.warm - 1); S.me.visible = S.until > T.value || S.warm > 0; S.me.geometry.instanceCount = S.me.visible ? S.cap : 0;
+    present(S.until > T.value);
 }
 // one piece from (x, y, z) going (vx, vy, vz); half: its half height, grow: how much it gains, long: how many times as long,
 // life (s), thick: how much it hides, level: the water's height, ago: thrown this long ago (s)
@@ -115,4 +119,4 @@ export function shiftSplash(mp, turn) {
     }
     S.buf.clearUpdateRanges(); S.buf.addUpdateRange(0, S.cap * W); S.buf.needsUpdate = true;
 }
-export function dropSplash() { if (S) { S.buf.array.fill(0); S.buf.clearUpdateRanges(); S.buf.addUpdateRange(0, S.cap * W); S.buf.needsUpdate = true; S.until = 0; S.me.visible = false; } }
+export function dropSplash() { if (S) { S.buf.array.fill(0); S.buf.clearUpdateRanges(); S.buf.addUpdateRange(0, S.cap * W); S.buf.needsUpdate = true; S.until = 0; present(false); } }
