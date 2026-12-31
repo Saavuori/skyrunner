@@ -1129,7 +1129,7 @@ export function validateContent(C = CONTENT) {
     }
     // what the wheels and the floats throw up (plane/touch.js)
     {
-        const { KINDS, THROW, LINES, WADE } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water", "film"];
+        const { KINDS, THROW, LINES, WADE, FLOAT_SPRAY: F, WAKE: K } = C.touch, K0 = ["paved", "grass", "gravel", "dirt", "earth", "sand", "blacksand", "rock", "scree", "dry", "salt", "ash", "snow", "wet", "water", "film"];
         for (const k of K0) if (!KINDS[k]) bad(`touch.KINDS.${k}`, "missing");
         for (const [k, K] of Object.entries(KINDS)) {
             const w = `touch.KINDS.${k}`; if (!K0.includes(k)) bad(w, "is not one plane/touch.js knows");
@@ -1138,7 +1138,7 @@ export function validateContent(C = CONTENT) {
         }
         num("touch.THROW.v[0]", THROW.v[0], 0, 50); num("touch.THROW.v[1]", THROW.v[1], THROW.v[0] + 0.1, 100); num("touch.THROW.most", THROW.most, 1, 10); num("touch.THROW.off", THROW.off, 0.05, 5); num("touch.THROW.dry", THROW.dry, 0.05, 10);
         for (const k of ["nose", "sink", "carry", "rain"]) num(`touch.THROW.${k}`, THROW[k], 0, 1); num("touch.THROW.beach", THROW.beach, 0, 20);
-        num("touch.LINES.wide[0]", LINES.wide[0], 0.1, 3); num("touch.LINES.wide[1]", LINES.wide[1], 0, 2); num("touch.LINES.hull", LINES.hull, 0.1, 3); num("touch.LINES.fade", LINES.fade, 0.01, 2); num("touch.LINES.v[1]", LINES.v[1], LINES.v[0] + 0.1, 50);
+        num("touch.LINES.wide[0]", LINES.wide[0], 0.1, 3); num("touch.LINES.wide[1]", LINES.wide[1], 0, 2); num("touch.LINES.hull", LINES.hull, 0.1, 3); num("touch.LINES.fade", LINES.fade, 0.01, 2); for (const k of ["track", "half", "spread"]) num(`touch.WAKE.${k}`, K[k], 0.05, 10); num("touch.WAKE.merge[0]", K.merge[0], 0, 100); num("touch.WAKE.merge[1]", K.merge[1], K.merge[0] + 0.1, 200); for (const i of [0, 1]) { num(`touch.WAKE.fade[${i}]`, K.fade[i], 0.1, 20); num(`touch.WAKE.strong[${i}]`, K.strong[i], 0, 1); } num("touch.FLOAT_SPRAY.drops", F.drops, 0, 200); num("touch.FLOAT_SPRAY.pieces", F.pieces, 1, 8); num("touch.FLOAT_SPRAY.thick", F.thick, 0, 1); num("touch.FLOAT_SPRAY.mist", F.mist, 0, 1); for (const i of [0, 1]) num(`touch.FLOAT_SPRAY.drop[${i}]`, F.drop[i], 0.002, 0.05); for (const t of ["high", "balanced"]) num(`touch.FLOAT_SPRAY.cap.${t}`, F.cap[t], 8, 2000); for (const k of ["low", "sheet", "flat"]) { const q = F[k], w = `touch.FLOAT_SPRAY.${k}`; num(`${w}.v[0]`, q.v[0], 0, 60); num(`${w}.v[1]`, q.v[1], q.v[0] + 0.1, 80); num(`${w}.keep`, q.keep, 0, 1); num(`${w}.half`, q.half, 0.02, 3); num(`${w}.long`, q.long, 0.5, 10); num(`${w}.life`, q.life, 0.05, 3); num(`${w}.throws`, q.throws, 0, 100); } num("touch.LINES.v[1]", LINES.v[1], LINES.v[0] + 0.1, 50);
         num("touch.WADE.v[0]", WADE.v[0], 0, 20); num("touch.WADE.v[1]", WADE.v[1], WADE.v[0] + 0.1, 60); num("touch.WADE.ring", WADE.ring, 0.05, 2); num("touch.WADE.wake", WADE.wake, 0.2, 6); num("touch.WADE.sound", WADE.sound, 0.05, 1);
         const P = C.touch.SPRAY;
         num("touch.SPRAY.drops", P.drops, 0, 3000); num("touch.SPRAY.sheets", P.sheets, 0, 600); num("touch.SPRAY.kiss", P.kiss, 0, 1); num("touch.SPRAY.hold", P.hold, 0.05, 5); num("touch.SPRAY.wall", P.wall, 0.3, 1.5);

@@ -21,7 +21,11 @@ export function warmStart() {
 }
 function make(o, { renderer, camera, scene, post }) {
     const sp = post.world && post.world.sp;
-    if (!sp || !o.parent) return;
+    // (a mesh that is only now and then in the scene, userData.loose, is lent to it for the asking)
+    if (!sp || !o.parent && !o.userData.loose) return;
+    const lent = !o.parent, none = lent && o.geometry.instanceCount === 0;
+    if (lent) scene.add(o);
+    if (none) o.geometry.instanceCount = 1;
     // (compileAsync takes only what it would draw: shown for the asking, which it has read by the time it gives way)
     const was = [];
     for (let q = o; q && q !== scene; q = q.parent) { was.push([q, q.visible]); q.visible = true; }
@@ -32,6 +36,8 @@ function make(o, { renderer, camera, scene, post }) {
     renderer.setRenderTarget(target); renderer.setMRT(mrt);
     o.frustumCulled = cull;
     for (const [q, v] of was) q.visible = v;
+    if (lent) scene.remove(o);
+    if (none) o.geometry.instanceCount = 0;
     done.catch(e => console.warn("warm:", o.name, e));
     WARM.made++;
 }
