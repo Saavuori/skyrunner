@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## The grass is made beside the game over water and rock too (31 December 2026, version 167)
+
+- Low over Veilcrown's Mere the processor took 17 ms a frame. The ground cover's worker was used only once some grass showed; over water and rock none ever does, and every cell of the ground round about was made on the main thread, some 3 ms a frame for half a minute.
+
 ## Living trees (31 December 2026, version 165)
 
 - **In the wind:** trees and palms stood rigid while the grass beside them moved. Now the trunk leans a little, gusts run through the wood pushing one crown after another, and a palm's fronds nod, quicker than its trunk and out of step with each other. Next to nothing in calm, twice as much at 20 kt as at 8 kt, with a ceiling; shadows stand still.
