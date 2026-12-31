@@ -16,7 +16,7 @@ import { PLANTS, TIERS as PLANT_TIERS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { epicIsles, woodsAt } from "./epic.js";
 import { runJob } from "./epicgen.js";
-import { LOAD, grounded, room } from "./load.js";
+import { LOAD, grounded } from "./load.js";
 import { BUILD, TIERS } from "../data/epic.js";
 import { built, seenOnce } from "../render/engine.js";
 import { makeWaters, watersFrame, dropWaters } from "../render/inland.js";
@@ -60,7 +60,6 @@ const tierKey = () => tier() + tier("trees");
 
 // ---------- jobs ----------
 const J = EL.jobs;
-LOAD.busy.push(() => J.wait.size);
 function workers() {
     if (J.workers || J.failed) return J.workers;
     if (typeof Worker === "undefined" || /[?&]noworkers\b/.test(location.search)) { J.failed = true; return null; }
@@ -89,7 +88,6 @@ function pump() {
     if (W) {
         for (let k = 0; k < W.length; k++) {
             const w = W[k]; if (w.busy) continue;
-            if (!room()) break;
             const i = J.queue.findIndex(q => (q.at < 0 || q.at === k) && !(q.hold && grounded() && q.hold()));
             if (i < 0) continue;
             const q = J.queue.splice(i, 1)[0], id = J.id++;
