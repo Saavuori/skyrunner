@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { attribute, cameraPosition, clamp, cos, dot, exp, float, length, min, mix, normalize, sin, smoothstep, step, texture, varying, vec2, vec3 } from "three/tsl";
 import { uniform } from "./uniforms.js";
-import { camera, renderer, scene } from "./graphics.js";
+import { scene } from "./graphics.js";
 import { asLight, cloudShade, hazeColor, hazeOf, lightU } from "./sky.js";
 import { ALL_WAVES, SHORE, noiseTex, seaU, surfOf, waveNodes } from "./sea.js";
 import { craftShadow } from "./waterline.js";
@@ -63,9 +63,10 @@ function make() {
     m.colorNode = mix(col, hazeColor(V.negate()), hazeOf(dist));
     m.opacityNode = clamp(foam.mul(deep), 0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = -0.45; me.name = "wake strip"; me.userData.stream = true;
-    // (its shader asked for before the first row is laid)
-    if (renderer.compileAsync) renderer.compileAsync(me, camera, scene).catch(() => {});
-    return { me, buf, head: 0, at: null, last: -1e9 };
+    // (in the scene for its first few frames, its rows showing nothing, so that its shader is asked for before the first
+    // take-off; after that only while some of it is left)
+    for (let o = 9; o < N * M * W; o += W) buf.array[o] = GAP;
+    return { me, buf, head: 0, at: null, last: -1e9, warm: 10 };
 }
 function row(r, x, z, px, pz, level, waves, born, strong, fade) {
     const B = S.buf.array;
@@ -81,7 +82,8 @@ function row(r, x, z, px, pz, level, waves, born, strong, fade) {
 export function wakeFrame(dt) {
     if (!S) S = make();
     T.value += dt;
-    const live = T.value - S.last < 5;
+    S.warm = Math.max(0, S.warm - 1);
+    const live = T.value - S.last < 5 || S.warm > 0;
     if (live && !S.me.parent) scene.add(S.me); else if (!live && S.me.parent) scene.remove(S.me);
     if (!live && T.value > 3000) dropWake();
 }
@@ -89,7 +91,7 @@ export function wakeFrame(dt) {
 // many times as fast as other wakes' does. Every frame they do: the newest row goes with them, a new one is begun each metre
 export function wakeAt(x, z, level, waves, strong, fade) {
     if (!S) return;
-    if (!S.me.parent && T.value - S.last >= 5) { S.buf.array.fill(0); for (let o = 9; o < S.buf.array.length; o += W) S.buf.array[o] = GAP; S.buf.addUpdateRange(0, N * M * W); S.me.position.set(Math.round(x), 0, Math.round(z)); AT.value.copy(S.me.position); S.at = null; }
+    if (T.value - S.last >= 5) { S.buf.array.fill(0); for (let o = 9; o < S.buf.array.length; o += W) S.buf.array[o] = GAP; S.buf.addUpdateRange(0, N * M * W); S.me.position.set(Math.round(x), 0, Math.round(z)); AT.value.copy(S.me.position); S.at = null; }
     let from = S.at, dx = from ? x - from.x : 0, dz = from ? z - from.z : 0, len = Math.hypot(dx, dz);
     // (off the water and on again further on: no ribbon joins the two)
     if (from && len > 8) { S.head = (S.head + 1) % N; row(S.head, from.x, from.z, from.px, from.pz, level, waves, T.value, GAP, fade); from = null; }

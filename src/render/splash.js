@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { attribute, cameraPosition, cameraViewMatrix, cameraWorldMatrix, cos, dot, float, exp, fract, floor, length, luminance, max, min, mix, normalize, positionWorld, sin, smoothstep, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "./uniforms.js";
-import { camera, renderer, scene } from "./graphics.js";
+import { scene } from "./graphics.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { wantAsset } from "../assets.js";
 
@@ -69,9 +69,9 @@ function make(cap) {
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
     m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; me.visible = true;
-    // (its shader asked for before the first splash; it goes into the scene only while a piece lives)
-    if (renderer.compileAsync) renderer.compileAsync(me, camera, scene).catch(() => {});
-    return { me, buf, cap, base, next: 0, until: 0, from: -1, n: 0 };
+    // (in the scene for its first few frames, though nothing shows, so that its shader is asked for before the first
+    // splash; after that only while a piece lives)
+    return { me, buf, cap, base, next: 0, until: 0, warm: 10, from: -1, n: 0 };
 }
 // in the scene, or out of it: a mesh there that draws nothing still costs
 function present(live) { if (live && !S.me.parent) scene.add(S.me); else if (!live && S.me.parent) scene.remove(S.me); S.me.visible = live; S.me.geometry.instanceCount = live ? S.cap : 0; }
@@ -85,7 +85,7 @@ export function splashFrame(dt, cap, carry) {
     if (!S) S = make(cap);
     CARRY.value.copy(carry);
     T.value += dt; if (T.value > 3000 && S.until <= T.value) { T.value = 0; dropSplash(); }
-    present(S.until > T.value);
+    S.warm = Math.max(0, S.warm - 1); present(S.until > T.value || S.warm > 0);
 }
 // one piece from (x, y, z) going (vx, vy, vz); half: its half height, grow: how much it gains, long: how many times as long,
 // life (s), thick: how much it hides, level: the water's height, ago: thrown this long ago (s)
