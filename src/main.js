@@ -120,7 +120,7 @@ import { recordLine, recorder } from "./recording.js";
 import { challengeLine } from "./ui/challenges.js";
 import { courseFrame } from "./render/course.js";
 import { COVER, coverFrame } from "./ui/loading.js";
-import { titleCovers, titleFrame, titleGone } from "./ui/title.js";
+import { titleCovers, titleFrame, titleGone, titleReady } from "./ui/title.js";
 import { netFrame, netInfo } from "./net/ui.js";
 import { VIEW_LIMIT, viewInfo } from "./net/view.js";
 
@@ -478,7 +478,7 @@ const ready = loadAssets(L => {
     // (the words get on screen before the first look at the scene, which takes a while; not by requestAnimationFrame,
     // which the tests hold for the game's frames)
     return new Promise(ok => { const later = () => setTimeout(ok, 0); $("loadbar").animate(null, 1).finished.then(later, later); setTimeout(ok, 100); });
-}).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
+}).then(titleReady).then(() => { if ($("pLoad").classList.contains("on")) show("pMenu"); });
 // for tests: how many objects the renderer drew while fn ran (every pass: the shadow map, the view, the post chain),
 // split by kind. It is this count, not renderer.info's draw calls (which on WebGPU read every copy in a BatchedMesh as
 // a draw), that costs the CPU time on a phone.

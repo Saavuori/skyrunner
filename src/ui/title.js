@@ -134,12 +134,29 @@ function onward() {
 }
 const up = () => FREE && menu.classList.contains("on") && !$("pLoad").classList.contains("on") && !$("pMap").classList.contains("on");
 
+// the first picture behind: the loading screen's own, at once, with no fade
+const FIRST = "assets/loading/first.webp";
+function first() {
+    const s = slides[T.layer];
+    s.style.backgroundImage = `url("${FIRST}")`; s.style.transition = "none"; s.classList.add("on");
+    s.animate(null, 1).finished.then(() => { s.style.transition = ""; });
+    T.shown = true;
+}
+// put there before the loading screen goes (main.js), once it is unpacked: else the menu's first moment shows the view
+// behind it, not yet made. A picture that fails, or takes longer than FIRST_WAIT, holds nothing up
+const FIRST_WAIT = 3000;   // ms
+export function titleReady() {
+    if (!FREE) return Promise.resolve();
+    const img = new Image(); img.src = FIRST;
+    return Promise.race([img.decode().then(() => { if (!T.shown) first(); }, () => {}), new Promise(ok => setTimeout(ok, FIRST_WAIT))]);
+}
+
 // ---------- once a frame, while the menu is up (main.js) ----------
 export function titleFrame(now) {
     if (!FREE) return;
     if (!T.looked) {
         // (the loading screen's own picture is there already: nothing to wait for before the first is in)
-        if (!T.shown) { const s = slides[T.layer]; s.style.backgroundImage = 'url("assets/loading/first.webp")'; s.style.transition = "none"; s.classList.add("on"); s.animate(null, 1).finished.then(() => { s.style.transition = ""; }); T.shown = true; }
+        if (!T.shown) first();
         T.touched = now; T.key = ""; T.step = 1; T.at = "";
     }
     if (!T.looked || now - T.looked > 500) {
