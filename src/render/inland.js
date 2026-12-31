@@ -10,7 +10,7 @@ import { paintedLight } from "./tone.js";
 import { noiseTex, seaU, stirred } from "./sea.js";
 import { craftShadow, hullWater, wadeWater } from "./waterline.js";
 import { waterSky } from "./cloudreflect.js";
-import { lakeImage, lakeTry } from "./lakemirror.js";
+import { lakeImage } from "./lakemirror.js";
 import { rng } from "../util.js";
 import { BANK, FAR, VIEW } from "../data/isleview.js";
 import { CF } from "./cloudfield.js";
@@ -100,7 +100,7 @@ export function waterValues(V) {
     return { U: V.U, shallow: col(own && own.shallow, [0.27, 0.5, 0.38]), shallowRun: col(own && own.shallow, [0.2, 0.37, 0.31]), deep: col(own && own.deep, [0.035, 0.19, 0.175]), deepEnd: own ? 7 : 16, murk: own && own.murk ? 0.96 : 0.4 };
 }
 export function sharedWater(V) {
-    const key = `${V.T.mirror}|${!!(V.land && draw().air)}|${lakeTry.bare}`;
+    const key = `${V.T.mirror}|${!!(V.land && draw().air)}`;
     let m = WATERS.get(key);
     if (!m) {
         const U = islandOfMesh("water");

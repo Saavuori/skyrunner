@@ -94,7 +94,7 @@ import * as CREATURES from "./data/creatures.js";
 import { nearbyFrame, views as nearbyViews } from "./life/nearby.js";
 import { LOUD, VOICES, call, choirFrame, forestFrame, freshVoices, voicesFrame } from "./life/voices.js";
 import { epicNear } from "./world/airfield.js";
-import { lakeMirrorFrame, lakeMirrorNow, lakeTry } from "./render/lakemirror.js";
+import { lakeMirrorFrame, lakeMirrorNow } from "./render/lakemirror.js";
 import { freshWaterVoice, waterSound, watersFrame } from "./render/inland.js";
 import { atHome, frame as wframe, frameFor, frameNo, globalOf, mapPoint, mapTurn, setFrame, toHome } from "./world/origin.js";
 import { FD, fieldsFrame, fieldsInfo, findPlace, live, placeFor, placeOf, rebuildField, wantGateway } from "./world/fields.js";
@@ -515,7 +515,7 @@ function objectsIn(fn) {
     return { n, by };
 }
 window.__sky = {
-    pipes: PIPES, lakeMirror: lakeMirrorNow, lakeTry,   // (render/engine.js: sync, gone)
+    pipes: PIPES, lakeMirror: lakeMirrorNow,   // (render/engine.js: sync, gone)
     challenges: { run, start: startChallenge, leave: leaveChallenge, board, step: challengeStep }, recorder,
     // the sea (world/waves.js, world/seastate.js, render/sea.js): the state now, the model, the surface's height at a
     // point (at the sea's time now, or t), what disturbs it, the shore map and the water's detail as drawn
