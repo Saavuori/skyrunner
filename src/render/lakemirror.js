@@ -6,6 +6,8 @@ import { camera, renderer } from "./graphics.js";
 import { warmList, warmStart, warmStep } from "./warm.js";
 import { tier } from "./tier.js";
 import { plane } from "../plane/model.js";
+import { dressed } from "../plane/upgrades.js";
+import { save } from "../progress.js";
 import { freshLevel } from "../flight/physics.js";
 
 // ---------- one's own aeroplane in a still lake ----------
@@ -57,7 +59,7 @@ function imageMaterial(source) {
 const scene = new THREE.Scene();
 const images = new Map(), materials = new Map(), size = new THREE.Vector2(), flip = new THREE.Matrix4(), _p = new THREE.Vector3(), _m = new THREE.Vector3();
 const ball = new THREE.Sphere(), view = new THREE.Frustum(), see = new THREE.Matrix4(), _c = new THREE.Color();
-let target = null, root = null, age = 0, k = 0, level = 0;
+let target = null, root = null, age = 0, k = 0, level = 0, worn = "";
 // (the shaders not yet made: render/warm.js makes them, off the frame)
 const waiting = () => [...images.values()].filter(me => !me.material.userData.ready);
 warmList.add(waiting);
@@ -94,6 +96,13 @@ function gather(model) {
         images.set(src, me); scene.add(me); added = true;
     }
     if (added) warmStart();
+    // another aircraft, or fitted otherwise: what nothing wears any more is thrown away, or every one ever flown would stay
+    const now = `${save.plane} ${JSON.stringify(dressed)}`;
+    if (now !== worn) {
+        worn = now;
+        const on = new Set([...images.values()].map(me => me.material));
+        for (const [key, m] of materials) if (!on.has(m)) { m.dispose(); materials.delete(key); }
+    }
 }
 // is there fresh water where the image would be seen, and is it in the picture: the level, or null
 function seen(model) {
@@ -146,7 +155,7 @@ export function lakeMirrorFrame(dt, on) {
     const e = camera.matrixWorld.elements, rl = Math.hypot(e[0], e[2]) || 1, fl = Math.hypot(e[8], e[10]) || 1;
     uAxes.value.set(e[0] / rl, e[2] / rl, -e[8] / fl, -e[10] / fl);
     uProj.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
-    model.getWorldPosition(_p); uOver.value = Math.max(0.5, _p.y - level);
+    root.getWorldPosition(_p); uOver.value = Math.max(0.5, _p.y - level);
     const was = renderer.getRenderTarget(), mrt = renderer.getMRT(), clear = renderer.autoClear, alpha = renderer.getClearAlpha(); renderer.getClearColor(_c);
     renderer.setMRT(null); renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(target); renderer.render(scene, camera);

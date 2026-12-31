@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Your aeroplane in the lake (31 December 2026, version 177)
+
+- **Low over a still lake** (under 60 m, *High* and *Ultra*) your own aeroplane is now mirrored in it, floats, colours and registration: seen from below, lit by what comes back off the water, broken by the same ripples as the hills, gone where the water is rough or running. In the chase view it leaves the bottom of the picture above some 6 m, as it would.
+- Not yet: the other players, the lamps, the propeller's disc, the sea and the lagoon.
+- For the headset game: nothing to port (only drawn).
+
 ## Cliffs where you see them, version 176 (31 December 2026)
 
 - On *High* and *Ultra* the islands' steep faces were drawn up to 5 to 10 m further out than the ground that is hit, so one flew through rock that was plainly there. On faces of 60 degrees and more the drawn rock is now moved back into the hill, its shape unchanged: 95 places in 100 stand less than 1.5 m out (before: 5.4 m). Faces of 40 to 60 degrees are only partly moved (4.5 m), and gentler slopes are as they were. The hollows lie up to 6 m behind what is hit. What is hit, the physics and the places are as they were (`world/relief.js`, `HELD` in `data/surfaces.js`).
