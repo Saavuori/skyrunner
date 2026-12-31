@@ -61,9 +61,11 @@ function make(cap) {
     const sunny = dot(n, skyUniforms.uSun).mul(0.55).add(0.55).clamp(0, 1), through = dot(eye.negate(), skyUniforms.uSun).max(0).pow(5).mul(float(1).sub(px.b.mul(0.7)));
     // (water is white, or warm white when the sun is low, and bright all over: never tan against the light. Thin places glow
     // with the sun behind, thick ones are a little greyer; the lean only shades it gently: its shape is its cover)
-    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.18);
+    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.27);
     // (the body is kept well under full white, so that its threads and holes are read; only the thin rims burn)
-    m.colorNode = white.mul(mix(float(1.2), float(0.78), px.b)).mul(mix(float(0.82), float(1.16), sunny)).mul(through.mul(0.6).add(1)).mul(float(1).sub(px.a).mul(0.3).add(1));
+    m.colorNode = white.mul(mix(float(1.2), float(0.78), px.b)).mul(mix(float(0.82), float(1.16), sunny)).mul(through.mul(0.6).add(1)).mul(float(1).sub(px.a).mul(0.3).add(1))
+        // (the thick core a little darker, and blue in its shade, so that the threads over it are read)
+        .mul(mix(vec3(1), vec3(0.8, 0.85, 0.93), smoothstep(0.45, 0.85, px.b)));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
     m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; scene.add(me);

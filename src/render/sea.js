@@ -192,7 +192,10 @@ export const stirred = Fn(([p]) => {
         const torn = s => { const from = float(0.62).sub(s.mul(0.24)); return sstep(from, from.add(0.09), lace); };
         fm.assign(it.mul(max(sstep(0.55, 0.05, u).mul(wake.mul(0.5).add(0.3)).mul(abs(churn)), sstep(0.3, 0, abs(u.sub(0.9))).mul(0.5).mul(wake).mul(sstep(0.55, 0.9, it)).mul(step(0, churn)))).mul(mix(float(1), torn(it), wake)));
         // (the band behind a pair of floats, a wake with no arms: white and as wide as they stand until it breaks up)
-        fm.assign(mix(fm, it.mul(1.8).min(0.45).mul(sstep(0.85, 0.3, u)).mul(torn(it)), step(churn, 0).mul(wake)));
+        // (its pieces are torn and soft at the edge, of uneven size, and go to lace as it gets old)
+        const grain = texture(noiseTex, vec2(p.x.mul(0.6).add(p.y.mul(0.8)), p.y.mul(0.6).sub(p.x.mul(0.8))).div(1.9)).level(0.5).g.sub(0.5), patch = texture(noiseTex, p.div(41).add(0.37)).level(1).r.sub(0.5);
+        const ragged = lace.add(grain.mul(it.oneMinus().mul(0.25).add(0.3))).add(patch.mul(0.22)), edge = float(0.62).sub(it.mul(0.24));
+        fm.assign(mix(fm, it.mul(1.8).min(0.75).mul(sstep(0.85, 0.3, u)).mul(sstep(edge.sub(0.04), edge.add(0.15), ragged)), step(churn, 0).mul(wake)));
         // (a low pass blows small steep ripples across its whole strip, and tears flecks off the steepest)
         const ruf = it.mul(wake.oneMinus()).mul(sstep(1.05, 0.5, u)), T3 = S.uFxT.mul(3);
         const r1 = sin(dot(p, vec2(5.3, 2.1)).add(T3)).add(sin(dot(p, vec2(-1.9, 1.3)).add(T3.mul(0.7)))), r2 = sin(dot(p, vec2(-3.1, 4.7)).sub(T3)).add(sin(dot(p, vec2(1.1, 2.3)).sub(T3.mul(0.8))));
