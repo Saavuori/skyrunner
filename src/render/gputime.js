@@ -29,7 +29,7 @@ function timePasses(pool) {
         const t = passes && this.beginTimer(), r = allocate.call(this);
         if (t) passes.push(this.endTimer(t));
         if (GPU.each && !counting) { counting = true; const B = renderer.backend, own = B.draw; B.draw = function (...a) { drawn++; return own.apply(this, a); }; }
-        if (t && GPU.each) { const rt = renderer.getRenderTarget(); marks.push({ at: rt ? `${rt.width}x${rt.height} x${rt.samples || 1} ${rt.texture.name || ""} ${rt.textures.length}out${rt.depthTexture ? " " + rt.depthTexture.name : ""}` : "screen", from: drawn }); }
+        if (t && GPU.each) { const rt = renderer.getRenderTarget(); marks.push({ at: rt ? `${rt.width}x${rt.height} x${rt.samples || 1} ${rt.texture?.name || ""} ${rt.textures?.length || 0}out${rt.depthTexture ? " " + (rt.depthTexture.name || "depth") : ""}` : "screen", from: drawn }); }
         return r;
     };
 }
