@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import { rng } from "../util.js";
 import { canvas, canvasTex, lin, renderer, scene, tileNoise } from "./graphics.js";
-import { asLight, cloudShade, fogDensity, hazeColor, hazeOf, lightU, skyColor, skyUniforms } from "./sky.js";
+import { asLight, cloudShade, fogDensity, hazeColor, hazeOf, lightU, skyColor, skyPast, skyUniforms } from "./sky.js";
 import { paintedLight } from "./tone.js";
 import { Fn, If, abs, clamp, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor as floorN, fract, int, length, luminance, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, varying, vec2, vec3, vec4, select } from "three/tsl";
 import { uniform, uniformArray } from "./uniforms.js";
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
-import { hullWater, wadeWater } from "./waterline.js";
+import { craftShadow, hullWater, wadeWater } from "./waterline.js";
+import { cloudsInWater, waterSky } from "./cloudreflect.js";
+import { isleSunAt, sunAt } from "./hillsun.js";
+import { tier } from "./tier.js";
 import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
 import { shelfAt } from "./shelf.js";
 import { SHELF } from "../data/shallows.js";
@@ -262,6 +265,12 @@ const seaMaterial = ({ displace, waves }) => {
     // (and over a warm island's floor the sea is glass: nothing of its own colour, only what it mirrors, glints and breaks into)
     const GL = glassAt(pAbs), glass = GL.g.mul(sstep(6, 7.9, depth).mul(GL.deep).mul(onMap).oneMinus()).toVar();
     const wv = waveNodes(p, waves, displace ? len => wOf(len).mul(seen) : wOf, L.kw.mul(calm), L.ks.mul(calm));
+    // an aeroplane's shadow on the surface (render/waterline.js): it goes as the water lets the bed be seen, where the sun's
+    // own shadow map has laid it already (a shadow is one shadow)
+    const bedSeen = max(sstep(7, 0.6, depth).mul(sstep(5, 0.8, depth)), glass.mul(sstep(9, 3, depth))).mul(onMap);
+    const craft = craftShadow().mul(bedSeen.oneMinus()).toVar();
+    // and the mountains before the sun: no glitter and no glow of it at their foot
+    const hill = sunAt(W).mul(isleSunAt(W)).toVar();
     // the breakers: their face's slope, down the bottom's
     const sf = surfOf(p.add(S.uOrigin), depth, L.expo), dv = 0.02;
     const sfSl = gd.mul(brk(fract(sf.v.add(dv))).sub(brk(fract(sf.v.add(1 - dv)))).mul(sf.amp).mul(SEA.surf.k / (2 * dv))).mul(inside).mul(sstep(1500, 500, dist));
@@ -330,7 +339,8 @@ const seaMaterial = ({ displace, waves }) => {
     // (the sun's glitter: how many of the facets within the pixel lean just so as to mirror the sun, Beckmann's share)
     const H = normalize(V.add(skyUniforms.uSun)), nh2 = nh.mul(nh).max(0.01), fH = pow(max(dot(V, H), 0).oneMinus(), 5).mul(0.98).add(0.02);
     const glint = displace ? exp(nh2.oneMinus().div(nh2.mul(rough2)).negate()).div(rough2.mul(Math.PI).mul(nh2).mul(nh2)).mul(fH).div(max(nv, 0.12)).mul(0.6).min(mix(float(2.5), float(8), sstep(0.5, 6, depth))) : pow(nh, 900).mul(8).add(pow(nh, 120).mul(0.2));
-    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus());
+    // (no glitter where the hills keep the sun off the water, nor in an aeroplane's shadow)
+    const spec = glint.mul(shade).mul(S.uSunI).mul(fx.w.mul(0.6).oneMinus()).mul(hill).mul(craft.oneMinus());
     // the water's own colour: a little lighter and greener in the crests, where the light comes through, darker in the troughs
     const hN = clamp(wv.h.div(max(S.uHs, 0.05)).mul(1.6), -1, 1);
     // (all of it light from here on: the colours picked by eye are what daylight makes of them, render/tone.js paintedLight)
@@ -370,7 +380,7 @@ const seaMaterial = ({ displace, waves }) => {
     // (never darker than the water it lies over: in a cloud's shadow it is still lit by the whole sky, as that is)
     const stripColour = stripOwn.mul(max(float(1), luminance(body).mul(1.04).div(max(luminance(stripOwn), 0.001))));
     body = mix(body, stripColour, stripK.mul(0.8));
-    const mirrored = skyColor(R), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
+    const mirrored = displace ? waterSky(W, R, skyPast(R, hill), smoothstep(0.03, 0.004, rough2).mul(smoothstep(1500, 6000, dist).oneMinus())) : skyPast(R, hill), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
     const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
@@ -390,10 +400,13 @@ const seaMaterial = ({ displace, waves }) => {
     // metres of froth. There it is told in metres, by the bed's slope: ashore, how far the waterline is; a band a few metres
     // wide where the wave breaks, and some rags behind it)
     const steep = max(length(gd), 0.008), ashore = depth.div(steep);
+    // (from the air the flat sea's gaps, cut by a noise that comes round every few tens of metres, made a dashed line with
+    // hooks along every shore: far off each gap's mean stands for it, as the moved sea's line is unbroken from far off)
+    const off = smoothstep(300, 900, dist), gaps = (mask, mean) => mix(mask, float(mean), off);
     const lowBreak = c => {
         const past = select(sf.v.greaterThan(0.5), sf.v.oneMinus(), sf.v).div(steep.mul(SEA.surf.k));
-        const rags = sstep(14, 4, past).mul(sstep(0.5, 0.4, sf.v)).mul(smoothstep(0.56, 0.72, brk2.mul(0.6).add(brk1.mul(0.4)))).mul(0.6);
-        return max(sstep(4, 1.5, past).mul(smoothstep(0.3, 0.55, brk2.add(brk1.mul(0.4)))), rags).mul(c.mul(0.4).add(0.6));
+        const rags = sstep(14, 4, past).mul(sstep(0.5, 0.4, sf.v)).mul(gaps(smoothstep(0.56, 0.72, brk2.mul(0.6).add(brk1.mul(0.4))), 0.2)).mul(0.6);
+        return max(sstep(4, 1.5, past).mul(gaps(smoothstep(0.3, 0.55, brk2.add(brk1.mul(0.4))), 0.55)), rags).mul(c.mul(0.4).add(0.6));
     };
     // (from the air a breaker is a thin torn line with lace behind it, not a band)
     const brk3 = displace ? texture(noiseTex, p.div(167)).g : float(0.5), torn = displace ? smoothstep(0.34, 0.6, l1.mul(0.4).add(brk2.mul(0.35)).add(brk3.mul(0.25)).add(sstep(0.9, 1, sf.v).mul(0.12)).add(sstep(0.12, 0, sf.v).mul(0.12))) : float(1);
@@ -402,7 +415,7 @@ const seaMaterial = ({ displace, waves }) => {
     const open = sstep(0.66, 0.72, GL.out), inner = glass.mul(open.oneMinus());
     // (the flat sea's froth is no lace, so a lasting share of it lay over a flat beach's shallows as a white sheet: there it comes
     // with the wave alone, and torn)
-    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(displace ? brk(sf.v).mul(0.6).add(0.4) : brk(sf.v).mul(smoothstep(0.4, 0.62, brk2)).mul(sstep(7, 3, ashore)));
+    const wash = sstep(mix(float(0.9), float(0.45), inner), mix(float(0.2), float(0.05), inner), depth).mul(displace ? brk(sf.v).mul(0.6).add(0.4) : brk(sf.v).mul(gaps(smoothstep(0.4, 0.62, brk2), 0.45)).mul(sstep(7, 3, ashore)));
     const foam = clamp(zone.mul(surf.mul(inner.oneMinus()).add(wash.mul(displace ? torn.mul(0.7) : 0.6))).mul(fk), 0, 0.9).mul(smoothstep(1800, 3200, dist).oneMinus()).mul(inside);
     // whitecaps: where the wind sea crowds a crest past what the wind lets stand, broken up by noise; none in a
     // lee. Far off, where the waves themselves have faded, a speckle as dense; and streaks along a strong wind.
@@ -443,7 +456,7 @@ const seaMaterial = ({ displace, waves }) => {
     // wave, has gaps along the shore, and fades as the water sinks into the sand
     // (wider with distance, so from 1,500 ft the island still has its white rim of surf)
     const line = sstep(dist.mul(0.0011).add(0.5), 0.12, depth).mul(sstep(-0.25, 0.02, depth)).mul(smoothstep(0.2, 0.55, brk1.add(brk2.mul(0.5)))).mul(onMap).mul(sstep(3200, 2400, dist)).mul(0.8)
-        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : smoothstep(0.44, 0.6, brk1.mul(0.6).add(brk2.mul(0.4))).mul(mix(float(0.15), float(1), sstep(0.8, 0.1, sf.v))).mul(sstep(6, 2.5, ashore)));
+        .mul(displace ? mix(float(1), smoothstep(0.44, 0.6, brk1.mul(0.6).add(l1.mul(0.4))).mul(mix(float(0.3), float(1), sstep(0.8, 0.1, sf.v))), near) : gaps(smoothstep(0.44, 0.6, brk1.mul(0.6).add(brk2.mul(0.4))), 0.45).mul(mix(float(0.15), float(1), sstep(0.8, 0.1, sf.v))).mul(sstep(6, 2.5, ashore)));
     // (a wake's foam is broken up as it thins)
     const wake = fx.z.mul(smoothstep(0.15, 0.55, brk2.mul(0.6).add(fx.z.mul(0.75))));
     // round a rock: a skirt of foam that swells and falls with the waves, broken water coming in on the weather side, and
@@ -478,10 +491,11 @@ const seaMaterial = ({ displace, waves }) => {
     // round wheels standing in it, and the shadow of the aeroplane over them (render/waterline.js wadeWater). The shadow
     // only where the water is the bed one sees: where it is see-through, the sun's own shadow already falls on the ground
     const wade = wadeWater(noiseTex).toVar();
-    let colW = col3.mul(wade.w.mul(displace ? clear.mul(0.8).oneMinus() : float(1)).mul(glass.oneMinus()).mul(0.5).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
-    colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(wade.w.mul(0.45).oneMinus()), wade.z.mul(0.8));
+    let colW = col3.mul(craft.mul(0.65).oneMinus()).mul(wade.y.mul(0.32).oneMinus());
+    colW = mix(colW, paintedLight(vec3(0.09, 0.4, 0.42)).mul(dayHere).mul(craft.mul(0.45).oneMinus()), wade.z.mul(0.8));
     colW = mix(colW, lightHere.mul(vec3(0.7, 0.73, 0.74)), wade.x);
-    const aW = max(mix(a3, 0.5, wade.z), wade.x);
+    // (the shadow darkens what is seen through clear water too)
+    const aW = max(max(mix(a3, 0.5, wade.z), wade.x), craft.mul(0.3));
     const f = hazeOf(dist);
     const m = asLight(new THREE.MeshBasicNodeMaterial({ colorNode: mix(colW, hazeColor(V.negate()), f), opacityNode: mix(aW, 1, f), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     if (positionNode) m.positionNode = positionNode;
@@ -552,6 +566,7 @@ scene.add(sea, floor);
 const TAU = Math.PI * 2, wrap = x => x - TAU * Math.floor(x / TAU);
 let leeKey = "";
 export function seaFrame(S, t) {
+    cloudsInWater(tier() === "high" || tier() === "ultra");
     const U = seaU, O = texOrigin;
     for (let i = 0; i < S.n; i++) {
         const k = S.k[i], qa = S.q[i] * S.a[i];
