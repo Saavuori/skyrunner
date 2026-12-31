@@ -578,6 +578,27 @@ const SCENES = [
         await SH.isle([eye.x, eye.y, eye.z], [mid.x, Math.max(1, mid.y), mid.z], { key: "home", clock, fov: 52 });
         s.st.pos.copy(P); const yaw = Math.atan2(-d.x, -d.z); s.st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); s.st.vel.set(0, 0, 0);
         s.state = "pinned"; SH.frames(30); SH.quiet(); } })),
+    // one's own aeroplane in a still lake (render/lakemirror.js): low over Veilcrown's Mere, seen as from the chase. arg: height over
+    // the water, the hour, the wind (m/s), floats, and how far the eye is swung round from dead astern (towards the hills)
+    ...[["2", { h: 2 }], ["10", { h: 10 }], ["40", { h: 40 }], ["floats", { h: 1.9, floats: 1 }], ["hill", { h: 8, swing: 0.9 }], ["evening", { h: 8, clock: 18.1, swing: -0.5 }], ["wind", { h: 8, wind: 12 }]].map(([n, arg]) => ({ name: `260-lake-mirror-${n}`, arg, run: async o => {
+        const s = __sky, X = 520, Z = -60, level = 290, u = [-0.997, -0.074], a = Math.atan2(u[1], u[0]) + (o.swing || 0), back = 15, c = [Math.cos(a), Math.sin(a)];
+        s.save.up.floats = o.floats || 0; s.spec(); s.dress();
+        const eye = [X - c[0] * back, level + o.h + 4.5, Z - c[1] * back], at = [X + c[0] * 30, level + o.h - 4, Z + c[1] * 30];
+        await SH.isle(eye, at, { key: "veilcrown", clock: o.clock || 11, wx: "fair", fov: 60 });
+        const E = s.epic.epicIsle("veilcrown"), st = s.st, yaw = Math.atan2(-u[0], -u[1]);
+        s.setWind(o.wind || 0);
+        st.pos.set(E.X + X, level + o.h, E.Z + Z); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(u[0] * 40, 0, u[1] * 40); s.state = "pinned";
+        // (its stand-ins' shaders are made off the frame: given the time)
+        for (let i = 0; i < 80; i++) { SH.frames(2); await new Promise(r => setTimeout(r, 25)); }
+        SH.quiet();
+        console.log(`sight ${n0(o)} mirror ${JSON.stringify(s.lakeMirror())}`);
+        function n0(o) { return `${o.h} m`; }
+        if (o.h === 2) {
+            const G = await import(new URL("src/render/graphics.js", location.href).href), V = s.epic.EL.views.get("veilcrown"), mesh = V.waters.meshes.find(m => m.userData.made);
+            const code = (await G.renderer.debug.getShaderAsync(G.scene, G.camera, mesh)).fragmentShader;
+            console.log(`sight water shader: ${(code.match(/: texture_/g) || []).length} textures, ${(code.match(/: sampler/g) || []).length} samplers`);
+        }
+    } })),
     // the clouds in still water: Veilcrown's Mere, calm
     { name: "253-water-mere-clouds", run: () => SH.isle([760, 312, -40], [-500, 330, -130], { clock: 11, wx: "scattered", fov: 62 }) },
     // the hills keep the low sun's glitter off the sea under them
