@@ -229,7 +229,7 @@ function waterFrame(dt) {
         // the hull: a wake that narrows as it climbs onto the step; the bow throws water aside while it ploughs, and
         // planing it leaves two flat sheets from the chines at the step
         const Y = SP.hull.spray, k = smooth(Y.v[0], Y.v[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
-        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, fade: LINES.churn, line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
+        if (V > 0.8) seaTrail("plane", pos.x - _sf.x * (0.4 + 1.4 * k), pos.z - _sf.z * (0.4 + 1.4 * k), 1.7 - 0.7 * k, clamp(0.3 * V, 0.35, 1.9), 0.35 + 0.65 * smooth(1, 9, V), { v: V, fade: LINES.churn[1], line: { side: 0, wide: LINES.hull, grow: LINES.wide[1], fade: LINES.fade, s: smooth(LINES.v[0], LINES.v[1], V) } });
         // a few drops torn off the sheets (plane/spray.js), thrown further
         _sr.set(1, 0, 0).applyQuaternion(q);
         sprayAcc += dt * (V > 4 && st.wheels === 0 ? 4 + 9 * k : 0);
@@ -243,7 +243,7 @@ function waterFrame(dt) {
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         // (and in it the line each float draws, which stays longest: data/touch.js LINES)
-        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, LINES.band[0], LINES.band[1], 0.35 + 0.65 * k, { v: V, fade: LINES.churn, arms: false });
+        if (V > LINES.v[0]) seaTrail("plane", pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, LINES.band[0], LINES.band[1], 0.85 + 0.15 * k, { v: V, fade: LINES.churn[0] + (LINES.churn[1] - LINES.churn[0]) * k, arms: false });
         // spray: what each float throws, by its speed (data/touch.js FLOAT_SPRAY)
         const F = FLOAT_SPRAY, fast = smooth(F.sheet.v[0], F.sheet.v[1], V), faster = smooth(F.flat.v[0], F.flat.v[1], V), mixed = key => {
             const a = F.low[key], b = F.sheet[key], c = F.flat[key], ab = a + (b - a) * fast; return ab + (c - ab) * faster;

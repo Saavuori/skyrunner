@@ -61,10 +61,10 @@ export const SPRAY = {
     glass: { rate: 90, most: 150 },
 };
 // The lines the floats (or the hull's keel) draw on the water. wide: a line's half-width as it is drawn, and how fast it widens
-// (m/s); fade: how fast it goes (1/s); churn: how many times faster than other wakes the water churned between them goes;
+// (m/s); fade: how fast it goes (1/s); churn: how many times faster than other wakes the water churned between them goes, slow and at speed;
 // band: the torn foam behind a pair of floats, its half-width as it begins (m) and how fast it widens (m/s);
 // v: the speeds (m/s) between which it begins and is whole
-export const LINES = { wide: [0.34, 0.45], hull: 0.55, fade: 0.4, churn: 2.3, band: [2.8, 0.45], v: [0.8, 5] };
+export const LINES = { wide: [0.34, 0.45], hull: 0.55, fade: 0.4, churn: [3.4, 2.1], band: [2.8, 0.45], v: [0.8, 5] };
 // The water a float, a chine or a wing tip throws (main.js). Its body is pieces of thrown water (render/splash.js), round
 // them fine drops and a thin mist (render/spray.js). The floats throw by their speed, three ways, one going over into the
 // next (speeds in m/s: low is all by low[1], sheet by sheet[1], flat by flat[1]): a low churn at the bows, sheets out to
