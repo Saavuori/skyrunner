@@ -585,6 +585,8 @@ const SCENES = [
         s.save.up.floats = o.floats || 0; s.spec(); s.dress();
         const eye = [X - c[0] * back, level + o.h + 4.5, Z - c[1] * back], at = [X + c[0] * 30, level + o.h - 4, Z + c[1] * 30];
         await SH.isle(eye, at, { key: "veilcrown", clock: o.clock || 11, wx: "fair", fov: 60 });
+        // (three.js asks for a frame while it makes a shader off the game's own: it must not take the held game loop's place)
+        if (!window.__kept) { const game = window.__raf; window.__kept = true; window.requestAnimationFrame = cb => { if (cb === game) window.__raf = cb; else setTimeout(() => cb(performance.now()), 0); }; }
         const E = s.epic.epicIsle("veilcrown"), st = s.st, yaw = Math.atan2(-u[0], -u[1]);
         s.setWind(o.wind || 0);
         st.pos.set(E.X + X, level + o.h, E.Z + Z); st.q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); st.vel.set(u[0] * 40, 0, u[1] * 40); s.state = "pinned";

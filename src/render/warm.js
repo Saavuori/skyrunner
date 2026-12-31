@@ -20,6 +20,17 @@ export function warmStart() {
     queue.sort((a, b) => rank(a) - rank(b));
 }
 function make(o, { renderer, camera, scene, post }) {
+    // (a mesh drawn by a pass of its own, into a picture with no other outputs: userData.aside = { scene, target, done() })
+    const aside = o.userData.aside;
+    if (aside) {
+        const was = renderer.getRenderTarget(), outs = renderer.getMRT();
+        renderer.setRenderTarget(aside.target); renderer.setMRT(null);
+        const made = renderer.compileAsync(o, camera, aside.scene);
+        renderer.setRenderTarget(was); renderer.setMRT(outs);
+        made.catch(e => console.warn("warm:", o.name, e)).finally(aside.done);
+        WARM.made++;
+        return;
+    }
     const sp = post.world && post.world.sp;
     // (a mesh that is only now and then in the scene, userData.loose, is lent to it for the asking)
     if (!sp || !o.parent && !o.userData.loose) return;

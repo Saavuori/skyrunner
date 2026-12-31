@@ -3,6 +3,7 @@ import { Fn, If, clamp, dot, float, materialColor, max, mix, normalWorld, positi
 import { uniform } from "./uniforms.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { camera, renderer } from "./graphics.js";
+import { warmList, warmStart, warmStep } from "./warm.js";
 import { tier } from "./tier.js";
 import { modelRoot } from "../plane/aircraft.js";
 import { freshLevel } from "../flight/physics.js";
@@ -50,32 +51,32 @@ function imageMaterial(source) {
 const scene = new THREE.Scene();
 const images = new Map(), materials = new Map(), size = new THREE.Vector2(), flip = new THREE.Matrix4(), _p = new THREE.Vector3(), _m = new THREE.Vector3();
 const ball = new THREE.Sphere(), view = new THREE.Frustum(), see = new THREE.Matrix4(), _c = new THREE.Color();
-let target = null, root = null, age = 0, waiting = [], busy = false, k = 0, level = 0;
+let target = null, root = null, age = 0, k = 0, level = 0;
+// (the shaders not yet made: render/warm.js makes them, off the frame)
+const waiting = () => [...images.values()].filter(me => !me.material.userData.ready);
+warmList.add(waiting);
 
 // the stand-ins for the aeroplane as it is now
 function gather(model) {
     const want = new Set();
-    model.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.material && !Array.isArray(o.material) && !o.material.transparent) want.add(o); });
-    for (const [src, me] of images) if (!want.has(src)) { scene.remove(me); images.delete(src); waiting = waiting.filter(q => q !== me); }
+    // (not what is too small to be seen in water: nobs and dials)
+    model.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && o.material && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.position) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius > 0.2) want.add(o); } });
+    let added = false;
+    for (const [src, me] of images) if (!want.has(src)) { scene.remove(me); images.delete(src); }
     for (const src of want) if (!images.has(src)) {
-        let mat = materials.get(src.material); if (!mat) materials.set(src.material, mat = imageMaterial(src.material));
+        // (one for each kind of shader it takes: the part's look, skinned or not, what its shape carries)
+        const key = `${src.material.uuid} ${!!src.isSkinnedMesh} ${Object.keys(src.geometry.attributes).join()}`;
+        let mat = materials.get(key);
+        if (!mat) { materials.set(key, mat = imageMaterial(src.material)); mat.userData.ready = false; }
         const me = src.isSkinnedMesh ? new THREE.SkinnedMesh(src.geometry, mat) : new THREE.Mesh(src.geometry, mat);
         if (src.isSkinnedMesh) { me.bindMode = src.bindMode; me.bind(src.skeleton, src.bindMatrix); }
-        me.frustumCulled = false; me.matrixAutoUpdate = false; me.matrixWorldAutoUpdate = false; me.userData.ready = false;
-        images.set(src, me); scene.add(me); waiting.push(me);
+        me.frustumCulled = false; me.matrixAutoUpdate = false; me.matrixWorldAutoUpdate = false; me.name = "lake image";
+        me.userData.aside = { scene, target, done: () => { mat.userData.ready = true; } };
+        images.set(src, me); scene.add(me); added = true;
     }
+    if (added) warmStart();
 }
-// one stand-in's shader a time, made off the frame before it is ever drawn
-function ready() {
-    if (busy || !waiting.length) return;
-    const me = waiting.shift(), was = renderer.getRenderTarget(), mrt = renderer.getMRT();
-    busy = true; me.visible = true;
-    renderer.setMRT(null); renderer.setRenderTarget(target);
-    const done = renderer.compileAsync(me, camera, scene);
-    renderer.setRenderTarget(was); renderer.setMRT(mrt);
-    done.catch(e => console.warn("lake mirror:", e)).finally(() => { me.userData.ready = true; busy = false; });
-}
-
 // is there fresh water where the image would be seen, and is it in the picture: the level, or null
 function seen(model) {
     model.getWorldPosition(_p);
@@ -105,9 +106,9 @@ export function lakeMirrorFrame(dt, on) {
     if (want > 0) {
         if (!target) { target = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType }); picture.value = target.texture; }
         if (model !== root || (age -= 1) <= 0) { if (model !== root) k = 0; root = model; age = 30; gather(model); }
-        ready();
+        warmStep(3, { renderer, camera }, o => !!o.userData.aside);
     }
-    const all = want > 0 && images.size > 0 && !waiting.length && !busy;
+    const all = want > 0 && images.size > 0 && !waiting().length;
     // (in and out softly, whatever comes and goes)
     k += ((all ? want : 0) - k) * Math.min(1, dt * 4);
     if (!(k > 0.005) || !allowed || !root) { k = 0; uK.value = 0; return; }
@@ -117,7 +118,7 @@ export function lakeMirrorFrame(dt, on) {
     flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0);
     root.updateMatrixWorld();
     for (const [src, me] of images) {
-        let shown = me.userData.ready; for (let o = src; o && shown && o !== root.parent; o = o.parent) shown = o.visible;
+        let shown = me.material.userData.ready; for (let o = src; o && shown && o !== root.parent; o = o.parent) shown = o.visible;
         me.visible = shown;
         if (shown) { me.matrixWorld.multiplyMatrices(flip, src.matrixWorld); if (src.isSkinnedMesh) me.bindMatrixInverse.copy(src.bindMatrixInverse); }
     }
@@ -128,4 +129,4 @@ export function lakeMirrorFrame(dt, on) {
     renderer.setRenderTarget(was); renderer.setMRT(mrt); renderer.autoClear = clear; renderer.setClearColor(_c, alpha);
 }
 // for the tests
-export const lakeMirrorNow = () => ({ k: uK.value, level: uLevel.value, parts: images.size, waiting: waiting.length, made: !!target });
+export const lakeMirrorNow = () => ({ k: uK.value, level: uLevel.value, parts: images.size, waiting: waiting().length, shaders: materials.size, made: !!target });
