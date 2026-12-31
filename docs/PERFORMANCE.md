@@ -91,6 +91,13 @@ Columns: the average and 95th-percentile time between frames and the frame rate;
 that is `renderer.render()` (three.js walking the scene, updating uniforms, recording and submitting draw calls); and
 `renderer.info`'s draw calls and triangles for the frame.
 
+### A cost is measured in one page
+
+Two pages are not alike for minutes after they load: one may still be streaming, warming or at another clock. A feature that
+can be switched off while the game runs is measured on and off in one page, in turns (on, off, on, off), from well after
+setting down, with every pass's time and draws listed. The lake mirror (31 December 2026) read as +1.0 ms of GPU time between
+two pages, and as nothing at all in one (14.02 ms on, 14.06 off); what it did cost was processor time, which the same run showed.
+
 ## Baseline: step 1a (13 December 2026)
 
 This machine: Windows 11, a Ryzen 5 5600X and a GeForce RTX 5060 Ti (the browser reports "nvidia blackwell"), Chrome

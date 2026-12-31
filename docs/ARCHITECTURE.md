@@ -727,8 +727,9 @@ shadow of aircraft (`render/waterline.js craftShadow`, strokes set each frame by
 and the mountains before the sun (`render/hillsun.js`: the home islands' horizons, `sunAt`, and the nearest great island's
 light map, `isleSunAt`, set by `world/epicland.js`).
 
-**One's own aeroplane in a lake** (`render/lakemirror.js`, High and Ultra). Stand-ins that share the shown parts of the
-aeroplane's shapes (and its skeleton) are turned over about the water's level in a scene of their own and drawn into a
+**One's own aeroplane in a lake** (`render/lakemirror.js`, High and Ultra). The shown parts of the aeroplane, joined into one mesh per material (a group a frame,
+again when it is changed or its undercarriage has come to rest; skinned parts by themselves; control surfaces as they were,
+propellers left out), are turned over about the water's level in a scene of their own and drawn into a
 half-size, four-sample picture, which the lakes' shared material reads at its place on the screen (`lakeImage`, after the
 hills, before the Fresnel mix; its shift is the ripples'; the aeroplane's shadow is kept off it). No varying and one texture
 more (nine in the water's shader). Only under 60 m over fresh water (`freshLevel`) with the image in view: otherwise no
