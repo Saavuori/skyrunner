@@ -8,7 +8,7 @@ import { uniform, uniformArray } from "./uniforms.js";
 import { SEA } from "../data/sea.js";
 import { RIPPLE, ripplesFrame } from "./ripples.js";
 import { craftShadow, hullWater, wadeWater } from "./waterline.js";
-import { cloudsInWater, waterSky } from "./cloudreflect.js";
+import { cloudsInWater } from "./cloudreflect.js";
 import { isleSunAt, sunAt } from "./hillsun.js";
 import { tier } from "./tier.js";
 import { LAGOON, drawLagoons, lagoonAt, lagoonDepth, lagoonsDue } from "./lagoon.js";
@@ -380,7 +380,9 @@ const seaMaterial = ({ displace, waves }) => {
     // (never darker than the water it lies over: in a cloud's shadow it is still lit by the whole sky, as that is)
     const stripColour = stripOwn.mul(max(float(1), luminance(body).mul(1.04).div(max(luminance(stripOwn), 0.001))));
     body = mix(body, stripColour, stripK.mul(0.8));
-    const mirrored = displace ? waterSky(W, R, skyPast(R, hill), smoothstep(0.03, 0.004, rough2).mul(smoothstep(1500, 6000, dist).oneMinus()), true) : skyPast(R, hill), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
+    // (no cumulus in the sea: a wave's neighbouring pixels look hundreds of metres apart up there, and the clouds came out as flat
+    // grey patches with the pixels' own outlines. The lakes, which are flat, have them: render/inland.js)
+    const mirrored = skyPast(R, hill), skyHere = displace ? mix(mirrored, vec3(luminance(mirrored)), SEALOOK.sky[0]).mul(SEALOOK.sky[1]) : mirrored;
     const col = mix(body, skyHere, fres).add(S.uSunC.mul(spec));
     const a = clamp(mix(0.9, 1, fres).add(spec), 0, 1);
     // surf: the breakers' crests and faces are white, broken up along their length, trailing foam down their backs,
