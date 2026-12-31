@@ -8,6 +8,7 @@ import { craftShadow } from "./waterline.js";
 import { isleSunAt, sunAt } from "./hillsun.js";
 import { SEA } from "../data/sea.js";
 import { WAKE } from "../data/touch.js";
+import { warmList } from "./warm.js";
 
 // ---------- the foam behind a pair of floats ----------
 // A narrow ribbon laid over the water where the floats have been: a row of it a metre, written once and then left to the
@@ -19,6 +20,8 @@ const T = uniform(0), AT = uniform(new THREE.Vector3()), N = 64, M = 8, W = 12, 
 // (the sea's rings are CELL of their distance apart: a wave shorter than their spacing does not move them, nor this)
 const CELL = 2 * Math.PI / 224;
 let S = null;
+// (its shader made under the cover, not at the first take-off: render/warm.js)
+warmList.add(() => S ? [S.me] : []);
 const sstep = (a, b, x) => { const t = clamp(float(x).sub(a).div(float(b).sub(a)), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
 const m2 = (a, b, c, d, q) => vec2(q.x.mul(a).add(q.y.mul(c)), q.x.mul(b).add(q.y.mul(d)));
 function make() {
@@ -62,7 +65,7 @@ function make() {
     const col = light.mul(vec3(0.7, 0.73, 0.74)).mul(mix(float(1), laceN.mul(0.7).add(0.6).min(1), near)).mul(craftShadow().mul(0.65).oneMinus());
     m.colorNode = mix(col, hazeColor(V.negate()), hazeOf(dist));
     m.opacityNode = clamp(foam.mul(deep), 0, 1);
-    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = -0.45; me.name = "wake strip"; me.userData.stream = true;
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = -0.45; me.name = "wake strip"; me.userData.stream = true; me.userData.loose = true;
     // (in the scene for its first few frames, its rows showing nothing, so that its shader is asked for before the first
     // take-off; after that only while some of it is left)
     for (let o = 9; o < N * M * W; o += W) buf.array[o] = GAP;

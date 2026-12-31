@@ -4,6 +4,7 @@ import { uniform } from "./uniforms.js";
 import { scene } from "./graphics.js";
 import { asLight, lightU, skyUniforms } from "./sky.js";
 import { wantAsset } from "../assets.js";
+import { warmList } from "./warm.js";
 
 // ---------- the body of a splash ----------
 // Pieces of thrown water, each a picture of a sheet tearing into threads and drops (assets/splash/, made from noise by art/scripts/spray_atlas.py): four
@@ -13,6 +14,8 @@ import { wantAsset } from "../assets.js";
 // render/spray.js's.
 const T = uniform(0), CARRY = uniform(new THREE.Vector3()), W = 16;
 let S = null, atlas = null;
+// (its shader made under the cover, not at the first splash: render/warm.js)
+warmList.add(() => S ? [S.me] : []);
 // until the picture comes (or if it never does): the same layout worked out here, small
 function stand() {
     const N = 64, D = new Uint8Array(N * N * 16 * 4), hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
@@ -68,7 +71,7 @@ function make(cap) {
         .mul(mix(vec3(1), vec3(0.8, 0.85, 0.93), smoothstep(0.45, 0.85, px.b)));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
     m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
-    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; me.visible = true;
+    const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; me.userData.loose = true; me.visible = true;
     // (in the scene for its first few frames, though nothing shows, so that its shader is asked for before the first
     // splash; after that only while a piece lives)
     return { me, buf, cap, base, next: 0, until: 0, warm: 10, from: -1, n: 0 };
