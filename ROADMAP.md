@@ -9,6 +9,10 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## No empty view as the menu comes (31 December 2026, version 175)
+
+- At the menu's first moment the view behind it, not yet made, could show: a green or grey nothing before the picture came. The loading screen now stays until that picture is ready, 3 s at most; and when one picture gives way to the next, the old one stays at full until the new one covers it, where both used to fade at once and let the view through (`src/ui/title.js`).
+
 ## Numbers without touching the save, version 174 (31 December 2026)
 
 - `computeSpec(plane, upgrades)` (`src/progress.js`) gives any aircraft's mass and flight numbers without reading the save; the fleet's comparison uses it, where it used to swap the aircraft flown and swap it back. The same numbers.
@@ -29,6 +33,7 @@ Rules for every step:
 - Cost, a float run at 30 kt: see the pull request.
 - Later: the splash a little fuller from the side; two grey wisps beside the wake on Low; the spray at 45 kt from behind still has a few lumps; foam and splash a little brighter at low sun.
 - For the headset game: the spray's and the wake's numbers.
+
 ## No freeze at take-off (31 December 2026, version 169)
 
 - The picture stood still for about a second, on the ground and some 11 s after lift-off, in about half the flights from Veilcrown. A rock or a stretch of ground outside the view but inside the sun's shadow box was drawn into the shadow map and counted as drawn; at its first look in the view its shader, 300,000 characters, was made the way that holds up everything. Drawn on screen and drawn into a shadow map are now kept apart (`src/render/engine.js`), so the first look waits for the shader as every new thing does.
