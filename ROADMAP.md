@@ -11,12 +11,14 @@ Rules for every step:
 
 ## Float spray and wakes, version 168 (31 December 2026)
 
-- **The body of a splash:** pieces of thrown water from a picture made here by a script: an atlas of four throws through four stages, sheet tearing to threads, beads and drops, with coverage, lean and thickness in its channels (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`; thanks to the animator for it). `src/render/splash.js` draws it; a stand-in worked out in code is used if it fails to load.
-- **Fan by speed:** a low churn at the bows, sheets out to both sides, then a long flat tail behind the step, with fine drops at the edge (`src/data/touch.js` FLOAT_SPRAY). The chines' and a wing tip's spray use the same; `src/render/effects.js` is gone.
-- **Wake:** a band of torn foam behind the floats on a narrow strip of its own (`src/render/wakestrip.js`), riding the sea's waves, in place of white lines in the sea's shader; other wakes are as before.
-- Spray is lit by the day's own light (this also changes the wheels' water spray).
+- **The body of a splash:** pieces of thrown water from a picture made here by a script from noise: an atlas of four throws through four stages, sheet tearing to threads, beads and drops, with coverage, lean and thickness in its channels (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`; thanks to the animator for it). `src/render/splash.js` draws it; a stand-in worked out in code is used if it fails to load.
+- **Fan by speed:** a low churn at the bows, then a low fine fan to the outside at each float's step, then a longer flat tail, with fine drops at the edge (`src/data/touch.js` FLOAT_SPRAY). Seen from behind a piece is never longer than its way on the screen. The chines' and a wing tip's spray use the same; `src/render/effects.js` is gone.
+- **Wake:** two tracks of torn, grainy foam, one behind each float, running together further back, on a narrow strip of its own that rides the sea's waves (`src/render/wakestrip.js`), in place of white lines; the sea's own shader is unchanged.
+- Spray is lit by the day's own light and catches a low sun (this also changes the wheels' water spray).
+- Both new shaders are made under the loading cover (`src/render/warm.js`).
+- Judged from the chase camera, which the game is played in, as well as from the side.
 - Cost, a float run at 30 kt: see the pull request.
-- Later: foam and splash a little brighter at low sun.
+- Later: the splash a little fuller from the side; two grey wisps beside the wake on Low; the spray at 45 kt from behind still has a few lumps; foam and splash a little brighter at low sun.
 - For the headset game: the spray's and the wake's numbers.
 
 ## Living trees (31 December 2026, version 165)
