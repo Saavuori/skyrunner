@@ -7,7 +7,7 @@ import { paintedLight } from "./tone.js";
 // ---------- the cumulus in water ----------
 // Where the reflected ray R from W meets the clouds' bases and middles, read from the cloud field (render/cloudfield.js) and laid
 // over the colour `sky`. slices: [height over the base, how lit, how much]. level: inside a branch a picture is read with its
-// level given. The salt mirror reads them into its strip; the sea and the lakes read one slice as they are drawn.
+// level given. The salt mirror reads them into its strip; the lakes read one slice as they are drawn.
 export function cloudsOver(W, R, sky, slices, level = false) {
     const up = max(R.y, 0.02), read = (t, at) => level ? texture(t, at).level(0) : texture(t, at);
     let out = sky;

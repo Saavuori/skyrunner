@@ -71,42 +71,72 @@ export function skipHidden(scene) {
 // Under the cover before a flight (PIPES.covered, ui/loading.js) nothing of the view is on screen, so what has been drawn may wait for a new shader too: the
 // driver's own thread is then never held, and the cover's bar goes on moving.
 //   PIPES.pending   how many are on their way
-export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0, covered: false };   // (put: how often something new was put off to the next frame)
-let world = null; const drawn = new WeakSet(), top = o => { while (o.parent) o = o.parent; return o; };
-// whether a mesh has been on screen (or in a shadow map) yet: until then its shader may still be on its way
-export const seenOnce = o => !PIPES.on || drawn.has(o);
+//   PIPES.sync      big shaders made the holding-up way since the cover lifted ({ name, k (thousand characters), at (s after
+//                   the cover), viewed (the mesh had been on screen) }): there should be none; each holds the picture for
+//                   up to a second
+//   PIPES.gone      meshes that had been on screen and were left out because a shader was not there (name: frames)
+//   PIPES.waits     first looks after the cover that waited for a big shader, left out meanwhile ({ name, d (m from the eye
+//                   to the mesh's edge), ms })
+export const PIPES = { on: true, ms: 12, pending: 0, late: 0, made: 0, put: 0, covered: false, lifted: false, since: 0, sync: [], gone: {}, waits: [] };   // (put: how often something new was put off to the next frame)
+const BIG = 100000;   // characters of a fragment shader from which the driver holds everything up for hundreds of ms
+// Drawn on screen and drawn into a shadow map are kept apart. A rock outside the view but inside the sun's box was drawn
+// into the shadow map, with its small depth shader, and counted as drawn: at its first look in the view nothing waited, and
+// its shader of 300,000 characters was made the holding-up way (31 Dec: the freeze of a second at take-off)
+// For a shadow map the old rule holds, drawn anywhere: a map of the still things is drawn once and kept (render/shadowkeep.js),
+// and a mesh left out of it would be without its shadow until the next one
+let world = null; const inView = new WeakSet(), inShadow = new WeakSet(), drawnFor = (o, cam) => inView.has(o) || cam.isOrthographicCamera && inShadow.has(o), top = o => { while (o.parent) o = o.parent; return o; };
+// (on screen: the view's own pass and what is drawn again with it. A mirror, a cube of the surroundings or a map drawn once,
+// though through the same kind of camera, has not shown anything)
+const waiting = new WeakMap(), at = new THREE.Vector3();
+const eyeTo = (o, cam) => { const b = o.geometry.boundingSphere; return b ? Math.max(0, at.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - b.radius * o.matrixWorld.getMaxScaleOnAxis()) : -1; };
+// whether a mesh has been on screen yet: until then its shader may still be on its way
+export const seenOnce = o => !PIPES.on || inView.has(o);
 export function inBackground(renderer, scene) {
     const B = renderer.backend, make = B.createRenderPipeline, own = B.draw; world = scene;
     // (only in the view on screen and its shadow maps, which are drawn again: a map or a picture drawn once must have everything in it)
     const again = ro => { const t = ro.context.renderTarget; return !t || t.isSceneOut === true || (t.depthTexture && /^Shadow/.test(t.depthTexture.name)); };
-    const mayWait = ro => PIPES.on && ro.object.isMesh && (PIPES.covered || !drawn.has(ro.object)) && again(ro) && top(ro.object) === scene;
+    const mayWait = ro => PIPES.on && ro.object.isMesh && (PIPES.covered || !drawnFor(ro.object, ro.camera)) && again(ro) && top(ro.object) === scene;
     // Three.js's own part, writing the shader, is 5 to 100 ms of script for each new material, and at the start dozens came in one frame, two seconds of it. So
     // once a frame has spent PIPES.ms on them, what else is new waits for the next one
     const direct = renderer._renderObjectDirect, met = [new WeakSet(), new WeakSet()]; let at = -1, spent = 0;
     renderer._renderObjectDirect = function (o, m, sc, cam) {
         const know = met[cam.isOrthographicCamera ? 1 : 0], t = this.getRenderTarget();
-        if (!PIPES.on || !o.isMesh || drawn.has(o) || !o.material || know.has(o.material) || !again({ context: { renderTarget: t } }) || top(o) !== scene) return direct.apply(this, arguments);
+        if (!PIPES.on || !o.isMesh || drawnFor(o, cam) || !o.material || know.has(o.material) || !again({ context: { renderTarget: t } }) || top(o) !== scene) return direct.apply(this, arguments);
         const f = this._nodes.nodeFrame.frameId; if (f !== at) { at = f; spent = 0; }
         if (spent > PIPES.ms) { PIPES.put++; if (!cam.isOrthographicCamera) o.viewReady = false; return; }
         const t0 = performance.now(); direct.apply(this, arguments); spent += performance.now() - t0; know.add(o.material);
     };
+    const holding = (self, ro) => {
+        const size = ro.pipeline.fragmentProgram ? ro.pipeline.fragmentProgram.code.length : 0;
+        if (PIPES.lifted && size > BIG && PIPES.sync.length < 100) PIPES.sync.push({ name: ro.object.name || ro.object.type, k: Math.round(size / 1000), at: +((performance.now() - PIPES.since) / 1000).toFixed(1), viewed: inView.has(ro.object) });
+        make.call(self, ro, null);
+    };
     B.createRenderPipeline = function (ro, promises) {
-        if (promises || !mayWait(ro)) return make.call(this, ro, promises || null);
+        if (promises) return make.call(this, ro, promises);
+        if (!mayWait(ro)) return holding(this, ro);
         const L = []; make.call(this, ro, L); PIPES.pending++; PIPES.made++; Promise.all(L).finally(() => { PIPES.pending--; });
     };
     B.draw = function (ro, info) {
         const o = ro.object, p = this.get(ro.pipeline), view = !ro.camera.isOrthographicCamera;
         if (p.error) o.viewReady = true;
         if (!p.pipeline && !p.error) {
-            if (mayWait(ro)) { PIPES.late++; if (view) o.viewReady = false; return; }
-            make.call(this, ro, null);
+            if (mayWait(ro)) {
+                if (view && PIPES.lifted && inView.has(o)) { const k = o.name || o.type; PIPES.gone[k] = (PIPES.gone[k] || 0) + 1; }
+                if (view && again(ro) && PIPES.lifted && !inView.has(o) && !waiting.has(o) && ro.pipeline.fragmentProgram && ro.pipeline.fragmentProgram.code.length > BIG) waiting.set(o, { t: performance.now(), d: Math.round(eyeTo(o, ro.camera)) });
+                PIPES.late++; if (view) o.viewReady = false; return;
+            }
+            holding(this, ro);
         }
         if (o.onReady) { o.onReady(view); return; }   // (view: or for a shadow map)
         // (a crown's shape and its light, render/shapes.js: both or neither)
         if (view && o.partner) { o.viewReady = true; if (o.partner.visible && !o.partner.viewReady) return; }
         // (a tree's wood not before its leaves)
-        if (view && o.after && !drawn.has(o) && o.after.visible && !o.after.viewReady) return;
-        if (!drawn.has(o)) drawn.add(o);
+        if (view && o.after && !inView.has(o) && o.after.visible && !o.after.viewReady) return;
+        if (!view) inShadow.add(o);
+        else if (again(ro)) {
+            const w = waiting.get(o); if (w) { waiting.delete(o); if (PIPES.waits.length < 200) PIPES.waits.push({ name: o.name || o.type, d: w.d, ms: Math.round(performance.now() - w.t) }); }
+            inView.add(o);
+        }
         return own.call(this, ro, info);
     };
 }
@@ -124,7 +154,7 @@ export function built(material, like, ms = 6000) {
 // A material that is being drawn gets a new look: change(copy) makes it on a copy first, and when that is ready the material takes it over (its nodes and
 // pictures, and with them the shader that is there). At once where nothing is drawn with it yet
 export async function remade(m, change) {
-    let like = null; if (PIPES.on && world) world.traverse(o => { if (!like && o.isMesh && o.material === m && drawn.has(o)) like = o; });
+    let like = null; if (PIPES.on && world) world.traverse(o => { if (!like && o.isMesh && o.material === m && inView.has(o)) like = o; });
     if (!like) { change(m); m.needsUpdate = true; return; }
     const p = m.clone(); for (const k of Object.keys(m)) if (/Node$/.test(k)) p[k] = m[k]; change(p); await built(p, like);
     for (const k of Object.keys(p)) if (!/^(_.*|uuid|id|name|version|userData)$/.test(k) && p[k] !== m[k]) m[k] = p[k];

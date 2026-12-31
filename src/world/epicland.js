@@ -400,6 +400,7 @@ function geometry(r, box) {
 }
 function tileMesh(V, r, x0, z0, size) {
     const g = geometry(r, new THREE.Box3(new THREE.Vector3(0, r.lo, 0), new THREE.Vector3(size, r.hi, size))), me = new THREE.Mesh(g, V.ground);
+    me.name = "epic tile";
     me.position.set(V.isle.X + x0, 0, V.isle.Z + z0); me.receiveShadow = true; me.visible = false;
     // into the shore map (render/sea.js: the shallows and the surf)
     me.layers.enable(1);

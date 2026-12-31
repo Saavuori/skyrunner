@@ -9,7 +9,7 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## Float spray and wakes, version 168 (31 December 2026)
+## Float spray and wakes, version 170 (31 December 2026)
 
 - **The body of a splash:** pieces of thrown water from a picture made here by a script from noise: an atlas of four throws through four stages, sheet tearing to threads, beads and drops, with coverage, lean and thickness in its channels (`assets/splash/spray-atlas.webp`, `art/scripts/spray_atlas.py`; thanks to the animator for it). `src/render/splash.js` draws it; a stand-in worked out in code is used if it fails to load.
 - **Fan by speed:** a low churn at the bows, then a low fine fan to the outside at each float's step, then a longer flat tail, with fine drops at the edge (`src/data/touch.js` FLOAT_SPRAY). Seen from behind a piece is never longer than its way on the screen. The chines' and a wing tip's spray use the same; `src/render/effects.js` is gone.
@@ -20,6 +20,14 @@ Rules for every step:
 - Cost, a float run at 30 kt: see the pull request.
 - Later: the splash a little fuller from the side; two grey wisps beside the wake on Low; the spray at 45 kt from behind still has a few lumps; foam and splash a little brighter at low sun.
 - For the headset game: the spray's and the wake's numbers.
+## No freeze at take-off (31 December 2026, version 169)
+
+- The picture stood still for about a second, on the ground and some 11 s after lift-off, in about half the flights from Veilcrown. A rock or a stretch of ground outside the view but inside the sun's shadow box was drawn into the shadow map and counted as drawn; at its first look in the view its shader, 300,000 characters, was made the way that holds up everything. Drawn on screen and drawn into a shadow map are now kept apart (`src/render/engine.js`), so the first look waits for the shader as every new thing does.
+- `__sky.pipes.sync` and `gone` count what holds the picture up or leaves something out after the cover; the flight test holds the first to none.
+
+## No grey patches on the sea (31 December 2026, version 166)
+
+- On *High* and *Ultra* the open sea carried flat grey patches with hard edges: the clouds mirrored in it since 163, read along rays that jump hundreds of metres from one pixel to the next. A softer read still showed edges, so the sea has no clouds in it again; the lakes keep them.
 
 ## Living trees (31 December 2026, version 165)
 
