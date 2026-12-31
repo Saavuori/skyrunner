@@ -838,9 +838,10 @@ export function validateContent(C = CONTENT) {
         // the real look (High and Ultra): the hills' shape, and the big scans with their colours on the islands, the mainland,
         // the mountain islands and the strips
         {
-            const { RELIEF, REAL, PLAIN, MOUNTAIN, PAVED } = C.surfaces, rgb = (at, c, top = 2.5) => { if (!Array.isArray(c) || c.length !== 3 || !c.every(v => typeof v === "number" && v >= 0 && v <= top)) bad(at, "a linear colour, three numbers"); };
+            const { RELIEF, HELD, REAL, PLAIN, MOUNTAIN, PAVED } = C.surfaces, rgb = (at, c, top = 2.5) => { if (!Array.isArray(c) || c.length !== 3 || !c.every(v => typeof v === "number" && v >= 0 && v <= top)) bad(at, "a linear colour, three numbers"); };
             const big = (at, l) => (Array.isArray(l) && l.length ? l : [null]).forEach((n, i) => { if (!SF[n] || !SF[n].big) bad(`${at}.scans[${i}]`, `${n} is not a big scan`); });
             for (const t of ["high", "balanced"]) num(`surfaces.TIERS.${t}.relief`, ST[t].relief, 0, 20);
+            num("surfaces.HELD.back", HELD.back, 0, 1); num("surfaces.HELD.steep[1]", HELD.steep[1], 0, 1); num("surfaces.HELD.steep[0]", HELD.steep[0], HELD.steep[1], 1);
             for (const type of Object.keys(C.islands.TYPES)) {
                 const R = RELIEF[type], at = `surfaces.RELIEF.${type}`; rgb(`surfaces.REAL.rock.${type}`, REAL.rock[type]);
                 if (!R) { bad(at, "missing"); continue; }

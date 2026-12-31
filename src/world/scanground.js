@@ -10,7 +10,7 @@ import { EXPOSURE } from "../render/tone.js";
 import { sun } from "../render/sky.js";
 import { inCraftLight, landLightHour, landLightNone, landLightOn, pastHorizon, setLandLight, sunAt, uCraftSun, uSunA, uSunB, uSunSin } from "../render/landlight.js";
 import { LOOK_NEW, blendLayers, surfaceLibrary, surfaceMaps, surfaceSet, wetten } from "../render/surfaces.js";
-import { REAL, RELIEF, ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
+import { REAL, RELIEF, HELD, ISLE_LAYERS, ISLE_TINTS, CLIFFS, ASPHALT, BARKS, COVER_TINT, GRASS_BALANCED, SOIL_TONE, GRASS_TONES, STRIP_LAYERS, SURFACES, TIERS, BALANCED_SCALE } from "../data/surfaces.js";
 import { PLANTS } from "../data/scenery.js";
 import { PLANT_NAMES } from "./scatter.js";
 import { canopy, horizons, sunWeights } from "./landshade.js";
@@ -195,7 +195,7 @@ function shapeLand(is, G) {
     const mesh = is.ground, free = new Float32Array(G.n * G.n).fill(1);
     if (is.rw) for (let k = 0; k < free.length; k++) free[k] = smooth(0.15, 0.6, rwBlend(is.rw, G.x0 + k % G.n * G.step, G.z0 + Math.floor(k / G.n) * G.step));
     const A = mesh.geometry.attributes, layers = {}; for (const [k, c] of LAYERS) layers[k] = [A[k].array, c];
-    is.shaping = shape({ layers, n: G.n, step: G.step, h: Float32Array.from(G.h), ny: Float32Array.from(G.ny), free, shape: RELIEF[typeOf(is)], cut, seed: Math.floor((is.seed || 0) * 1000), x0: G.x0 - is.x, z0: G.z0 - is.z }).then(R => {
+    is.shaping = shape({ layers, n: G.n, step: G.step, h: Float32Array.from(G.h), ny: Float32Array.from(G.ny), free, shape: RELIEF[typeOf(is)], held: HELD, cut, seed: Math.floor((is.seed || 0) * 1000), x0: G.x0 - is.x, z0: G.z0 - is.z }).then(R => {
         if (is.ground !== mesh || !is.mesh) return;
         const g = new THREE.BufferGeometry(), a = mesh.geometry.attributes, half = G.size / 2;
         for (let k = 0; k < R.pos.length; k += 3) { R.pos[k] -= half; R.pos[k + 2] -= half; }

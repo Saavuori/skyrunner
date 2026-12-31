@@ -41,10 +41,10 @@ function rock(x, y, z, S, seed) {
 }
 
 // q: { n, step, h (n × n heights), ny (their normals' up), free (0 to 1 a point: 0 where nothing may change), shape
-// (src/data/surfaces.js RELIEF), cut, seed, x0, z0 }. Returns the whole ground's mesh in the grid's own frame (0, 0 its
+// (src/data/surfaces.js RELIEF), held (HELD), cut, seed, x0, z0 }. Returns the whole ground's mesh in the grid's own frame (0, 0 its
 // first point): pos, nrm, idx, and for each vertex where on the grid it came from (at: x and z in squares), how far it is
 // rock-shaped (mask) and how deep in a crack (dent), and for lift(): the fine lattice's own list
-export function reliefMesh({ n, step, h, ny, free, shape: S, cut, seed, x0, z0 }) {
+export function reliefMesh({ n, step, h, ny, free, shape: S, held: K, cut, seed, x0, z0 }) {
     const m = new Float32Array(n * n), sq = n - 1, fine = sq * cut + 1, s = step / cut;
     for (let k = 0; k < n * n; k++) m[k] = smooth(S.from, S.full, ny[k]) * free[k] * smooth(-6, -2, h[k]);
     const is = new Uint8Array(sq * sq); let cells = 0;
@@ -72,7 +72,10 @@ export function reliefMesh({ n, step, h, ny, free, shape: S, cut, seed, x0, z0 }
             gx /= step; gz /= step;
             const y0 = y; y += (c - y) * smooth(0, 0.35, mm);
             rock(x0 + X, y, z0 + Z, S, seed);
-            const l = Math.sqrt(1 + gx * gx + gz * gz), o = D.out * mm; dent[p] = D.dent * smooth(0.05, 0.5, mm);
+            // on a steep face the rock's shape, as it is, moved back into the hill: so that less of it stands out of what is hit,
+            // the smooth ground (data/surfaces.js HELD)
+            const l = Math.sqrt(1 + gx * gx + gz * gz), v = D.out - K.back * S.high * smooth(K.steep[0], K.steep[1], 1 / l);
+            const o = v * mm; dent[p] = D.dent * smooth(0.05, 0.5, mm);
             X -= gx / l * o; Z -= gz / l * o; y += o / l; lift[p] = y - y0 + (gx * gx + gz * gz) / l * o;
         }
         pos[p * 3] = X; pos[p * 3 + 1] = y; pos[p * 3 + 2] = Z;
