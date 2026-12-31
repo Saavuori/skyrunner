@@ -18,7 +18,7 @@ larger shares, not in small blotches.
 ## Surf on Low, and the birds in fewer draws (31 December 2026, version 164)
 
 - On *Low* the shore seen from the air carried a dashed white line with hooks in it, like road paint: the gaps of the surf are cut by a noise that comes round every few tens of metres. From 300 to 900 m each gap's mean now stands for it. No texture read is added.
-- Flocks of one kind that differ only in where they are and how many are one mesh and one draw (at Veilcrown 66 flocks in 12, at Emberhorn 57 in 6): each still stirs and rises by itself.
+- Flocks of one kind that differ only in where they are and how many are one mesh and one draw (at Veilcrown 66 flocks in 12, at Emberhorn 57 in 6): each still stirs and rises by itself. Not on *Low*, where the merged meshes sent far more triangles for a few draws saved.
 
 ## Light on the water (31 December 2026, version 163)
 

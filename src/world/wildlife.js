@@ -202,8 +202,11 @@ function build(V, life) {
     life.flocks = makeFlocks(V);
     const all = [...V.isle.D.life, ...BIRDS[V.isle.key] || []], alike = new Map();
     // (flocks that wheel, or wait on the ground and go up, and differ only in where they are and how many: one mesh and one
-    // draw for all of them. What the material is made of, and only that, has to be the same: the rest is each bird's own)
-    const sameAs = L => (L.move === "circle" || L.move === "flush") && !KINDS[L.model] && L.model !== "flamingo" && JSON.stringify([L.move, L.model, L.size, L.tint, L.move === "flush" ? [L.y, L.peel, L.ribbon ? [L.ring, L.speed] : 0] : 0, L.nLow && 1]);
+    // draw for all of them. What the material is made of, and only that, has to be the same: the rest is each bird's own.
+    // Not on Low: a merged mesh is drawn whole, with the flocks too far to be seen, and a phone minds those triangles more
+    // than the draws saved)
+    const low = tierOf({ high: false, balanced: true }, "life");
+    const sameAs = L => !low && (L.move === "circle" || L.move === "flush") && !KINDS[L.model] && L.model !== "flamingo" && JSON.stringify([L.move, L.model, L.size, L.tint, L.move === "flush" ? [L.y, L.peel, L.ribbon ? [L.ring, L.speed] : 0] : 0, L.nLow && 1]);
     all.forEach((L, i) => { const k = sameAs(L); if (k) alike.set(k, [...alike.get(k) || [], [L, i]]); });
     for (const F of alike.values()) if (F.length > 1) buildAlike(V, life, F);
     all.forEach((L, i) => {
@@ -234,7 +237,7 @@ function build(V, life) {
 // its own stirring or rising (aF: which of them a bird belongs to)
 function buildAlike(V, life, F) {
     const L = F[0][0], src = made3(L.model) || pack.models[L.model]; if (!src) { console.warn("wildlife: no model", L.model); return; }
-    const low = L.nLow && tierOf({ high: false, balanced: true }, "life"), lists = F.map(([M, i]) => placeLife(V.isle, low ? { ...M, n: M.nLow } : M, V.isle.D.seed + 900 + i)), n = lists.reduce((a, l) => a + l.length, 0); if (!n) return;
+    const lists = F.map(([M, i]) => placeLife(V.isle, M, V.isle.D.seed + 900 + i)), n = lists.reduce((a, l) => a + l.length, 0); if (!n) return;
     const g = new THREE.InstancedBufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); g.setIndex(src.index);
     const I4 = new Float32Array(n * 4), J4 = new Float32Array(n * 4), of = new Float32Array(n); let at = 0;
     lists.forEach((list, f) => list.forEach(q => { I4.set(q.slice(0, 4), at * 4); J4.set(q.slice(4, 8), at * 4); of[at++] = f; }));
