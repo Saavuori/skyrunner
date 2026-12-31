@@ -1,6 +1,7 @@
 // Stillwater: a ring of pale reef and sandbanks round a lagoon, one deep round hole in it, and green mushrooms of rock standing in the
 // shallows. One island of the list in ../epic.js, whose header says what every field is.
 const islet = (id, kind, x, z, r, turn) => ({ id, cell: 2.4, rough: 0.55, melt: 3, islet: { at: [x, z], r, turn, kind } });
+export const VERSION = 1;
 export default {
     key: "stillwater", name: "Stillwater", n: 940, type: "atoll", whole: true,
     blurb: "a pale ring in the sea with one round dark eye",

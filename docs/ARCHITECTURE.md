@@ -22,7 +22,7 @@ below says what differs; the rest of this file describes the full game, which fr
 
 ## Module map
 
-Sizes are lines, to show where the weight is. `src/` has 132 modules.
+Sizes are lines, to show where the weight is.
 
 | Area | Module | What it does |
 | --- | --- | --- |

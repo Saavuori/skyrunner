@@ -50,10 +50,10 @@ export let SP, MASS = 1000;
 // a number of the plane: the Island Runner's own (BASE, or 1 for span), with every upgrade's per-level scale and add
 // (an upgrade the aircraft has no use for does nothing to it: aircraft.js without)
 export const fits = (upg, id = save.plane) => !((AC[id] || AC[START]).without || []).includes(upg);
-function upgraded(key, u) {
+function upgraded(key, u, id) {
     let v = BASE[key] ?? 1;
     for (const g of UPS) {
-        if (!fits(g.id)) continue;
+        if (!fits(g.id, id)) continue;
         if (g.scale && g.scale[key] !== undefined) v *= 1 + g.scale[key] * u[g.id];
         if (g.add && g.add[key] !== undefined) v += g.add[key] * u[g.id];
     }
@@ -64,23 +64,26 @@ export const spanOf = lv => upgraded("span", lv);
 // a negative angle of attack at which the wing stalls upside down: the Island Runner's (flight/physics.js CLof)
 export const NEG_STALL = -0.17;
 const NO_AIR = {};
-export function spec() {
-    const u = save.up, A = AC[save.plane] || AC[START];
-    MASS = A.mass;
-    SP = { thrust: upgraded("thrust", u) * A.thrust, cap: upgraded("cap", u) * A.cap, burn: upgraded("burn", u) * A.burn, S: upgraded("S", u) * A.S, span: spanOf(u), sink: upgraded("sink", u) + A.sink, brake: upgraded("brake", u), crates: upgraded("crates", u) + A.crates,
-        cd0: upgraded("cd0", u) * A.drag, k: upgraded("k", u), propV: upgraded("propV", u), prop: upgraded("prop", u) * A.prop, fuse: upgraded("fuse", u), rudder: upgraded("rudder", u),
-        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u),
+// What aircraft `id` is with the upgrade levels `u`: its mass and its flight numbers. It reads no save and changes nothing.
+export function computeSpec(id, u) {
+    const A = AC[id] || AC[START];
+    const sp = { thrust: upgraded("thrust", u, id) * A.thrust, cap: upgraded("cap", u, id) * A.cap, burn: upgraded("burn", u, id) * A.burn, S: upgraded("S", u, id) * A.S, span: upgraded("span", u, id), sink: upgraded("sink", u, id) + A.sink, brake: upgraded("brake", u, id), crates: upgraded("crates", u, id) + A.crates,
+        cd0: upgraded("cd0", u, id) * A.drag, k: upgraded("k", u, id), propV: upgraded("propV", u, id), prop: upgraded("prop", u, id) * A.prop, fuse: upgraded("fuse", u, id), rudder: upgraded("rudder", u, id),
+        flap: A.flap, side: A.side, pf: A.pf, rough: A.rough, inertia: A.inertia, floats: upgraded("floats", u, id),
         // how gently it stalls (aircraft.js): the wing drop, the lift's fall past the stall and the elevator's reach; and its hull
         drop: A.drop ?? 1, tyre: A.tyre, ski: A.ski ?? 1, brk: A.stall ?? 1, pull: A.pull ?? 0.35, settle: A.settle ?? 0, hull: A.hull ? HULLS[A.hull] : null };
     // where its wheels and its hard points are, when they are its own (a jet's are with its other numbers)
-    SP.body = A.jet || A.body || null;
+    sp.body = A.jet || A.body || null;
     // how its wing and tail differ from the Island Runner's (aircraft.js air); 1 and none change nothing
     const W = A.air || NO_AIR;
-    SP.k *= W.k ?? 1; SP.propV *= W.propV ?? 1; SP.wide = W.span ?? 1; SP.roll = W.roll ?? 1; SP.soft = W.soft ?? 0; SP.load = W.load || null; SP.push = W.push ?? 0.25; SP.neg = W.neg ?? NEG_STALL; SP.feed = !!W.feed; SP.spin = W.spin ?? 0; SP.level = W.level ?? 0; SP.bulk = W.bulk ?? 1;
-    if (A.sail) SP.sail = A.sail;
+    sp.k *= W.k ?? 1; sp.propV *= W.propV ?? 1; sp.wide = W.span ?? 1; sp.roll = W.roll ?? 1; sp.soft = W.soft ?? 0; sp.load = W.load || null; sp.push = W.push ?? 0.25; sp.neg = W.neg ?? NEG_STALL; sp.feed = !!W.feed; sp.spin = W.spin ?? 0; sp.level = W.level ?? 0; sp.bulk = W.bulk ?? 1;
+    if (A.sail) sp.sail = A.sail;
     // (only a jet has this key)
-    if (A.jet) SP.jet = A.jet;
+    if (A.jet) sp.jet = A.jet;
+    return { mass: A.mass, sp };
 }
+// the live numbers, of the aircraft flown with the upgrades bought (a new SP each time)
+export function spec() { ({ mass: MASS, sp: SP } = computeSpec(save.plane, save.up)); }
 spec();
 
 // other modules can read these, but only this one can assign them: they go through these setters

@@ -2,6 +2,7 @@
 // ../epic.js, whose header says what every field is; `rocks` are the blades, each a model of the headset game's (art/needle there), laid
 // out with the canyons by art/scripts/epic/needles.mjs. (Drawn by world/needles.js.)
 import { AVENUE, CUTS, GARDEN, PLATE, POOL, ROCKS, STAIR, STEPS, STREAM } from "./hacklestone-rocks.js";
+export const VERSION = 1;
 export default {
     key: "hacklestone", name: "Hacklestone", n: 1000, type: "tropical", look: "basin", whole: true,
     // (the colour of its shallows, and its bed under them)

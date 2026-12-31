@@ -1,4 +1,5 @@
 // Emberhorn, the volcano: one island of the list in ../epic.js, whose header says what every field is.
+export const VERSION = 1;
 export default {
     key: "emberhorn", name: "Emberhorn", n: 930, type: "volcanic", look: "basin", whole: true,
     // (the colour of its shallows)

@@ -72,7 +72,7 @@ export function addLead(s, id, from) {
 // the places a strip's locals talk about, most likely first: the next island along the chain, the island beside a
 // practice strip, the practice islands beside this island and the next
 export function rumours(strip) {
-    if (parseGen(strip)) return GEN.rumours ? GEN.rumours(strip) : [];
+    if (parseGen(strip)) return GEN.rumours(strip);
     const p = parseHome(strip);
     if (!p || p.kind !== "strip") return [];
     const m = p.n >= LEGACY_EASY ? p.n - LEGACY_EASY : p.n;
@@ -141,10 +141,10 @@ export function settle(s) {
     return s;
 }
 
-// The generated world's places (world/fields.js) join in through hooks, so this module stays pure: rumours(strip),
-// the settlements a generated strip's locals talk about; near(), the generated places worth checking in flight now
-export const GEN = { rumours: null, near: null };
-export function setGenDiscovery(rumoursFn, nearFn) { GEN.rumours = rumoursFn; GEN.near = nearFn; }
+// The generated world's places join in here, so this module stays pure: rumours(strip), the settlements a generated
+// strip's locals talk about; near(), the generated places worth checking in flight now. world/fields.js gives the two;
+// without it there are none.
+export const GEN = { rumours: () => [], near: () => [] };
 
 // ---------- in flight ----------
 // the places worth checking: the main islands up to SIGHT.ahead beyond the farthest reached, the practice island
@@ -186,7 +186,7 @@ export const newSurvey = () => ({});
 // (tick.js calls it every CADENCE s of flight, in the physics steps). Raises what it finds and returns the changes,
 // [{ id, lv }], for the HUD to announce.
 export function survey(s, live, p, cond = {}, dt = 0) {
-    const out = [], gen = GEN.near ? GEN.near() : [];
+    const out = [], gen = GEN.near();
     // (heights for a place up on an island are from its own ground)
     for (const pl of gen.length ? candidates(s).concat(gen) : candidates(s)) {
         const d = coastDist(pl, p.x, p.z), lv = level(s, pl.id);

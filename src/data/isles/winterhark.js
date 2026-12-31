@@ -3,6 +3,7 @@
 // its bed: x, z, the floor, half its width
 const FJORD = [[-900, 5590, -60, 900], [-560, 4600, -60, 760], [0, 3600, -60, 640], [380, 2600, -60, 620], [400, 1600, -58, 640], [80, 600, -60, 620], [-240, -300, -60, 610], [-200, -1200, -60, 640], [-60, -2000, -60, 660], [-40, -2900, 20, 700], [0, -3900, 260, 760], [0, -4600, 400, 640]];
 
+export const VERSION = 1;
 export default {
     key: "winterhark", name: "Winterhark", n: 990, type: "volcanic", look: "basin", whole: true,
     // (the colour of its shallows, and its bed under them)
