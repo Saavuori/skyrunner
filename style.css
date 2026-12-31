@@ -743,3 +743,13 @@ body.free #pMenu.step2 .bshot{visibility:visible;min-height:0;max-width:60vw}
 #pPause .card.menu>p.ver{grid-column:1;margin:4px 0 0;font-size:11px}
 #pPause .card.menu .list .alt{min-height:40px}
 }
+/* the smallest phones: the arrows stand clear of the island's name, and in flight the numbers of the strip have the room
+   left of the two buttons (centred, they lay on one another) */
+@media (orientation:portrait) and (max-height:700px){body.free #pMenu .barrow{top:22%}}
+@media (orientation:portrait) and (max-width:380px){#top{left:6px;transform:none;width:calc(100vw - 118px)}#strip{gap:12px}}
+@media (orientation:landscape) and (max-height:380px){body.free #pMenu .barrow{top:28%}}
+/* sideways, choosing the aircraft: the room for its picture begins under the buttons */
+@media (orientation:landscape) and (max-height:500px){
+body.free #pMenu.step2 h1{margin-bottom:26px}
+body.free #menuBusy{width:170px}
+}
