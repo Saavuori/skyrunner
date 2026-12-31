@@ -146,7 +146,7 @@ function inlet(V, water, lightAtPoint) {
         pos.push(x, y, z); wat.push(y - C.ground(x, z), 0, 0, 0); flow.push(x + V.isle.X, z + V.isle.Z); lit.push(lightAtPoint(x, y, z));
     }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aWater", new THREE.Float32BufferAttribute(wat, 4)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 2)); g.setAttribute("aLit", new THREE.Float32BufferAttribute(lit, 1)); g.setAttribute("aMouth", new THREE.Float32BufferAttribute(new Float32Array(lit.length), 1)); g.setIndex(idx); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aWater", new THREE.Float32BufferAttribute(wat, 4)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 2)); g.setAttribute("aLit", new THREE.Float32BufferAttribute(lit, 1)); g.setAttribute("aTau", new THREE.Float32BufferAttribute(new Float32Array(lit.length), 1)); g.setAttribute("aMouth", new THREE.Float32BufferAttribute(new Float32Array(lit.length), 1)); g.setIndex(idx); g.computeBoundingSphere();
     const me = new THREE.Mesh(g, water); me.position.set(V.isle.X, 0, V.isle.Z); me.renderOrder = 2; me.name = "inlet"; return me;
 }
 

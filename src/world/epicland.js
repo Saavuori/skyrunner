@@ -224,7 +224,8 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     soil = mix(soil.mul(0.62), PAL.fern.mul(fine.mul(0.55).add(0.32)), smoothstep(0.3, 0.52, mid.mul(0.45).add(fine.mul(0.55))).mul(0.85));
     const wood = solid ? float(0) : mix(mixA.x, hm.a, smoothstep(700, 1600, dist).mul(U.has));
     // ----- beyond the models the forest is seen from above: crowns, darker between them, no two quite the same green
-    const crown = n2(31, "g", 0.21), crown2 = n2(12, "r", 0.6), far = smoothstep(90, 380, dist);
+    // (far off, the crowns' own noise, 31 m to a repeat, was a lattice over every green slope: there its mean stands for it)
+    const crown = mix(n2(31, "g", 0.21), float(0.5), smoothstep(700, 2000, dist)), crown2 = n2(12, "r", 0.6), far = smoothstep(90, 380, dist);
     let canopy = mix(PAL.canopy, PAL.canopy2, smoothstep(0.32, 0.7, crown.mul(0.6).add(big.mul(0.5)))).mul(crown2.mul(0.9).add(crown.mul(0.7)).add(0.18));
     canopy = canopy.mul(mix(0.5, 1, smoothstep(700, 1700, dist)));   // (the ground in the shade between the trees while they still stand close on it)
     const leafy = wood.mul(far);
@@ -669,7 +670,10 @@ function farSmall() {
     for (const V of EL.views.values()) fine(V);
 }
 
+// the waters', steam's and smoke's own clock: it runs only while the game does (dt is 0 while paused)
+let waterClock = 0;
 export function epicFrame(cam, t, dt, quiet = false, nose = null) {
+    waterClock += dt;
     unshow();
     farSmall();
     const idle = quiet && !J.queue.length && !J.wait.size && !EL.ready.length;
@@ -701,7 +705,7 @@ export function epicFrame(cam, t, dt, quiet = false, nose = null) {
         V.group.visible = !V.wait;
         if (!V.withSets && GROUND_STATE.state === "ready") { V.withSets = true; dress(V); }
         // the sun as the light map and the water see it
-        V.U.sun.value.copy(LIGHT); V.U.time.value = t % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
+        V.U.sun.value.copy(LIGHT); V.U.time.value = waterClock % 3600; V.U.night.value = SUN.y < -0.02 ? 1 : SUN.y > 0.08 ? 0 : (0.08 - SUN.y) / 0.1;
         V.U.shade.value = 0.46 + 0.4 * Math.min(1, Math.max(0, (0.14 - LIGHT.y) / 0.14));
         for (const s of V.solids) s.visible = d < ROCKS;
         lightFrame(V);
