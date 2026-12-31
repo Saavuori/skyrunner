@@ -72,10 +72,10 @@ export function reliefMesh({ n, step, h, ny, free, shape: S, held: K, cut, seed,
             gx /= step; gz /= step;
             const y0 = y; y += (c - y) * smooth(0, 0.35, mm);
             rock(x0 + X, y, z0 + Z, S, seed);
-            // held to what is hit (the smooth ground): the rock's shape moved back where it is steep, and never far out of it
-            // (data/surfaces.js HELD)
+            // on a steep face the rock's shape, as it is, moved back into the hill: so that less of it stands out of what is hit,
+            // the smooth ground (data/surfaces.js HELD)
             const l = Math.sqrt(1 + gx * gx + gz * gz), v = D.out - K.back * S.high * smooth(K.steep[0], K.steep[1], 1 / l);
-            const o = (v > 0 ? v / (1 + v / K.out) : v) * mm; dent[p] = D.dent * smooth(0.05, 0.5, mm);
+            const o = v * mm; dent[p] = D.dent * smooth(0.05, 0.5, mm);
             X -= gx / l * o; Z -= gz / l * o; y += o / l; lift[p] = y - y0 + (gx * gx + gz * gz) / l * o;
         }
         pos[p * 3] = X; pos[p * 3 + 1] = y; pos[p * 3 + 2] = Z;

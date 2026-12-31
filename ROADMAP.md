@@ -11,8 +11,8 @@ Rules for every step:
 
 ## Cliffs where you see them, version 176 (31 December 2026)
 
-- On *High* and *Ultra* the islands' steep faces were drawn up to 5 to 10 m further out than the ground that is hit, so one flew through rock that was plainly there. The drawn rock now stands at most 1.5 m out (on steep faces 95 in 100 places are within 1.1 m), and goes into the hill instead (`world/relief.js`, `HELD` in `data/surfaces.js`). What is hit, the physics and the places are as they were; trees and houses on a slope stand on the drawn ground as before, so some stand a little lower.
-- The faces keep much of their roughness; the slopes under 40 degrees are smoother in shape.
+- On *High* and *Ultra* the islands' steep faces were drawn up to 5 to 10 m further out than the ground that is hit, so one flew through rock that was plainly there. On faces of 60 degrees and more the drawn rock is now moved back into the hill, its shape unchanged: 95 places in 100 stand less than 1.5 m out (before: 5.4 m). Faces of 40 to 60 degrees are only partly moved (4.5 m), and gentler slopes are as they were. The hollows lie up to 6 m behind what is hit. What is hit, the physics and the places are as they were (`world/relief.js`, `HELD` in `data/surfaces.js`).
+- A first try that also squeezed the outward rock to 1.5 m was truer and was not taken: the bluffs at the water turned into smooth slopes.
 
 ## No empty view as the menu comes (31 December 2026, version 175)
 
