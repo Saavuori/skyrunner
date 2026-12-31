@@ -9,7 +9,7 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## No grey patches on the sea (31 December 2026, version 170)
+## No grey patches on the sea (31 December 2026, version 166)
 
 - On *High* and *Ultra* the open sea carried flat grey patches with hard edges: the clouds mirrored in it since 163, read along rays that jump hundreds of metres from one pixel to the next. A softer read still showed edges, so the sea has no clouds in it again; the lakes keep them.
 
