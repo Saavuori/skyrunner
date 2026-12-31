@@ -73,6 +73,10 @@ export const RELIEF = {
     rocky: { from: 0.94, full: 0.74, butt: 40, high: 7, bed: 11, ledge: 4, dip: [0.05, 0.06], block: 7.5, out: 2.1 },
     atoll: { from: 0.93, full: 0.72, butt: 30, high: 2, bed: 3, ledge: 0.8, dip: [0, 0], block: 3, out: 0.7 },
 };
+// The relief held to what is hit, which is the smooth ground, the same on every island (world/relief.js). Outwards the rock
+// stands at most `out` m, softly. On steep ground the whole shape is also moved into the hill by `back` of its `high`: none
+// of it at steep[0] (the normal's up: 40°), all of it from steep[1] (60°)
+export const HELD = { out: 1.5, back: 0.25, steep: [0.766, 0.5] };
 // What the ground of an island is drawn with where the tier has the relief: the big scans, and their colours. rock: the faces'
 // colour (linear, a multiplier on the scans' own), dark: its weathered, stained parts; turf: the grass, on wet and dry ground
 export const REAL = {

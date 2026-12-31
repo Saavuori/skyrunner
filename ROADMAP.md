@@ -9,6 +9,11 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Cliffs where you see them, version 176 (31 December 2026)
+
+- On *High* and *Ultra* the islands' steep faces were drawn up to 5 to 10 m further out than the ground that is hit, so one flew through rock that was plainly there. The drawn rock now stands at most 1.5 m out (on steep faces 95 in 100 places are within 1.1 m), and goes into the hill instead (`world/relief.js`, `HELD` in `data/surfaces.js`). What is hit, the physics and the places are as they were; trees and houses on a slope stand on the drawn ground as before, so some stand a little lower.
+- The faces keep much of their roughness; the slopes under 40 degrees are smoother in shape.
+
 ## No empty view as the menu comes (31 December 2026, version 175)
 
 - At the menu's first moment the view behind it, not yet made, could show: a green or grey nothing before the picture came. The loading screen now stays until that picture is ready, 3 s at most; and when one picture gives way to the next, the old one stays at full until the new one covers it, where both used to fade at once and let the view through (`src/ui/title.js`).
@@ -2233,5 +2238,8 @@ The owner flew Veilcrown and asked where the animals were: 23 small deer stood l
 - Giraffes above the umbrella trees of the groves, and zebras by the hundred that run like water over the table.
 
 ## Next
+
+- The strips' approach cuts leave sheer steps in the islands' ground that the drawn mesh (a point each 8.5 m) bridges: up to 6 or 7 m of drawn rock or air there that is not what is hit, in thin lines, on every tier.
+- One pause of about 0.2 s, about 15 s after the first take-off in a freshly started browser: the graphics card idles 241 ms between two passes of one frame; nothing of ours is heavy there, and a second flight in the same browser did not have it (31 December, measured with the card's own clock).
 
 Everything on the old roadmap is done; `docs/MASTER_PLAN.md` now sets the direction. Next for performance: the draw calls are down a third (step 1b); fewer shadow casters, batched vegetation across islands and render bundles on WebGPU should bring the WebGL2 path within the 8 ms CPU ÷4 budget too, then fly it on real phones, measure the frame rate (turn on Frame stats in the menu, or add `?stats`), and tune from there.
