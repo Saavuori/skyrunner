@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Fn, attribute, cameraPosition, clamp, diffuseColor, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, normalWorldGeometry, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix, builtinShadowContext } from "three/tsl";
+import { Fn, attribute, cameraPosition, clamp, diffuseColor, dot, float, int, length, log, luminance, max, min, mix, normalize, normalWorld, positionView, positionWorld, pow, cameraFar, property, select, smoothstep, specularF90, sqrt, texture, varying, vec2, vec3, vec4, cameraViewMatrix } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { SUN, lin, scene } from "../render/graphics.js";
 import { SHADOWS, fogDensity, hazeColor, hazeOf, hemi, sun } from "../render/sky.js";
@@ -152,16 +152,7 @@ export function islandUniforms(isle) {
     return { guano: isle.D.guano || null, at: uniform(new THREE.Vector2(isle.X, isle.Z)), size: 2 * isle.D.R, warm: !!isle.D.reef, reef: isle.D.reef || null, bed: isle.D.seabed || undefined, relief: texture(blank), light: texture(lit), land: texture(Object.assign(lit.clone(), { anisotropy: 4 })), has: uniform(0), shade: uniform(0.35), sunC: uniform(new THREE.Color(1, 1, 1)), skyC: uniform(new THREE.Color(0.3, 0.4, 0.5)), sun: uniform(new THREE.Vector3(0, 1, 0)), night: uniform(0), time: uniform(0) };
 }
 export const reliefUv = (U, xz) => xz.sub(U.at).div(U.size).add(0.5);
-// the ground's share of the light (l: the island's light picture, r: where the mountains keep the sun off, g: how open
-// the sky is): the first takes from the sun's light alone and the second from the sky's, so that hill shade stays lit by
-// the whole sky (painted into the colour it dimmed both, and inside the shadows' reach the sun's was taken twice)
-export function hillShade(m, U, l, own = null) {
-    const open = mix(float(0.62), float(1), l.g);
-    m.aoNode = own ? own.mul(open) : open;
-    m.hill = mix(U.shade.sub(0.35).max(0), float(1), l.r);   // (kept for the caves, which let go of it deep inside)
-    m.contextNode = builtinShadowContext(m.hill, sun);
-}
-// for small things, which take it painted into their colour: how much of its light a point keeps (the mountains' shadow and how open its sky is)
+// how much of its light a point keeps: the mountains' shadow and how open its sky is
 export const lightAt = (U, xz) => { const l = U.light.sample(reliefUv(U, xz)); return mix(U.shade.mul(0.5).add(0.5), float(1), l.r).mul(mix(float(0.62), float(1), l.g)); };
 const PAL = Object.fromEntries(Object.entries({ grass: "#5d7a35", grass2: "#43602a", fern: "#38561f", moss: "#5a6b2f", canopy: "#2f4c1d", canopy2: "#4c6d2b", rock: "#7d766b", rock2: "#4b463f", pale: "#a39a8a", sand: "#cbb98f", wet: "#8e7d60", silt: "#5f5a43", shallow: "#7fc2b4", deep: "#25627a", abyss: "#062236", mown: "#6a8a3c", earth: "#6b5438", straw: "#948a4c" }).map(([k, v]) => { const c = lin(v); return [k, vec3(c.r, c.g, c.b)]; }));
 const abyss = uniform(floor.material.color.clone().multiplyScalar(1 / EXPOSURE.base));
@@ -288,9 +279,9 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
     // light: the mountains' shadows and the open sky; the night glow of what grows in some places (epicfinds) is its own
     // (read a little way out from a wall's face: a texel is wide, and a cliff's top is sunlit when its face isn't)
     const l = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, up)).mul(26))));
+    const sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g));
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
-    m.colorNode = vec4(c, 1);
-    hillShade(m, U, l);
+    m.colorNode = vec4(c.mul(solid ? sh.max(0.4) : sh), 1);
     m.roughnessNode = mix(mix(mix(mix(float(0.95), float(0.8), bare), float(0.5), max(mixA.y.mul(0.8), sand.mul(wetSand))), float(0.28), wetRock), float(0.22), wetSw);
     // ----- relief finer than the mesh: the crowns' roundness, the crags
     {
@@ -318,7 +309,7 @@ export function groundMat(U, tier, solid = false, { lib = null, stone = null } =
 const MASK = typeof location !== "undefined" && /[?&]landmask\b/.test(location.search);
 function landMat(U, look, lib, solid) {
     const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), n = (EL.landNodes || landNodes)(U, look, lib, { solid, mask: EL.mask ?? MASK, reliefUv });
-    m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; hillShade(m, U, U.light.sample(reliefUv(U, positionWorld.xz.add(normalWorldGeometry.xz.mul(smoothstep(0.75, 0.4, normalWorldGeometry.y)).mul(26)))), n.ao);
+    m.colorNode = n.color; m.roughnessNode = n.rough; m.normalNode = n.normal; if (n.ao) m.aoNode = n.ao;
     m.afterLight = U.warm ? c => farDim(underWater(c, positionWorld)) : c => farDim(mix(c, abyss, smoothstep(0.5, 15, positionWorld.y.negate())));
     if (U.warm && !solid) sunkLight(m, positionWorld);
     m.hazeNode = tallHaze; dull(m, float(0.15)); m.userData.epic = true;

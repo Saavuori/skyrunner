@@ -222,8 +222,9 @@ export function landNodes(U, look, lib, { solid = false, mask = false, reliefUv 
         }
         // a rock's foot in the sea: dark and wet as far as the water reaches
         if (solid && U.warm) { const wet = smoothstep(1.5, 0.35, y.add(n17.g.sub(0.5).mul(0.9))); albedo.mulAssign(mix(vec3(1), vec3(0.36, 0.38, 0.36), wet)); rough.assign(mix(rough, 0.28, wet)); albedo.assign(mix(albedo, vec3(0.75, 0.78, 0.78), washUp(y, W))); }
+        const li = U.light.sample(reliefUv(U, W.xz.add(N.xz.mul(smoothstep(0.75, 0.4, N.y)).mul(26)))), sh = mix(U.shade, float(1), li.r).mul(mix(float(0.62), float(1), li.g));
         pN.assign(normalize(N.add(bump.mul(mix(float(1), float(real ? 0.8 : 0.55), smoothstep(300, 3000, dist)))))); pR.assign(rough); pA.assign(mix(float(1), shut, rock));
-        return vec4(albedo, 1);   // (the mountains' shade is the light's: world/epicland.js hillShade)
+        return vec4(albedo.mul(solid ? sh.max(0.4) : sh), 1);
     })();
     return { color, rough: pR, ao: real ? pA : null, normal: normalize(cameraViewMatrix.mul(vec4(pN, 0)).xyz) };
 }

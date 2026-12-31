@@ -28,8 +28,7 @@ export function skin(m, V, solid = false) {
     const K = skinOf(V.isle); if (!K) return m;
     const U = V.U, W = positionWorld, P = W.xz.sub(U.at), y = W.y, dist = length(cameraPosition.sub(W)), G = normalize(normalWorldGeometry), up = G.y, base = m.colorNode.rgb, fine = V.T.triplanar !== false;
     const n = (k, ch = "r", o = 0) => texture(noiseTex, P.div(k).add(o))[ch];
-    // (the ground's colour holds no shade any more: world/epicland.js hillShade; sh is kept for what glows of itself)
-    const l = U.light.sample(reliefUv(U, W.xz)), sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g)), shade = float(1);
+    const l = U.light.sample(reliefUv(U, W.xz)), sh = mix(U.shade, float(1), l.r).mul(mix(float(0.62), float(1), l.g)), shade = solid ? sh.max(0.4) : sh;
     const land = solid || !V.land ? vec4(0) : U.land.sample(reliefUv(U, W.xz)), n0 = m.normalNode, r0 = m.roughnessNode;
     // (the sea's floor keeps its own colours)
     const dry = smoothstep(-1.2, 0.2, y), silt = solid ? float(0) : attribute("aMix", "vec4").y;
@@ -361,7 +360,7 @@ export function skin(m, V, solid = false) {
         const ice = solid ? float(1) : smoothstep(0.35, 0.65, land.a), deep = smoothstep(0.93, 0.55, up.add(n(23, "g").sub(0.5).mul(0.12))), band = sin(y.div(2.3).add(n(47).mul(9))).mul(0.5).add(0.5);
         const old = mix(vec3(0.74, 0.82, 0.88), vec3(0.5, 0.56, 0.6), smoothstep(0.5, 0.72, n(130, "g").mul(0.6).add(n(9.7).mul(0.4)))), blue = mix(vec3(0.1, 0.36, 0.56), vec3(0.42, 0.68, 0.82), band.mul(0.6).add(grit.mul(0.4)));
         put(mix(old, blue, deep), ice.mul(dry), mix(float(0.6), float(0.3), deep), solid ? null : bump(grit.sub(0.5).mul(0.7).mul(near(400)), n(3.1).sub(0.5).mul(0.7).mul(near(400))));
-        m.emissiveNode = blue.mul(sh).mul(ice.mul(deep).mul(dry)).mul(0.1).mul(U.night ? U.night.oneMinus() : 1);
+        m.emissiveNode = blue.mul(shade).mul(ice.mul(deep).mul(dry)).mul(0.1).mul(U.night ? U.night.oneMinus() : 1);
     }
     return m;
 }

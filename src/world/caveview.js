@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { attribute, cameraViewMatrix, clamp, dot, float, floor, fract, mix, normalWorldGeometry, normalize, positionWorld, smoothstep, specularColor, specularF90, texture, varying, vec2, vec3, vec4, builtinShadowContext } from "three/tsl";
+import { attribute, cameraViewMatrix, clamp, dot, float, floor, fract, mix, normalWorldGeometry, normalize, positionWorld, smoothstep, specularColor, specularF90, texture, varying, vec2, vec3, vec4 } from "three/tsl";
 import { uniform } from "../render/uniforms.js";
 import { noiseTex } from "../render/sea.js";
-import { SHADOWS, sun } from "../render/sky.js";
+import { SHADOWS } from "../render/sky.js";
 import { fallMesh, fallMaterial, riverMesh, waterMaterial } from "../render/inland.js";
 import { caveBlocks, caveLight } from "./cavegen.js";
 import { caveMirror, caveSpray, makeCaveLight, shaped, sunThrough } from "./cavelight.js";
@@ -46,9 +46,6 @@ function rockMaterial(m, V) {
     own = mix(m.colorNode.rgb, own, deep);
     // (down in the hollow little of the sun's own lamp is let at it: where the roof's shadow misses, it came through in specks)
     m.colorNode = vec4(own.mul(k).mul(mix(float(1), float(0.08), deep)), 1); m.roughnessNode = float(0.96);
-    // (the mountains' shade and the land's open sky are the lip's: in the hollow the light is the cave's own)
-    if (m.aoNode) m.aoNode = mix(m.aoNode, float(1), deep);
-    if (m.hill) m.contextNode = builtinShadowContext(mix(m.hill, float(1), deep), sun);
     // (and no shine: a low sun that gets past the roof's shadow glanced off the wet rock in flecks all over the ceiling)
     const was = m.setupSpecular; m.setupSpecular = function () { was.call(this); specularColor.assign(specularColor.mul(deep.oneMinus())); specularF90.assign(specularF90.mul(deep.oneMinus())); };
     bounce(m, own, lit, sunThrough(V, V.U, W).mul(deep), dot(N, V.U.sun).max(0));
