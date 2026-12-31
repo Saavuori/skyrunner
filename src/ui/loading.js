@@ -176,10 +176,9 @@ export function coverFrame(now) {
             warmStep(0, VIEW_OF, coming);
         }
     }
-    // how hard the workers may go (world/load.js): all out under the cover and while standing
+    // what waits until the aircraft is up (world/load.js)
     const down = st.wheels > 0 || st.afloat > 0;
     LOAD.ground = state === "fly" && (on || down);
-    LOAD.flying = state === "fly" && !on && !(down && st.vel.lengthSq() < 2);
     EL.first = on && isle ? isle.key : null;
     // (a cover only for a wait worth one)
     // (behind the menu at once: a place just picked would else be seen as open sea until it is made)
