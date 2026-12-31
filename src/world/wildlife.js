@@ -206,7 +206,7 @@ function build(V, life) {
     // Not on Low: a merged mesh is drawn whole, with the flocks too far to be seen, and a phone minds those triangles more
     // than the draws saved)
     const low = tierOf({ high: false, balanced: true }, "life");
-    const sameAs = L => !low && (L.move === "circle" || L.move === "flush") && !KINDS[L.model] && L.model !== "flamingo" && JSON.stringify([L.move, L.model, L.size, L.tint, L.move === "flush" ? [L.y, L.peel, L.ribbon ? [L.ring, L.speed] : 0] : 0, L.nLow && 1]);
+    const sameAs = L => !low && (L.move === "circle" || L.move === "flush") && !KINDS[L.model] && L.model !== "flamingo" && JSON.stringify([L.move, L.model, L.size, L.tint, L.move === "flush" ? [L.y, L.peel, L.ribbon ? [L.ring, L.speed] : 0] : 0, L.nLow && 1, L.hours]);
     all.forEach((L, i) => { const k = sameAs(L); if (k) alike.set(k, [...alike.get(k) || [], [L, i]]); });
     for (const F of alike.values()) if (F.length > 1) buildAlike(V, life, F);
     all.forEach((L, i) => {

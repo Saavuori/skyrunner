@@ -404,8 +404,9 @@ export function groundCoverFrame(cam, windV, budgetMs = 2, vel = null) {
         Object.assign(LIST, { id, want, keep });
     }
     let made = 0, pending = false;
-    // (only in flight, once something shows: at a start all of it is made here at once)
-    const home = HEIGHT.home.clearKm * 740, W = lead && budgetMs < 100 && GC.stats.clumps && atHome() && Math.hypot(cam.x, cam.z) < home ? coverWorker() : null;
+    // (only in flight, once a first cell is made: at a start all of it is made here at once. Not "once something shows":
+    // over water and rock nothing ever does, and every cell of the ground round about was then made on this thread)
+    const home = HEIGHT.home.clearKm * 740, W = lead && budgetMs < 100 && GC.cells.size && atHome() && Math.hypot(cam.x, cam.z) < home ? coverWorker() : null;
     for (const [, f, X, Y, key] of want) {
         if (GC.cells.has(key)) continue;
         // (not where it is out of reach by its height: the ground's in the middle, give or take a steep half cell)
