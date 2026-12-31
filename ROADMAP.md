@@ -9,9 +9,9 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
-## Workers no longer held back in flight (31 December 2026)
+## The workers' limit taken out (31 December 2026)
 
-- Version 156 let only one island or terrain job be open at a time in flight on a machine of up to eight threads. With the freeze of 169 mended, its own cost showed: ground that waited for its worker was made on the game's thread instead, and the take-off roll had longer frames. The limit is gone; another island's maps still wait until the aircraft is up (`src/world/load.js`).
+- Version 156 let only a few island and terrain jobs be open at once in flight. Measured over four take-offs with the limit and four without: no difference (p95 of the roll 26.1 ms both, from 10 to 45 s 19.5 and 19.4). The claim of 156 that it smooths the start did not hold, and the code is gone. Other islands' maps still wait until the aircraft is up (`src/world/load.js`).
 
 ## No freeze at take-off (31 December 2026, version 169)
 
@@ -74,6 +74,7 @@ larger shares, not in small blotches.
 - The take-off's first half minute was slow: thirteen and more workers on a six-core machine. In flight only a few heavy worker jobs are open at once (`src/world/load.js`), and another island's maps wait until the aircraft is up, the nearest first.
 - No shader is made on the take-off roll. The land map is cut up as it is asked for. The rock of an island flown towards is made ready at a calm moment.
 - Measured at Veilcrown's take-off, one pair: the ten longest frames 77 to 41 ms on average, the longest 177 to 73 ms, shaders built in flight 12 to 6.
+- Correction (31 December): measured 4 and 4, the limit on the workers' jobs made no difference; it was taken out.
 
 ## No furrows on the open sea (30 December 2026)
 
