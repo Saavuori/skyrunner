@@ -24,7 +24,7 @@ import { SL } from "./world/sightland.js";
 import { syncSea } from "./world/seastate.js";
 import { WATER } from "./data/shallows.js";
 import { WETS } from "./flight/ditch.js";
-import { engineHeat, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
+import { engineHeat, heard, missionTick, physics, sideLimit, sinkLimit, st, wind, windOn, windV } from "./flight/physics.js";
 import { controlStep, ctl, readControls } from "./ui/input.js";
 import { setCue } from "./ui/hud.js";
 import { auto } from "./ui/auto.js";
@@ -36,6 +36,8 @@ import { recordStep, recorder } from "./recording.js";
 import { NEAR, craftPoints, hitter, solidName, solidsNear } from "./solids.js";
 
 // ---------- per-frame game logic ----------
+// what the flight model says from within its steps (flight/physics.js heard), carried out at once
+Object.assign(heard, { crash, flash });
 export let hinted = -1, offMsgT = 0;
 let starveWarned = false, sailTold = false;
 // the crosswind on the approach, as a sentence: only when it is strong enough to matter
