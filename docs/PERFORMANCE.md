@@ -1070,3 +1070,7 @@ Medians of three runs each, taken in turn (`--secs=4`), frames a second, r187 �
 | WebGPU, Balanced, phone screen, CPU ÷4 | 61 → 63 | 53 → 53 | 55 → 57 | 54 → 54 |
 
 Draw calls are the same. No real phone was tried.
+
+## Speed runs: from when (31 December 2026)
+
+A speed run samples from 40 s after the aircraft is set down, or says "while filling". The water-speed pair of this night was taken sooner; both sides alike, so its difference stands.
