@@ -81,28 +81,57 @@ const glare = (col, sceneTex, cloudTex) => {
     const ghosts = smoothstep(0.07, 0.04, g1).mul(vec3(0.5, 0.8, 1)).mul(0.08).add(smoothstep(0.13, 0.1, g2).mul(vec3(1, 0.7, 0.4)).mul(0.05));
     return col.add(uSunCol.mul(halo).add(ghosts).mul(seen).mul(LOOK.glare));
 };
-// shafts of light: with the sun low, what of the sky shows round it (not behind a cloud, a ridge or a tree) is drawn out
-// away from it, at a quarter of the frame's size, in the sun's own colour (the evening's gold). uRays: how strong, by
-// the sun's height and whether it is in or near the picture (none: the pass is not drawn at all)
-const uRays = uniform(0), uRayCol = uniform(new THREE.Color(1, 0.8, 0.55)), RAYS = 24;
-// (for the pictures: 1 shows the shafts' own pass by itself, bright)
+// shafts of light: with the sun low, the air behind a cloud, a ridge or a tree is in its shadow, and the picture is darker
+// there than beside it, out to some 45 degrees from the sun. For each place, how much of the way to the sun is open sky is
+// walked at a quarter of the frame's size, evened out along the way (the steps would show), and held against the mean of
+// that round the sun: the picture is multiplied, so the shafts show on a bright sky and it is no darker on the whole.
+// uRays: how strong, by the sun's height and whether it is in or near the picture (none: nothing of this is drawn)
+const uRays = uniform(0), uRayCol = uniform(new THREE.Color(1, 0.8, 0.55)), RAYS = 32, RAY_REACH = 0.95;
+// (the light in a shaft's shadow, against beside it: a touch blue)
+const RAY_SHADE = [0.7, 0.72, 0.78];
+// (for the pictures: 1 shows the openness to the sun by itself)
 export const RAYS_TEST = uniform(0);
 let rays = null;
+const onScreen = q => step(0, q.x).mul(step(q.x, 1)).mul(step(0, q.y)).mul(step(q.y, 1));
 const godRays = (depth, cloudTex) => {
-    const mask = Fn(() => {
-        const p = uv(), step_ = uSun.sub(p).mul(0.95 / RAYS), jit = interleavedGradientNoise(screenCoordinate.xy);
-        const sum = float(0).toVar(), weight = float(1).toVar();
+    const walk = rtt(Fn(() => {
+        const p = uv(), stp = uSun.sub(p).mul(RAY_REACH / RAYS), sum = float(0).toVar(), total = float(0).toVar();
         Loop(RAYS, ({ i }) => {
-            const q = p.add(step_.mul(float(i).add(jit)));
-            const open = step(0.99999, depth.sample(q).r).mul(cloudTex ? cloudTex.sample(q).a : float(1)).mul(step(0, q.x)).mul(step(q.x, 1)).mul(step(0, q.y)).mul(step(q.y, 1));
-            // (only near the sun is the sky bright enough to make a shaft)
-            const near = exp(length(q.sub(uSun).mul(vec2(uAspect, 1))).mul(-7));
-            sum.addAssign(open.mul(near).mul(weight));
-            weight.mulAssign(0.97);
+            const q = p.add(stp.mul(float(i).add(0.5)));
+            // (beyond the picture's edge nothing is known: open)
+            const open = mix(float(1), step(0.99999, depth.sample(q).r).mul(cloudTex ? cloudTex.sample(q).a : float(1)), onScreen(q));
+            // (what hides the sun itself counts for most)
+            const w = exp(length(q.sub(uSun).mul(vec2(uAspect, 1))).mul(-3));
+            sum.addAssign(open.mul(w)); total.addAssign(w);
         });
-        return vec4(sum.div(RAYS), 0, 0, 1);
-    })();
-    return rtt(mask, null, null, { resolutionScale: 0.25 });
+        return vec4(sum.div(total.max(0.001)), 0, 0, 1);
+    })(), null, null, { resolutionScale: 0.25 });
+    const soft = rtt(Fn(() => {
+        const p = uv(), stp = uSun.sub(p).mul(RAY_REACH / RAYS / 6), sum = float(0).toVar();
+        Loop(6, ({ i }) => { sum.addAssign(walk.sample(p.add(stp.mul(float(i).sub(2.5)))).r); });
+        return vec4(sum.div(6), 0, 0, 1);
+    })(), null, null, { resolutionScale: 0.25 });
+    // the mean round the sun, one pixel
+    const mean = rtt(Fn(() => {
+        const sum = float(0).toVar(), n = float(0).toVar();
+        Loop(64, ({ i }) => {
+            const a = float(i).mul(2.39996), r = float(i).add(0.5).div(64).sqrt().mul(0.45), q = uSun.add(vec2(cos(a).div(uAspect), sin(a)).mul(r)), on = onScreen(q);
+            sum.addAssign(soft.sample(q).r.mul(on)); n.addAssign(on);
+        });
+        return vec4(mix(float(1), sum.div(n.max(1)), step(0.5, n)), 0, 0, 1);
+    })(), 1, 1);
+    return { nodes: [walk, soft, mean], walk, soft, mean };
+};
+// the picture x with the shafts in it
+const shafts = (x, g, depth) => {
+    const open = g.soft.sample(uv()).r, r = length(uv().sub(uSun).mul(vec2(uAspect, 1)));
+    // (none on what is near: there is no air between to be in shadow)
+    const far = smoothstep(200, 2500, perspectiveDepthToViewZ(depth.sample(uv()).r, uNear, uFar).negate()), k = uRays.mul(smoothstep(0.85, 0.15, r)).mul(far);
+    const s = clamp(open.sub(g.mean.sample(vec2(0.5)).r).mul(2).add(0.5), 0, 1), shade = vec3(...RAY_SHADE);
+    const f = mix(shade, vec3(1), s).div(mix(shade, vec3(1), 0.5));
+    // (and a little warm light in the air before what is dark)
+    const warm = uRayCol.mul(open).mul(k).mul(0.035).mul(smoothstep(0.35, 0.05, luminance(x)));
+    return mix(x.mul(mix(vec3(1), f, k)).add(warm), vec3(open), RAYS_TEST);
 };
 const vignette = c => c.mul(float(1).sub(smoothstep(0.35, 1.25, length(uv().sub(0.5).mul(vec2(uAspect, 1)).mul(1.15))).mul(LOOK.vignette)));
 
@@ -188,12 +217,7 @@ function build(scn, f) {
     if (f.lens) x = glare(x, color, ct);
     // (the shafts: High and Ultra)
     rays = null;
-    if (f.lens && f.gi) { const g = rays = godRays(depth, ct); nodes.push(g);
-        // (less where the picture is bright already: shafts over the dark, never a white veil over the sky)
-        const shaft = g.sample(uv()).r;
-        x = x.add(uRayCol.mul(shaft).mul(uRays).mul(1.3).mul(exp(length(uv().sub(uSun).mul(vec2(uAspect, 1))).mul(-1.2))).div(luminance(x).mul(1.5).add(1)));
-        x = mix(x, vec3(shaft.mul(3)), RAYS_TEST);
-    }
+    if (f.lens && f.gi) { rays = godRays(depth, ct); nodes.push(...rays.nodes); x = shafts(x, rays, depth); }
     if (f.bloom) { const b = bloom(vec4(x, 1), LOOK.bloom, LOOK.bloomRadius, LOOK.bloomFrom); nodes.push(b); x = x.add(b.rgb); }
     let d = LOOK_NEW ? gradeLUT(sRGBTransferOETF(neutral(x))) : grade(neutral(x));
     // (the vignette is worked out in light: on display colours it is the same darkening to the power 1/2.2)
@@ -230,8 +254,8 @@ export function drawFrame(scn, cam = camera) {
         // the sun on screen (the hangar has none)
         _v.copy(SUN).multiplyScalar(10000).add(cam.position).project(cam);
         const ahead = _v.z < 1 && !hangar && SUN.y > -0.02;
-        uRays.value = ahead ? smoothstep01(0.36, 0.14, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.0, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) * 0.9 : 0;
-        if (rays) { rays.autoUpdate = uRays.value > 0.001; uRayCol.value.copy(sun.color); }
+        uRays.value = ahead ? smoothstep01(0.5, 0.36, SUN.y) * smoothstep01(0.0, 0.05, SUN.y) * (1 - smoothstep01(1.0, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
+        if (rays) { for (const n of rays.nodes) n.autoUpdate = uRays.value > 0.001; uRayCol.value.copy(sun.color); }
         uSun.value.set(_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5); uSunOn.value = ahead ? smoothstep01(-0.02, 0.06, SUN.y) * (1 - smoothstep01(0.9, 1.6, Math.max(Math.abs(_v.x), Math.abs(_v.y)))) : 0;
         uTurn.value = (POST.frames % 32) * 0.618034;
         POST[which].pp.render();
