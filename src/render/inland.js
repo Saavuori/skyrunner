@@ -10,6 +10,7 @@ import { paintedLight } from "./tone.js";
 import { noiseTex, seaU, stirred } from "./sea.js";
 import { craftShadow, hullWater, wadeWater } from "./waterline.js";
 import { waterSky } from "./cloudreflect.js";
+import { lakeImage } from "./lakemirror.js";
 import { rng } from "../util.js";
 import { BANK, FAR, VIEW } from "../data/isleview.js";
 import { CF } from "./cloudfield.js";
@@ -154,6 +155,11 @@ export function waterMaterial(V, cave = null) {
     // (the shadow of an aeroplane goes where the bed is seen, and has the sun's own shadow on it)
     const craft = cave ? float(0) : craftShadow().mul(smoothstep(0.3, 4, depth)).toVar();
     if (!cave) mirror = landMirror(V, W, R, mirror);
+    // our own aeroplane, nearer than the hills: in still water only (render/lakemirror.js)
+    const image = cave ? vec4(0) : lakeImage(mirror, W, N, dist, smoothstep(0.6, 0.1, broken).mul(run.oneMinus())).toVar();
+    if (!cave) mirror = image.rgb;
+    // (the aeroplane's shadow does not darken its own image)
+    const shaded = craft.mul(image.a.oneMinus());
     const l0 = U.light.sample(reliefUv(U, W.xz)), amb = skyShown.mul(l0.g.mul(0.5).add(0.35)), sunHere = sunShown.mul(l0.r).mul(cave ? cave.sun(W) : float(1));
     // warm water has its colours in rings: what lives in it goes by the heat. Blue over the vent, then turquoise, green, yellow and
     // rust at the cool rim (and in a stream, along the banks), ragged, in streaks and fingers
@@ -181,7 +187,7 @@ export function waterMaterial(V, cave = null) {
     let c = cave ? mix(paintedLight(mix(vec3(0.004, 0.022, 0.026), vec3(0.02, 0.15, 0.14).mul(smoothstep(3, 0.2, depth).add(0.25)), cave.sun(W))).mul(cave.light()), mirror, fres) : mix(paintedLight(own), mirror, fres.mul(run.mul(0.3).oneMinus()));
     // the sun's glitter
     const nh = max(dot(N, normalize(Vw.add(skyUniforms.uSun))), 0);
-    c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK).mul(craft.oneMinus()));
+    c = c.add(sunHere.mul(pow(nh, 700).mul(11).add(pow(nh, 90).mul(0.2))).mul(dayK).mul(shaded.oneMinus()));
     // white water: streaks running with the flow, foam along the banks and round the fall's foot
     const s1 = texture(noiseTex, vec2(f.x.mul(0.93).add(fy.mul(0.11)).div(31), fy.sub(f.x.mul(0.2)).div(61))).r, s2 = texture(noiseTex, vec2(f.x.sub(fy.mul(0.07)).div(11.7), along(1.2).add(f.x.mul(0.3)).div(41))).g;
     // (torn into lace, or it is paint)
@@ -216,7 +222,7 @@ export function waterMaterial(V, cave = null) {
     c = mix(mix(c, paintedLight(vec3(0.02, 0.05, 0.07)), hull.y), white1, hull.x);
     // and round a wheeled aeroplane standing in it
     const wade = wadeWater(noiseTex).toVar();
-    c = mix(mix(c.mul(craft.mul(0.6).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
+    c = mix(mix(c.mul(shaded.mul(0.6).oneMinus()).mul(wade.y.mul(0.32).oneMinus()), paintedLight(vec3(0.09, 0.3, 0.3)), wade.z.mul(0.7)), white1, wade.x);
     // (a river hides its bed sooner than still water does)
     const clear = smoothstep(0, 0.5, depth).mul(mix(o.murk, float(0.97), smoothstep(0.3, 5, depth))), thick = smoothstep(-0.02, 0.22, depth).mul(mix(float(0.68), float(0.97), smoothstep(0.15, 1.5, depth)));
     const see = cave ? smoothstep(0, 0.25, depth) : max(mix(mix(clear, thick, run), smoothstep(0, 0.3, depth).mul(mix(float(0.93), float(1), tar)), max(hot, tar)), stone);

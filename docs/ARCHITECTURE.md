@@ -120,7 +120,7 @@ Sizes are lines, to show where the weight is.
 | | `render/culled.js` | Of a batch of plants, only those each camera sees, by 64 m patches. |
 | | `render/uniforms.js`, `render/precise.js`, `render/still.js`, `render/engine.js` | Less work for each object drawn: shared values sent once a pass; exact places in two parts, sent only when a thing moves; what stands still straight to its draw; other changes to three.js r188. `docs/SPEED_AND_QUALITY.md`. |
 | | `world/coverworker.js`, `world/splat.js` | The ground cover's cells made in a Web Worker; which kind of ground lies where, apart from the drawing so that the worker can use it. |
-| | `render/surfaces.js`, `render/landlight.js`, `render/hillsun.js`, `render/cloudreflect.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
+| | `render/lakemirror.js`, `render/surfaces.js`, `render/landlight.js`, `render/hillsun.js`, `render/cloudreflect.js`, `render/grade.js` | The scanned surface library for any shader; the land's shade for what stands on it; the camera's grade as a table ("Scanned surfaces", "Light on the land", "Colour" below). |
 | | `render/post.js` | The post chain (`RenderPipeline`): scene pass in half floats, GTAO, TRAA, sun glare, bloom, tone curve, colour grade, vignette, sRGB, SMAA or FXAA. Each effect has a tier (`FX`) and a setting (`save.fx`); `drawFrame(scene, camera)` draws every frame, falling back to drawing direct if the chain fails. |
 | | `data/sea.js` | The sea's numbers (`SEA`: the wind sea's growth with wind and fetch, the swell by weather, the wave sets, shoaling, the lee, surf, foam) and the floats' (`FLOATS`). Validated in `data/validate.js`. |
 | | `world/waves.js` | The wave model, pure and deterministic (`dmath.js`): `setSea` (wind and weather to twelve trochoidal waves), `waveAt` (height, slope, the water's velocity at a point), `localSea` (shoaling and lee at a point), `surfAt` (the breakers), `reframeSea` (the phases carried through a move of the floating origin). "The sea" below. |
@@ -726,6 +726,16 @@ shadow of aircraft (`render/waterline.js craftShadow`, strokes set each frame by
 `net/craft.js`; it goes where the bed is seen), the cumulus in the lakes' reflected sky (`render/cloudreflect.js`, High and Ultra; not the sea's),
 and the mountains before the sun (`render/hillsun.js`: the home islands' horizons, `sunAt`, and the nearest great island's
 light map, `isleSunAt`, set by `world/epicland.js`).
+
+**One's own aeroplane in a lake** (`render/lakemirror.js`, High and Ultra). The shown parts of the aeroplane, joined into one mesh per material (a group a frame,
+again when it is changed or its undercarriage has come to rest; skinned parts by themselves; control surfaces as they were,
+propellers left out), are turned over about the water's level in a scene of their own and drawn into a
+half-size, four-sample picture, which the lakes' shared material reads at its place on the screen (`lakeImage`, after the
+hills, before the Fresnel mix; its shift is the ripples'; the aeroplane's shadow is kept off it). No varying and one texture
+more (nine in the water's shader). Only under 60 m over fresh water (`freshLevel`) with the image in view: otherwise no
+pass, and the read is skipped. The stand-ins' shaders are made by `render/warm.js` (`userData.aside`: a mesh with a scene
+and a target of its own); until they are, the lake is drawn without the image, and one not made in 15 s is asked for again.
+Materials that nothing wears any more are disposed when the aeroplane is changed. Not the salt mirror, which has its own.
 
 **What is seen there**: `render/waterline.js wadeWater`, drawn by the sea and the lakes themselves, set each frame by
 `plane/touch.js`: a broken line of foam, ripples and a clearer tinted patch round each drawn wheel, and the aeroplane's

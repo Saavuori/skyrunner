@@ -9,6 +9,12 @@ Rules for every step:
 - Physics gives the same result at any frame rate (`tests/flight.test.js` checks it).
 - Every change to the flight model comes with a flight test.
 
+## Your aeroplane in the lake (31 December 2026, version 179)
+
+- **Low over a still lake** (under 60 m, *High* and *Ultra*) your own aeroplane is now mirrored in it, floats, colours and registration: seen from below, lit by what comes back off the water, broken by the same ripples as the hills, gone where the water is rough or running. In the chase view it leaves the bottom of the picture above some 6 m, as it would.
+- Not yet: the other players, the lamps, the propeller's disc, the sea and the lagoon.
+- Its cost was measured with the mirror switched on and off in one page; comparing two pages had shown a millisecond of the card's time that was not there. The card pays nothing; the processor some tenths of a millisecond while low over a lake.
+- For the headset game: nothing to port (only drawn).
 ## The phone's cards and buttons (31 December 2026, version 178)
 
 - **Swipes:** a swipe that began on a button did not scroll the card it was in, so parts of the settings and the pause card could not be reached by touch. It does now (`style.css`); the flight's hold buttons are as before.
