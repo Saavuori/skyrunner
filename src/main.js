@@ -244,7 +244,7 @@ function waterFrame(dt) {
     } else if (st.afloat) {
         const k = smooth(FLOATS.spray[0], FLOATS.spray[1], V), h = lake !== null ? lake : seaHeight(groundAt, pos.x, pos.z, seaT);
         // (and behind them their torn foam: render/wakestrip.js)
-        if (V > LINES.v[0]) wakeAt(pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, lake !== null ? lake : 0, lake === null && seaDetail().moved ? 1 : 0, WAKE.strong[0] + WAKE.strong[1] * k, WAKE.fade[0] + (WAKE.fade[1] - WAKE.fade[0]) * k);
+        if (V > LINES.v[0]) wakeAt(pos.x - _sf.x * 2.2, pos.z - _sf.z * 2.2, lake !== null ? lake : 0, lake === null && seaDetail().moved ? 1 : 0, WAKE.strong[0] + WAKE.strong[1] * k, WAKE.fade[0] + (WAKE.fade[1] - WAKE.fade[0]) * k, V);
         // spray: what each float throws, by its speed (data/touch.js FLOAT_SPRAY)
         const F = FLOAT_SPRAY, fast = smooth(F.sheet.v[0], F.sheet.v[1], V), faster = smooth(F.flat.v[0], F.flat.v[1], V), mixed = key => {
             const a = F.low[key], b = F.sheet[key], c = F.flat[key], ab = a + (b - a) * fast; return ab + (c - ab) * faster;

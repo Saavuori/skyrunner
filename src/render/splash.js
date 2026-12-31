@@ -47,14 +47,17 @@ function make(cap) {
     const go = cameraViewMatrix.mul(vec4(vel.sub(CARRY), 0)).xy, w0 = go.div(length(go).max(0.001)), c = cos(D.w), s = sin(D.w), way = vec2(w0.x.mul(c).sub(w0.y.mul(s)), w0.x.mul(s).add(w0.y.mul(c)));
     // (its underside kept downwards, whichever way it goes; mirrored by chance)
     const flip = w0.x.lessThan(0).select(float(-1), float(1)).mul(D.z);
-    const size = live.select(C.x.add(C.y.mul(u)), float(0)), along = p.x.mul(size).mul(C.z), across = p.y.mul(size).mul(flip);
+    // (no longer than the way it goes across the view in a fiftieth of a second, and never more than half again as long as
+    // high: seen end on it is as short as it is wide, and not a blade)
+    const size = live.select(C.x.add(C.y.mul(u)), float(0)), stretch = length(go).mul(0.02).div(size.max(0.01).mul(2)).add(1).min(C.z).min(1.5);
+    const along = p.x.mul(size).mul(stretch), across = p.y.mul(size).mul(flip);
     const R = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz, U = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz;
     const X = R.mul(way.x).add(U.mul(way.y)), Y = U.mul(way.x).sub(R.mul(way.y));
     const m = asLight(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     m.positionNode = at.add(X.mul(along)).add(Y.mul(across));
     const f = varying(p.xy), age = varying(u), row = varying(C.w), thick = varying(D.y), level = varying(D.x), turn = varying(vec4(way, flip, 0));
     // (the two stages either side of where it is in its life, one going over into the other)
-    const stage = age.mul(3.3).min(3), s0 = floor(stage), in_ = f.mul(0.5).add(0.5), cell = col => vec2(col.add(in_.x), row.add(float(1).sub(in_.y))).div(4);
+    const stage = age.mul(2.3).add(0.8).min(3), s0 = floor(stage), in_ = f.mul(0.5).add(0.5), cell = col => vec2(col.add(in_.x), row.add(float(1).sub(in_.y))).div(4);
     const base = texture(atlas);
     const px = mix(base.sample(cell(s0)), base.sample(cell(min(s0.add(1), 3))), fract(stage));
     // lit by the day's own light, as the wake's foam is (render/sea.js): by its lean, and brighter through where thin with the sun behind
@@ -62,13 +65,11 @@ function make(cap) {
     const nx = px.r.mul(2).sub(1), ny = px.g.mul(2).sub(1).mul(turn.z), nz = max(float(1).sub(nx.mul(nx)).sub(ny.mul(ny)), 0.05).sqrt();
     const n = normalize(R2.mul(turn.x.mul(nx).sub(turn.y.mul(ny))).add(U2.mul(turn.y.mul(nx).add(turn.x.mul(ny)))).add(eye.mul(nz)));
     const sunny = dot(n, skyUniforms.uSun).mul(0.55).add(0.55).clamp(0, 1), through = dot(eye.negate(), skyUniforms.uSun).max(0).pow(5).mul(float(1).sub(px.b.mul(0.7)));
-    // (water is white, or warm white when the sun is low, and bright all over: never tan against the light. Thin places glow
-    // with the sun behind, thick ones are a little greyer; the lean only shades it gently: its shape is its cover)
-    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.27);
-    // (the body is kept well under full white, so that its threads and holes are read; only the thin rims burn)
-    m.colorNode = white.mul(mix(float(1.2), float(0.78), px.b)).mul(mix(float(0.82), float(1.16), sunny)).mul(through.mul(0.6).add(1)).mul(float(1).sub(px.a).mul(0.3).add(1))
-        // (the thick core a little darker, and blue in its shade, so that the threads over it are read)
-        .mul(mix(vec3(1), vec3(0.8, 0.85, 0.93), smoothstep(0.45, 0.85, px.b)));
+    // (thrown water is near white from wherever it is looked at; warm when the sun is low. Its shape is its cover, the lean
+    // and the thickness only shade it gently)
+    const white = mix(vec3(luminance(lightU.uFlat)), lightU.uFlat, 0.55).mul(0.42);
+    m.colorNode = white.mul(mix(float(1.08), float(0.9), px.b)).mul(mix(float(0.94), float(1.08), sunny)).mul(through.mul(0.5).add(1))
+        .mul(mix(vec3(1), vec3(0.9, 0.93, 0.98), smoothstep(0.55, 0.9, px.b)));
     const over = smoothstep(-0.05, 0.12, positionWorld.y.sub(level)), near = smoothstep(1, 5, length(cameraPosition.sub(positionWorld)));
     m.opacityNode = px.a.mul(thick).mul(smoothstep(0, 0.08, age)).mul(age.mul(age).oneMinus()).mul(over).mul(near).clamp(0, 1);
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.castShadow = me.receiveShadow = false; me.visible = false; me.name = "splash"; me.userData.air = true; me.userData.loose = true; me.visible = true;
